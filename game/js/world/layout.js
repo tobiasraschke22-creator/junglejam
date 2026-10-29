@@ -137,6 +137,15 @@ const HALF = [
   { type: 'tree', x: -20, z: -24, rot: 0.5 },
   { type: 'tree', x: 72, z: -40, rot: 1.5 },
   { type: 'tree', x: -68, z: -36, rot: 2.5 },
+  // Extra explosive barrels near cover (chain reactions)
+  { type: 'barrel', x: -11.5, z: -48, rot: 0 },
+  { type: 'barrel', x: -12.6, z: -48.6, rot: 0 },
+  { type: 'barrel', x: 7, z: -14, rot: 0 },
+  { type: 'barrel', x: -46, z: -54, rot: 0 },
+  { type: 'barrel', x: -45, z: -56.5, rot: 0 },
+  { type: 'barrel', x: 30, z: -52, rot: 0 },
+  { type: 'barrel', x: 61, z: -10, rot: 0 },
+  { type: 'barrel', x: -58, z: -12, rot: 0 },
 ];
 
 // Centre-line props (not mirrored).
