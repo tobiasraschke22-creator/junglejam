@@ -42,6 +42,7 @@ export class Player extends Actor {
   update(dt, ctx) {
     const input = ctx.input.state;
     if (!this.alive) { this.updateDeathCam(dt, ctx); return; }
+    if (ctx.match.over) { this.velocity.set(0, 0, 0); this.updateCamera(dt, ctx, 0); return; }
 
     // --- look
     this.yaw -= input.lookX;

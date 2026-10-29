@@ -1,5 +1,5 @@
 // Destructible palm trees: stump + two trunk segments + frond crown. When the trunk HP is gone the
-// upper part tips over (animated around the stump), then stays as a lying log (no collider).
+// upper part tips over (animated around the stump), then stays as a lying log with a low wood collider.
 import * as THREE from 'three';
 import { groundRange, tint } from './util.js';
 
@@ -65,7 +65,9 @@ export function buildTree(S, p, rnd) {
     const topRel = crown.pos.clone().sub(pivot);
     let fin = Math.PI / 2 - 0.05;
     const tmp = new THREE.Vector3();
-    for (let a = 0.05; a < Math.PI / 2; a += 0.02) {
+    // search past horizontal: a crown that leans against the fall direction (or a downhill fall)
+    // only touches the ground beyond 90 degrees
+    for (let a = 0.05; a < Math.PI * 0.85; a += 0.02) {
       tmp.copy(topRel).applyAxisAngle(axis, a).add(pivot);
       if (tmp.y - S.physics.heightAt(tmp.x, tmp.z) <= 0.35) { fin = a; break; }
     }
@@ -105,7 +107,11 @@ export function buildTree(S, p, rnd) {
       const t = k / 40, x = pivot.x + (E.x - pivot.x) * t, z = pivot.z + (E.z - pivot.z) * t, y = pivot.y + (E.y - pivot.y) * t;
       if (y - S.physics.heightAt(x, z) <= 0.6) { t0 = t; break; }
     }
-    if (t0 >= 0.98) return;
+    if (t0 >= 0.98) {
+      // crown is the only point near the ground: still block the last part of the trunk
+      if (E.y - S.physics.heightAt(E.x, E.z) > 1.2) return;
+      t0 = 0.6;
+    }
     const ax = pivot.x + (E.x - pivot.x) * t0, az = pivot.z + (E.z - pivot.z) * t0, ay = pivot.y + (E.y - pivot.y) * t0;
     const mx = (ax + E.x) / 2, mz = (az + E.z) / 2;
     const gmin = Math.min(S.physics.heightAt(ax, az), S.physics.heightAt(E.x, E.z), S.physics.heightAt(mx, mz));
