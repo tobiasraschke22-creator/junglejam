@@ -35,6 +35,27 @@ export function createBallistics(ctx, fx) {
     return c.r * 2 <= 0.5;
   }
 
+  /** Nearest dynamic debris along the ray (rigid-body world), defensive against a missing API. */
+  function rbRay(o, dir, maxDist) {
+    const rb = ctx.rb;
+    if (!rb || !rb.raycast || maxDist <= 0.05) return null;
+    try { return rb.raycast(o, dir, maxDist) || null; } catch (e) { return null; }
+  }
+
+  const IMPULSE = { rifle: 4, sniper: 12, pistol: 3 };
+  function hitDebris(shooter, r, weaponId, dir, mul, traveled) {
+    const body = r.body;
+    const mat = (body && body.userData && body.userData.material) || 'wood';
+    const mass = body && body.mass > 0 ? body.mass : 5;
+    const J = (IMPULSE[weaponId] || 3) * mul * (1 + 0.5 * Math.sqrt(mass));
+    try { if (ctx.rb.impulse) ctx.rb.impulse(body, r.point, new THREE.Vector3(dir.x * J, dir.y * J, dir.z * J)); } catch (e) { /* ignore */ }
+    const n = r.normal || _back.set(-dir.x, -dir.y, -dir.z);
+    fx.impact(mat, r.point, n, 0.08, false);
+    const dist = traveled + r.distance;
+    if (dist < 100) play('impact_' + (mat === 'leaf' || mat === 'bamboo' || mat === 'thatch' ? 'wood' : mat === 'sand' ? 'dirt' : mat), r.point);
+    return { type: 'debris', distance: r.distance, point: r.point, normal: n, body, collider: null, actor: null, part: null };
+  }
+
   function fireBullet(shooter, origin, dir, weaponId, muzzle) {
     const w = WEAPONS[weaponId];
     if (!w || !shooter) return null;
@@ -52,6 +73,13 @@ export function createBallistics(ctx, fx) {
     for (let step = 0; step <= maxPen; step++) {
       const filter = skip ? (c) => !skip.has(c) : undefined;
       hit = ctx.physics.raycast(o, dir, rem, { ignore: shooter, filter });
+      // loose debris (rigid bodies) in front of the static hit stops the bullet and gets shoved
+      const rbHit = rbRay(o, dir, hit ? hit.distance : rem);
+      if (rbHit) {
+        hit = hitDebris(shooter, rbHit, weaponId, dir, mul, traveled);
+        if (!first) first = hit;
+        break;
+      }
       if (!hit) break;
       if (!first) first = hit;
       const dist = traveled + hit.distance;

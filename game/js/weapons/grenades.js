@@ -62,7 +62,18 @@ export function createGrenades(ctx, fx, materials) {
     const len = _next.distanceTo(g.pos);
     if (len > 1e-5) {
       _dir.subVectors(_next, g.pos).divideScalar(len);
-      const hit = ctx.physics.raycast(g.pos, _dir, len + R, { terrain: false, actors: false });
+      let hit = ctx.physics.raycast(g.pos, _dir, len + R, { terrain: false, actors: false });
+      // bounce off loose debris too
+      if (ctx.rb && ctx.rb.raycast) {
+        let rh = null;
+        try { rh = ctx.rb.raycast(g.pos, _dir, hit ? Math.min(hit.distance, len + R) : len + R); } catch (e) { rh = null; }
+        if (rh && rh.point) {
+          if (ctx.rb.impulse && rh.body) {
+            try { ctx.rb.impulse(rh.body, rh.point, new THREE.Vector3(g.vel.x * 0.4, g.vel.y * 0.4, g.vel.z * 0.4)); } catch (e) { /* ignore */ }
+          }
+          hit = { point: rh.point, normal: rh.normal ? new THREE.Vector3(rh.normal.x, rh.normal.y, rh.normal.z) : new THREE.Vector3(-_dir.x, -_dir.y, -_dir.z) };
+        }
+      }
       if (hit) {
         _n.copy(hit.normal);
         g.pos.copy(hit.point).addScaledVector(_n, R + 0.01);
@@ -149,10 +160,14 @@ export function createGrenades(ctx, fx, materials) {
 
       const structure = opts && opts.structure != null ? opts.structure : damage * (GRENADE.structureDamage / GRENADE.damage);
       if (ctx.destruct) ctx.destruct.explode(new THREE.Vector3(px, py, pz), radius, structure, owner);
-      if (ctx.rb && ctx.rb.explosion) ctx.rb.explosion(new THREE.Vector3(px, py, pz), radius, opts && opts.impulse != null ? opts.impulse : damage * 0.5);
 
       // crater: only for blasts on the ground (not on top of a prop / roof) and not in water
       const gy0 = ctx.physics.heightAt(px, pz);
+      // rigid debris: push from a point below the blast so loose pieces are thrown up and rain down
+      if (ctx.rb && ctx.rb.explosion) {
+        const lift = opts && opts.lift != null ? opts.lift : 0.8;
+        ctx.rb.explosion(new THREE.Vector3(px, Math.min(py, gy0 + 0.3) - lift, pz), radius + lift, opts && opts.impulse != null ? opts.impulse : damage * 0.5);
+      }
       const depth = opts && opts.crater != null ? opts.crater : 0.6;
       if (depth > 0 && !water && gy0 > MAP.waterLevel && py - gy0 <= 1.0 && ctx.physics.deformTerrain) {
         const b = ctx.physics.deformTerrain(px, pz, radius * 0.45, depth);

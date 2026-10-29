@@ -37,7 +37,7 @@ export function createRockets(ctx, fx, materials, explode) {
   function detonate(r, point) {
     r.active = false;
     r.mesh.visible = false;
-    explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 130, shake: 1.5 });
+    explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 160, lift: 1.8, shake: 1.5 });
   }
 
   function update(dt) {
