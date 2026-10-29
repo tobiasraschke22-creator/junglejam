@@ -42,6 +42,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 11:10 UTC: Alle Module fertig und zusammengesteckt (Welt, Zerstörung, Waffen+Sound, Bots, HUD+Touch). Erste spielbare Demo veröffentlicht: https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH (Neu-Veröffentlichung: `python3 game/tools/build-artifact.py <ziel.html>` erzeugt Seite + Dateiliste, dann mit derselben Ziel-Datei erneut veröffentlichen, root = game). Prüfer-Runde 1 läuft.
 - 2026-10-29 11:15 UTC: Prüfer-Runde 1 ohne Abstürze, 6 kleine Funde behoben. Feinschliff-Runde gestartet (Waffenmodelle realistischer, Bot-Balance/Tempo, Handy-Leistung + Grafik, Bäume/Stämme der Zerstörung).
 - 2026-10-29 ~11:25 UTC: Erneut Nutzungslimit; Feinschliff halb fertig (Spiel läuft fehlerfrei, Stand gesichert). 15:32 UTC: Auftraggeber sagt „pausieren, ich sage Bescheid“. **Warten auf sein Signal.** Beim Weitermachen: die vier Helfer (Welt, Zerstörung, Waffen, Bots) per Nachricht ihre Feinschliff-Aufgabe zu Ende bringen lassen, dann Prüfer, dann Link neu veröffentlichen.
+- 2026-10-29 16:22 UTC: Weiter auf Signal des Auftraggebers. Ziel-Ende (3 h 30 min Rest) ca. 19:52 UTC.
 
 ## Sicherheits-Stände
 
