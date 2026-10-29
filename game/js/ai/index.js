@@ -69,7 +69,14 @@ export function createAI(ctx) {
     bot.spotIdx = Math.floor(Math.random() * 3);
   };
 
+  const _n = { x: 0, z: 0, y: 0 };
   S.onStuck = (bot) => {
+    if (bot.stuckCount >= 4 && nav.nearestFree(bot.position.x, bot.position.z, _n, 5, bot.position.y)) {
+      // wedged somewhere the grid cannot route out of (e.g. between tower legs): put the bot on the nearest free node
+      bot.position.set(_n.x, _n.y + 0.05, _n.z); bot.velocity.set(0, 0, 0);
+      bot.stuckCount = 0; bot.path = null; bot.hasGoal = false; bot.goalActive = false;
+      return;
+    }
     const k = bot.stuckCount % 3;
     if (k === 1) { bot.sideStepT = 0.7; bot.sideDir = Math.random() < 0.5 ? -1 : 1; bot.jumpT = 0.2; }
     else if (k === 2) { bot.path = null; bot.hasGoal = false; bot.replan = true; }
