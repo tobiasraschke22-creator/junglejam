@@ -75,13 +75,15 @@ vec4 cg = dual(tGrass, wp), cs = dual(tSoil, wp + 17.0), cm = dual(tMud, wp * 0.
 vec3 wn = normalize(vWN);
 vec4 cr;
 {
-  vec4 rx = texture2D(tRock, vWPos.zy * 0.16), rz = texture2D(tRock, vWPos.xy * 0.16), ry = texture2D(tRock, vWPos.xz * 0.16);
+  vec4 rx = texture2D(tRock, vWPos.zy * 0.27), rz = texture2D(tRock, vWPos.xy * 0.27);
+  vec4 ry = ${hi ? 'texture2D(tRock, vWPos.xz * 0.27)' : 'rx'};
   vec3 bw = pow(abs(wn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
   cr = rx * bw.x + ry * bw.y + rz * bw.z;
 }
 float macro = texture2D(tMacro, vWPos.xz * 0.0063).r;
-vec4 W = vSplat;
-float wd = vDirt;
+float steep = 1.0 - smoothstep(0.66, 0.86, wn.y);
+vec4 W = vec4(vSplat.xyz * (1.0 - steep), vSplat.w + (1.0 - vSplat.w) * steep);
+float wd = vDirt * (1.0 - steep);
 vec4 hh = vec4(cg.a, cs.a, cm.a, cr.a);
 vec4 bw4 = W * (0.15 + hh * hh * 1.6);
 float bd = wd * (0.15 + cd.a * cd.a * 1.6) * 1.6;
@@ -110,7 +112,7 @@ export function buildTerrain(ctx) {
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
   const g = ctx.grid, half = g.half, n = g.n;
   const step = q.key === 'low' ? 2 : 1;
-  const CH = 4; // chunks per side
+  const CH = q.key === 'low' ? 1 : 3; // chunks per side (fewer draw calls)
   const per = MAP.size / CH; // metres per chunk
 
   // ---- classification on the full 1 m grid (also feeds grass + vegetation)

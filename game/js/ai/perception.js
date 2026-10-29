@@ -61,6 +61,7 @@ function scan(bot, step, S) {
       if (sp > 3) rate *= 1.2;
       if (loud) rate *= 2.5;
       rate *= 1 - 0.85 * dens;
+      if (e.isPlayer && D.accuracy < 0.3) rate *= 0.6;   // beginner friendly
       if (bot.target === e) rate *= 3;
       spot = Math.min(1.2, spot + rate * step);
       if (bot.target === e || spot >= 1) {
@@ -88,6 +89,7 @@ function hunDur(D) { return D.reaction < 0.3 ? 9 : D.reaction < 0.4 ? 7 : D.reac
 function acquire(bot, e, S) {
   bot.target = e;
   bot.fireAfter = S.time + bot.diff.reaction * (0.25 + Math.random() * 0.4);
+  if (e.isPlayer) bot.fireAfter = Math.max(bot.fireAfter, S.time + 0.3 + bot.diff.reaction * (0.5 + Math.random() * 0.3));   // fair reaction time vs the human
   bot.burstLeft = 0; bot.burstPause = 0;
   bot.trackT = 0;
   bot.cs = bot.cs === 1 ? 1 : bot.cs;

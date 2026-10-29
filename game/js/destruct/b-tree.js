@@ -10,11 +10,11 @@ export function buildTree(S, p, rnd) {
   const obj = S.obj('tree', p, g.min - 0.08);
   const H = 7 + rnd() * 2.2;
   const segH = [1.4, 3.0, H - 4.4];
-  let r = 0.3 + rnd() * 0.05;
+  let r = 0.26 + rnd() * 0.03;
   const base = new THREE.Vector3();
   const dir = new THREE.Vector3(0, 1, 0);
   const la = rnd() * Math.PI * 2, lean = new THREE.Vector3(Math.cos(la), 0, Math.sin(la));
-  const bend = [0, 0.06 + rnd() * 0.06, 0.06 + rnd() * 0.06];
+  const bend = [0, 0.1 + rnd() * 0.08, 0.1 + rnd() * 0.1];
   const segs = [];
   let pivotLocal = null;
   const tn = tint(rnd, [1, 0.97, 0.92], 0.12);
@@ -49,7 +49,7 @@ export function buildTree(S, p, rnd) {
       if (tree.hp <= 0) fall(dir2);
     },
   };
-  trunkCell = S.cell(obj, [], { material: 'wood', handler, cyl: { x: p.x, z: p.z, y0: obj.y, y1: obj.y + Math.min(6, H - 1), r: 0.3 } });
+  trunkCell = S.cell(obj, [], { material: 'wood', handler, cyl: { x: p.x, z: p.z, y0: obj.y, y1: obj.y + Math.min(6, H - 1), r: 0.28 } });
 
   function fall(d) {
     tree.falling = true;
@@ -92,8 +92,29 @@ export function buildTree(S, p, rnd) {
       S.fx.leaves(crown.pos.x, crown.pos.y + 0.5, crown.pos.z, 14);
       S.sound('debris', crown.pos);
       for (const m of moving) { m.alive = false; S.debris.adopt(m, 50); }
+      logCollider(pivot, f);
       return true;
     });
+  }
+
+  /** Lying log: a low box over the part of the trunk that is near the ground (static, wood). */
+  function logCollider(pivot, f) {
+    const E = crown.pos;
+    let t0 = 1;
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40, x = pivot.x + (E.x - pivot.x) * t, z = pivot.z + (E.z - pivot.z) * t, y = pivot.y + (E.y - pivot.y) * t;
+      if (y - S.physics.heightAt(x, z) <= 0.6) { t0 = t; break; }
+    }
+    if (t0 >= 0.98) return;
+    const ax = pivot.x + (E.x - pivot.x) * t0, az = pivot.z + (E.z - pivot.z) * t0, ay = pivot.y + (E.y - pivot.y) * t0;
+    const mx = (ax + E.x) / 2, mz = (az + E.z) / 2;
+    const gmin = Math.min(S.physics.heightAt(ax, az), S.physics.heightAt(E.x, E.z), S.physics.heightAt(mx, mz));
+    const top = Math.max(ay, E.y) + 0.22, bot = Math.min(gmin, E.y - 0.2);
+    const hl = Math.hypot(E.x - ax, E.z - az) / 2;
+    const yaw = Math.atan2(-(E.z - az), E.x - ax);
+    S.physics.addBox(mx, (top + bot) / 2, mz, Math.max(0.2, hl), (top - bot) / 2, 0.24, yaw, { static: true, material: 'wood' });
+    const ex = Math.abs(Math.cos(yaw)) * hl + 0.3, ez = Math.abs(Math.sin(yaw)) * hl + 0.3;
+    S.ctx.events.emit('navChanged', { minX: mx - ex, maxX: mx + ex, minZ: mz - ez, maxZ: mz + ez });
   }
   obj.tree = tree;
 }

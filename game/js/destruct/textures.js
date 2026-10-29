@@ -135,18 +135,6 @@ function bambooTex(aniso) {
   }), aniso);
 }
 
-function barkTex(aniso) {
-  return canvasTex(128, 256, (g, w, h) => paint(g, w, h, (u, v, o) => {
-    const warp = fbm(u, v, 4, 8, 2, 101);
-    const ring = Math.sin((v * 10 + warp * 0.8) * TAU);
-    const fibre = fbm(u, v, 24, 6, 3, 103);
-    const scar = clamp01((ring - 0.55) * 3);
-    let t = 0.5 + (fibre - 0.5) * 0.8 - scar * 0.35;
-    t = clamp01(t);
-    o[0] = mix(46, 140, t); o[1] = mix(38, 122, t); o[2] = mix(30, 98, t);
-  }), aniso);
-}
-
 // ---------------------------------------------------------------- barrel
 export const BARREL_PROFILE = [
   [0.0, -0.5], [0.40, -0.5], [0.44, -0.495], [0.50, -0.46], [0.50, -0.40], [0.47, -0.37], [0.47, -0.30],
@@ -205,34 +193,9 @@ function paint2(g, x, y, w, h) {
   }
 }
 
-// ---------------------------------------------------------------- palm frond (alpha-tested)
-function leafTex(aniso) {
-  return canvasTex(128, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    g.lineCap = 'round';
-    const n = 44;
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      const y = h - 6 - t * (h - 20);
-      const len = (w * 0.47) * (0.35 + 0.65 * Math.sin(Math.min(1, t * 1.15 + 0.1) * Math.PI * 0.62)) * (1 - t * 0.45);
-      for (const s of [-1, 1]) {
-        const gr = 100 + Math.random() * 50;
-        g.strokeStyle = `rgb(${30 + Math.random() * 30},${gr},${22 + Math.random() * 20})`;
-        g.lineWidth = 3.6 - t * 1.6;
-        g.beginPath();
-        g.moveTo(w / 2, y);
-        g.quadraticCurveTo(w / 2 + s * len * 0.55, y - len * 0.42, w / 2 + s * len, y - len * 0.2 + 6 + t * 4);
-        g.stroke();
-      }
-    }
-    g.strokeStyle = 'rgb(58,86,30)'; g.lineWidth = 4;
-    g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 4); g.stroke();
-  }, aniso, false);
-}
-
 export function createTextures(aniso = 4) {
   return {
     wood: woodTex(aniso), crate: crateTex(aniso), stone: stoneTex(aniso), sandbag: sandbagTex(aniso),
-    thatch: thatchTex(aniso), bamboo: bambooTex(aniso), bark: barkTex(aniso), barrel: barrelTex(aniso), leaf: leafTex(aniso),
+    thatch: thatchTex(aniso), bamboo: bambooTex(aniso), barrel: barrelTex(aniso),
   };
 }

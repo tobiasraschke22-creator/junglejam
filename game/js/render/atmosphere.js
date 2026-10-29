@@ -54,7 +54,7 @@ export function buildAtmosphere(ctx, uTime) {
   const dens = 1.55 / q.viewDist;
   scene.fog = new THREE.FogExp2(horizon.clone().multiplyScalar(0.98), dens);
   scene.background = horizon.clone();
-  camera.far = q.viewDist;
+  camera.far = q.key === 'low' ? q.viewDist * 0.88 : q.viewDist;
   camera.updateProjectionMatrix();
 
   // --- lights

@@ -167,3 +167,73 @@ export function makeEnvMap(renderer) {
     return null;
   }
 }
+
+function noiseCanvas(size, base, spread, speck, speckAlpha) {
+  const [c, g] = canvas(size, size);
+  g.fillStyle = base;
+  g.fillRect(0, 0, size, size);
+  const img = g.getImageData(0, 0, size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * spread;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  for (let i = 0; i < size * size * 0.006; i++) {
+    g.fillStyle = speck.replace('A', (Math.random() * speckAlpha).toFixed(2));
+    g.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 1.5, 1);
+  }
+  return c;
+}
+
+function rep(t, n) {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(n, n);
+  return t;
+}
+
+/** Parkerized metal: albedo with edge-wear speckle + grain bump/roughness (same texture reused). */
+export function metalDetail() {
+  const c = noiseCanvas(128, '#d4d4d4', 38, 'rgba(255,255,255,A)', 0.9);
+  const g = c.getContext('2d');
+  for (let i = 0; i < 14; i++) {   // faint brushing streaks
+    g.fillStyle = `rgba(255,255,255,${0.04 + Math.random() * 0.05})`;
+    g.fillRect(0, Math.random() * 128, 128, 1);
+  }
+  return [rep(tex(c), 14), rep(tex(c, false), 14)];
+}
+
+/** Stippled polymer (grip texture). */
+export function polymerDetail() {
+  const c = noiseCanvas(128, '#cfcfcf', 30, 'rgba(0,0,0,A)', 0.7);
+  return [rep(tex(c), 18), rep(tex(c, false), 18)];
+}
+
+/** Ripstop uniform cloth in muted multicam tones (low contrast so it reads as fabric). */
+export function uniformTexture() {
+  const [c, g] = canvas(128, 128);
+  g.fillStyle = '#6b6a50';
+  g.fillRect(0, 0, 128, 128);
+  const cols = ['#5a5c44', '#7b7556', '#4d5038', '#837c5d'];
+  for (let i = 0; i < 38; i++) {
+    g.fillStyle = cols[i % 4];
+    g.globalAlpha = 0.55;
+    g.beginPath();
+    g.ellipse(Math.random() * 128, Math.random() * 128, 7 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 6.28);
+    g.fill();
+  }
+  g.globalAlpha = 0.18;
+  g.fillStyle = '#000';
+  for (let i = 0; i < 128; i += 2) { g.fillRect(i, 0, 1, 128); g.fillRect(0, i, 128, 1); }
+  return rep(tex(c), 3);
+}
+
+/** Black tactical glove: fabric weave with leather palm speckle. */
+export function tacGloveTexture() {
+  const c = noiseCanvas(64, '#2b2d2f', 26, 'rgba(120,120,120,A)', 0.4);
+  const g = c.getContext('2d');
+  g.globalAlpha = 0.25;
+  g.fillStyle = '#000';
+  for (let i = 0; i < 64; i += 2) g.fillRect(i, 0, 1, 64);
+  return rep(tex(c), 4);
+}

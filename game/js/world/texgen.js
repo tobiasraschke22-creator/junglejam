@@ -180,7 +180,7 @@ export function buildGroundTextures(size, aniso) {
 
   // ---- rock (layered, cracked) -----------------------------------------------------------
   {
-    const f1 = tileFbm(41, 3, 6), f2 = tileFbm(42, 4, 5, 0.55, 1, 5), f3 = tileFbm(43, 9, 4);
+    const f1 = tileFbm(41, 3, 6), f2 = tileFbm(42, 6, 5, 0.55), f3 = tileFbm(43, 9, 4);
     const dk = hex(0x2c2926), md = hex(0x4d4942), lt = hex(0x6f695c), moss = hex(0x4a5e2c);
     const img = makeTile(S, (u, v) => {
       const n = f1(u, v), st = f2(u, v), r = Math.abs(f3(u, v) - 0.5) * 2;

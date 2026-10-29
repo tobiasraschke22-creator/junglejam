@@ -12,6 +12,7 @@ export const MATS = {
   thatch:  { snd: 'wood_break',  dust: [0.64, 0.54, 0.32], frag: 2 },
 };
 
+export const REGION_POOLS = ['wood', 'stone', 'sandbag', 'bamboo'];
 const MIN_HALF = 0.07;
 const rnd = Math.random;
 const _e = new THREE.Euler();
@@ -33,6 +34,8 @@ export function createCore(ctx, pools, fx, debris) {
     lastSnd[name] = t;
     ctx.audio?.play?.(name, pos);
   };
+  /** Heavy pools are split into 4 map quadrants so frustum culling works. */
+  S.poolKey = (name, obj) => (REGION_POOLS.includes(name) ? `${name}@${(obj.x >= 0 ? 1 : 0) + (obj.z >= 0 ? 2 : 0)}` : name);
   S.after = (sec, fn) => S.timers.push({ t: S.time + sec, fn });
 
   // ------------------------------------------------------------ objects & parts
@@ -59,7 +62,8 @@ export function createCore(ctx, pools, fx, debris) {
    *         frag?, fragPool?, fragSize?, kind? }
    */
   S.part = (obj, s) => {
-    const pool = pools[s.pool];
+    const key = S.poolKey(s.pool, obj);
+    const pool = pools[key];
     const idx = pool.alloc();
     const local = new THREE.Vector3(s.at[0], s.at[1], s.at[2]);
     const size = new THREE.Vector3(s.size[0], s.size[1], s.size[2]);
@@ -75,7 +79,7 @@ export function createCore(ctx, pools, fx, debris) {
     const pos = obj.toWorld(local.x, local.y, local.z);
     const mat = s.mat || 'wood';
     const p = {
-      obj, poolName: s.pool, idx, local, size, ext, quat, pos, mat,
+      obj, poolName: key, idx, local, size, ext, quat, pos, mat,
       hp: s.hp ?? 60, maxHp: s.hp ?? 60, tint: s.tint || WHITE, cell: null, kind: s.kind || '',
       supports: [], supporting: [], minSupports: 0, alive: true, queued: false,
       frag: s.frag ?? MATS[mat].frag, fragPool: s.fragPool || null, fragSize: s.fragSize || null,
@@ -173,7 +177,7 @@ export function createCore(ctx, pools, fx, debris) {
       sz.max(_v.set(0.05, 0.05, 0.05));
       pp.copy(part.pos).add(_v.set((rnd() - 0.5) * part.size.x * 0.5, (rnd() - 0.5) * part.size.y * 0.5, (rnd() - 0.5) * part.size.z * 0.5));
       q.copy(part.quat).multiply(new THREE.Quaternion().setFromEuler(_e.set(rnd() * 6, rnd() * 6, rnd() * 6)));
-      debris.spawn(part.fragPool || part.poolName, pp, q, sz, kickVel(dir, power), randAng(14), part.tint);
+      debris.spawn(part.fragPool ? S.poolKey(part.fragPool, part.obj) : part.poolName, pp, q, sz, kickVel(dir, power), randAng(14), part.tint);
     }
   }
 

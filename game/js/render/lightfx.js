@@ -32,7 +32,7 @@ void main() {
   float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
   across = smoothstep(0.0, 0.8, across);
   float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-  float a = across * along * vI * 0.10;
+  float a = across * along * vI * 0.30;
   gl_FragColor = vec4(uColor * a, a);
   #include <fog_fragment>
 }`;
@@ -75,7 +75,7 @@ export function createLightFx(ctx, sunDir, uTime) {
     const inst = new Float32Array(N * 4);
     let s = 99;
     const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
-    for (let i = 0; i < N; i++) { inst[i * 4] = rnd(); inst[i * 4 + 1] = rnd(); inst[i * 4 + 2] = 1.2 + rnd() * 2.2; inst[i * 4 + 3] = rnd(); }
+    for (let i = 0; i < N; i++) { inst[i * 4] = rnd(); inst[i * 4 + 1] = rnd(); inst[i * 4 + 2] = 1.8 + rnd() * 2.8; inst[i * 4 + 3] = rnd(); }
     g.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst, 4));
     g.instanceCount = N;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);

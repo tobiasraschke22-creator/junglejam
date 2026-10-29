@@ -200,6 +200,21 @@ export class Bot extends Actor {
       const d2 = dx * dx + dz * dz;
       if (d2 < 1.44 && d2 > 1e-4) { const d = Math.sqrt(d2); const k = (1.2 - d) / 1.2; px += (dx / d) * k; pz += (dz / d) * k; }
     }
+    // make room for the human player (team mates only)
+    const pl = S.ctx.player;
+    if (this.team === 'A' && pl && pl.alive) {
+      const dx = this.position.x - pl.position.x, dz = this.position.z - pl.position.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < 6.25 && d2 > 1e-4) {
+        const d = Math.sqrt(d2), k = (2.5 - d) / 2.5;
+        const pvx = pl.velocity.x, pvz = pl.velocity.z;
+        const toward = pvx * -dx + pvz * -dz > 0.5 * d;           // player is walking toward this bot
+        // push sideways relative to the player's motion (or straight away when standing)
+        let sx = dx / d, sz = dz / d;
+        if (toward) { const pl2 = Math.hypot(pvx, pvz) || 1; const cx = -pvz / pl2, cz = pvx / pl2; const sgn = (cx * dx + cz * dz) >= 0 ? 1 : -1; sx = cx * sgn * 0.8 + sx * 0.4; sz = cz * sgn * 0.8 + sz * 0.4; }
+        px += sx * k * (toward ? 3 : 1.5); pz += sz * k * (toward ? 3 : 1.5);
+      }
+    }
     const v = this.velocity;
     let tx = wx * speed + px * 2.5, tz = wz * speed + pz * 2.5;
 

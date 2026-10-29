@@ -7,16 +7,20 @@ import { PROPS, BASES, TEMPLE, WEST_RUINS, RIVER, riverDist } from './layout.js'
 import { MeshBuilder } from './meshbuild.js';
 import * as P from './plants.js';
 
-const TILE = 60;
+const BARK_TILE = 120;
 
 export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const q = ctx.quality;
   const V = q.vegetation;
   const detail = q.key === 'low' ? 0.5 : q.key === 'medium' ? 0.75 : 1;
   const rng = mulberry32(20261029);
+  const TILE = q.key === 'low' ? 120 : 60; // coarser tiles = fewer draw calls on phones
   const half = MAP.size / 2, n = ctx.grid.n, NT = MAP.size / TILE;
   const phys = ctx.physics;
   const low = new Array(NT * NT), bark = new Array(NT * NT);
+  const NB = MAP.size / BARK_TILE;
+  const bIdx = (x, z) => clamp(Math.floor((z + half) / BARK_TILE), 0, NB - 1) * NB + clamp(Math.floor((x + half) / BARK_TILE), 0, NB - 1);
+  const BB = (x, z) => (bark[bIdx(x, z)] ||= new MeshBuilder());
   const tall = q.shadows ? new Array(NT * NT) : low; // without shadows the casting list merges into the low list
   const blobs = [];
   const stats = { trees: 0, palms: 0, banana: 0, fern: 0, bush: 0, tuft: 0, rock: 0, log: 0 };
@@ -78,7 +82,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 4.4, base: 18, temple: 25, ruins: 15, prop: 4.8, ny: 0.8, water: 0.8, solid: 3 })) return;
     if (hNear(treeH, x, z, 5.2)) return;
     const y = hAt(x, z);
-    const t = P.bigTree(B(tall, x, z), B(bark, x, z), x, y, z, rng, detail);
+    const t = P.bigTree(B(tall, x, z), BB(x, z), x, y, z, rng, detail);
     phys.addCylinder(x, z, y - 1, y + t.H * 0.92, t.r, { static: true, material: 'wood' });
     hAdd(treeH, x, z, t.r); stats.trees++;
   });
@@ -89,7 +93,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 3.2, base: 14, temple: 18, ruins: 12, prop: 3.4, ny: 0.82, water: 0.6 })) return;
     if (hNear(treeH, x, z, 3.0)) return;
     const y = hAt(x, z);
-    const t = P.palm(B(tall, x, z), B(bark, x, z), x, y, z, rng, detail);
+    const t = P.palm(q.key === 'high' ? B(tall, x, z) : B(low, x, z), BB(x, z), x, y, z, rng, detail);
     phys.addCylinder(x, z, y - 0.5, y + 8, 0.3, { static: true, material: 'wood' });
     hAdd(treeH, x, z, 0.3); stats.palms++;
   });
@@ -104,7 +108,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
       if (!clear(px, pz, { pd: 3.4, base: 13, temple: 17, ruins: 11, prop: 3.4, ny: 0.8, water: 0.4 })) continue;
       if (hNear(treeH, px, pz, 1.8)) continue;
       const y = hAt(px, pz);
-      const b = P.banana(B(low, px, pz), B(bark, px, pz), px, y, pz, rng);
+      const b = P.banana(B(low, px, pz), BB(px, pz), px, y, pz, rng, detail);
       blobs.push({ x: b.x, z: b.z, r: b.r * 0.7, h: b.h, y }); stats.banana++;
     }
   });
@@ -137,19 +141,19 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, o) || !clear(x0, z0, o) || !clear(x1, z1, o)) continue;
     if (hNear(treeH, x, z, len * 0.5 + 1.2)) continue;
     const y0 = hAt(x0, z0), y1 = hAt(x1, z1);
-    P.log(B(bark, x, z), x0, y0 - 0.05, z0, x1, y1 - 0.05, z1, rad);
+    P.log(BB(x, z), x0, y0 - 0.05, z0, x1, y1 - 0.05, z1, rad);
     phys.addBox(x, (y0 + y1) / 2 + rad * 0.55, z, len / 2 * 0.95, rad * 0.8, rad * 0.8, -a, { static: true, material: 'wood' });
     hAdd(solidH, x, z, len / 2); stats.log++;
   }
 
   // ---- understorey: bushes, ferns, broad leaves, flowers, grass tufts -----------------------
-  scatter(4.2 / Math.sqrt(Math.max(0.5, V)), (x, z) => { // bushes
+  scatter(4.2 / Math.sqrt(Math.max(0.75, V)), (x, z) => { // bushes
     const pd = pdAt(x, z);
     if (rng() > 0.5 * underN(x, z) * ramp(pd, 2.8, 7)) return;
     if (!clear(x, z, { pd: 2.8, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.75, water: 0.3 })) return;
     if (hNear(treeH, x, z, 1.4)) return;
     const y = hAt(x, z), s = 0.8 + rng() * 0.7;
-    P.bush(B(low, x, z), x, y, z, rng, s);
+    (q.key === 'low' ? P.bushLite : P.bush)(B(low, x, z), x, y, z, rng, s);
     blobs.push({ x, z, r: 1.0 * s, h: 1.5 * s, y }); stats.bush++;
   });
   scatter(2.6 / Math.sqrt(Math.max(0.5, V)), (x, z) => { // ferns
@@ -157,7 +161,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (rng() > 0.62 * underN(x, z) * ramp(pd, 1.6, 6)) return;
     if (!clear(x, z, { pd: 1.8, base: 10, temple: 13.5, ruins: 7, prop: 3.0, ny: 0.7, water: 0.15 })) return;
     if (hNear(treeH, x, z, 0.9)) return;
-    P.fern(B(low, x, z), x, hAt(x, z), z, rng, 0.8 + rng() * 0.6); stats.fern++;
+    P.fern(B(low, x, z), x, hAt(x, z), z, rng, 0.8 + rng() * 0.6, detail); stats.fern++;
   });
   scatter(9, (x, z) => { // broad-leaf plants
     if (rng() > 0.55 * V * underN(x, z)) return;
@@ -169,7 +173,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 2.4, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.8, water: 0.3 })) return;
     P.flowerPlant(B(low, x, z), x, hAt(x, z), z, rng);
   });
-  const tuftP = q.grassBlades ? 0.3 : 0.75;
+  const tuftP = q.grassBlades ? 0.3 : 0.55;
   scatter(2.1, (x, z) => { // tufts of grass
     const pd = pdAt(x, z);
     if (rng() > tuftP * (0.35 + 0.65 * V) * ramp(pd, 0.8, 4)) return;

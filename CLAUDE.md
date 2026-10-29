@@ -40,6 +40,8 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 07:40 UTC: Nutzungslimit erreicht, Pause bis 10:30 UTC. HUD+Touch fertig; Welt, Zerstörung, Waffen+Sound, Bots halb fertig (Stand gesichert, Spiel startet fehlerfrei mit 10 Akteuren).
 - 2026-10-29 10:35 UTC: Arbeit fortgesetzt nach „Fortsetzungsplan“ (unten).
 - 2026-10-29 11:10 UTC: Alle Module fertig und zusammengesteckt (Welt, Zerstörung, Waffen+Sound, Bots, HUD+Touch). Erste spielbare Demo veröffentlicht: https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH (Neu-Veröffentlichung: `python3 game/tools/build-artifact.py <ziel.html>` erzeugt Seite + Dateiliste, dann mit derselben Ziel-Datei erneut veröffentlichen, root = game). Prüfer-Runde 1 läuft.
+- 2026-10-29 11:15 UTC: Prüfer-Runde 1 ohne Abstürze, 6 kleine Funde behoben. Feinschliff-Runde gestartet (Waffenmodelle realistischer, Bot-Balance/Tempo, Handy-Leistung + Grafik, Bäume/Stämme der Zerstörung).
+- 2026-10-29 ~11:25 UTC: Erneut Nutzungslimit; Feinschliff halb fertig (Spiel läuft fehlerfrei, Stand gesichert). 15:32 UTC: Auftraggeber sagt „pausieren, ich sage Bescheid“. **Warten auf sein Signal.** Beim Weitermachen: die vier Helfer (Welt, Zerstörung, Waffen, Bots) per Nachricht ihre Feinschliff-Aufgabe zu Ende bringen lassen, dann Prüfer, dann Link neu veröffentlichen.
 
 ## Sicherheits-Stände
 
@@ -90,7 +92,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 
 ### Arbeitszeit-Regel
 - Die 5 Stunden zählen **nur echte Arbeitszeit**. Pausen wegen Nutzungslimit zählen nicht.
-- Arbeitszeit-Konto: 07:00–07:40 UTC = 40 min verbraucht. Rest: 4 h 20 min ab 10:35 UTC → Ziel-Ende ca. 14:55 UTC (verschiebt sich um jede weitere Limit-Pause).
+- Arbeitszeit-Konto: 07:00–07:40 UTC (40 min) + 10:35–11:25 UTC (50 min) = 1 h 30 min verbraucht. **Rest: 3 h 30 min** ab dem nächsten Weitermachen.
 - Bei einer Limit-Pause: Stand committen, hier Zeit vermerken, automatische Fortsetzung kurz nach dem Reset einplanen.
 
 ### Fortsetzungsplan (nach der Limit-Pause, ab 10:35 UTC)

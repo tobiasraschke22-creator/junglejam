@@ -138,29 +138,30 @@ export function palm(b, bb, x, y, z, rng, detail = 1) {
   const g = 0.85 + rng() * 0.25;
   for (let i = 0; i < n; i++) {
     const yaw = (i / n) * TAU + rng() * 0.5;
-    frond(b, 'palm', top[0], top[1], top[2], yaw, 3.3 + rng() * 1.5, 2.4 + rng() * 0.6, 0.55 + rng() * 0.6, 1.6 + rng() * 0.7, 4, [g * 0.95, g, g * 0.85], 0.35, 0.8);
+    frond(b, 'palm', top[0], top[1], top[2], yaw, 3.3 + rng() * 1.5, 2.4 + rng() * 0.6, 0.55 + rng() * 0.6, 1.6 + rng() * 0.7, detail < 0.6 ? 2 : 4, [g * 0.95, g, g * 0.85], 0.35, 0.8);
   }
   return { r: 0.3, top: top[1] };
 }
 
-export function banana(b, bb, x, y, z, rng) {
+export function banana(b, bb, x, y, z, rng, detail = 1) {
   const H = 1.4 + rng() * 1.2;
   const top = trunk(bb, x, y - 0.1, z, H, (hh) => 0.17 - 0.05 * (hh / H), (rng() - 0.5) * 0.3, (rng() - 0.5) * 0.3, 5, 2.5, [0.8, 1.0, 0.55]);
   const n = 6 + Math.floor(rng() * 3);
   const g = 0.85 + rng() * 0.25;
   for (let i = 0; i < n; i++) {
     const len = 2.1 + rng() * 1.1;
-    frond(b, 'banana', top[0], top[1], top[2], (i / n) * TAU + rng() * 0.6, len, len * 0.5, 0.75 + rng() * 0.5, 1.5 + rng() * 0.6, 3, [g, g, g * 0.85], 0.25, 0.75);
+    frond(b, 'banana', top[0], top[1], top[2], (i / n) * TAU + rng() * 0.6, len, len * 0.5, 0.75 + rng() * 0.5, 1.5 + rng() * 0.6, detail < 0.6 ? 2 : 3, [g, g, g * 0.85], 0.25, 0.75);
   }
   return { x: top[0], z: top[2], r: 1.9, h: 2.4 + H * 0.5 };
 }
 
-export function fern(b, x, y, z, rng, scale = 1) {
-  const n = 7 + Math.floor(rng() * 4);
+export function fern(b, x, y, z, rng, scale = 1, detail = 1) {
+  const n = detail < 0.6 ? 5 + Math.floor(rng() * 2) : 7 + Math.floor(rng() * 4);
+  const segs = detail < 0.6 ? 1 : 2;
   const g = 0.8 + rng() * 0.35;
   for (let i = 0; i < n; i++) {
     const len = (0.85 + rng() * 0.75) * scale;
-    frond(b, 'fern', x, y, z, (i / n) * TAU + rng() * 0.6, len, len * 0.85, 0.75 + rng() * 0.55, 1.3 + rng() * 0.7, 2, [g, g, g * 0.9], 0.07, 0.6);
+    frond(b, 'fern', x, y, z, (i / n) * TAU + rng() * 0.6, len, len * 0.85, 0.75 + rng() * 0.55, 1.3 + rng() * 0.7, segs, [g, g, g * 0.9], 0.07, 0.6);
   }
   return { r: 1.1 * scale, h: 0.9 * scale };
 }
@@ -182,6 +183,16 @@ export function bush(b, x, y, z, rng, scale = 1) {
     card(b, 'bush', px, py, pz, ax, up, s, s, [n3[0] * nl, n3[1] * nl, n3[2] * nl], [g, g, g * 0.9], 0.12, 0.65);
   }
   return { r: 1.1 * scale, h: 1.5 * scale };
+}
+
+/** Cheap bush: three crossed cards (used on the low preset to keep the jungle dense). */
+export function bushLite(b, x, y, z, rng, scale = 1) {
+  const g = 0.75 + rng() * 0.35, s = (0.8 + rng() * 0.4) * scale, a0 = rng() * Math.PI;
+  for (let i = 0; i < 2; i++) {
+    const a = a0 + i * 1.57;
+    card(b, 'bush', x, y + s * 0.75, z, [Math.cos(a), 0, Math.sin(a)], [0, 1, 0], s * 1.05, s * 0.8, [0, 1, 0], [g, g, g * 0.9], 0.1, 0.6);
+  }
+  card(b, 'bush', x, y + s * 1.0, z, [Math.cos(a0), 0, Math.sin(a0)], [-Math.sin(a0), 0, Math.cos(a0)], s * 0.95, s * 0.95, [0, 1, 0], [g, g, g * 0.9], 0.1, 0.9);
 }
 
 export function broadleaf(b, x, y, z, rng) {
@@ -216,8 +227,9 @@ const _ico = new Map();
 export function rock(b, THREE, x, y, z, rng, size, mossy = 0.5) {
   const sx = size * (0.9 + rng() * 0.5), sy = size * (0.55 + rng() * 0.35), sz = size * (0.9 + rng() * 0.5);
   const yaw = rng() * TAU, cs = Math.cos(yaw), sn = Math.sin(yaw);
-  let geo = _ico.get(1);
-  if (!geo) { geo = new THREE.IcosahedronGeometry(1, 1); _ico.set(1, geo); }
+  const dkey = size >= 1.1 ? 1 : 0;
+  let geo = _ico.get(dkey);
+  if (!geo) { geo = new THREE.IcosahedronGeometry(1, dkey); _ico.set(dkey, geo); }
   const p = geo.attributes.position;
   const disp = new Map();
   const key = (i) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;

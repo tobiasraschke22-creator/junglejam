@@ -2,6 +2,7 @@
 // world-scale UVs in the vertex shader so scaled instances never stretch their textures.
 import * as THREE from 'three';
 import { createTextures } from './textures.js';
+import { buildLeafAtlas, buildBarkTexture } from '../world/leafatlas.js';
 
 const BOX_UV = `
 #include <uv_vertex>
@@ -36,8 +37,19 @@ const CYL_UV = `
   #endif
 }`;
 
+const BARK_UV = `
+#include <uv_vertex>
+{
+  float jsLen = length(instanceMatrix[1].xyz);
+  float jsC = max(1.0, floor(3.14159 * length(instanceMatrix[0].xyz) / 1.6 + 0.5));
+  vec2 jsUv = vec2(uv.x * jsC + fract(jsSeed * 13.37), uv.y * jsLen / 1.6 + fract(jsSeed * 7.77));
+  #ifdef USE_MAP
+    vMapUv = jsUv;
+  #endif
+}`;
+
 function patch(mat, chunk, tile) {
-  mat.customProgramCacheKey = () => 'js-uv-' + (chunk === BOX_UV ? 'box' : 'cyl') + tile;
+  mat.customProgramCacheKey = () => 'js-uv-' + (chunk === BOX_UV ? 'box' : chunk === BARK_UV ? 'bark' : 'cyl') + tile;
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute float jsSeed;\n#define JS_TILE ${tile.toFixed(3)}`)
@@ -46,22 +58,50 @@ function patch(mat, chunk, tile) {
   return mat;
 }
 
+/** Palm foliage: same look and wind as the world vegetation (Lambert, atlas leaf, sway), instanced. */
+function foliageMaterial(ctx, aniso, uTime) {
+  const atlas = buildLeafAtlas(512, aniso);
+  const m = new THREE.MeshLambertMaterial({
+    map: atlas, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: !!ctx.quality?.antialias,
+  });
+  m.customProgramCacheKey = () => 'js-foliage';
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = uTime;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+{
+  vec3 ip = instanceMatrix[3].xyz;
+  float ph = (position.x + ip.x) * 0.21 + (position.z + ip.z) * 0.17;
+  float gust = 0.6 + 0.8 * (sin(uTime * 0.6 + ip.x * 0.04 + ip.z * 0.03) * 0.5 + 0.5);
+  float w1 = sin(uTime * 1.9 + ph), w2 = sin(uTime * 3.3 + ph * 1.7 + 1.3);
+  transformed.x += (w1 * 0.6 + w2 * 0.4) * aSway * gust;
+  transformed.z += (cos(uTime * 1.6 + ph * 1.3) * 0.7 + w2 * 0.3) * aSway * gust;
+}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.15, 0.05);');
+  };
+  return m;
+}
+
 export function createMaterials(ctx) {
   const aniso = Math.min(4, ctx.renderer.capabilities.getMaxAnisotropy?.() || 1);
   const t = createTextures(aniso);
+  const uTime = { value: 0 };
+  const barkTex = buildBarkTexture(ctx.quality?.key === 'low' ? 256 : 512, aniso);
   const bump = ctx.quality?.key !== 'low';
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
   const withBump = (map, scale) => (bump ? { bumpMap: map, bumpScale: scale } : {});
   return {
-    tex: t,
+    tex: t, uTime,
     wood: patch(std({ map: t.wood, roughness: 0.86, ...withBump(t.wood, 1.6) }), BOX_UV, 1.0),
     stone: patch(std({ map: t.stone, roughness: 0.95, ...withBump(t.stone, 2.2) }), BOX_UV, 0.8),
     thatch: patch(std({ map: t.thatch, roughness: 1.0, ...withBump(t.thatch, 2.0) }), BOX_UV, 0.7),
     bamboo: patch(std({ map: t.bamboo, roughness: 0.55, ...withBump(t.bamboo, 0.8) }), CYL_UV, 1.0),
-    trunk: patch(std({ map: t.bark, roughness: 0.95, ...withBump(t.bark, 2.5) }), CYL_UV, 0.7),
+    trunk: patch(new THREE.MeshLambertMaterial({ map: barkTex, emissive: 0x2a2118 }), BARK_UV, 1.0),
     crate: std({ map: t.crate, roughness: 0.88, ...withBump(t.crate, 1.4) }),
     sandbag: std({ map: t.sandbag, roughness: 1.0, ...withBump(t.sandbag, 1.2) }),
     barrel: std({ map: t.barrel, roughness: 0.5, metalness: 0.45, ...withBump(t.barrel, 1.0) }),
-    foliage: std({ map: t.leaf, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, color: 0xf0ffe0, emissive: 0x153b0c, emissiveIntensity: 0.6 }),
+    foliage: foliageMaterial(ctx, aniso, uTime),
   };
 }

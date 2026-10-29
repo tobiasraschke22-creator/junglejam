@@ -74,7 +74,16 @@ export class Pool {
     mesh.instanceMatrix = new THREE.InstancedBufferAttribute(mat, 16).setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
     mesh.count = this.n;
-    mesh.frustumCulled = false;
+    // fixed culling sphere around the static instances (+ margin for flying debris)
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < this.n; i++) {
+      const x = mat[i * 16 + 12], y = mat[i * 16 + 13], z = mat[i * 16 + 14];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    mesh.boundingSphere = this.n
+      ? new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 32)
+      : new THREE.Sphere(new THREE.Vector3(), 400);
+    mesh.frustumCulled = true;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = 'destruct-' + this.name;

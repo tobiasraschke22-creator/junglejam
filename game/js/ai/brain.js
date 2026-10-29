@@ -63,9 +63,12 @@ function updateBias(bot, dt) {
   if (bot.biasT > 0) return;
   bot.biasT = 0.16 + Math.random() * 0.18;
   const D = bot.diff;
-  const base = lerp(0.07, 0.0055, Math.min(1, D.accuracy)) * (bot.weapon === 'sniper' ? 0.35 : 1);
+  const sn = bot.weapon === 'sniper';
+  const base = lerp(0.11, 0.0055, Math.min(1, D.accuracy)) * (sn ? 0.5 : 1);
   const hsp = Math.hypot(bot.velocity.x, bot.velocity.z);
-  let s = base * (hsp > 1.5 ? 1.35 : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
+  const tg = bot.target;
+  const kind = (D.accuracy < 0.3 ? 1.6 : 1) * (tg && tg.isPlayer ? (D.accuracy < 0.3 ? 1.4 : D.accuracy < 0.5 ? 1.2 : 1) : 1);   // easy bots are sloppy, and gentle with the human
+  let s = kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
   bot.sigma = s;
   bot.aimBiasY = (Math.random() * 2 - 1) * s;
   bot.aimBiasP = (Math.random() * 2 - 1) * s * 0.7;
@@ -80,7 +83,7 @@ function shoot(bot, e, seen, dt, S) {
     if (dist < 13 && bot.weapon === 'sniper') { bot.switchWeapon('pistol'); return; }
     if (dist > 22 && bot.weapon === 'pistol') { bot.switchWeapon('sniper'); return; }
   }
-  const range = bot.weapon === 'sniper' ? D.viewDist * 1.8 : bot.weapon === 'pistol' ? 40 : Math.min(D.viewDist * 1.1, 95);
+  const range = bot.weapon === 'sniper' ? D.viewDist * 1.5 : bot.weapon === 'pistol' ? 40 : Math.min(D.viewDist * 1.1, 95);
   if (dist > range) return;
   if (!bot.canFire()) return;
   const thresh = bot.weapon === 'sniper' ? 0.02 : 0.015 + 1.0 / Math.max(dist, 5) + 0.4 * (bot.sigma || 0.03);
@@ -91,6 +94,8 @@ function shoot(bot, e, seen, dt, S) {
     bot.eyePosition(_from);
     _to.set(bot.lookX, bot.lookY, bot.lookZ);
     bot.losOk = S.ctx.physics.lineOfSight(_from, _to);
+    const w = S.ctx.world;
+    if (bot.losOk && w && typeof w.foliageBetween === 'function' && w.foliageBetween(_from, _to) > 0.5) bot.losOk = false;   // cannot see through dense bushes
   }
   if (!bot.losOk) return;
   if (bot.weapon === 'sniper' && bot.trackT < 0.3 + D.reaction * 0.8) return;
@@ -100,6 +105,7 @@ function shoot(bot, e, seen, dt, S) {
   }
   bot.fire(bot.sigma || 0.03);
   bot.burstLeft--;
+  if (bot.weapon === 'sniper') { bot.fireAfter = now + 0.9 + Math.random() * 1.0; bot.trackT = 0; }
   if (bot.burstLeft <= 0) bot.burstPause = (0.12 + (1 - D.accuracy) * 0.75) * (0.7 + Math.random() * 0.6);
 }
 

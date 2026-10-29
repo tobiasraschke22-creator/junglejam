@@ -16,6 +16,8 @@ export class ModelBuilder {
     _q.setFromEuler(_e);
     _m.compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz));
     geo.applyMatrix4(_m);
+    if (geo.index) geo = geo.toNonIndexed();
+    if (geo.attributes.uv1) geo.deleteAttribute('uv1');
     let list = this.by.get(mat);
     if (!list) { list = []; this.by.set(mat, list); }
     list.push(geo);
@@ -53,6 +55,39 @@ export class ModelBuilder {
     return this._add(new THREE.TorusGeometry(r, tube, 6, 14), mat, x, y, z, rx, ry, rz);
   }
 
+  /** Rounded box (bevelled extrusion): outer size w*h*d, corner radius r. */
+  rbox(mat, w, h, d, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    r = Math.min(r, w * 0.49, h * 0.49, d * 0.49);
+    const sh = new THREE.Shape();
+    const hw = w / 2 - r, hh = h / 2 - r;
+    sh.moveTo(-hw, -hh); sh.lineTo(hw, -hh); sh.lineTo(hw, hh); sh.lineTo(-hw, hh); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 2, curveSegments: 1 });
+    g.translate(0, 0, -(d - 2 * r) / 2);
+    return this._add(g, mat, x, y, z, rx, ry, rz);
+  }
+
+  /**
+   * Side profile (pts = [[z, y], ...] in gun space) extruded across X by `width`, bevelled.
+   * Points must not self-intersect; order either way.
+   */
+  profile(mat, pts, width, bevel = 0.004, x = 0, y = 0, z = 0) {
+    const sh = new THREE.Shape();
+    pts.forEach((p, i) => (i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])));
+    sh.closePath();
+    const depth = Math.max(0.0001, width - 2 * bevel);
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 2, curveSegments: 4 });
+    g.translate(0, 0, -depth / 2);
+    g.rotateY(-Math.PI / 2);   // shape x -> gun z, extrusion -> gun x
+    return this._add(g, mat, x, y, z, 0, 0, 0);
+  }
+
+  /** Surface of revolution around the Z axis. pts = [[radius, z], ...] (z grows toward the shooter). */
+  lathe(mat, pts, seg = 16, x = 0, y = 0, z = 0, sx = 1, sy = 1) {
+    const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg);
+    g.rotateX(Math.PI / 2);
+    return this._add(g, mat, x, y, z, 0, 0, 0, sx, sy, 1);
+  }
+
   /** One Mesh per material, merged. */
   build(group = new THREE.Group()) {
     for (const [mat, list] of this.by) {
@@ -65,4 +100,11 @@ export class ModelBuilder {
     }
     return group;
   }
+}
+
+export function holder(x, y, z) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.userData.rest = new THREE.Vector3(x, y, z);
+  return g;
 }

@@ -18,17 +18,20 @@ import { buildTower } from './b-tower.js';
 
 export function createDestruct(ctx) {
   const m = createMaterials(ctx);
+  const low = ctx.quality?.key === 'low';
   const pools = {
-    wood: new Pool('wood', G.unitBox(), m.wood, 220),
     crate: new Pool('crate', G.unitBox(), m.crate, 20),
-    stone: new Pool('stone', G.unitBox(), m.stone, 200),
-    sandbag: new Pool('sandbag', G.sandbagGeometry(), m.sandbag, 80),
     thatch: new Pool('thatch', G.unitBox(), m.thatch, 80),
-    bamboo: new Pool('bamboo', G.unitCylinder(8), m.bamboo, 80),
-    barrel: new Pool('barrel', G.barrelGeometry(), m.barrel, 20),
-    trunk: new Pool('trunk', G.unitTrunk(), m.trunk, 20),
+    barrel: new Pool('barrel', G.barrelGeometry(low ? 10 : 14), m.barrel, 20),
+    trunk: new Pool('trunk', G.unitTrunk(low ? 8 : 12), m.trunk, 20),
     foliage: new Pool('foliage', G.palmCrown(5), m.foliage, 10),
   };
+  for (let r = 0; r < 4; r++) {
+    pools[`wood@${r}`] = new Pool(`wood@${r}`, G.unitBox(), m.wood, 90);
+    pools[`stone@${r}`] = new Pool(`stone@${r}`, G.unitBox(), m.stone, 90);
+    pools[`sandbag@${r}`] = new Pool(`sandbag@${r}`, G.sandbagGeometry(low), m.sandbag, 40);
+    pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8), m.bamboo, 40);
+  }
   const fx = createFx(ctx);
   const debris = createDebris(ctx, pools);
   const S = createCore(ctx, pools, fx, debris);
@@ -62,7 +65,7 @@ export function createDestruct(ctx) {
     damage(collider, amount, point, dir, attacker) { return S.damage(collider, amount, point, dir, attacker); },
     /** Explosion damage to structures (falls off with distance). */
     explode(position, radius, damage, attacker) { S.explode(position, radius, damage, attacker); },
-    update(dt) { S.update(dt); },
+    update(dt) { m.uTime.value += dt; S.update(dt); },
     /** 'wood' | 'stone' | 'sandbag' | 'metal' | 'bamboo' | 'thatch' | 'leaf' | null */
     materialOf(collider) { return collider?.data?.material || null; },
     get debrisCount() { return debris.count; },
