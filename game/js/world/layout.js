@@ -137,6 +137,9 @@ const HALF = [
   { type: 'tree', x: -20, z: -24, rot: 0.5 },
   { type: 'tree', x: 72, z: -40, rot: 1.5 },
   { type: 'tree', x: -68, z: -36, rot: 2.5 },
+  // Large multi-storey structures (built by js/destruct; vegetation keeps clear by w/d)
+  { type: 'house2', x: -30, z: -36, rot: 0.35, w: 9, d: 7 },
+  { type: 'bunker', x: 18, z: -44, rot: -0.25, w: 7, d: 5 },
   // Extra explosive barrels near cover (chain reactions)
   { type: 'barrel', x: -11.5, z: -48, rot: 0 },
   { type: 'barrel', x: -12.6, z: -48.6, rot: 0 },
