@@ -13,9 +13,9 @@ const TAN_BASE = Math.tan((75 * Math.PI) / 360);
 
 // per-weapon poses (camera space, virtual metres) and recoil kick strength
 const SET = {
-  rifle:  { hip: [0.24, -0.285, -0.74], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.45, kr: 1.0, bobAds: 0.25 },
-  sniper: { hip: [0.24, -0.3, -0.76], ads: [0, -0.095, -0.5], ry: 0.06, kz: 1.4, kr: 2.6, bobAds: 0.15 },
-  pistol: { hip: [0.17, -0.19, -0.6], ads: [0, -0.056, -0.42], ry: 0.05, kz: 0.7, kr: 1.7, bobAds: 0.3 },
+  rifle:  { hip: [0.26, -0.3, -0.76], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.45, kr: 1.0, bobAds: 0.25 },
+  sniper: { hip: [0.26, -0.315, -0.78], ads: [0, -0.095, -0.5], ry: 0.06, kz: 1.4, kr: 2.6, bobAds: 0.15 },
+  pistol: { hip: [0.17, -0.19, -0.6], ads: [0, -0.056, -0.5], ry: 0.05, kz: 0.7, kr: 1.7, bobAds: 0.3 },
 };
 
 export function createViewmodel(ctx) {
@@ -185,10 +185,12 @@ export function createViewmodel(ctx) {
       // moving parts
       if (cur.mag) { cur.mag.position.set(A.magX, A.magY, 0); cur.mag.visible = A.magVis && (cur !== models.pistol || s.reloadP >= 0); cur.mag.rotation.x = A.magY * 0.5; }
       if (cur.charge) cur.charge.position.z = cur.charge.userData.rest.z + A.chargeZ;
+      const pAds = cur === models.pistol ? aim : 0;      // keep the hands out of the sight picture
       if (cur.handL) {
         const r = cur.handL.userData.rest;
-        cur.handL.position.set(r.x + A.lhx, r.y + A.lhy, r.z + A.lhz);
+        cur.handL.position.set(r.x + A.lhx, r.y + A.lhy - 0.05 * pAds, r.z + A.lhz);
       }
+      if (cur.handR) { const r = cur.handR.userData.rest; cur.handR.position.set(r.x, r.y - 0.04 * pAds, r.z); }
       if (cur.slide) {
         const k = cur.slide.userData.kick || 0;
         cur.slide.userData.kick = Math.max(0, k - dt * 14);

@@ -7,7 +7,7 @@ import { createDecals, createTracers, createWorldFlashes, createRings } from './
 const C = {
   dust: lin(0xa39274), dustDark: lin(0x6e5d44), dirt: lin(0x4a3a28), sand: lin(0xc2ae82),
   stoneDust: lin(0x8c8a84), wood: lin(0xc79b5c), woodDark: lin(0x7a5532), blood: lin(0x7d0b0b), mist: lin(0xa02020),
-  leaf: lin(0x4f8a2e), leaf2: lin(0x7aa33c), smokeDark: lin(0x34322f), smokeLight: lin(0x77746c),
+  leaf: lin(0x4f8a2e), leaf2: lin(0x7aa33c), smokeDark: lin(0x1c1b1a), smokeLight: lin(0x5a5853), smokeBase: lin(0x2b2926),
   sparkA: lin(0xfff2b0), sparkB: lin(0xff7a1a), fireA: lin(0xffc878), fireB: lin(0xc2400a), water: lin(0xdbeaf0),
 };
 
@@ -128,7 +128,7 @@ export function createEffects(ctx) {
     explosion(pos, radius, water) {
       const k = Math.max(0.5, radius / 7.5);
       const g = heightAt(pos.x, pos.z);
-      glow(_t.set(pos.x, pos.y + 1.2, pos.z), 380 * k, 2.8, 0xffa050, 34 * k);
+      glow(_t.set(pos.x, pos.y + 1.2, pos.z), 110 * k, 3.4, 0xffb070, 24 * k);
       rings.add(_t.set(pos.x, Math.max(g, pos.y - 0.3) + 0.12, pos.z), radius);
       if (water) {
         for (let i = 0; i < 26; i++) {
@@ -144,11 +144,16 @@ export function createEffects(ctx) {
           r(0.35, 0.8), 2.4 * k, 4.6 * k, C.fireA, C.fireB, 0.95, -0.5, 3);
       }
       for (let i = 0; i < 3; i++) add.emit(pos.x, pos.y + 0.6, pos.z, r(-0.5, 0.5), r(0.5, 1.5), r(-0.5, 0.5), 0.3, 3.5 * k, 7 * k, C.fireA, C.fireB, 1, 0, 2);
-      // smoke column
-      for (let i = 0; i < 16; i++) {
-        const a = Math.random() * 6.28, s = r(0.3, 2.5) * k;
-        normal.emit(pos.x, pos.y + 0.8, pos.z, Math.cos(a) * s, r(2, 6) * k, Math.sin(a) * s, r(2.8, 4.6),
-          1.8 * k, r(5, 8) * k, C.smokeDark, C.smokeLight, 0.8, -0.35, 0.9);
+      // smoke: dark billowing column (rises and spreads), plus a low dark cloud at the base
+      for (let i = 0; i < 20; i++) {
+        const a = Math.random() * 6.28, s = r(0.3, 2.8) * k;
+        normal.emit(pos.x, pos.y + 0.8, pos.z, Math.cos(a) * s, r(1.8, 6.5) * k, Math.sin(a) * s, r(3.2, 5.4),
+          1.8 * k, r(5.5, 9) * k, C.smokeDark, C.smokeLight, 0.85, -0.3, 0.85);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * 6.28, s = r(0.5, 2.2) * k;
+        normal.emit(pos.x, g + 0.5, pos.z, Math.cos(a) * s, r(0.3, 1.2), Math.sin(a) * s, r(3.5, 5),
+          2.2 * k, r(4, 6.5) * k, C.smokeBase, C.smokeLight, 0.75, -0.08, 1.2);
       }
       // dust ring along the ground
       for (let i = 0; i < 14; i++) {

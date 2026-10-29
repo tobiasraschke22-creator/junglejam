@@ -230,7 +230,7 @@ export function uniformTexture() {
 
 /** Black tactical glove: fabric weave with leather palm speckle. */
 export function tacGloveTexture() {
-  const c = noiseCanvas(64, '#2b2d2f', 26, 'rgba(120,120,120,A)', 0.4);
+  const c = noiseCanvas(64, '#3e4043', 26, 'rgba(120,120,120,A)', 0.4);
   const g = c.getContext('2d');
   g.globalAlpha = 0.25;
   g.fillStyle = '#000';

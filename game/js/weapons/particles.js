@@ -27,6 +27,8 @@ void main() {
   float ang = atan(p.y, p.x);
   float lump = 1.0 + 0.16 * sin(ang * 3.0 + vSeed * 6.28) + 0.09 * sin(ang * 7.0 + vSeed * 17.0);
   float a = smoothstep(1.0, 0.3, d * lump) * vAlpha;
+  float n = 0.78 + 0.22 * sin(p.x * 11.0 + vSeed * 40.0) * sin(p.y * 11.0 + vSeed * 23.0);
+  a *= mix(n, 1.0, uAdd);
   vec3 c = mix(vColor, uFogColor, vFog * (1.0 - uAdd));
   a *= 1.0 - vFog * uAdd * 0.85;
   gl_FragColor = vec4(c, a);

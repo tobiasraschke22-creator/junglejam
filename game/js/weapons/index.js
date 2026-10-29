@@ -92,9 +92,10 @@ export function createWeapons(ctx) {
     vm.shot();
     fx.muzzleLight(_probe.copy(_origin).addScaledVector(_fwd, 1.1));
     // recoil: view kick (applied smoothly) + spread bloom
-    const kick = w.recoil * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase);
+    const touchK = ctx.input && ctx.input.isTouch ? 0.7 : 1;   // touch players cannot pull recoil down as precisely
+    const kick = w.recoil * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase) * touchK;
     st.pending += kick;
-    pl.yaw += (Math.random() - 0.5) * w.recoil * 0.55;
+    pl.yaw += (Math.random() - 0.5) * w.recoil * 0.55 * touchK;
     st.heat = Math.min(w.spread * 2.5, st.heat + w.spread * 0.4);
     st.sinceShot = 0;
     if (a.mag <= 0 && a.reserve > 0) st.autoReload = 0.35;
