@@ -75,7 +75,7 @@ if (!menu) {
 } else {
   await page.waitForTimeout(1500);
 }
-if (shot) await page.screenshot({ path: shot });
+if (shot) await page.screenshot({ path: shot, timeout: 120000 });
 console.log(JSON.stringify({ url, ...result, errors, logs: logs.slice(0, 15) }, null, 2));
 await browser.close();
 server.close();
