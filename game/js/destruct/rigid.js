@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { GROUP, surfKey } from '../rb/groups.js';
 
-const DENS = { wood: 450, bamboo: 520, stone: 2200, sandbag: 1500, metal: 140, thatch: 130, leaf: 90 };
-const SHRINK = { sandbag: 0.84, stone: 0.98, wood: 0.96, bamboo: 0.9, metal: 0.95, thatch: 0.95, leaf: 0.9 };
+const DENS = { drum: 1700, wood: 450, bamboo: 520, stone: 2200, sandbag: 1500, metal: 140, thatch: 130, leaf: 90 };
+const SHRINK = { drum: 0.8, sandbag: 0.84, stone: 0.98, wood: 0.96, bamboo: 0.9, metal: 0.95, thatch: 0.95, leaf: 0.9 };
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bp = new THREE.Vector3();
 const STATIC_MIN_MASS = 150;
 
@@ -194,13 +194,13 @@ export function createRigid(ctx, pools) {
 
     /** Extra splinter/chunk from a free slot of the same pool. */
     spawn(poolName, pos, quat, size, vel, ang, tint, o = {}) {
-      if (rb.count > rb.max * 0.85) return null;
+      if (!o.force && rb.count > rb.max * 0.85) return null;
       const pool = pools[poolName];
       const idx = pool.alloc();
       if (idx < 0) return null;
       if (tint) pool.setColor(idx, tint, 0.9);
-      const mat = baseName(poolName) === 'crate' ? 'wood' : baseName(poolName);
-      return build([{ pool: poolName, idx, pos, quat, size, mat }], mat, { vel, ang, attacker: o.attacker, life: 6 + Math.random() * 3 });
+      const mat = o.mat || (baseName(poolName) === 'crate' ? 'wood' : baseName(poolName));
+      return build([{ pool: poolName, idx, pos, quat, size, mat }], mat, { vel, ang, attacker: o.attacker, chunk: o.chunk, life: o.life ?? 6 + Math.random() * 3 });
     },
 
     /** Weld several (already released) parts into one compound rigid body. */

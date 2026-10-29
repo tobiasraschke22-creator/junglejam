@@ -96,6 +96,7 @@ export function createMaterials(ctx) {
     tex: t, uTime,
     wood: patch(std({ map: t.wood, roughness: 0.86, ...withBump(t.wood, 1.6) }), BOX_UV, 1.0),
     stone: patch(std({ map: t.stone, roughness: 0.95, ...withBump(t.stone, 2.2) }), BOX_UV, 0.8),
+    drum: patch(std({ map: t.stone, roughness: 0.95, ...withBump(t.stone, 2.2) }), CYL_UV, 0.8),
     thatch: patch(std({ map: t.thatch, roughness: 1.0, ...withBump(t.thatch, 2.0) }), BOX_UV, 0.7),
     bamboo: patch(std({ map: t.bamboo, roughness: 0.55, ...withBump(t.bamboo, 0.8) }), CYL_UV, 1.0),
     trunk: patch(new THREE.MeshLambertMaterial({ map: barkTex, emissive: 0x2a2118 }), BARK_UV, 1.0),

@@ -7,7 +7,7 @@ import { installTerrainContacts } from './terrain.js';
 import { createMirror } from './mirror.js';
 
 const BUDGET = { low: 70, medium: 150, high: 250 };
-const PERSISTENT_MAX = 24;
+const PERSISTENT_MAX = 40;
 
 export function createRigidWorld(ctx) {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
@@ -31,7 +31,7 @@ export function createRigidWorld(ctx) {
 
   const terrain = installTerrainContacts(ctx, world, materials.ground);
   const mirror = createMirror(ctx, world, materials);
-  const max = BUDGET[ctx.quality?.key] || BUDGET.medium;
+  const maxInit = BUDGET[ctx.quality?.key] || BUDGET.medium;
   const list = [];          // entries, oldest first
   const stepHooks = [];
   const woke = [];
@@ -58,7 +58,7 @@ export function createRigidWorld(ctx) {
   }
 
   const api = {
-    world, materials, GROUP, max,
+    world, materials, GROUP, max: maxInit,
     get count() { return list.length; },
     get mirrorCount() { return mirror.count; },
     get terrainContacts() { return terrain.lastContacts; },
@@ -73,7 +73,7 @@ export function createRigidWorld(ctx) {
       body.addEventListener('wakeup', () => e.onWake?.(body, e));
       list.push(e);
       // budget: recycle oldest non-persistent, then oldest persistent
-      let over = list.filter((x) => !x.persistent).length - max;
+      let over = list.filter((x) => !x.persistent).length - api.max;
       for (let i = 0; i < list.length && over > 0;) {
         if (!list[i].persistent && list[i] !== e) { dispose(list[i]); over--; } else i++;
       }

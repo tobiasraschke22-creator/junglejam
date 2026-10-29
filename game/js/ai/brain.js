@@ -24,6 +24,10 @@ export function think(bot, dt, S) {
   if (bot.throwT >= 0) {
     lookAtPoint(bot, bot.tgx, bot.tgy, bot.tgz);
     bot.aimRaised = 0.2;
+  } else if (S.hazards.threatFor(bot)) {
+    S.hazards.flee(bot, S.hazards.threatFor(bot));                // live enemy grenade nearby: run
+  } else if (bot.barrelC && S.hazards.barrelStep(bot, dt)) {
+    // shooting an explosive barrel next to enemies
   } else if (e && bot.cs > 0 && now < bot.huntUntil + 2) {
     coverStep(bot, e, seen, dt, S);
   } else if (bot.retreatUntil > now && !(seen && distTo(bot, e) < 13)) {
@@ -40,6 +44,11 @@ export function think(bot, dt, S) {
     else patrol(bot, dt, S);
   }
 
+  if (!bot.barrelC && now > bot.barrelCheckT && bot.reloadT <= 0 && bot.throwT < 0) {
+    bot.barrelCheckT = now + 0.6 + Math.random() * 0.4;
+    const c = S.hazards.pickBarrel(bot);
+    if (c) { bot.barrelC = c; bot.barrelUntil = now + 2.5; bot.fireAfter = Math.max(bot.fireAfter, now + D.reaction * 0.5); }
+  }
   if (D.grenades) tryGrenade(bot, S, dt);
   shoot(bot, e, clear, dt, S);
   updateBias(bot, dt);
@@ -161,6 +170,8 @@ function combat(bot, e, dt, S) {
   const fx = dx / dist, fz = dz / dist;
   const rx = -fz, rz = fx;
   let mx = rx * bot.strafeDir * 0.9 + fx * approach, mz = rz * bot.strafeDir * 0.9 + fz * approach;
+  const bn = S.hazards.barrelNear(bot, 4.5);                       // do not stand next to an explosive barrel in a fight
+  if (bn) { const ax = bot.position.x - bn.cx, az = bot.position.z - bn.cz, al = Math.hypot(ax, az) || 1; mx += (ax / al) * 1.6; mz += (az / al) * 1.6; }
   const ml = Math.hypot(mx, mz);
   const settle = D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
   if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? WALK : WALK * (0.5 + 0.5 * D.strafe));

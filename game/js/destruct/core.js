@@ -298,6 +298,7 @@ export function createCore(ctx, pools, fx, debris) {
 
   // ------------------------------------------------------------ public damage API
   S.damage = (collider, amount, point, dir, attacker) => {
+    if (collider?.data?.breakable) return S.breakables ? S.breakables.damage(collider, amount, point, dir, attacker) : false;
     const cell = collider?.data?.cell;
     if (!cell || cell.dead || !collider.active) return false;
     if (cell.handler) { cell.handler.damage(amount, point, dir, attacker, false); return true; }
@@ -310,6 +311,7 @@ export function createCore(ctx, pools, fx, debris) {
     S.exploding++;
     S.explodeCalls++;
     ctx.rb?.explosion(position, radius * 1.2, Math.min(16, 3 + damage * 0.035));
+    S.breakables?.explode(position, radius, damage, attacker);
     try {
     const list = physics.overlapSphere(position.x, position.y, position.z, radius);
     const seen = new Set();

@@ -87,7 +87,7 @@ function stoneTex(aniso) {
     const crack = Math.abs(fbm(u, v, 5, 5, 3, 41) - 0.5) * 2;
     let t = 0.5 + (n1 - 0.5) * 0.75 + (n2 - 0.5) * 0.35;
     if (crack < 0.07) t *= 0.55 + crack * 6;
-    let r = mix(64, 152, clamp01(t)), gg = r * 0.985, b = r * 0.9;
+    let r = mix(86, 182, clamp01(t)), gg = r * 0.985, b = r * 0.9;
     const moss = clamp01((fbm(u, v, 3, 3, 4, 53) - 0.5) * 5) * clamp01(0.55 + n2 * 0.7);
     r = mix(r, 56, moss * 0.85); gg = mix(gg, 92, moss * 0.85); b = mix(b, 34, moss * 0.85);
     o[0] = r; o[1] = gg; o[2] = b;

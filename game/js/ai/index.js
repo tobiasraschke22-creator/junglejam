@@ -7,6 +7,8 @@ import { makeBotMaterial } from './body-geo.js';
 import { think } from './brain.js';
 import { hearShot, onDamaged } from './perception.js';
 import { computeSniperSpots } from './tactics.js';
+import { createRagdolls } from './ragdoll.js';
+import { createHazards } from './hazards.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -84,6 +86,8 @@ export function createAI(ctx) {
   };
 
   S.think = (bot, dt) => think(bot, dt, S);
+  S.ragdolls = createRagdolls(S);
+  S.hazards = createHazards(S);
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;
@@ -120,6 +124,7 @@ export function createAI(ctx) {
         }
         ni = Math.max(ni, 8);
       }
+      S.hazards.init();
       if (!nav.built) { nav.build(); S.sniperSpots.A = computeSniperSpots(S, 'A'); S.sniperSpots.B = computeSniperSpots(S, 'B'); }   // during loading
       return bots;
     },
@@ -134,6 +139,8 @@ export function createAI(ctx) {
       flushNav();
       if (ctx.match.over) return;
       paths.update();
+      S.ragdolls.update(dt);
+      S.hazards.update();
       for (let i = 0; i < bots.length; i++) bots[i].update(dt);
     },
   };

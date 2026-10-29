@@ -10,6 +10,7 @@ import * as G from './geoms.js';
 import { createFx } from './fx.js';
 import { createRigid } from './rigid.js';
 import { createCore } from './core.js';
+import { createBreakables } from './breakables.js';
 import { buildCrate, buildCrateStack, buildBarrel } from './b-small.js';
 import { buildWall, buildFence } from './b-wall.js';
 import { buildHut } from './b-hut.js';
@@ -25,6 +26,7 @@ export function createDestruct(ctx) {
     barrel: new Pool('barrel', G.barrelGeometry(low ? 8 : 14), m.barrel, 20),
     trunk: new Pool('trunk', G.unitTrunk(low ? 8 : 12), m.trunk, 20),
     foliage: new Pool('foliage', G.palmCrown(5), m.foliage, 10),
+    drum: new Pool('drum', G.unitCylinder(low ? 8 : 12), m.drum, 60),
   };
   for (let r = 0; r < 4; r++) {
     pools[`wood@${r}`] = new Pool(`wood@${r}`, G.unitBox(), m.wood, 90);
@@ -35,6 +37,7 @@ export function createDestruct(ctx) {
   const fx = createFx(ctx);
   const debris = createRigid(ctx, pools);
   const S = createCore(ctx, pools, fx, debris);
+  S.breakables = createBreakables(S);
   let built = false;
 
   return {
@@ -60,6 +63,7 @@ export function createDestruct(ctx) {
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
       for (const k in pools) pools[k].finalize(ctx.scene);
+      S.breakables.init();
     },
     /** A bullet/melee hit a collider. Returns true if it was a destructible. */
     damage(collider, amount, point, dir, attacker) { return S.damage(collider, amount, point, dir, attacker); },

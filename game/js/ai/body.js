@@ -93,6 +93,21 @@ export class BotBody {
     this.throwT = -1;
     this.reloadAnim = 0;
     this.lean = 0;
+    this.ragdollMode = false;
+    this.rig = [this.hips, this.spine, ...this.shoulder, ...this.elbow, ...this.thigh, ...this.shin];
+    this.restPos = this.rig.map((o) => o.position.clone());
+  }
+
+  /** A physical ragdoll takes over: bones are driven in world space, so the root goes to the origin. */
+  beginRagdoll() {
+    this.dead = true; this.ragdollMode = true;
+    this.root.position.set(0, 0, 0); this.root.rotation.set(0, 0, 0);
+    this.tilt.rotation.set(0, 0, 0); this.tilt.position.set(0, 0, 0);
+    if (this.tag) this.tag.visible = false;
+  }
+
+  restoreRig() {
+    this.rig.forEach((o, i) => { o.position.copy(this.restPos[i]); o.quaternion.identity(); o.scale.set(1, 1, 1); });
   }
 
   setWeapon(id) {
@@ -115,6 +130,7 @@ export class BotBody {
   }
 
   reset() {
+    if (this.ragdollMode) { this.ragdollMode = false; this.restoreRig(); }
     this.dead = false; this.deathT = 0;
     this.tilt.rotation.set(0, 0, 0);
     this.tilt.position.set(0, 0, 0);
@@ -155,6 +171,7 @@ export class BotBody {
   update(dt, bot, camPos) {
     this.t += dt;
     const root = this.root;
+    if (this.ragdollMode) return;                        // bones are driven by the ragdoll manager
     root.position.copy(bot.position);
     root.rotation.y = bot.yaw + (this.dead ? this.deathTwist : 0);
 
