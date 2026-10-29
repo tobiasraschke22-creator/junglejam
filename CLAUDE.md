@@ -43,6 +43,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 11:15 UTC: Prüfer-Runde 1 ohne Abstürze, 6 kleine Funde behoben. Feinschliff-Runde gestartet (Waffenmodelle realistischer, Bot-Balance/Tempo, Handy-Leistung + Grafik, Bäume/Stämme der Zerstörung).
 - 2026-10-29 ~11:25 UTC: Erneut Nutzungslimit; Feinschliff halb fertig (Spiel läuft fehlerfrei, Stand gesichert). 15:32 UTC: Auftraggeber sagt „pausieren, ich sage Bescheid“. **Warten auf sein Signal.** Beim Weitermachen: die vier Helfer (Welt, Zerstörung, Waffen, Bots) per Nachricht ihre Feinschliff-Aufgabe zu Ende bringen lassen, dann Prüfer, dann Link neu veröffentlichen.
 - 2026-10-29 16:22 UTC: Weiter auf Signal des Auftraggebers. Ziel-Ende (3 h 30 min Rest) ca. 19:52 UTC.
+- 2026-10-29 16:55 UTC: Feinschliff-Runde 1 fertig (realistische Waffenmodelle, Bot-Tempo ~5,7 Abschüsse/min auf Mittel, Handy-Stufe ≤70 Zeichenaufrufe/145k Dreiecke, Palmen einheitlich). Link aktualisiert (Version 2). Prüfer-Runde 2 läuft.
 
 ## Sicherheits-Stände
 
