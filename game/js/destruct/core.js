@@ -265,6 +265,13 @@ export function createCore(ctx, pools, fx, debris) {
     } else S.collapseQ.push({ part, t: S.time + delay });
   };
 
+  /** Instance tint: darker with damage and charring. */
+  S.shade = (p) => {
+    if (p.idx < 0) return;
+    const r = p.maxHp > 1e8 ? 1 : Math.max(0, p.hp / p.maxHp);
+    pools[p.poolName].setColor(p.idx, p.tint, (0.55 + 0.45 * r) * (1 - 0.75 * (p.char || 0)));
+  };
+
   S.hurtPart = (part, amount, dir, attacker, point) => {
     if (!part.alive) return false;
     part.hp -= amount;
@@ -272,8 +279,7 @@ export function createCore(ctx, pools, fx, debris) {
       S.destroyPart(part, { dir, power: 3 + Math.min(7, amount * 0.05), attacker });
       return true;
     }
-    const k = 0.55 + 0.45 * (part.hp / part.maxHp);
-    if (part.idx >= 0) pools[part.poolName].setColor(part.idx, part.tint, k);
+    S.shade(part);
     const m = MATS[part.mat] || MATS.wood, p = point || part.pos;
     if (part.mat === 'metal') fx.sparks(p.x, p.y, p.z, 4);
     else { fx.chips(p.x, p.y, p.z, dir, 3, m.dust, 3.5); fx.dust(p.x, p.y, p.z, 1, m.dust, 0.25, 0.4); }
@@ -312,6 +318,7 @@ export function createCore(ctx, pools, fx, debris) {
     S.explodeCalls++;
     ctx.rb?.explosion(position, radius * 1.2, Math.min(16, 3 + damage * 0.035));
     S.breakables?.explode(position, radius, damage, attacker);
+    S.fire?.igniteArea(position, radius * 0.6, attacker, damage > 60 ? 0.9 : 0.4);
     try {
     const list = physics.overlapSphere(position.x, position.y, position.z, radius);
     const seen = new Set();
@@ -389,6 +396,7 @@ export function createCore(ctx, pools, fx, debris) {
       S.collapseQ = rest;
     }
     for (let i = S.anims.length - 1; i >= 0; i--) if (S.anims[i](dt)) S.anims.splice(i, 1);
+    S.fire?.update(dt);
     debris.update(dt);
     fx.update(dt);
     for (const k in pools) pools[k].flush();

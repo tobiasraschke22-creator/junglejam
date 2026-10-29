@@ -107,6 +107,20 @@ export const RECIPES = {
     { t: 'sine', f: 3000, f2: 2600, a: 0.001, d: 0.08, v: 0.06 },
   ] },
 
+  debris_impact_heavy: { ...MID, ref: 9, roll: 0.9, max: 150, pri: 1, layers: [
+    { t: 'sine', f: 85, f2: 32, a: 0.002, d: 0.4, v: 1.0 },
+    { n: 'b', ft: 'lp', f: 260, f2: 110, a: 0.002, d: 0.35, v: 1.0 },
+    { n: 'w', ft: 'bp', f: 700, f2: 300, q: 0.8, a: 0.001, d: 0.14, v: 0.55 },
+    { n: 'w', ft: 'bp', f: 2200, q: 2, a: 0.001, d: 0.04, v: 0.3, at: 0.05, hi: true },
+    { n: 'w', ft: 'bp', f: 1500, q: 2.5, a: 0.001, d: 0.03, v: 0.25, at: 0.16, hi: true },
+  ] },
+  debris_impact_light: { ...MID, ref: 5, roll: 1.1, max: 90, pri: 0, layers: [
+    { t: 'tri', f: 320, f2: 170, a: 0.001, d: 0.07, v: 0.5, r: 0.25 },
+    { n: 'w', ft: 'bp', f: 1300, f2: 800, q: 2.2, a: 0.001, d: 0.06, v: 0.7, r: 0.3 },
+    { n: 'b', ft: 'lp', f: 300, a: 0.001, d: 0.06, v: 0.5 },
+    { n: 'w', ft: 'hp', f: 3000, a: 0.001, d: 0.02, v: 0.2, at: 0.04, hi: true },
+  ] },
+
   // ------------------------------------------------------------ impacts
   impact_dirt: { ...MID, vol: 0.8, ref: 5, layers: dirtLayers() },
   impact_wood: { ...MID, ref: 5, layers: [
@@ -220,6 +234,18 @@ export const BUILDERS = {
     }
     return { ...MID, ref: 10, roll: 0.8, layers: L };
   },
+  fire_crackle: () => {
+    const L = [
+      { n: 'w', ft: 'hp', f: 3200, a: 0.08, d: 0.9, v: 0.12 },
+      { n: 'b', ft: 'lp', f: 420, f2: 260, a: 0.06, d: 0.95, v: 0.35 },
+    ];
+    const n = 9 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < n; i++) {
+      L.push({ n: 'w', ft: 'bp', f: rnd(1400, 5200), q: 3, a: 0.0008, d: rnd(0.008, 0.03), v: rnd(0.3, 0.8), at: Math.random() * 0.95, hi: i > 5 });
+      if (Math.random() < 0.4) L.push({ n: 'b', ft: 'lp', f: rnd(300, 700), a: 0.001, d: 0.04, v: rnd(0.3, 0.6), at: Math.random() * 0.95 });
+    }
+    return { vol: 0.8, ref: 4, roll: 1.2, max: 80, lp: true, pri: 0, layers: L };
+  },
   debris: () => {
     const L = [];
     const n = 4 + Math.floor(Math.random() * 4);
@@ -236,7 +262,7 @@ const NORM = {
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
-  rpg: 1.8, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+  rpg: 1.8, debris_impact_heavy: 2.4, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
 };
 
 export function getRecipe(name) {

@@ -30,7 +30,7 @@ export function createAudio(ctx, acOverride) {
   let ambient = null;
   const voices = [];            // end times of live voices
   const last = {};              // name -> last start time (rate limiting)
-  const MIN_GAP = { impact_dirt: 0.03, impact_wood: 0.03, impact_stone: 0.03, impact_metal: 0.03, impact_flesh: 0.03, footstep: 0.05, whiz: 0.08 };
+  const MIN_GAP = { impact_dirt: 0.03, impact_wood: 0.03, impact_stone: 0.03, impact_metal: 0.03, impact_flesh: 0.03, footstep: 0.05, whiz: 0.08, debris_impact_light: 0.04, debris_impact_heavy: 0.06, fire_crackle: 0.3 };
 
   function ensure() {
     if (engine) return engine;

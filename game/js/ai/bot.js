@@ -64,7 +64,8 @@ export class Bot extends Actor {
     this.gx = 0; this.gz = 0; this.goalActive = false; this.goalMode = 'push'; this.lastWp = null; this.spotIdx = 0;
     this.holdCrouch = false; this.retreatCd = 0; this.strafeFlipT = 0; this.noSeeT = 0;
     this.firePosX = 0; this.firePosZ = 0; this.tgx = 0; this.tgy = 0; this.tgz = 0;
-    this.grenadeCheckT = 0; this.climbCd = 0; this.barrelC = null; this.barrelUntil = 0; this.barrelCheckT = 0; this.losCheckT = 0; this.losOk = true; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
+    this.grenadeCheckT = 0; this.climbCd = 0; this.barrelC = null; this.barrelUntil = 0; this.barrelCheckT = 0;
+    this.rpgRole = false; this.rockets = 0; this.rpgT = 0; this.rpgCd = 0; this.rpgCheckT = 0; this.rpgDeadline = 0; this.rpgAtPlayer = false; this.rpgPoint = new THREE.Vector3(); this.losCheckT = 0; this.losOk = true; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
   }
 
   spawn(x, y, z, yaw) {
@@ -80,6 +81,7 @@ export class Bot extends Actor {
     this.path = null; this.pathReq = null; this.pathFail = false; this.hasGoal = false;
     this.stuckT = 0; this.stuckCount = 0; this.sideStepT = 0;
     this.target = null; this.huntUntil = 0; this.spot.clear(); this.barrelC = null;
+    this.rockets = this.rpgRole ? 2 : 0; this.rpgT = 0; this.rpgCd = this.S.time + 8 + Math.random() * 8; this.body.setRpg(this.rockets > 0);
     this.alertT = -99; this.holdT = 0.5 + Math.random() * 1.5; this.holdYaw = yaw;
     this.cs = 0; this.coverCd = 0; this.retreatUntil = 0; this.relocate = false; this.goalActive = false; this.replan = false;
     this.grenadeCd = this.S.time + 6 + Math.random() * 8;
@@ -96,7 +98,7 @@ export class Bot extends Actor {
     const ragdoll = this.S.ragdolls && this.S.ragdolls.start(this, info);    // uses the current velocity
     if (!ragdoll) this.body.die(d ? d.x : 0, d ? d.z : 0, this.yaw);
     this.velocity.set(0, 0, 0);
-    this.cs = 0; this.target = null; this.throwT = -1;
+    this.cs = 0; this.target = null; this.throwT = -1; this.rpgT = 0;
   }
 
   // -------------------------------------------------------------- navigation

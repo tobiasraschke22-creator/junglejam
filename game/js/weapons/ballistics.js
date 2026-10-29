@@ -8,6 +8,7 @@ const _eye = new THREE.Vector3();
 const _near = new THREE.Vector3();
 const _back = new THREE.Vector3();
 const _pen = new THREE.Vector3();
+const _ip = new THREE.Vector3();   // impulse application point (mostly at the body centre to avoid wild spin)
 const PEN_MATERIAL = new Set(['wood', 'bamboo', 'leaf', 'thatch', 'grass', 'palm']);
 const FLASH_SIZE = { rifle: 0.7, sniper: 1.0, pistol: 0.5 };
 const HOLE_SIZE = { rifle: 0.085, sniper: 0.12, pistol: 0.07 };
@@ -45,10 +46,13 @@ export function createBallistics(ctx, fx) {
   const IMPULSE = { rifle: 4, sniper: 12, pistol: 3 };
   function hitDebris(shooter, r, weaponId, dir, mul, traveled) {
     const body = r.body;
-    const mat = (body && body.userData && body.userData.material) || 'wood';
+    const ud = body && body.userData;
+    const mat = (ud && (ud.material || (ud.rec && ud.rec.mat))) || 'wood';
     const mass = body && body.mass > 0 ? body.mass : 5;
-    const J = (IMPULSE[weaponId] || 3) * mul * (1 + 0.5 * Math.sqrt(mass));
-    try { if (ctx.rb.impulse) ctx.rb.impulse(body, r.point, new THREE.Vector3(dir.x * J, dir.y * J, dir.z * J)); } catch (e) { /* ignore */ }
+    // light pieces get shoved harder and hop upward; heavy slabs barely move
+    const light = 1 - Math.min(1, mass / 40);
+    const J = (IMPULSE[weaponId] || 3) * mul * (1 + 0.5 * Math.sqrt(mass)) * (1 + 1.5 * light);
+    try { if (ctx.rb.impulse) ctx.rb.impulse(body, _ip.set(r.point.x * 0.3 + body.position.x * 0.7, r.point.y * 0.3 + body.position.y * 0.7, r.point.z * 0.3 + body.position.z * 0.7), new THREE.Vector3(dir.x * J, dir.y * J + 0.5 * J * light, dir.z * J)); } catch (e) { /* ignore */ }
     const n = r.normal || _back.set(-dir.x, -dir.y, -dir.z);
     fx.impact(mat, r.point, n, 0.08, false);
     const dist = traveled + r.distance;

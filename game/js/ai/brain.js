@@ -6,6 +6,7 @@ import { updatePerception } from './perception.js';
 import { navTo, setWant, lookAtPoint, WALK, SPRINT } from './move.js';
 import { patrol, investigate, hold, elevatedY } from './goals.js';
 import { findCover, lobVelocity } from './tactics.js';
+import { rpgPick, rpgStep, rocketReady } from './rpg.js';
 
 const _from = new THREE.Vector3(), _to = new THREE.Vector3();
 const _free = { x: 0, z: 0 };
@@ -28,6 +29,8 @@ export function think(bot, dt, S) {
     S.hazards.flee(bot, S.hazards.threatFor(bot));                // live enemy grenade nearby: run
   } else if (bot.barrelC && S.hazards.barrelStep(bot, dt)) {
     // shooting an explosive barrel next to enemies
+  } else if (bot.rpgT > 0) {
+    rpgStep(bot, S, dt);                                          // raising / aiming the launcher
   } else if (e && bot.cs > 0 && now < bot.huntUntil + 2) {
     coverStep(bot, e, seen, dt, S);
   } else if (bot.retreatUntil > now && !(seen && distTo(bot, e) < 13)) {
@@ -48,6 +51,10 @@ export function think(bot, dt, S) {
     bot.barrelCheckT = now + 0.6 + Math.random() * 0.4;
     const c = S.hazards.pickBarrel(bot);
     if (c) { bot.barrelC = c; bot.barrelUntil = now + 2.5; bot.fireAfter = Math.max(bot.fireAfter, now + D.reaction * 0.5); }
+  }
+  if (bot.rpgRole && bot.rockets > 0 && bot.rpgT <= 0 && now > bot.rpgCd && now > bot.rpgCheckT && bot.throwT < 0 && bot.cs === 0 && rocketReady(S)) {
+    bot.rpgCheckT = now + 0.7 + Math.random() * 0.4;
+    rpgPick(bot, S);
   }
   if (D.grenades) tryGrenade(bot, S, dt);
   shoot(bot, e, clear, dt, S);

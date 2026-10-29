@@ -21,7 +21,7 @@ export function createAI(ctx) {
   const S = {
     ctx, nav, paths, bots, diff: DIFFICULTY[diffKey], diffKey, time: 0,
     camPos: ctx.camera.position,
-    shotTime: new Map(),
+    shotTime: new Map(), lastRocketAtPlayer: -99,
     contact: { A: null, B: null },
     sniperSpots: { A: null, B: null },
     scoreBuf: new Float32Array(WAYPOINTS.length),
@@ -119,6 +119,7 @@ export function createAI(ctx) {
           const name = names[(ni++) % names.length];
           const role = sniperTeams && n >= 3 && i === n - 1 ? 'sniper' : 'rifle';
           const bot = new Bot(S, { name, team, role, material, tagCss: TEAMS[team].css });
+          bot.rpgRole = sniperTeams && n >= 2 && i === 0 && role === 'rifle';
           bots.push(bot);
           ctx.match.add(bot);
         }

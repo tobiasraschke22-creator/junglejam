@@ -65,6 +65,7 @@ export function buildBarrel(S, p, rnd) {
     },
     ignite(attacker, delay) {
       h.state = 1;
+      S.fire?.igniteArea(new THREE.Vector3(p.x, obj.y + 0.5, p.z), 1.8, attacker, 0.6);
       S.anims.push(() => {
         if (h.state !== 1) return true;
         S.fx.flame(p.x, obj.y + 0.95, p.z, 2);

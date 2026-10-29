@@ -1,7 +1,7 @@
 // Soldier rig + procedural animation (walk/run, crouch, aim, recoil, flinch, reload, throw, death).
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
-import { DIM, getTemplates, WEAPON_MUZZLE_Z, WEAPON_GRIP } from './body-geo.js';
+import { DIM, getTemplates, WEAPON_MUZZLE_Z, WEAPON_GRIP, buildRpg, RPG_MUZZLE_Z } from './body-geo.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _S = new THREE.Vector3(), _H = new THREE.Vector3(), _E = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -78,6 +78,7 @@ export class BotBody {
       w.add(mz);
       this.weapons[id] = w; this.muzzles[id] = mz;
     }
+    this.rpgMesh = null; this.rpgMuzzle = null; this.rpgAim = 0;
     this.weaponId = 'rifle';
     this.weapons.rifle.visible = true;
     this.tag = null;
@@ -108,6 +109,20 @@ export class BotBody {
 
   restoreRig() {
     this.rig.forEach((o, i) => { o.position.copy(this.restPos[i]); o.quaternion.identity(); o.scale.set(1, 1, 1); });
+  }
+
+  /** Show / hide the shoulder launcher (created lazily, one mesh per carrier). */
+  setRpg(on) {
+    if (on && !this.rpgMesh) {
+      BotBody.rpgGeo = BotBody.rpgGeo || buildRpg();
+      const m = new THREE.Mesh(BotBody.rpgGeo, this.weapons.rifle.material);
+      m.castShadow = true;
+      m.position.set(0.24, 0.5, 0.06);
+      this.spine.add(m);
+      const mz = new THREE.Object3D(); mz.position.z = RPG_MUZZLE_Z; m.add(mz);
+      this.rpgMesh = m; this.rpgMuzzle = mz;
+    }
+    if (this.rpgMesh) this.rpgMesh.visible = !!on;
   }
 
   setWeapon(id) {
@@ -248,6 +263,11 @@ export class BotBody {
     else _g.set(grip.left[0], grip.left[1], grip.left[2]);
     _g.applyQuaternion(wp.quaternion).add(wp.position);
     this._solveArm(0, -1, _g);
+    if (this.rpgMesh && this.rpgMesh.visible) {
+      this.rpgAim += ((bot.rpgT > 0 ? 1 : 0) - this.rpgAim) * Math.min(1, dt * 6);
+      this.rpgMesh.rotation.x = lerp(0.95, bot.pitch * 0.4, this.rpgAim);
+      this.rpgMesh.position.set(lerp(0.24, 0.2, this.rpgAim), lerp(0.5, 0.55, this.rpgAim), lerp(0.06, -0.05, this.rpgAim));
+    }
     this.updateTag(bot, camPos);
   }
 

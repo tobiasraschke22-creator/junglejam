@@ -11,6 +11,7 @@ import { createFx } from './fx.js';
 import { createRigid } from './rigid.js';
 import { createCore } from './core.js';
 import { createBreakables } from './breakables.js';
+import { createFire } from './fire.js';
 import { buildCrate, buildCrateStack, buildBarrel } from './b-small.js';
 import { buildWall, buildFence } from './b-wall.js';
 import { buildHut } from './b-hut.js';
@@ -38,6 +39,7 @@ export function createDestruct(ctx) {
   const debris = createRigid(ctx, pools);
   const S = createCore(ctx, pools, fx, debris);
   S.breakables = createBreakables(S);
+  S.fire = createFire(S);
   let built = false;
 
   return {

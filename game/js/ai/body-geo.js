@@ -168,6 +168,18 @@ function buildPistol() {
   ]);
 }
 
+/** Shoulder-fired launcher (barrel along -z, origin at the shoulder rest). */
+export function buildRpg() {
+  return merge([
+    part(cyl(0.06, 1.0, 10), 0x3b4034, { pos: [0, 0, -0.05], rot: [Math.PI / 2, 0, 0] }),
+    part(cyl(0.085, 0.14, 10), 0x2a2c2f, { pos: [0, 0, 0.5], rot: [Math.PI / 2, 0, 0] }),         // rear flare
+    part(new THREE.ConeGeometry(0.075, 0.2, 10), 0x6b7355, { pos: [0, 0, -0.68], rot: [-Math.PI / 2, 0, 0] }),   // warhead
+    part(box(0.03, 0.09, 0.22), METAL, { pos: [0, -0.09, -0.05] }),                                // grip
+    part(box(0.03, 0.05, 0.1), SCOPE, { pos: [0, 0.09, -0.15] }),                                   // sight
+  ]);
+}
+export const RPG_MUZZLE_Z = -0.78;
+
 export const WEAPON_MUZZLE_Z = { rifle: -0.93, sniper: -1.05, pistol: -0.16 };
 export const WEAPON_GRIP = {
   rifle: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3] },

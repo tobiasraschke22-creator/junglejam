@@ -27,6 +27,7 @@ const _sun = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _probe = new THREE.Vector3();
 const _probe2 = new THREE.Vector3();
+const _fr = new THREE.Vector3();
 
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -325,6 +326,8 @@ export function createWeapons(ctx) {
     update,
     fireBullet: ballistics.fireBullet,
     throwGrenade: gren.throwGrenade,
+    /** Launch the same rocket as the player's RPG for any shooter; the caller handles ammo. */
+    fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },
     explode: gren.explode,
     hudInfo() {
       const w = WEAPONS[st.id], a = ammo[st.id];
