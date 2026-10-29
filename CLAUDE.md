@@ -37,6 +37,8 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29: Bestehendes Projekt erkannt (nur Workflow-Datei `yml`). CLAUDE.md, Modell-Einstellung und Helfer-Team angelegt. Nächster Schritt: erste Idee mit dem Auftraggeber klären.
 - 2026-10-29: Bauplan für Browser-Egoshooter „Jungle Strike“ erstellt (siehe unten). Wartet auf „Führe den Bauplan aus“.
 - 2026-10-29 07:00 UTC: Bauplan-Ausführung gestartet (Ende frühestens 12:00 UTC). Grundgerüst (Physik, Spielregeln, Spieler, Eingabe, Renderer) fertig; fünf Helfer bauen parallel Welt, Zerstörung, Waffen+Sound, Bots, HUD+Touch.
+- 2026-10-29 07:40 UTC: Nutzungslimit erreicht, Pause bis 10:30 UTC. HUD+Touch fertig; Welt, Zerstörung, Waffen+Sound, Bots halb fertig (Stand gesichert, Spiel startet fehlerfrei mit 10 Akteuren).
+- 2026-10-29 10:35 UTC: Arbeit fortgesetzt nach „Fortsetzungsplan“ (unten).
 
 ## Sicherheits-Stände
 
@@ -84,6 +86,19 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 6. **Bots (3:10–4:00)** – Zwei Teams (Standard 5 gegen 5 inkl. Spieler). Verhalten: Patrouillieren zu Zielpunkten, Gegner sehen (Sichtlinie, Vegetation behindert), angreifen, Deckung suchen, nachladen, flankieren, Granaten werfen (ab Mittel). Schwierigkeit steuert Reaktionszeit, Treffsicherheit, Sichtweite, Zielgeschwindigkeit, Taktik. Einfache menschenähnliche Figuren in Teamfarben mit Lauf-/Schuss-Animation. Wiederbelebung in der Team-Basis nach kurzer Wartezeit.
 7. **Spielablauf & HUD (4:00–4:30)** – Team-Deathmatch bis z. B. 50 Abschüsse oder 10 Minuten, Punktestand, Abschussliste, Minikarte, Treffer-Richtungsanzeige, Lebensanzeige, Munition, Endbildschirm mit Sieger und „Nochmal“. Pause-Menü.
 8. **Feinschliff & Prüfung (4:30–5:00)** – Prüfer-Durchlauf: Handy-Ansicht, PC, Konsolenfehler, Bildrate, Bot-Schwierigkeiten durchtesten, Zerstörung, Ende einer Runde. Fehler beheben. Veröffentlichen (claude.ai-Link + GitHub Pages), Sicherheits-Stand speichern, Projektstand in dieser Datei aktualisieren.
+
+### Arbeitszeit-Regel
+- Die 5 Stunden zählen **nur echte Arbeitszeit**. Pausen wegen Nutzungslimit zählen nicht.
+- Arbeitszeit-Konto: 07:00–07:40 UTC = 40 min verbraucht. Rest: 4 h 20 min ab 10:35 UTC → Ziel-Ende ca. 14:55 UTC (verschiebt sich um jede weitere Limit-Pause).
+- Bei einer Limit-Pause: Stand committen, hier Zeit vermerken, automatische Fortsetzung kurz nach dem Reset einplanen.
+
+### Fortsetzungsplan (nach der Limit-Pause, ab 10:35 UTC)
+1. **Helfer fertig bauen (bis ca. 11:30)** – Die vier unterbrochenen Helfer (Welt, Zerstörung, Waffen+Sound, Bots) machen genau dort weiter, wo sie gestoppt wurden. HUD+Touch ist fertig.
+2. **Zusammenbau (ca. 11:30–12:15)** – Hauptsitzung verbindet alles: Schüsse treffen Bots und Objekte, Bots kämpfen gegeneinander und gegen den Spieler, Zerstörung ändert Deckung, Punkte und Rundenende funktionieren. Schnittstellenfehler beheben.
+3. **Leistung fürs Handy (ca. 12:15–12:45)** – Niedrige Grafikstufe flüssig machen (Pflanzendichte, Schatten, Auflösung, Zeichenaufrufe), Ladezeit kurz halten.
+4. **Prüfer-Runde 1 (ca. 12:45–13:15)** – Handy quer/hoch, PC, alle vier Schwierigkeiten, Zerstörung, Granaten, Rundenende, Pause, Nochmal. Funde reparieren.
+5. **Feinschliff mit der Restzeit (ca. 13:15–14:20)** – Mehr Grafik-Realismus, klügere Bots, bessere Effekte und Sounds, Balance der Waffen.
+6. **Abschluss (ca. 14:20–14:55)** – Letzter Prüfer-Durchlauf, Veröffentlichung als Link fürs Handy, Sicherheits-Stand speichern, Projektstand hier aktualisieren, kurze Meldung an den Auftraggeber.
 
 ### Regeln während der Ausführung
 - Nach jedem Schritt: Git-Commit + Push, kurzer Vermerk im Projektstand.
