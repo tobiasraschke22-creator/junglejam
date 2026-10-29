@@ -7,7 +7,8 @@ import { makeEnvMap, flashTexture, flashSideTexture } from './textures.js';
 import { buildRifle, buildSniper, buildPistol, buildGrenade } from './models.js';
 import { rightGripHand } from './hands.js';
 import { buildKnifeRig } from './models-knife.js';
-import { newAnim, reset, rifleReload, sniperReload, pistolReload, sstep } from './reloadanim.js';
+import { buildRpg } from './models-rpg.js';
+import { newAnim, reset, rifleReload, sniperReload, pistolReload, rpgReload, sstep } from './reloadanim.js';
 
 const S = 0.25;
 const TAN_BASE = Math.tan((75 * Math.PI) / 360);
@@ -16,6 +17,7 @@ const TAN_BASE = Math.tan((75 * Math.PI) / 360);
 const SET = {
   rifle:  { hip: [0.26, -0.3, -0.76], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.45, kr: 1.0, bobAds: 0.25 },
   sniper: { hip: [0.26, -0.315, -0.78], ads: [0, -0.095, -0.5], ry: 0.06, kz: 1.4, kr: 2.6, bobAds: 0.15 },
+  rpg:    { hip: [0.24, -0.24, -0.7], ads: [0, -0.19, -0.52], ry: 0.05, kz: 1.6, kr: 2.2, bobAds: 0.2 },
   pistol: { hip: [0.17, -0.19, -0.6], ads: [0, -0.056, -0.5], ry: 0.05, kz: 0.7, kr: 1.7, bobAds: 0.3 },
 };
 
@@ -29,7 +31,7 @@ export function createViewmodel(ctx) {
   scaleGroup.scale.setScalar(S);
   ctx.camera.add(scaleGroup);
 
-  const models = { rifle: buildRifle(M), sniper: buildSniper(M), pistol: buildPistol(M) };
+  const models = { rifle: buildRifle(M), sniper: buildSniper(M), pistol: buildPistol(M), rpg: buildRpg(M) };
   const rig = new THREE.Group();            // pose root
   scaleGroup.add(rig);
   for (const m of Object.values(models)) { m.root.visible = false; rig.add(m.root); }
@@ -104,7 +106,7 @@ export function createViewmodel(ctx) {
       st.krzv += (Math.random() - 0.5) * c.kr * 0.8;
       st.flashT = 0.055;
       star.rotation.z = Math.random() * 6.28;
-      const k = st.id === 'sniper' ? 1.5 : st.id === 'pistol' ? 0.75 : 1;
+      const k = st.id === 'rpg' ? 2.2 : st.id === 'sniper' ? 1.5 : st.id === 'pistol' ? 0.75 : 1;
       flash.scale.setScalar(k * (0.75 + Math.random() * 0.5));
       flash.visible = !st.hidden;
       if (cur.slide) cur.slide.userData.kick = 1;
@@ -132,7 +134,7 @@ export function createViewmodel(ctx) {
       const aim = s.aimT * s.aimT * (3 - 2 * s.aimT);
       reset(A);
       if (s.reloadP >= 0) {
-        (st.id === 'rifle' ? rifleReload : st.id === 'sniper' ? sniperReload : pistolReload)(A, s.reloadP);
+        (st.id === 'rifle' ? rifleReload : st.id === 'sniper' ? sniperReload : st.id === 'rpg' ? rpgReload : pistolReload)(A, s.reloadP);
       }
       // camera fov compensation + aspect adaption
       scaleGroup.scale.setScalar(S * Math.tan((s.fov * Math.PI) / 360) / TAN_BASE);
@@ -190,6 +192,7 @@ export function createViewmodel(ctx) {
 
       // moving parts
       if (cur.mag) { cur.mag.position.set(A.magX, A.magY, 0); cur.mag.visible = A.magVis && (cur !== models.pistol || s.reloadP >= 0); cur.mag.rotation.x = A.magY * 0.5; }
+      if (cur.warhead) cur.warhead.visible = s.loaded !== false;
       if (cur.charge) cur.charge.position.z = cur.charge.userData.rest.z + A.chargeZ;
       const pAds = cur === models.pistol ? aim : 0;      // keep the hands out of the sight picture
       if (cur.handL) {

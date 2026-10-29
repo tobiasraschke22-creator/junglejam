@@ -61,6 +61,13 @@ export const WEAPONS = {
     mag: 12, reserve: 48, reload: 1.5, range: 80, falloffStart: 20,
     spread: 0.01, spreadMove: 0.025, spreadAim: 0.004, recoil: 0.03, aimFov: 62,
   },
+  // Rocket launcher (player only): 2 rockets per life, explodes on impact. damage = blast damage at the centre.
+  rpg: {
+    name: 'Raketenwerfer', slot: 4, auto: false, damage: 190, headMul: 1, rpm: 40,
+    mag: 1, reserve: 1, reload: 2.8, range: 320, falloffStart: 320,
+    spread: 0.006, spreadMove: 0.02, spreadAim: 0.0015, recoil: 0.06, aimFov: 52,
+    speed: 58, gravity: 3.2, blastRadius: 9, structureDamage: 520, crater: 1.1,
+  },
 };
 
 export const GRENADE = {

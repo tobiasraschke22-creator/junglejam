@@ -1,0 +1,74 @@
+// Rocket projectiles: visible round with smoke trail, slight gravity, explodes on impact.
+import * as THREE from 'three';
+import { WEAPONS } from '../config.js';
+import { buildRocket } from './models-rpg.js';
+
+const MAX = 4;
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _z = new THREE.Vector3(0, 0, -1);
+
+export function createRockets(ctx, fx, materials, explode) {
+  const W = WEAPONS.rpg;
+  const play = (n, p, o) => { if (ctx.audio) ctx.audio.play(n, p, o); };
+  const template = buildRocket(materials);
+  const pool = [];
+  for (let i = 0; i < MAX; i++) {
+    const mesh = template.clone();
+    mesh.visible = false;
+    ctx.scene.add(mesh);
+    pool.push({ mesh, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0 });
+  }
+  let next = 0;
+
+  function launch(owner, origin, dir) {
+    const r = pool[next]; next = (next + 1) % MAX;
+    r.active = true; r.owner = owner; r.life = 0; r.dist = 0;
+    r.pos.copy(origin);
+    r.vel.copy(dir).multiplyScalar(W.speed);
+    r.mesh.visible = true;
+    r.mesh.position.copy(r.pos);
+    r.mesh.quaternion.setFromUnitVectors(_z, _dir.copy(dir).normalize());
+    play('rpg', owner && owner.isPlayer ? null : origin);
+    ctx.events.emit('shot', { shooter: owner, weapon: 'rpg', origin: origin.clone(), dir: dir.clone() });
+  }
+
+  function detonate(r, point) {
+    r.active = false;
+    r.mesh.visible = false;
+    explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 130, shake: 1.5 });
+  }
+
+  function update(dt) {
+    for (const r of pool) {
+      if (!r.active) continue;
+      r.life += dt;
+      const n = Math.max(1, Math.ceil(dt / 0.016));
+      const h = dt / n;
+      for (let i = 0; i < n && r.active; i++) {
+        _a.copy(r.pos);
+        r.vel.y -= W.gravity * h;
+        _b.copy(r.pos).addScaledVector(r.vel, h);
+        const len = _a.distanceTo(_b);
+        _dir.subVectors(_b, _a).divideScalar(len || 1);
+        const hit = ctx.physics.raycast(_a, _dir, len + 0.15, { ignore: r.owner });
+        if (hit) {
+          fx.rocketTrail(_a, hit.point);
+          detonate(r, _b.copy(hit.point).addScaledVector(hit.normal, 0.25));
+          break;
+        }
+        r.pos.copy(_b);
+        r.dist += len;
+        fx.rocketTrail(_a, _b);
+        if (r.dist > W.range || r.life > 8) { r.active = false; r.mesh.visible = false; break; }
+      }
+      if (r.active) {
+        r.mesh.position.copy(r.pos);
+        r.mesh.quaternion.setFromUnitVectors(_z, _dir.copy(r.vel).normalize());
+      }
+    }
+  }
+
+  return { launch, update, pool };
+}

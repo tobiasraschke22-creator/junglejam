@@ -8,6 +8,7 @@ import { createGrenades } from './grenades.js';
 import { createViewmodel } from './viewmodel.js';
 import { createScope } from './scope.js';
 import { createMelee } from './melee.js';
+import { createRockets } from './rocket.js';
 
 const ORDER = Object.keys(WEAPONS).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
 const BASE_FOV = 75;
@@ -25,6 +26,7 @@ const _fwd = new THREE.Vector3();
 const _sun = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _probe = new THREE.Vector3();
+const _probe2 = new THREE.Vector3();
 
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -36,6 +38,7 @@ export function createWeapons(ctx) {
   const ballistics = createBallistics(ctx, fx);
   const gren = createGrenades(ctx, fx, vm.materials);
   const melee = createMelee(ctx, fx);
+  const rockets = createRockets(ctx, fx, vm.materials, gren.explode);
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
 
   const ammo = {};
@@ -63,6 +66,7 @@ export function createWeapons(ctx) {
   }
   // V = explicit knife swing (desktop), only while a round is running
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Digit4' && !e.repeat && !ctx.paused && ctx.input && ctx.player && ctx.player.alive) { ctx.input.state.slot = 4; return; }
     if (e.code !== 'KeyV' || e.repeat || ctx.paused || (ctx.match && ctx.match.over)) return;
     if (ctx.player && ctx.player.alive) st.meleeReq = true;
   });
@@ -94,7 +98,18 @@ export function createWeapons(ctx) {
     _up.set(0, 1, 0).applyQuaternion(cam.quaternion);
     const ang = st.spread * Math.sqrt(Math.random()), phi = Math.random() * 6.2832;
     _dir.copy(_fwd).addScaledVector(_right, Math.cos(phi) * ang).addScaledVector(_up, Math.sin(phi) * ang).normalize();
-    ballistics.fireBullet(pl, _origin, _dir, st.id, muzzleW);
+    if (st.id === 'rpg') {
+      // rocket: leaves the tube ahead of the camera, backblast + strong shake
+      _origin.addScaledVector(_fwd, 0.9).addScaledVector(_right, 0.08).addScaledVector(_up, -0.06);
+      const h = ctx.physics.raycast(cam.position, _fwd, 0.95, { actors: false });
+      if (h) _origin.copy(cam.position);
+      rockets.launch(pl, _origin, _dir);
+      fx.puff(_probe.copy(cam.position).addScaledVector(_fwd, -0.6).addScaledVector(_up, -0.1), _probe2.copy(_fwd).negate(), 9, 1.0);
+      fx.puff(_probe.copy(_origin).addScaledVector(_fwd, 0.5), _fwd, 6, 0.7);
+      gren.kick(0.7);
+    } else {
+      ballistics.fireBullet(pl, _origin, _dir, st.id, muzzleW);
+    }
     ctx.events.emit('weaponFired', { weapon: st.id });
 
     vm.shot();
@@ -147,6 +162,7 @@ export function createWeapons(ctx) {
     const inp = ctx.input && ctx.input.state;
     // world effects always run
     gren.update(dt);
+    rockets.update(dt);
     fx.update(dt);
     if (!pl || !inp) return;
     const cam = ctx.camera;
@@ -189,7 +205,7 @@ export function createWeapons(ctx) {
     st.meleeCd -= dt;
     const meleeKey = st.meleeReq; st.meleeReq = false;
     if (st.meleeT < 0 && st.meleeCd <= 0 && st.swPhase !== 1 && st.throwT < 0 && !ctx.match.over
-        && (meleeKey || (inp.fire && melee.find(pl)))) {
+        && (meleeKey || (inp.fire && st.id !== 'rpg' && melee.find(pl)))) {
       st.meleeT = 0; st.meleeDone = false; st.meleeCd = MELEE_CD; st.reloading = false; st.queuedT = 0;
       st.cd = Math.max(st.cd, 0.25);
       play('knife_swoosh', null, { delay: 0.08 });
@@ -298,6 +314,7 @@ export function createWeapons(ctx) {
       lower: st.lower, throwP: st.throwT >= 0 ? st.throwT / THROW_TIME : -1, meleeP: st.meleeT >= 0 ? st.meleeT / MELEE_TIME : -1,
       lookX: inp.lookX, lookY: inp.lookY, bobT: pl.bobTime, bobAmt: pl.bobAmount,
       onGround: pl.onGround, vy: pl.velocity.y, landKick: pl.landKick,
+      loaded: a.mag > 0 || (st.reloading && st.rt / w.reload > 0.6),
       aspect: cam.aspect, fov: st.fov,
     });
     cam.updateMatrixWorld(true);

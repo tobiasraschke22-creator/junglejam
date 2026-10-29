@@ -113,7 +113,8 @@ export function createGrenades(ctx, fx, materials) {
     }
   }
 
-  function explode(position, radius = GRENADE.radius, damage = GRENADE.damage, owner = null) {
+  /** opts: { structure (damage to props), crater (depth, 0 = none), impulse (rigid bodies), shake (multiplier) } */
+  function explode(position, radius = GRENADE.radius, damage = GRENADE.damage, owner = null, opts = null) {
     if (depth > 6) return;
     depth++;
     try {
@@ -146,7 +147,20 @@ export function createGrenades(ctx, fx, materials) {
         }
       }
 
-      if (ctx.destruct) ctx.destruct.explode(new THREE.Vector3(px, py, pz), radius, damage * (GRENADE.structureDamage / GRENADE.damage), owner);
+      const structure = opts && opts.structure != null ? opts.structure : damage * (GRENADE.structureDamage / GRENADE.damage);
+      if (ctx.destruct) ctx.destruct.explode(new THREE.Vector3(px, py, pz), radius, structure, owner);
+      if (ctx.rb && ctx.rb.explosion) ctx.rb.explosion(new THREE.Vector3(px, py, pz), radius, opts && opts.impulse != null ? opts.impulse : damage * 0.5);
+
+      // crater: only for blasts on the ground (not on top of a prop / roof) and not in water
+      const gy0 = ctx.physics.heightAt(px, pz);
+      const depth = opts && opts.crater != null ? opts.crater : 0.6;
+      if (depth > 0 && !water && gy0 > MAP.waterLevel && py - gy0 <= 1.0 && ctx.physics.deformTerrain) {
+        const b = ctx.physics.deformTerrain(px, pz, radius * 0.45, depth);
+        if (b) {
+          ctx.events.emit('terrainChanged', { x: px, z: pz, radius: radius * 0.45, minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ });
+          ctx.events.emit('navChanged', { minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ });
+        }
+      }
       ctx.events.emit('explosion', { position: new THREE.Vector3(px, py, pz), radius, owner });
 
       // camera shake for the player
@@ -155,7 +169,7 @@ export function createGrenades(ctx, fx, materials) {
         const d = Math.hypot(pl.position.x - px, pl.position.y + 1 - py, pl.position.z - pz);
         const reach = 35 * Math.max(1, radius / 7.5);
         if (d < reach) {
-          const amp = (1 - d / reach) * Math.min(1.6, radius / 7.5);
+          const amp = (1 - d / reach) * Math.min(1.6, radius / 7.5) * (opts && opts.shake ? opts.shake : 1);
           if (amp > shake.amp * (1 - shake.t / shake.dur)) { shake.amp = amp; shake.t = 0; shake.dur = 0.5 + amp * 0.5; }
         }
       }
@@ -175,5 +189,8 @@ export function createGrenades(ctx, fx, materials) {
     cam.rotation.z += Math.sin(t * 0.9) * 0.03 * a;
   }
 
-  return { throwGrenade, explode, update, applyShake, pool };
+  /** Immediate camera shake (e.g. rocket launch). */
+  function kick(amp) { if (amp > shake.amp * (1 - shake.t / shake.dur)) { shake.amp = amp; shake.t = 0; shake.dur = 0.45 + amp * 0.3; } }
+
+  return { throwGrenade, explode, update, applyShake, kick, pool };
 }

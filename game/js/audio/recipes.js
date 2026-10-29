@@ -45,6 +45,13 @@ export const RECIPES = {
     { n: 'b', ft: 'lp', f: 1000, f2: 250, a: 0.004, d: 0.32, v: 0.4, at: 0.02 },
     { n: 'b', ft: 'lp', f: 600, f2: 180, a: 0.02, d: 0.5, v: 0.15, at: 0.12, hi: true },
   ] },
+  rpg: { ...GUN, vol: 1.1, ref: 24, roll: 0.35, max: 420, layers: [
+    { n: 'w', ft: 'bp', f: 400, f2: 2200, q: 0.6, a: 0.02, d: 0.5, v: 0.8 },
+    { t: 'sine', f: 90, f2: 28, a: 0.002, d: 0.45, v: 1.0 },
+    { n: 'b', ft: 'lp', f: 1400, f2: 150, a: 0.003, d: 0.9, v: 1.0 },
+    { n: 'w', ft: 'hp', f: 2500, a: 0.001, d: 0.06, v: 0.4, hi: true },
+    { n: 'b', ft: 'lp', f: 500, f2: 120, a: 0.06, d: 1.3, v: 0.3, at: 0.35, hi: true },
+  ] },
   whiz: { ...MID, vol: 0.7, ref: 3, max: 30, layers: [
     { n: 'w', ft: 'bp', f: 4200, f2: 1300, q: 2, a: 0.01, d: 0.13, v: 0.4, r: 0.15 },
   ] },
@@ -229,7 +236,7 @@ const NORM = {
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
-  knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+  rpg: 1.8, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
 };
 
 export function getRecipe(name) {

@@ -73,3 +73,11 @@ export function pistolReload(A, p) {
   A.lhy += 0.09 * rack; A.lhz += -0.02 * rack;
   A.slideZ = 0.045 * rack;
 }
+
+export function rpgReload(A, p) {
+  const tilt = pulse(0, 0.15, 0.85, 1, p);
+  A.rz = -0.2 * tilt; A.rx = -0.3 * tilt; A.py = -0.03 * tilt; A.pz = 0.04 * tilt;
+  const fwd = sstep(0.05, 0.25, p) * (1 - sstep(0.7, 0.9, p));
+  A.lhz = -0.34 * fwd; A.lhy = 0.03 * fwd;               // left hand slides the new round in at the front
+  A.lhz += 0.12 * pulse(0.45, 0.6, 0.6, 0.75, p);
+}

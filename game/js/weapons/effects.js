@@ -120,6 +120,22 @@ export function createEffects(ctx) {
       fn(point, nrm);
       if (hole && material !== 'flesh' && material !== 'water' && material !== 'leaf') decals.add(point, nrm, material, size);
     },
+    /** Smoke + flame behind a rocket travelling from a to b (call once per step). */
+    rocketTrail(a, b) {
+      const n = Math.max(1, Math.ceil(a.distanceTo(b) / 0.7));
+      for (let i = 0; i < n; i++) {
+        const t = (i + Math.random()) / n;
+        const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t;
+        normal.emit(x, y, z, r(-0.3, 0.3), r(0.1, 0.5), r(-0.3, 0.3), r(1.6, 2.6), 0.3, r(1.3, 1.9), C.smokeLight, C.dust, 0.45, -0.05, 0.6);
+        add.emit(x, y, z, 0, 0, 0, 0.12, 0.45, 0.12, C.fireA, C.fireB, 0.9, 0, 0);
+      }
+    },
+    /** Backblast puff behind the launcher / muzzle smoke. */
+    puff(p, dir, count = 6, size = 0.6) {
+      for (let i = 0; i < count; i++) {
+        normal.emit(p.x, p.y, p.z, dir.x * r(2, 6) + r(-1, 1), dir.y * r(2, 6) + r(-0.5, 0.8), dir.z * r(2, 6) + r(-1, 1), r(0.8, 1.6), size * 0.5, size * r(1.6, 2.6), C.dust, C.stoneDust, 0.4, -0.05, 2.2);
+      }
+    },
     tracer(from, to, speed, width) { tracers.add(from, to, speed, width); },
     worldFlash(pos, size) { flashes.add(pos, size); },
     /** Brief light for muzzle flashes. */
