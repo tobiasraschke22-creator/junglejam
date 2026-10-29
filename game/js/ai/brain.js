@@ -67,7 +67,7 @@ function updateBias(bot, dt) {
   const base = lerp(0.11, 0.0055, Math.min(1, D.accuracy)) * (sn ? 0.5 : 1);
   const hsp = Math.hypot(bot.velocity.x, bot.velocity.z);
   const tg = bot.target;
-  const kind = (D.accuracy < 0.3 ? 1.6 : 1) * (tg && tg.isPlayer ? (D.accuracy < 0.3 ? 1.4 : D.accuracy < 0.5 ? 1.2 : 1) : 1);   // easy bots are sloppy, and gentle with the human
+  const kind = (D.accuracy < 0.3 ? 2.1 : D.accuracy < 0.5 ? 1.25 : D.accuracy < 0.7 ? 1.05 : 1) * (tg && tg.isPlayer ? (D.accuracy < 0.3 ? 1.4 : D.accuracy < 0.5 ? 1.2 : 1) : 1);   // easy bots are sloppy, and gentle with the human
   let s = kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
   bot.sigma = s;
   bot.aimBiasY = (Math.random() * 2 - 1) * s;
@@ -259,7 +259,7 @@ function tryGrenade(bot, S, dt) {
   const lk = bot.lastKnown;
   const dist = Math.hypot(lk.x - bot.position.x, lk.z - bot.position.z);
   if (dist < 10 || dist > 32) return;
-  const chance = D.accuracy > 0.75 ? 0.8 : D.accuracy > 0.55 ? 0.5 : 0.25;
+  const chance = D.accuracy > 0.75 ? 0.7 : D.accuracy > 0.55 ? 0.4 : 0.2;
   if (Math.random() > chance) return;
   bot.eyePosition(_from);
   _to.set(lk.x, S.ctx.physics.heightAt(lk.x, lk.z) + 0.3, lk.z);
@@ -271,7 +271,7 @@ function tryGrenade(bot, S, dt) {
   bot.throwT = 0;
   bot.yaw = Math.atan2(-(lk.x - bot.position.x), -(lk.z - bot.position.z));     // face the throw
   bot.body.startThrow();
-  bot.grenadeCd = now + (D.accuracy > 0.75 ? 9 : D.accuracy > 0.55 ? 14 : 22) + Math.random() * 6;
+  bot.grenadeCd = now + (D.accuracy > 0.75 ? 12 : D.accuracy > 0.55 ? 20 : 40) + Math.random() * 6;
 }
 
 export { hold };

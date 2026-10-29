@@ -212,7 +212,7 @@ export class Bot extends Actor {
         // push sideways relative to the player's motion (or straight away when standing)
         let sx = dx / d, sz = dz / d;
         if (toward) { const pl2 = Math.hypot(pvx, pvz) || 1; const cx = -pvz / pl2, cz = pvx / pl2; const sgn = (cx * dx + cz * dz) >= 0 ? 1 : -1; sx = cx * sgn * 0.8 + sx * 0.4; sz = cz * sgn * 0.8 + sz * 0.4; }
-        px += sx * k * (toward ? 3 : 1.5); pz += sz * k * (toward ? 3 : 1.5);
+        px += sx * k * (toward ? 5 : 1.5); pz += sz * k * (toward ? 5 : 1.5);
       }
     }
     const v = this.velocity;

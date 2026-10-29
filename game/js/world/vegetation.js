@@ -147,7 +147,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   }
 
   // ---- understorey: bushes, ferns, broad leaves, flowers, grass tufts -----------------------
-  scatter(4.2 / Math.sqrt(Math.max(0.75, V)), (x, z) => { // bushes
+  scatter(q.key === 'low' ? 3.5 : 4.2 / Math.sqrt(Math.max(0.75, V)), (x, z) => { // bushes
     const pd = pdAt(x, z);
     if (rng() > 0.5 * underN(x, z) * ramp(pd, 2.8, 7)) return;
     if (!clear(x, z, { pd: 2.8, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.75, water: 0.3 })) return;
@@ -156,7 +156,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     (q.key === 'low' ? P.bushLite : P.bush)(B(low, x, z), x, y, z, rng, s);
     blobs.push({ x, z, r: 1.0 * s, h: 1.5 * s, y }); stats.bush++;
   });
-  scatter(2.6 / Math.sqrt(Math.max(0.5, V)), (x, z) => { // ferns
+  scatter((q.key === 'low' ? 3.1 : 2.6) / Math.sqrt(Math.max(0.5, V)), (x, z) => { // ferns
     const pd = pdAt(x, z);
     if (rng() > 0.62 * underN(x, z) * ramp(pd, 1.6, 6)) return;
     if (!clear(x, z, { pd: 1.8, base: 10, temple: 13.5, ruins: 7, prop: 3.0, ny: 0.7, water: 0.15 })) return;
@@ -173,7 +173,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 2.4, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.8, water: 0.3 })) return;
     P.flowerPlant(B(low, x, z), x, hAt(x, z), z, rng);
   });
-  const tuftP = q.grassBlades ? 0.3 : 0.55;
+  const tuftP = q.grassBlades ? 0.3 : 0.42;
   scatter(2.1, (x, z) => { // tufts of grass
     const pd = pdAt(x, z);
     if (rng() > tuftP * (0.35 + 0.65 * V) * ramp(pd, 0.8, 4)) return;

@@ -103,7 +103,7 @@ export function bigTree(b, bb, x, y, z, rng, detail = 1) {
     card(b, 'canopy', px, py, pz, ax, up, size, size, [n[0] * nl, n[1] * nl, n[2] * nl], [sh * 0.95, sh, sh * 0.85], 0.5, 0.9);
   }
   // mid-level leaf clusters along the upper trunk (seen from the ground as the canopy layer)
-  const nm = Math.round(5 * detail);
+  const nm = detail < 0.6 ? 0 : Math.round(5 * detail);
   for (let i = 0; i < nm; i++) {
     const a = rng() * TAU, rr = 2 + rng() * 3.5, hy = H * (0.5 + rng() * 0.35);
     const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, th = rng() * TAU, sz = 2 + rng() * 1.6;
@@ -111,7 +111,7 @@ export function bigTree(b, bb, x, y, z, rng, detail = 1) {
     card(b, 'canopy', px, y + hy, pz, [Math.cos(th), 0, Math.sin(th)], [-Math.sin(th) * 0.9, 0.42, Math.cos(th) * 0.9], sz, sz, [n[0] * nl2, n[1] * nl2, n[2] * nl2], [g * 0.9, g * 0.95, g * 0.8], 0.4, 0.8);
   }
   // hanging lianas
-  const nl = rng() < 0.8 ? 1 + Math.floor(rng() * 3 * detail) : 0;
+  const nl = rng() < 0.8 ? 1 + Math.floor(rng() * 3 * detail * detail) : 0;
   for (let i = 0; i < nl; i++) {
     const a = rng() * TAU, rr = 1.2 + rng() * 2.4;
     hang(b, top[0] + Math.cos(a) * rr, top[2] + Math.sin(a) * rr, y + 1 + rng() * 5, top[1] - 4 - rng() * 5, rng);
