@@ -45,6 +45,9 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 16:22 UTC: Weiter auf Signal des Auftraggebers. Ziel-Ende (3 h 30 min Rest) ca. 19:52 UTC.
 - 2026-10-29 16:55 UTC: Feinschliff-Runde 1 fertig (realistische Waffenmodelle, Bot-Tempo ~5,7 Abschüsse/min auf Mittel, Handy-Stufe ≤70 Zeichenaufrufe/145k Dreiecke, Palmen einheitlich). Link aktualisiert (Version 2). Prüfer-Runde 2 läuft.
 
+- 2026-10-29 ~17:30 UTC: Nutzungslimit (Reset 20:30 UTC). Erstes 5-h-Budget: 2 h 38 min verbraucht. Seitdem fertig: neues Startmenü, Touch-Tipps, Brücken/Stege, Bots laufen Treppen/Brücken (Tempel), Messer-Nahkampf (fast fertig).
+- 2026-10-29 21:38 UTC: Auftraggeber gibt **weitere 5 Stunden** frei („nach eigener Vorstellung“, Wunsch: so viel physikbasierte Zerstörung wie möglich). Neues Budget: 5 h Arbeitszeit ab 21:38 UTC, Ziel-Ende ca. 02:38 UTC plus jede Limit-Pause. Bei Limit-Pause: Reset-Zeit aus der Fehlermeldung lesen und automatische Fortsetzung kurz danach einplanen.
+
 ## Sicherheits-Stände
 
 - (noch keine)
@@ -104,6 +107,16 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 4. **Prüfer-Runde 1 (ca. 12:45–13:15)** – Handy quer/hoch, PC, alle vier Schwierigkeiten, Zerstörung, Granaten, Rundenende, Pause, Nochmal. Funde reparieren.
 5. **Feinschliff mit der Restzeit (ca. 13:15–14:20)** – Mehr Grafik-Realismus, klügere Bots, bessere Effekte und Sounds, Balance der Waffen.
 6. **Abschluss (ca. 14:20–14:55)** – Letzter Prüfer-Durchlauf, Veröffentlichung als Link fürs Handy, Sicherheits-Stand speichern, Projektstand hier aktualisieren, kurze Meldung an den Auftraggeber.
+
+### Ausbaustufe 2 (weitere 5 h ab 21:38 UTC) – Schwerpunkt physikbasierte Zerstörung
+1. **Offenes abschließen (ca. 20 min)** – Messer-Nahkampf fertig, Prüfer-Kurzlauf, Link aktualisieren.
+2. **Echte Starrkörper-Physik (ca. 80 min)** – cannon-es (lokal) als Physik-Engine für alle Trümmer: Teile fallen, kippen, stapeln sich, rutschen Hänge hinab und prallen voneinander ab. Bauwerke stürzen physikalisch ein (Hüttenwände als Platten, Turm kippt, Mauern brechen in Blöcke), Tempel-Säulen und Ruinenbögen werden zerstörbar. Schwere Trümmer verletzen Spieler/Bots.
+3. **Krater & Gelände (ca. 40 min)** – Granaten/Explosionen sprengen Krater ins Gelände (Optik, Physik, Bot-Wege), Pflanzen in der Nähe werden umgeknickt/weggefegt.
+4. **Ragdolls (ca. 40 min)** – Getroffene Bots fallen physikalisch (Gelenkpuppe), Explosionen schleudern sie.
+5. **Mehr Zerstörungs-Werkzeuge (ca. 40 min)** – Raketenwerfer (RPG) mit 2 Schuss, Kugeln durchschlagen dünnes Holz/Bambus (weniger Schaden), mehr explosive Fässer/Gasflaschen an der Karte.
+6. **Leistung & Prüfung (ca. 40 min)** – Obergrenzen für Trümmer je Grafikstufe, Prüfer-Runde, Fehler beheben.
+7. **Abschluss (ca. 20 min)** – Link aktualisieren, Sicherheits-Stand, Projektstand, kurze Meldung.
+Zeit übrig → mehr Zerstörbares (Bäume der Welt, Brücken, Stege), bessere Effekte.
 
 ### Regeln während der Ausführung
 - Nach jedem Schritt: Git-Commit + Push, kurzer Vermerk im Projektstand.

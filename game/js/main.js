@@ -10,6 +10,7 @@ import { createRenderer } from './render/renderer.js';
 import { pickQuality, createAdaptiveResolution } from './render/quality.js';
 import { buildWorld } from './world/index.js';
 import { createDestruct } from './destruct/index.js';
+import { createRigidWorld } from './rb/index.js';
 import { createWeapons } from './weapons/index.js';
 import { createAI } from './ai/index.js';
 import { createInput, isTouchDevice } from './input/index.js';
@@ -135,6 +136,7 @@ async function start(settings) {
         ctx.ai.update(step);
         ctx.weapons.update(step);
         ctx.destruct.update(step);
+        ctx.rb.update(step);
         ctx.match.update(step);
         ctx.input.endFrame();
       }
@@ -146,6 +148,7 @@ async function start(settings) {
   ctx.input = createInput(ctx);
   ctx.audio = createAudio(ctx);
   ctx.world = await buildWorld(ctx);
+  ctx.rb = createRigidWorld(ctx);
   ctx.destruct = createDestruct(ctx);
   ctx.destruct.build(PROPS);
   ctx.weapons = createWeapons(ctx);
@@ -203,6 +206,7 @@ function tick(dt) {
     c.ai.update(dt);
     c.weapons.update(dt);
     c.destruct.update(dt);
+    c.rb.update(dt);
     c.match.update(dt);
     c.world.update(dt);
     c.audio.update(dt);

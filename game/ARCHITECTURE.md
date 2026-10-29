@@ -25,6 +25,7 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 | `weapons` | `createWeapons(ctx)` → `{ update(dt), fireBullet(shooter, origin, dir, weaponId, muzzle?), throwGrenade(shooter, origin, velocity), explode(pos, radius, damage, owner), hudInfo() }` |
 | `ai` | `createAI(ctx)` → `{ createBots({A,B}, names), update(dt) }` |
 | `hud` | `createHUD(ctx)` → `{ show(), hide(), update(dt) }` |
+| `rb` | `js/rb/index.js` `createRigidWorld(ctx)` – cannon-es Starrkörper-Welt (Trümmer, Einstürze, Ragdolls). Import: `import * as CANNON from 'cannon-es'` (lokal `vendor/cannon-es`). Wird vor `destruct` erzeugt, `rb.update(dt)` läuft nach `destruct.update` |
 | `audio` | `createAudio(ctx)` → `{ unlock(), play(name, position?, opts?), update(dt) }` |
 | `time`, `paused`, `isTouch` | |
 
@@ -36,6 +37,7 @@ Reihenfolge pro Frame (`main.js tick`): player → ai → weapons → destruct �
 - `data` ist frei; Konvention: `{ destructible: obj }` für zerstörbare Teile, `{ static: true, material: 'stone'|'wood'|'leaf'|... }` für Fixes.
 - `raycast(origin, dir, maxDist, { terrain, colliders, actors, ignore, filter })` → `{ distance, point, normal, type:'terrain'|'collider'|'actor', collider, actor, part:'head'|'body' }` oder `null`.
 - `lineOfSight(a, b, filter?)` → bool (Gelände + Kollider, Akteure ignoriert).
+- `deformTerrain(x, z, radius, depth)` – Krater ins Höhenraster (Rückgabe: Bounds oder null). Wer es aufruft, sendet danach `'terrainChanged' {x, z, radius, minX, minZ, maxX, maxZ}` und `'navChanged'`. Die Welt aktualisiert daraufhin das Gelände-Mesh, rb das Heightfield.
 - `moveBody(body, dt)` – Kapselbewegung (Schwerkraft macht der Aufrufer). Setzt `onGround`, `inWater`.
 
 ## Akteure (`js/core/actor.js`)
@@ -48,6 +50,7 @@ Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon,
 ## Dateibesitz (wer was ändern darf)
 - Kern (nur Hauptsitzung): `js/main.js`, `js/config.js`, `js/core/*`, `js/player/*`, `js/world/layout.js`, `js/world/terrain-height.js`, `js/input/state.js`, `js/input/desktop.js`, `js/input/index.js`, `index.html`, `css/style.css`.
 - Braucht ein Helfer eine Änderung im Kern, meldet er sie am Ende genau (Datei, was, warum) statt sie selbst zu machen. Ausnahme: neue Werte in `config.js` darf jeder **anhängen**.
+- `js/rb/` gehört dem Zerstörungs-Helfer.
 - Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. ~400 Zeilen je Datei).
 
 ## Prüfen

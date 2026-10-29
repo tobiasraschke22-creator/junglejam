@@ -39,6 +39,32 @@ export class Physics {
     return a + (b - a) * tx + (c - a) * tz + (a - b - c + e) * tx * tz;
   }
 
+  /**
+   * Blast a crater into the height grid (bowl with a small rim). Depth is limited so repeated
+   * blasts can't dig deeper than ~3 m below the original ground. Returns the changed bounds
+   * { minX, minZ, maxX, maxZ } or null. Callers emit 'terrainChanged' + 'navChanged' with it.
+   */
+  deformTerrain(x, z, radius, depth) {
+    const g = this.grid;
+    if (!this._base) this._base = g.data.slice();
+    const r = radius * 1.25;
+    const ix0 = Math.max(0, Math.floor(x - r + g.half)), ix1 = Math.min(g.size, Math.ceil(x + r + g.half));
+    const iz0 = Math.max(0, Math.floor(z - r + g.half)), iz1 = Math.min(g.size, Math.ceil(z + r + g.half));
+    if (ix0 > ix1 || iz0 > iz1) return null;
+    for (let iz = iz0; iz <= iz1; iz++) {
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const d = Math.hypot(ix - g.half - x, iz - g.half - z) / radius;
+        if (d > 1.25) continue;
+        let dh;
+        if (d < 1) { const k = 1 - d * d; dh = -depth * k * k; }
+        else { const k = (d - 1) / 0.25; dh = depth * 0.18 * Math.sin(k * Math.PI); }
+        const i = iz * g.n + ix;
+        g.data[i] = Math.max(this._base[i] - 3, g.data[i] + dh);
+      }
+    }
+    return { minX: x - r, minZ: z - r, maxX: x + r, maxZ: z + r };
+  }
+
   normalAt(x, z, out = new THREE.Vector3()) {
     const s = 0.75;
     const hl = this.heightAt(x - s, z), hr = this.heightAt(x + s, z);
