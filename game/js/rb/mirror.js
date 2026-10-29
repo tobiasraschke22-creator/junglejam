@@ -13,7 +13,13 @@ export function createMirror(ctx, world, mats) {
   function snapOf(c) {
     return c.kind === 'box' ? [c.cx, c.cy, c.cz, c.hx, c.hy, c.hz, c.yaw] : [c.cx, c.cz, c.y0, c.y1, c.r];
   }
-  function same(a, b) { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-4) return false; return true; }
+  function differs(c, a) {
+    if (c.kind === 'box') {
+      return Math.abs(c.cx - a[0]) > 1e-4 || Math.abs(c.cy - a[1]) > 1e-4 || Math.abs(c.cz - a[2]) > 1e-4 ||
+        Math.abs(c.hx - a[3]) > 1e-4 || Math.abs(c.hy - a[4]) > 1e-4 || Math.abs(c.hz - a[5]) > 1e-4;
+    }
+    return Math.abs(c.cx - a[0]) > 1e-4 || Math.abs(c.cz - a[1]) > 1e-4 || Math.abs(c.y0 - a[2]) > 1e-4 || Math.abs(c.y1 - a[3]) > 1e-4;
+  }
 
   function make(c) {
     const body = new CANNON.Body({ mass: 0, material: mats[surfKey(c.data?.material)] || mats.stone });
@@ -59,8 +65,8 @@ export function createMirror(ctx, world, mats) {
         } else if (now - m.used > 5) {
           drop(c, m);
         } else {
-          const s = snapOf(c);
-          if (!same(s, m.snap)) {
+          if (differs(c, m.snap)) {
+            const s = snapOf(c);
             changedOut.push([m.snap[0], m.snap[c.kind === 'box' ? 2 : 1], c.kind === 'box' ? Math.max(m.snap[3], m.snap[5]) + 0.8 : m.snap[4] + 0.8]);
             world.removeBody(m.body);
             m.body = make(c); m.snap = s; m.used = now;

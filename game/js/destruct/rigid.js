@@ -13,10 +13,25 @@ const STATIC_MIN_MASS = 150;
 export function createRigid(ctx, pools) {
   const rb = ctx.rb;
   const recs = [];
+  const queue = [];     // pending bodies (spread over frames)
+  const PER_FRAME = { low: 8, medium: 14, high: 20 }[ctx.quality?.key] || 12;
+  const QUEUE_MAX = 160;
   const statics = [];   // adopted visual-only pieces (fallen tree trunks)
   let dmgT = 0;
 
   const baseName = (pool) => pool.split('@')[0];
+
+  function enqueue(items, mat, o) {
+    for (const it of items) { it.pos = it.pos.clone(); it.quat = it.quat.clone(); it.size = it.size.clone(); }
+    if (queue.length >= QUEUE_MAX) {
+      // too many pending: drop the oldest small piece (its visual just disappears)
+      const i = queue.findIndex((j) => j.items.length === 1 && !j.o.chunk);
+      const d = queue.splice(i >= 0 ? i : 0, 1)[0];
+      for (const it of d.items) pools[it.pool].release(it.idx);
+    }
+    queue.push({ items, mat, o });
+    return true;
+  }
 
   /** items: [{pool, idx, pos, quat, size, phys?, mat}] -> rec (body created, added to rb) */
   function build(items, mat, o = {}) {
@@ -88,6 +103,8 @@ export function createRigid(ctx, pools) {
     rec.collider = null;
   }
   function onSleep(rec) {
+    const e0 = rec.body.userData.entry;
+    if (e0 && !rec.big) e0.life = Math.min(e0.life, e0.age + 5);
     if (!rec.big || rec.collider || rec.mass < STATIC_MIN_MASS) return;
     const b = rec.body, q = b.quaternion;
     // yaw from the body's local x axis
@@ -187,9 +204,9 @@ export function createRigid(ctx, pools) {
     /** A destroyed part continues as a rigid body in its own instance slot. */
     launch(part, vel, ang, o = {}) {
       if (part.idx < 0) return null;
-      const rec = build([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life });
+      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life });
       part.idx = -1;
-      return rec;
+      return r;
     },
 
     /** Extra splinter/chunk from a free slot of the same pool. */
@@ -200,7 +217,7 @@ export function createRigid(ctx, pools) {
       if (idx < 0) return null;
       if (tint) pool.setColor(idx, tint, 0.9);
       const mat = o.mat || (baseName(poolName) === 'crate' ? 'wood' : baseName(poolName));
-      return build([{ pool: poolName, idx, pos, quat, size, mat }], mat, { vel, ang, attacker: o.attacker, chunk: o.chunk, life: o.life ?? 6 + Math.random() * 3 });
+      return enqueue([{ pool: poolName, idx, pos, quat, size, mat }], mat, { vel, ang, attacker: o.attacker, chunk: o.chunk, life: o.life ?? 6 + Math.random() * 3 });
     },
 
     /** Weld several (already released) parts into one compound rigid body. */
@@ -212,7 +229,7 @@ export function createRigid(ctx, pools) {
         p.idx = -1;
       }
       if (!items.length) return null;
-      return build(items, parts[0].mat, { vel: o.vel, ang: o.ang, attacker: o.attacker, chunk: true, life: o.life ?? 14 });
+      return enqueue(items, parts[0].mat, { vel: o.vel, ang: o.ang, attacker: o.attacker, chunk: true, life: o.life ?? 14 });
     },
 
     /** Visual-only piece with a long life (fallen tree trunks). */
@@ -222,7 +239,16 @@ export function createRigid(ctx, pools) {
       part.idx = -1;
     },
 
+    get pending() { return queue.length; },
+
     update(dt) {
+      // create queued bodies, at most PER_FRAME (compound chunks weigh more)
+      let w = 0;
+      while (queue.length && w < PER_FRAME) {
+        const j = queue.shift();
+        build(j.items, j.mat, j.o);
+        w += 1 + Math.floor(j.items.length / 5);
+      }
       for (let i = statics.length - 1; i >= 0; i--) {
         const b = statics[i];
         b.age += dt;

@@ -5,15 +5,20 @@ import * as CANNON from 'cannon-es';
 import { GROUP, SURF } from './groups.js';
 import { installTerrainContacts } from './terrain.js';
 import { createMirror } from './mirror.js';
+import { createActorContacts } from './actors.js';
 
-const BUDGET = { low: 70, medium: 150, high: 250 };
+const BUDGET = { low: 50, medium: 150, high: 250 };
+const SOLVER = { low: 5, medium: 7, high: 10 };
+const STEP = { low: [1 / 40, 2], medium: [1 / 60, 3], high: [1 / 60, 3] };
 const PERSISTENT_MAX = 40;
 
 export function createRigidWorld(ctx) {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
   world.allowSleep = true;
   world.broadphase = new CANNON.SAPBroadphase(world);
-  world.solver.iterations = 8;
+  const qk = ctx.quality?.key in BUDGET ? ctx.quality.key : 'medium';
+  world.solver.iterations = SOLVER[qk];
+  const [fixedDt, maxSub] = STEP[qk];
   world.defaultContactMaterial.friction = 0.5;
   world.defaultContactMaterial.restitution = 0.1;
 
@@ -35,8 +40,11 @@ export function createRigidWorld(ctx) {
   const list = [];          // entries, oldest first
   const stepHooks = [];
   const woke = [];
+  const seen = new Set();
+  const actorContacts = createActorContacts(ctx, () => list);
   let now = 0, refreshT = 0;
-  const _p = new CANNON.Vec3();
+  const _from = new CANNON.Vec3(), _to = new CANNON.Vec3(), _imp = new CANNON.Vec3(), _rel = new CANNON.Vec3();
+  const _res = new CANNON.RaycastResult();
 
   function wakeNear(x, z, r) {
     for (const e of list) {
@@ -86,6 +94,24 @@ export function createRigidWorld(ctx) {
       if (e && list.includes(e)) dispose(e);
       else world.removeBody(body);
     },
+    /** Closest dynamic body hit by a ray (dir normalised). -> { body, point, normal, distance } | null */
+    raycast(origin, dir, maxDist = 100) {
+      if (!list.length) return null;
+      _from.set(origin.x, origin.y, origin.z);
+      _to.set(origin.x + dir.x * maxDist, origin.y + dir.y * maxDist, origin.z + dir.z * maxDist);
+      _res.reset();
+      world.raycastClosest(_from, _to, { collisionFilterMask: GROUP.BIG | GROUP.SMALL, skipBackfaces: true }, _res);
+      if (!_res.hasHit || !_res.body) return null;
+      const h = _res.hitPointWorld, n = _res.hitNormalWorld;
+      return { body: _res.body, point: { x: h.x, y: h.y, z: h.z }, normal: { x: n.x, y: n.y, z: n.z }, distance: _res.distance };
+    },
+    /** Push a body at a world point (impulse vector in N·s, e.g. bullet mass*speed). */
+    impulse(body, point, impulse) {
+      body.wakeUp();
+      _imp.set(impulse.x, impulse.y, impulse.z);
+      if (point) _rel.set(point.x - body.position.x, point.y - body.position.y, point.z - body.position.z); else _rel.set(0, 0, 0);
+      body.applyImpulse(_imp, _rel);
+    },
     entryOf(body) { return body.userData?.entry || null; },
     onStep(fn) { stepHooks.push(fn); },
     /** Radial velocity kick (m/s at the centre, mass-scaled, linear falloff). */
@@ -111,16 +137,20 @@ export function createRigidWorld(ctx) {
       refreshT += dt;
       if (refreshT > 0.15) {
         refreshT = 0;
+        seen.clear();
         for (const e of list) {
           if (e.body.sleepState === CANNON.Body.SLEEPING) continue;
           const p = e.body.position;
+          const key = Math.floor(p.x / 6) * 4096 + Math.floor(p.z / 6);
+          if (seen.has(key)) continue;
+          seen.add(key);
           mirror.ensure(p.x, p.z, now);
         }
         woke.length = 0;
         mirror.validate(now, woke);
         for (const w of woke) wakeNear(w[0], w[1], w[2]);
       }
-      world.step(1 / 60, dt, 3);
+      world.step(fixedDt, dt, maxSub);
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         e.age += dt;
@@ -129,10 +159,27 @@ export function createRigidWorld(ctx) {
           if (e.age >= e.life || e.body.position.y < -40) { dispose(e); continue; }
         }
       }
+      actorContacts(dt);
       for (const fn of stepHooks) fn(dt, list);
     },
     _list: list,
   };
-  void _p;
+  prewarm();
   return api;
+
+  /** A few dummy steps so the JIT / pools are warm before the first real blast. */
+  function prewarm() {
+    const L = (ctx.physics.limit || 100) - 4;
+    const bodies = [];
+    for (let i = 0; i < 10; i++) {
+      const b = new CANNON.Body({ mass: 5, material: materials.wood, allowSleep: false });
+      b.addShape(new CANNON.Box(new CANNON.Vec3(0.4, 0.05, 0.1)));
+      b.addShape(new CANNON.Box(new CANNON.Vec3(0.1, 0.1, 0.1)), new CANNON.Vec3(0.3, 0.1, 0), new CANNON.Quaternion().setFromEuler(0.3, 0.2, 0));
+      b.position.set(-L + (i % 4) * 0.5, ctx.physics.heightAt(-L, -L) + 0.4 + (i >> 2) * 0.3, -L + (i >> 2) * 0.2);
+      b.collisionFilterGroup = GROUP.BIG; b.collisionFilterMask = GROUP.TERRAIN | GROUP.BIG;
+      world.addBody(b); bodies.push(b);
+    }
+    for (let i = 0; i < 24; i++) world.step(1 / 60);
+    for (const b of bodies) world.removeBody(b);
+  }
 }

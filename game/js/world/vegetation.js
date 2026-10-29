@@ -106,9 +106,9 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (hNear(treeH, x, z, 3.0)) return;
     const y = hAt(x, z);
     const pb = q.key === 'high' ? B(tall, x, z) : B(low, x, z), pk = BB(x, z);
-    const { parts } = track([pb], () => P.palm(pb, pk, x, y, z, rng, detail));
-    palms.push({ x, y, z, parts, t: -1 });
-    phys.addCylinder(x, z, y - 0.5, y + 8, 0.3, { static: true, material: 'wood' });
+    const { out: pt, parts } = track([pb, pk], () => P.palm(pb, pk, x, y, z, rng, detail));
+    const pcol = phys.addCylinder(x, z, y - 0.5, y + 8, 0.3, { static: true, material: 'wood' });
+    palms.push({ kind: 'palm', x, y, z, r: 0.3, H: Math.max(4, pt.top - y), hp: 120, alive: true, collider: pcol, parts, t: -1 });
     hAdd(treeH, x, z, 0.3); stats.palms++;
   });
 

@@ -1,13 +1,17 @@
 // Giant jungle trees can be felled by explosions: the tree's own vertices are cut out of the tile
 // meshes, shown as a falling object that tips over, then it lies there with a static log collider.
 import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { GROUP } from '../rb/groups.js';
 
 const FALL_TIME = 2.6;
 const MAX_LYING = 8;
 const _q = new THREE.Quaternion(), _axis = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
 export function createTreeFx(ctx, veg, materials, particles) {
-  const { trees, meshOf } = veg;
+  const { meshOf } = veg;
+  const trees = [...veg.trees, ...veg.palms]; // palms use the same machinery (lighter HP, thin body)
+  const bodies = [];                           // physical falls: { tree, group, body, com, collider, dead }
   const falling = [];
   const lying = [];
   const q = ctx.quality;
@@ -36,6 +40,97 @@ export function createTreeFx(ctx, veg, materials, particles) {
     return { g, mat: mesh.material };
   }
 
+
+  const _vq = new THREE.Quaternion(), _vp = new THREE.Vector3();
+  const HALF_ANGLE = Math.PI / 8;
+
+  /** Trunk (octagonal box pairs) + crown box as one cannon compound; falls from the blast impulse. */
+  function tryPhysical(tree, group, fx, fz) {
+    const rb = ctx.rb;
+    if (!rb || !rb.world || rb.count > rb.max - 3) return false;
+    const palm = tree.kind === 'palm', H = tree.H, com = H * (palm ? 0.5 : 0.45);
+    const segs = palm ? 3 : 5, seg = (H * 0.92) / segs;
+    const body = new CANNON.Body({
+      mass: palm ? 280 : 2600, material: rb.materials.wood, linearDamping: 0.04, angularDamping: 0.3,
+      allowSleep: true, sleepSpeedLimit: 0.6, sleepTimeLimit: 1.0,
+    });
+    const rot45 = new CANNON.Quaternion().setFromAxisAngle(CANNON.Vec3.UNIT_Y, Math.PI / 4);
+    for (let i = 0; i < segs; i++) {
+      const y = (i + 0.5) * seg, r = Math.max(0.12, tree.r * (1 - 0.4 * y / H)), h = r * 0.82;
+      const he = new CANNON.Vec3(h, seg / 2 * 0.98, h), off = new CANNON.Vec3(0, y - com, 0);
+      body.addShape(new CANNON.Box(he), off);
+      body.addShape(new CANNON.Box(he.clone()), off.clone(), rot45);
+    }
+    const cw = palm ? 1.8 : 3.4, ch = palm ? 1.0 : 2.0;
+    body.addShape(new CANNON.Box(new CANNON.Vec3(cw, ch, cw)), new CANNON.Vec3(0, H * 0.94 - com, 0));
+    body.position.set(tree.x, tree.y + com + 0.05, tree.z);
+    body.collisionFilterGroup = GROUP.BIG;
+    body.collisionFilterMask = GROUP.TERRAIN | GROUP.BIG | GROUP.SMALL | GROUP.STATIC;
+    const w = (palm ? 1.4 : 0.8) + Math.random() * 0.5;
+    body.angularVelocity.set(fz * w, 0, -fx * w);
+    body.velocity.set(fx * 0.8, 0.2, fz * 0.8);
+    const rec = { tree, group, body, com, collider: null, dead: false };
+    body.userData = { treeRec: rec };
+    rb.addBody(body, {
+      life: 1e9, persistent: true,
+      onSleep: () => settle(rec), onWake: () => unsettle(rec), onDispose: () => { rec.dead = true; },
+    });
+    bodies.push(rec);
+    sync(rec);
+    return true;
+  }
+
+  function sync(rec) {
+    const b = rec.body;
+    _vq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    _vp.set(0, -rec.com, 0).applyQuaternion(_vq);
+    rec.group.quaternion.copy(_vq);
+    rec.group.position.set(b.position.x + _vp.x, b.position.y + _vp.y, b.position.z + _vp.z);
+  }
+
+  /** Asleep: the trunk becomes a static log collider again. */
+  function settle(rec) {
+    if (rec.collider || rec.dead) return;
+    const { tree, body } = rec;
+    _vq.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+    const ax = _vp.set(0, 1, 0).applyQuaternion(_vq).clone();
+    const base = new THREE.Vector3(0, -rec.com, 0).applyQuaternion(_vq).add(new THREE.Vector3(body.position.x, body.position.y, body.position.z));
+    const hl = Math.hypot(ax.x, ax.z);
+    if (hl < 0.35) return; // still standing on its stump
+    const a = tree.kind === 'palm' ? 0.6 : 1.3, b = tree.H * 0.8;
+    const m = (a + b) / 2, hx = ax.x / hl, hz = ax.z / hl;
+    const cx = base.x + ax.x * m, cy = base.y + ax.y * m, cz = base.z + ax.z * m;
+    const hy = Math.max(0.4, tree.r * 0.9 + (b - a) / 2 * Math.abs(ax.y));
+    rec.collider = ctx.physics.addBox(cx, cy, cz, (b - a) / 2 * hl + 0.3, hy, Math.max(0.4, tree.r * 0.7), Math.atan2(-hz, hx), { static: true, material: 'wood', rbBody: body });
+    const bb = ctx.physics.bounds(rec.collider);
+    ctx.events.emit('navChanged', { minX: bb.minX, minZ: bb.minZ, maxX: bb.maxX, maxZ: bb.maxZ });
+    for (let k = 0; k < 3; k++) { const s = 4 + Math.random() * tree.H * 0.6; particles.burst(base.x + hx * s, base.y + 0.6, base.z + hz * s, hx, hz, 3, 1.1); }
+    ctx.events.emit('treeFelled', { x: tree.x, z: tree.z, collider: rec.collider });
+    lying.push({ group: rec.group, col: rec.collider, rec });
+    while (lying.length > MAX_LYING) dropLying(lying.shift());
+  }
+
+  function unsettle(rec) {
+    if (!rec.collider) return;
+    const bb = ctx.physics.bounds(rec.collider);
+    ctx.physics.remove(rec.collider);
+    rec.collider = null;
+    const i = lying.findIndex((l) => l.rec === rec);
+    if (i >= 0) lying.splice(i, 1);
+    ctx.events.emit('navChanged', { minX: bb.minX, minZ: bb.minZ, maxX: bb.maxX, maxZ: bb.maxZ });
+  }
+
+  function dropLying(o) {
+    ctx.scene.remove(o.group);
+    o.group.traverse((c) => c.geometry?.dispose());
+    if (o.rec) {
+      o.rec.dead = true;
+      if (o.col) { const bb = ctx.physics.bounds(o.col); ctx.physics.remove(o.col); ctx.events.emit('navChanged', { minX: bb.minX, minZ: bb.minZ, maxX: bb.maxX, maxZ: bb.maxZ }); }
+      ctx.rb.remove(o.rec.body);
+      const i = bodies.indexOf(o.rec); if (i >= 0) bodies.splice(i, 1);
+    }
+  }
+
   function fell(tree, from) {
     tree.alive = false;
     ctx.physics.remove(tree.collider);
@@ -52,9 +147,12 @@ export function createTreeFx(ctx, veg, materials, particles) {
       group.add(m);
     }
     ctx.scene.add(group);
-    _axis.set(fz, 0, -fx).normalize(); // up x f
-    falling.push({ tree, group, t: 0, fx, fz, axis: _axis.clone() });
-    const R = tree.r + 3;
+    const R0 = tree.r + 3;
+    if (!tryPhysical(tree, group, fx, fz)) {   // rb world full / missing: scripted tip-over
+      _axis.set(fz, 0, -fx).normalize(); // up x f
+      falling.push({ tree, group, t: 0, fx, fz, axis: _axis.clone() });
+    }
+    const R = R0;
     ctx.events.emit('navChanged', { minX: tree.x - R, maxX: tree.x + R, minZ: tree.z - R, maxZ: tree.z + R });
     particles.burst(tree.x, tree.y + 2, tree.z, fx, fz, 8, 1.4);
   }
@@ -74,11 +172,7 @@ export function createTreeFx(ctx, veg, materials, particles) {
     }
     ctx.events.emit('treeFelled', { x: tree.x, z: tree.z, collider: col });
     lying.push({ group: f.group, col });
-    while (lying.length > MAX_LYING) { // keep the scene cheap: oldest fallen trees disappear
-      const o = lying.shift();
-      ctx.scene.remove(o.group);
-      o.group.traverse((c) => c.geometry?.dispose());
-    }
+    while (lying.length > MAX_LYING) dropLying(lying.shift()); // keep the scene cheap
   }
 
   function onExplosion(e) {
@@ -88,6 +182,7 @@ export function createTreeFx(ctx, veg, materials, particles) {
       const d = Math.hypot(t.x - p.x, t.z - p.z);
       if (d > R + t.r + 2 || Math.abs(p.y - t.y) > 14) continue;
       const dmg = R * 32 * Math.pow(1 - d / (R + t.r + 2), 1.2);
+      if (t.kind === 'palm' && d > R * 1.1) continue;
       t.hp -= dmg;
       if (t.hp <= 0) fell(t, p);
     }
@@ -96,6 +191,7 @@ export function createTreeFx(ctx, veg, materials, particles) {
 
   return {
     update(dt) {
+      for (const rec of bodies) if (!rec.dead && rec.body.sleepState !== CANNON.Body.SLEEPING) sync(rec);
       for (let k = falling.length - 1; k >= 0; k--) {
         const f = falling[k];
         f.t += dt / FALL_TIME;
