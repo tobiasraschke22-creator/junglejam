@@ -111,8 +111,8 @@ export function buildTerrain(ctx) {
   const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), q.key === 'high' ? 8 : q.key === 'medium' ? 4 : 2);
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
   const g = ctx.grid, half = g.half, n = g.n;
-  const step = q.key === 'low' ? 2 : 1;
-  const CH = q.key === 'low' ? 1 : 3; // chunks per side (fewer draw calls)
+  const step = q.key === 'high' ? 1 : 2; // 2 m mesh on phones (physics height differs by a few cm)
+  const CH = q.key === 'low' ? 1 : 2; // chunks per side (fewer draw calls)
   const per = MAP.size / CH; // metres per chunk
 
   // ---- classification on the full 1 m grid (also feeds grass + vegetation)

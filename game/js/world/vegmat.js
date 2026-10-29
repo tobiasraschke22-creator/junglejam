@@ -31,8 +31,8 @@ export function makeVegMaterial(atlas, quality, uTime) {
  * camera in a toroidal grid. Height and density come from a float data texture (height, mask).
  */
 export function makeGrass(count, quality, terrain, uTime) {
-  const R = quality.key === 'high' ? 34 : 28;
-  count = Math.floor(count * (quality.key === 'high' ? 0.6 : 0.8)); // side of the wrapped square, metres
+  const R = quality.key === 'high' ? 30 : 24;
+  count = Math.floor(count * (quality.key === 'high' ? 0.45 : 0.55)); // side of the wrapped square, metres
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.7, 0.5, 0, 0.7, 0.5, 0, 0, 1, 0], 3));
   g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);

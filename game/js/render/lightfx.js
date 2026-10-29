@@ -32,8 +32,8 @@ void main() {
   float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
   across = smoothstep(0.0, 0.8, across);
   float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-  float a = across * along * vI * 0.30;
-  gl_FragColor = vec4(uColor * a, a);
+  float a = across * along * vI * 0.55;
+  gl_FragColor = vec4(uColor, a);
   #include <fog_fragment>
 }`;
 
@@ -55,19 +55,19 @@ varying float vA;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float a = smoothstep(0.5, 0.0, length(c)) * vA * 0.55;
-  gl_FragColor = vec4(vec3(1.0, 0.93, 0.75) * a, a);
+  gl_FragColor = vec4(vec3(1.0, 0.93, 0.75), a);
 }`;
 
 export function createLightFx(ctx, sunDir, uTime) {
   const q = ctx.quality;
   const group = new THREE.Group();
   group.name = 'lightfx';
-  const R = 80;
+  const R = 64;
   const parts = [];
 
   // --- sun shafts
   {
-    const N = q.key === 'high' ? 16 : 9;
+    const N = q.key === 'high' ? 30 : 20;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
     g.setAttribute('aCorner', new THREE.Float32BufferAttribute([-1, 0, 1, 0, 1, 1, -1, 1], 2));
@@ -75,7 +75,7 @@ export function createLightFx(ctx, sunDir, uTime) {
     const inst = new Float32Array(N * 4);
     let s = 99;
     const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
-    for (let i = 0; i < N; i++) { inst[i * 4] = rnd(); inst[i * 4 + 1] = rnd(); inst[i * 4 + 2] = 1.8 + rnd() * 2.8; inst[i * 4 + 3] = rnd(); }
+    for (let i = 0; i < N; i++) { inst[i * 4] = rnd(); inst[i * 4 + 1] = rnd(); inst[i * 4 + 2] = 2.2 + rnd() * 3.2; inst[i * 4 + 3] = rnd(); }
     g.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst, 4));
     g.instanceCount = N;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);

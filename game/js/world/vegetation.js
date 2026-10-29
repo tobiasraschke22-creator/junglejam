@@ -14,7 +14,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const V = q.vegetation;
   const detail = q.key === 'low' ? 0.5 : q.key === 'medium' ? 0.75 : 1;
   const rng = mulberry32(20261029);
-  const TILE = q.key === 'low' ? 120 : 60; // coarser tiles = fewer draw calls on phones
+  const TILE = q.key === 'low' ? 120 : 80; // coarser tiles = fewer draw calls on phones
   const half = MAP.size / 2, n = ctx.grid.n, NT = MAP.size / TILE;
   const phys = ctx.physics;
   const low = new Array(NT * NT), bark = new Array(NT * NT);
