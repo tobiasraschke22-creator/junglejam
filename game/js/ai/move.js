@@ -9,20 +9,21 @@ export const CROUCH = PLAYER.crouchSpeed;
  * Walk toward (x,z) along an A* path (requested lazily). Returns true when arrived.
  * Sets bot.wantX/wantZ/wantSpeed. bot.pathFail is set when no path exists.
  */
-export function navTo(bot, x, z, speed, S, arriveR = 1.6, moving = false) {
+export function navTo(bot, x, z, speed, S, arriveR = 1.6, moving = false, y = undefined) {
   const px = bot.position.x, pz = bot.position.z;
   const dx = x - px, dz = z - pz;
   const d = Math.hypot(dx, dz);
-  if (d < arriveR) { bot.path = null; bot.hasGoal = false; return true; }
+  const vertOK = y === undefined || Math.abs(bot.position.y - y) < 2.2;
+  if (d < arriveR && vertOK) { bot.path = null; bot.hasGoal = false; return true; }
   const nav = S.nav;
   if (!nav.built) { setWant(bot, dx / d, dz / d, speed); return false; }
 
   const ddx = x - bot.reqX, ddz = z - bot.reqZ;
-  const changed = !bot.hasGoal || ddx * ddx + ddz * ddz > (moving ? 25 : 4);
+  const changed = !bot.hasGoal || ddx * ddx + ddz * ddz > (moving ? 25 : 4) || (y !== undefined && (bot.reqY === undefined || Math.abs(y - bot.reqY) > 1.5));
   const needNew = changed || bot.replan || (!bot.path && !bot.pathQueued && !bot.pathFail && S.time - bot.lastPathReq > 1.5);
   if (needNew && S.time - bot.lastPathReq > 0.3 && !bot.pathQueued) {
-    S.paths.request(bot, x, z);
-    bot.reqX = x; bot.reqZ = z; bot.hasGoal = true; bot.replan = false; bot.pathFail = false;
+    S.paths.request(bot, x, z, y);
+    bot.reqX = x; bot.reqZ = z; bot.reqY = y; bot.hasGoal = true; bot.replan = false; bot.pathFail = false;
     bot.lastPathReq = S.time;
   }
   const p = bot.path;
@@ -32,12 +33,12 @@ export function navTo(bot, x, z, speed, S, arriveR = 1.6, moving = false) {
     while (idx < n) {
       const nx = p[idx * 2] - px, nz = p[idx * 2 + 1] - pz;
       const reach = idx === n - 1 ? 0.9 : 1.4;
-      if (nx * nx + nz * nz < reach * reach) idx++;
+      if (nx * nx + nz * nz < reach * reach && Math.abs(p.h[idx] - bot.position.y) < 1.5) idx++;
       else break;
     }
     bot.pathIdx = idx;
     if (idx >= n) {
-      if (d < 3.5) { bot.path = null; bot.hasGoal = false; return true; }
+      if ((d < 3.5 && vertOK) || bot.pathPartial) { bot.path = null; bot.hasGoal = false; return true; }
       bot.path = null; bot.hasGoal = false;               // ended short of goal -> replan next frame
       bot.wantSpeed = 0;
       return false;

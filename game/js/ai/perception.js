@@ -111,13 +111,14 @@ export function hearShot(S, shooter, origin, weaponId) {
     const dx = origin.x - b.position.x, dz = origin.z - b.position.z;
     if (dx * dx + dz * dz > r2) continue;
     if (b.target && S.time - b.targetSeenT < 1.5) continue;   // busy
-    onHeard(b, origin.x, origin.z, S);
+    onHeard(b, origin.x, origin.z, S, origin.y - 1.7);
   }
 }
 
-function onHeard(b, x, z, S) {
+function onHeard(b, x, z, S, y) {
   if (S.time - b.alertT < 0.4) return;
   b.alertT = S.time; b.alertX = x; b.alertZ = z;
+  b.alertY = y - S.ctx.physics.heightAt(x, z) > 1.6 ? y : undefined;
   b.alertR = Math.random();
   if (b.holdT > 0 && b.diff.reaction < 0.5) b.holdT = Math.min(b.holdT, 0.3);
 }
@@ -133,6 +134,7 @@ export function onDamaged(S, ev) {
   b.lastKnown.copy(a.position);
   b.lastKnownT = S.time;
   b.alertT = S.time; b.alertX = a.position.x; b.alertZ = a.position.z;
+  b.alertY = a.position.y - S.ctx.physics.heightAt(a.position.x, a.position.z) > 1.6 ? a.position.y : undefined;
   b.alertR = 0;                                    // hit -> always investigate
   // we know where he is: spotting is much easier right now
   b.spot.set(a.id, Math.max(b.spot.get(a.id) || 0, 0.7));

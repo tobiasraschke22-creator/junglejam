@@ -12,9 +12,17 @@ function laneDist(lane, x, z) {
   return best;
 }
 
-function setGoal(bot, x, z, mode, S) {
-  if (S.nav.built && S.nav.nearestFree(x, z, _free, 6)) { x = _free.x; z = _free.z; }
-  bot.gx = x; bot.gz = z; bot.goalActive = true; bot.goalMode = mode; bot.stuckCount = 0;
+function setGoal(bot, x, z, mode, S, y) {
+  if (S.nav.built) {
+    if (y !== undefined && S.nav.nearestFree(x, z, _free, 6, y, true)) { x = _free.x; z = _free.z; y = _free.y; }
+    else { y = undefined; if (S.nav.nearestFree(x, z, _free, 6)) { x = _free.x; z = _free.z; } }
+  }
+  bot.gx = x; bot.gz = z; bot.gy = y; bot.goalActive = true; bot.goalMode = mode; bot.stuckCount = 0;
+}
+
+/** y if a position is clearly above the ground (roof / temple / bridge), else undefined. */
+export function elevatedY(S, x, y, z) {
+  return y - S.ctx.physics.heightAt(x, z) > 1.6 ? y : undefined;
 }
 
 export function pickGoal(bot, S) {
@@ -35,7 +43,9 @@ export function pickGoal(bot, S) {
   const pl = S.ctx.player;
   if (bot.team === 'A' && pl && pl.alive && bot.aggr < 0.3 && Math.random() < 0.5) {
     const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 8;
-    setGoal(bot, pl.position.x + Math.cos(a) * r, pl.position.z + Math.sin(a) * r, 'follow', S);
+    const py = elevatedY(S, pl.position.x, pl.position.y, pl.position.z);
+    if (py !== undefined) setGoal(bot, pl.position.x, pl.position.z, 'follow', S, py);
+    else setGoal(bot, pl.position.x + Math.cos(a) * r, pl.position.z + Math.sin(a) * r, 'follow', S);
     return;
   }
   // contact reports from teammates
@@ -71,6 +81,10 @@ export function pickGoal(bot, S) {
   let r = Math.random() * total, pick = WAYPOINTS[0];
   for (let i = 0; i < WAYPOINTS.length; i++) { r -= scores[i]; if (r <= 0) { pick = WAYPOINTS[i]; break; } }
   bot.lastWp = pick;
+  if (pick.id === 'temple' && Math.random() < 0.5 && S.nav.highestNear(pick.x, pick.z, 7, _free)) {
+    setGoal(bot, _free.x, _free.z, 'push', S, _free.y);          // climb the temple
+    return;
+  }
   setGoal(bot, pick.x + (Math.random() - 0.5) * 12, pick.z + (Math.random() - 0.5) * 12, 'push', S);
 }
 
@@ -85,7 +99,7 @@ export function patrol(bot, dt, S) {
   const contact = S.contact[bot.team];
   const urgent = bot.goalMode === 'flank' || bot.goalMode === 'contact' || (contact && S.time - contact.t < 10);
   const speed = urgent ? SPRINT * 0.92 : WALK * 1.2;
-  const arrived = navTo(bot, bot.gx, bot.gz, speed, S, 2.2, bot.goalMode === 'follow');
+  const arrived = navTo(bot, bot.gx, bot.gz, speed, S, 2.2, bot.goalMode === 'follow', bot.gy);
   if (arrived) {
     bot.goalActive = false;
     const nest = bot.goalMode === 'nest';
@@ -120,11 +134,11 @@ export function investigate(bot, dt, S) {
     if (age > 2.2) bot.alertT = -99;
     return;
   }
-  if (dist < 11 || age > 9) {
+  if ((dist < 11 && (bot.alertY === undefined || Math.abs(bot.position.y - bot.alertY) < 3)) || age > 9) {
     bot.alertT = -99; bot.holdT = 1.2 + Math.random() * 1.5;
     bot.holdYaw = Math.atan2(-(bot.alertX - bot.position.x), -(bot.alertZ - bot.position.z));
     bot.holdCrouch = false;
     return;
   }
-  navTo(bot, bot.alertX, bot.alertZ, D.reaction < 0.4 ? SPRINT * 0.8 : WALK, S, 8, true);
+  navTo(bot, bot.alertX, bot.alertZ, D.reaction < 0.4 ? SPRINT * 0.8 : WALK, S, 8, true, bot.alertY);
 }

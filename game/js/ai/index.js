@@ -54,6 +54,7 @@ export function createAI(ctx) {
       if (Math.hypot(b.position.x - bot.position.x, b.position.z - bot.position.z) > 45) continue;
       if (S.time - b.alertT < 1.5) continue;
       b.alertT = S.time; b.alertX = e.position.x; b.alertZ = e.position.z; b.alertR = Math.random() * 0.7;
+      b.alertY = e.position.y - ctx.physics.heightAt(e.position.x, e.position.z) > 1.6 ? e.position.y : undefined;
     }
   };
 
@@ -92,6 +93,7 @@ export function createAI(ctx) {
       for (const b of bots) if (b.alive && b.pathTouches(r)) b.replan = true;
     }
     pendingNav.length = 0;
+    nav.settle();
   }
 
   return {
@@ -111,6 +113,7 @@ export function createAI(ctx) {
         }
         ni = Math.max(ni, 8);
       }
+      if (!nav.built) { nav.build(); S.sniperSpots.A = computeSniperSpots(S, 'A'); S.sniperSpots.B = computeSniperSpots(S, 'B'); }   // during loading
       return bots;
     },
 

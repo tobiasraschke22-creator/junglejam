@@ -4,7 +4,7 @@ import { WEAPONS } from '../config.js';
 import { SPAWNS } from '../world/layout.js';
 import { updatePerception } from './perception.js';
 import { navTo, setWant, lookAtPoint, WALK, SPRINT } from './move.js';
-import { patrol, investigate, hold } from './goals.js';
+import { patrol, investigate, hold, elevatedY } from './goals.js';
 import { findCover, lobVelocity } from './tactics.js';
 
 const _from = new THREE.Vector3(), _to = new THREE.Vector3();
@@ -140,6 +140,12 @@ function combat(bot, e, dt, S) {
       bot.coverCd = now + 2.5;
     }
   }
+  // enemy on a roof / temple top: some bots climb toward him (path via stairs) while shooting what they can see
+  const ey = elevatedY(S, e.position.x, e.position.y, e.position.z);
+  if (ey !== undefined && ey - bot.position.y > 2 && bot.aggr > 0.35 && now > bot.climbCd) {
+    if (navTo(bot, e.position.x, e.position.z, WALK * 1.15, S, 6, true, ey)) bot.climbCd = now + 4;
+    else return;
+  }
   // strafe + range keeping
   bot.strafeT -= dt;
   if (bot.strafeT <= 0 || (bot.hitWall && bot.strafeDir !== 0 && bot.strafeFlipT < now - 0.4)) {
@@ -237,14 +243,15 @@ function hunt(bot, dt, S) {
   bot.aimRaised = 1;
   const lk = bot.lastKnown;
   const dist = Math.hypot(lk.x - bot.position.x, lk.z - bot.position.z);
-  if (dist < 7 && now - bot.lastKnownT > 1.5) {          // reached the spot, enemy gone: look around
+  const ey = elevatedY(S, lk.x, lk.y, lk.z);
+  if (dist < 7 && now - bot.lastKnownT > 1.5 && (ey === undefined || Math.abs(bot.position.y - ey) < 3 || bot.pathPartial)) {   // reached the spot, enemy gone: look around
     bot.huntUntil = 0; bot.target = null; bot.holdT = 1.5 + Math.random() * 1.5;
     bot.holdYaw = Math.atan2(-(lk.x - bot.position.x), -(lk.z - bot.position.z));
     bot.holdCrouch = false;
     return;
   }
   const speed = D.reaction < 0.4 ? SPRINT * 0.8 : WALK;
-  navTo(bot, lk.x, lk.z, speed, S, 5, false);
+  navTo(bot, lk.x, lk.z, speed, S, 5, false, ey);
   if (bot.pathFail) { bot.pathFail = false; bot.huntUntil = 0; }
 }
 

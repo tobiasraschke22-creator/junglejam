@@ -47,7 +47,7 @@ export class Bot extends Actor {
     this.lastKnown = new THREE.Vector3(); this.lastKnownT = -99;
     this.spot = new Map();
     this.scanT = Math.random() * 0.2;
-    this.alertT = -99; this.alertX = 0; this.alertZ = 0; this.alertR = 0;
+    this.alertT = -99; this.alertX = 0; this.alertZ = 0; this.alertR = 0; this.alertY = undefined;
     this.holdT = 0; this.holdYaw = 0; this.goalWait = 0;
     this.strafeT = 0; this.strafeDir = 0; this.combatCrouch = false;
     this.cs = 0; this.csT = 0; this.cx = 0; this.cz = 0; this.waitT = 0; this.peekT = 0; this.cycles = 0; this.coverCd = 0;
@@ -60,11 +60,11 @@ export class Bot extends Actor {
     this.needPlan = true;
     this.stepTimer = 0;
     // misc brain state
-    this.reqX = 0; this.reqZ = 0; this.replan = false;
+    this.reqX = 0; this.reqZ = 0; this.reqY = undefined; this.replan = false; this.pathPartial = false; this.gy = undefined;
     this.gx = 0; this.gz = 0; this.goalActive = false; this.goalMode = 'push'; this.lastWp = null; this.spotIdx = 0;
     this.holdCrouch = false; this.retreatCd = 0; this.strafeFlipT = 0; this.noSeeT = 0;
     this.firePosX = 0; this.firePosZ = 0; this.tgx = 0; this.tgy = 0; this.tgz = 0;
-    this.grenadeCheckT = 0; this.losCheckT = 0; this.losOk = true; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
+    this.grenadeCheckT = 0; this.climbCd = 0; this.losCheckT = 0; this.losOk = true; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
   }
 
   spawn(x, y, z, yaw) {
@@ -101,7 +101,7 @@ export class Bot extends Actor {
   setPath(p, gx, gz) {
     this.pathVersion = this.S.nav.version;
     if (!p) { this.path = null; this.pathFail = true; this.pathFailT = this.S.time; return; }
-    this.path = p; this.pathIdx = 0; this.pathFail = false;
+    this.path = p; this.pathIdx = 0; this.pathFail = false; this.pathPartial = !!p.partial;
     this.goalX = gx; this.goalZ = gz;
   }
 
