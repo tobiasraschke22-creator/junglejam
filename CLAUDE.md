@@ -32,11 +32,57 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 ## Projektstand
 
 - 2026-10-29: Bestehendes Projekt erkannt (nur Workflow-Datei `yml`). CLAUDE.md, Modell-Einstellung und Helfer-Team angelegt. Nächster Schritt: erste Idee mit dem Auftraggeber klären.
+- 2026-10-29: Bauplan für Browser-Egoshooter „Jungle Strike“ erstellt (siehe unten). Wartet auf „Führe den Bauplan aus“.
 
 ## Sicherheits-Stände
 
 - (noch keine)
 
-## Bauplan
+## Bauplan: Browser-Egoshooter „Jungle Strike“ (Demo)
 
-- (noch keiner)
+### Geklärte Wünsche (2026-10-29)
+- Egoshooter à la Counter-Strike/Battlefield, im Browser spielbar, gegen Bots.
+- Steuerung: **Handy + PC** (Touch-Joysticks/Knöpfe und Maus/Tastatur).
+- Modus: **Team gegen Team** (Spieler + Bot-Team gegen Bot-Team, wer zuerst X Abschüsse hat, gewinnt).
+- Grafik: **möglichst realistisch** (Qualitätsstufe automatisch für Handy absenken, damit es spielbar bleibt).
+- Bot-Schwierigkeit einstellbar, Umgebung zerstörbar, erste Map: Dschungel.
+- Zeitbudget: **5 Stunden voll ausnutzen**, nicht früher aufhören. Ergebnis: mindestens eine funktionierende Demo, danach Entscheidung über Fortsetzung.
+
+### Technische Entscheidungen
+- Reines HTML + JavaScript (ES-Module), **Three.js** fest versioniert über jsDelivr-CDN, kein Build-Schritt → läuft überall direkt im Browser.
+- Eigener Ordner `game/` (App-Code getrennt vom Rest), kleine Module (max. ~400 Zeilen je Datei).
+- Eigene schlanke Kollision (Kapsel gegen Boxen + Höhenfeld) statt Physik-Bibliothek → schnell und handytauglich.
+- Texturen prozedural erzeugt (Canvas/Shader) → keine externen Grafikdateien nötig, keine Lizenzprobleme.
+- Veröffentlichung: als privater claude.ai-Link (Artifact, sofort am Handy öffnebar) und zusätzlich GitHub-Pages-Workflow (Auftraggeber muss Pages ggf. einmal in den Repo-Einstellungen aktivieren).
+- Bestehende Datei `yml` (Android-Workflow) bleibt unangetastet.
+
+### Geplante Dateistruktur
+- `game/index.html` – Startseite, Menü, HUD-Gerüst, Import-Map für Three.js.
+- `game/css/style.css` – Menü, HUD, Touch-Knöpfe, Handy-Layout.
+- `game/js/main.js` – Start, Spielschleife, Zustände (Menü/Spiel/Ende).
+- `game/js/config.js` – Einstellungen, Schwierigkeitsstufen, Qualitätsstufen, Waffenwerte.
+- `game/js/render/` – Renderer, Licht/Schatten, Himmel, Nebel, Nachbearbeitung, Qualitätsautomatik.
+- `game/js/world/` – Gelände (Höhenfeld), Vegetation (instanziert), Wasser, Map-Aufbau Dschungel, prozedurale Texturen.
+- `game/js/destruct/` – zerstörbare Objekte (Kisten, Holzwände, Hütten, Bambuszäune, Bäume), Trümmerteile, Schadensmodell.
+- `game/js/player/` – Bewegung, Kamera, Kollision, Lebenspunkte.
+- `game/js/weapons/` – Waffen, Treffer (Raycast), Rückstoß, Nachladen, Granaten, Mündungsfeuer, Einschläge.
+- `game/js/ai/` – Navigationsraster + A*-Wegsuche, Bot-Verhalten, Schwierigkeitsparameter.
+- `game/js/input/` – Tastatur/Maus (Pointer Lock) und Touch (zwei virtuelle Sticks, Feuer-, Springen-, Nachladen-, Waffenwechsel-, Granaten-, Zielknopf).
+- `game/js/ui/` – HUD (Leben, Munition, Fadenkreuz, Minikarte, Abschussliste, Punktestand), Menü, Endbildschirm.
+- `game/js/audio/` – Geräusche per WebAudio erzeugt (Schüsse, Explosionen, Schritte, Dschungel-Atmosphäre).
+
+### Schritt-für-Schritt-Plan (Zeitbudget 5 h)
+1. **Grundgerüst (0:00–0:30)** – Ordner/Dateien anlegen, Three.js laden, Renderer mit realistischen Einstellungen (physikalisch korrektes Licht, ACES-Tonemapping, weiche Schatten), Spielschleife, Startmenü mit „Spielen“, Bot-Schwierigkeit (Leicht/Mittel/Schwer/Elite), Bot-Anzahl je Team, Grafikqualität (Auto/Niedrig/Mittel/Hoch). Prüfen: Seite lädt am Handy (390×844) und PC ohne Konsolenfehler.
+2. **Steuerung (0:30–1:00)** – PC: WASD, Maus-Umsehen, Springen, Ducken, Sprinten, Nachladen, Waffenwechsel, Zielen (rechte Maustaste). Handy: linker Stick laufen, rechte Bildschirmhälfte wischen zum Umsehen, Knöpfe für Feuer/Springen/Ducken/Nachladen/Waffe/Granate/Zielen, Querformat-Hinweis. Kollision mit Gelände und Objekten. Prüfen: auf beiden Geräten flüssig bewegbar.
+3. **Dschungel-Map (1:00–1:50)** – Hügeliges Gelände mit Fluss/Wasser, Schlamm-, Gras- und Steintexturen, dichte instanzierte Vegetation (Palmen, Farne, Lianen, große Urwaldbäume), Ruinen eines Tempels als Mittelpunkt, zwei Team-Basen an den Enden, Holzhütten, Stege, Kistenstapel, Bambuszäune. Atmosphäre: Himmel, Sonnenlicht durch Blätterdach, Nebel/Dunst, Lichtstrahlen, Wind in Pflanzen. Kartenrand begrenzt. Qualitätsautomatik regelt Schatten, Pflanzendichte, Sichtweite und Auflösung je nach Gerät/Bildrate.
+4. **Waffen (1:50–2:30)** – Sturmgewehr, Scharfschützengewehr (mit Zielfernrohr), Pistole, Handgranaten. Sichtbares Waffenmodell, Rückstoß, Streuung, Nachladen, Mündungsfeuer, Einschusslöcher, Funken/Staub, Treffer-Rückmeldung (Trefferkreuz), Kopfschuss-Bonus. Klänge per WebAudio.
+5. **Zerstörbarkeit (2:30–3:10)** – Objekte haben Lebenspunkte: Kisten, Holzwände, Hütten, Bambuszäune, Steinmauern der Ruine zerfallen in Einzelteile mit Trümmerphysik; Bäume können umfallen; Granaten richten Flächenschaden an. Zerstörte Deckung ändert Sichtlinien und Wege der Bots (Navigationsraster wird aktualisiert).
+6. **Bots (3:10–4:00)** – Zwei Teams (Standard 5 gegen 5 inkl. Spieler). Verhalten: Patrouillieren zu Zielpunkten, Gegner sehen (Sichtlinie, Vegetation behindert), angreifen, Deckung suchen, nachladen, flankieren, Granaten werfen (ab Mittel). Schwierigkeit steuert Reaktionszeit, Treffsicherheit, Sichtweite, Zielgeschwindigkeit, Taktik. Einfache menschenähnliche Figuren in Teamfarben mit Lauf-/Schuss-Animation. Wiederbelebung in der Team-Basis nach kurzer Wartezeit.
+7. **Spielablauf & HUD (4:00–4:30)** – Team-Deathmatch bis z. B. 50 Abschüsse oder 10 Minuten, Punktestand, Abschussliste, Minikarte, Treffer-Richtungsanzeige, Lebensanzeige, Munition, Endbildschirm mit Sieger und „Nochmal“. Pause-Menü.
+8. **Feinschliff & Prüfung (4:30–5:00)** – Prüfer-Durchlauf: Handy-Ansicht, PC, Konsolenfehler, Bildrate, Bot-Schwierigkeiten durchtesten, Zerstörung, Ende einer Runde. Fehler beheben. Veröffentlichen (claude.ai-Link + GitHub Pages), Sicherheits-Stand speichern, Projektstand in dieser Datei aktualisieren.
+
+### Regeln während der Ausführung
+- Nach jedem Schritt: Git-Commit + Push, kurzer Vermerk im Projektstand.
+- Nach jedem Schritt läuft der `pruefer`; Funde werden sofort repariert.
+- Liegt ein Schritt vor dem Zeitplan, wird die gewonnene Zeit für mehr Grafikqualität, mehr Map-Details und klügere Bots genutzt – nicht früher aufhören.
+- Liegt ein Schritt hinter dem Zeitplan, wird vereinfacht statt gestrichen, damit am Ende sicher eine spielbare Demo steht.
