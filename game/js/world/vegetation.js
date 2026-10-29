@@ -7,7 +7,7 @@ import { PROPS, BASES, TEMPLE, WEST_RUINS, RIVER, riverDist } from './layout.js'
 import { MeshBuilder } from './meshbuild.js';
 import * as P from './plants.js';
 
-const TILE = 48;
+const TILE = 60;
 
 export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const q = ctx.quality;
@@ -16,7 +16,8 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const rng = mulberry32(20261029);
   const half = MAP.size / 2, n = ctx.grid.n, NT = MAP.size / TILE;
   const phys = ctx.physics;
-  const tall = new Array(NT * NT), low = new Array(NT * NT), bark = new Array(NT * NT);
+  const low = new Array(NT * NT), bark = new Array(NT * NT);
+  const tall = q.shadows ? new Array(NT * NT) : low; // without shadows the casting list merges into the low list
   const blobs = [];
   const stats = { trees: 0, palms: 0, banana: 0, fern: 0, bush: 0, tuft: 0, rock: 0, log: 0 };
 
@@ -180,7 +181,9 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const group = new THREE.Group();
   group.name = 'vegetation';
   let tris = 0;
-  for (const [list, casts, mat, sw] of [[tall, true, material, true], [bark, true, barkMat, false], [low, false, material, true]]) {
+  const lists = [[bark, true, barkMat, false], [low, false, material, true]];
+  if (tall !== low) lists.unshift([tall, true, material, true]);
+  for (const [list, casts, mat, sw] of lists) {
     for (const b of list) {
       if (!b) continue;
       const geo = b.toGeometry(sw);
