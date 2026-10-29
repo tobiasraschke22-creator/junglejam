@@ -9,6 +9,7 @@ import { buildWater } from './water.js';
 import { buildLeafAtlas, buildBarkTexture } from './leafatlas.js';
 import { makeVegMaterial, makeGrass } from './vegmat.js';
 import { buildTemple, makeStoneMaterial } from './temple.js';
+import { buildBoardwalks, makeWoodMaterial } from './boardwalks.js';
 import { buildVegetation } from './vegetation.js';
 import { createFoliageQuery } from './foliage.js';
 
@@ -26,7 +27,8 @@ export async function buildWorld(ctx) {
   const barkMat = new THREE.MeshLambertMaterial({ map: buildBarkTexture(q.key === 'low' ? 256 : 512, aniso), vertexColors: true, emissive: 0x2a2118 });
   const stoneMat = makeStoneMaterial(ctx);
   const temple = buildTemple(ctx, stoneMat, vegMat);
-  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, temple.keepOut);
+  const walks = buildBoardwalks(ctx, makeWoodMaterial(ctx));
+  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut]);
 
   let grass = null;
   if (q.grassBlades > 0) {
@@ -38,7 +40,7 @@ export async function buildWorld(ctx) {
 
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
   const ms = Math.round(performance.now() - t0);
-  console.log(`[world] built in ${ms} ms | trees ${veg.stats.trees} palms ${veg.stats.palms} banana ${veg.stats.banana} ferns ${veg.stats.fern} bushes ${veg.stats.bush} tufts ${veg.stats.tuft} rocks ${veg.stats.rock} logs ${veg.stats.log} | veg tris ${veg.tris} | foliage ${veg.blobs.length}`);
+  console.log(`[world] built in ${ms} ms | trees ${veg.stats.trees} palms ${veg.stats.palms} banana ${veg.stats.banana} ferns ${veg.stats.fern} bushes ${veg.stats.bush} tufts ${veg.stats.tuft} rocks ${veg.stats.rock} logs ${veg.stats.log} | veg tris ${veg.tris} | foliage ${veg.blobs.length} | walks ${JSON.stringify(walks.info)}`);
 
   return {
     foliage: veg.blobs,

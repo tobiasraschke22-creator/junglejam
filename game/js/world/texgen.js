@@ -285,3 +285,28 @@ export function buildWaterNormals(size, aniso) {
   t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true;
   return t;
 }
+
+/** Weathered wood (grain runs along U). Alpha = height. */
+export function buildWoodTexture(size, aniso) {
+  const S = size, k = S / 256;
+  const f1 = tileFbm(91, 3, 4, 0.5, 0.34, 3), f2 = tileFbm(92, 2, 3, 0.55, 0.5, 40), f3 = tileFbm(93, 6, 3, 0.5, 0.5, 6);
+  const dk = hex(0x4b3a29), md = hex(0x7d6a52), lt = hex(0xa89577), grey = hex(0x8d8a80);
+  const img = makeTile(S, (u, v) => {
+    const n = f1(u, v), g = f2(u, v), w = f3(u, v);
+    let c = mix3(dk, md, clamp01(n * 1.2 + g * 0.5 - 0.15));
+    c = mix3(c, lt, clamp01((g - 0.55) * 2.2) * 0.6);
+    c = mix3(c, grey, clamp01((w - 0.5) * 2) * 0.35); // sun-bleached weathering
+    return c;
+  }, (c) => {
+    const rng = mulberry32(31);
+    for (let i = 0; i < 3; i++) { // knots
+      const x = rng() * S, y = rng() * S, r = (3 + rng() * 4) * k;
+      wrapped(c, S, x, y, r * 2, (px, py) => {
+        c.strokeStyle = 'rgba(35,25,16,0.55)'; c.lineWidth = 1.2 * k;
+        for (let j = 1; j < 4; j++) { c.beginPath(); c.ellipse(px, py, r * j * 0.7, r * j * 0.4, 0, 0, 6.28); c.stroke(); }
+        c.fillStyle = 'rgba(30,20,12,0.6)'; c.beginPath(); c.ellipse(px, py, r * 0.5, r * 0.3, 0, 0, 6.28); c.fill();
+      });
+    }
+  });
+  return toTexture(img, S, aniso);
+}
