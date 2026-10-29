@@ -48,6 +48,16 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   for (const p of PROPS) hAdd(propH, p.x, p.z, (p.len ? p.len * 0.5 : p.w ? Math.max(p.w, p.d) * 0.55 : 0.8));
   for (const k of keepOut) hAdd(solidH, k.x, k.z, k.r);
 
+  const plants = [], trees = [], palms = [];
+  /** Run fn() and remember which vertex/index ranges it added to the given builders. */
+  const track = (bs, fn) => {
+    const c0 = bs.map((b) => [b.count, b.idx.length]);
+    const out = fn();
+    const parts = [];
+    bs.forEach((b, i) => { if (b.count > c0[i][0]) parts.push({ b, v0: c0[i][0], v1: b.count, i0: c0[i][1], i1: b.idx.length }); });
+    return { out, parts };
+  };
+
   const nrm = new THREE.Vector3();
   const baseD = (x, z) => Math.min(Math.hypot(x - BASES.A.x, z - BASES.A.z), Math.hypot(x - BASES.B.x, z - BASES.B.z));
   const hAt = (x, z) => phys.heightAt(x, z);
@@ -82,8 +92,10 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 4.4, base: 18, temple: 25, ruins: 15, prop: 4.8, ny: 0.8, water: 0.8, solid: 3 })) return;
     if (hNear(treeH, x, z, 5.2)) return;
     const y = hAt(x, z);
-    const t = P.bigTree(B(tall, x, z), BB(x, z), x, y, z, rng, detail);
-    phys.addCylinder(x, z, y - 1, y + t.H * 0.92, t.r, { static: true, material: 'wood' });
+    const bt = B(tall, x, z), bk = BB(x, z);
+    const { out: t, parts } = track([bt, bk], () => P.bigTree(bt, bk, x, y, z, rng, detail));
+    const col = phys.addCylinder(x, z, y - 1, y + t.H * 0.92, t.r, { static: true, material: 'wood' });
+    trees.push({ x, y, z, r: t.r, H: t.H, hp: 380, collider: col, parts, alive: true });
     hAdd(treeH, x, z, t.r); stats.trees++;
   });
 
@@ -93,7 +105,9 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 3.2, base: 14, temple: 18, ruins: 12, prop: 3.4, ny: 0.82, water: 0.6 })) return;
     if (hNear(treeH, x, z, 3.0)) return;
     const y = hAt(x, z);
-    const t = P.palm(q.key === 'high' ? B(tall, x, z) : B(low, x, z), BB(x, z), x, y, z, rng, detail);
+    const pb = q.key === 'high' ? B(tall, x, z) : B(low, x, z), pk = BB(x, z);
+    const { parts } = track([pb], () => P.palm(pb, pk, x, y, z, rng, detail));
+    palms.push({ x, y, z, parts, t: -1 });
     phys.addCylinder(x, z, y - 0.5, y + 8, 0.3, { static: true, material: 'wood' });
     hAdd(treeH, x, z, 0.3); stats.palms++;
   });
@@ -108,8 +122,11 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
       if (!clear(px, pz, { pd: 3.4, base: 13, temple: 17, ruins: 11, prop: 3.4, ny: 0.8, water: 0.4 })) continue;
       if (hNear(treeH, px, pz, 1.8)) continue;
       const y = hAt(px, pz);
-      const b = P.banana(B(low, px, pz), BB(px, pz), px, y, pz, rng, detail);
-      blobs.push({ x: b.x, z: b.z, r: b.r * 0.7, h: b.h, y }); stats.banana++;
+      const lb = B(low, px, pz);
+      const { out: b, parts } = track([lb], () => P.banana(lb, BB(px, pz), px, y, pz, rng, detail));
+      const blob = { x: b.x, z: b.z, r: b.r * 0.7, h: b.h, y };
+      blobs.push(blob); stats.banana++;
+      plants.push({ type: 'banana', x: px, y, z: pz, r: 1.6, parts, blob, alive: true });
     }
   });
 
@@ -153,38 +170,50 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 2.8, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.75, water: 0.3 })) return;
     if (hNear(treeH, x, z, 1.4)) return;
     const y = hAt(x, z), s = 0.8 + rng() * 0.7;
-    (q.key === 'low' ? P.bushLite : P.bush)(B(low, x, z), x, y, z, rng, s);
-    blobs.push({ x, z, r: 1.0 * s, h: 1.5 * s, y }); stats.bush++;
+    const lb = B(low, x, z);
+    const { parts } = track([lb], () => (q.key === 'low' ? P.bushLite : P.bush)(lb, x, y, z, rng, s));
+    const blob = { x, z, r: 1.0 * s, h: 1.5 * s, y };
+    blobs.push(blob); stats.bush++;
+    plants.push({ type: 'bush', x, y, z, r: 1.0 * s, parts, blob, alive: true });
   });
   scatter((q.key === 'low' ? 3.1 : 2.6) / Math.sqrt(Math.max(0.5, V)), (x, z) => { // ferns
     const pd = pdAt(x, z);
     if (rng() > 0.62 * underN(x, z) * ramp(pd, 1.6, 6)) return;
     if (!clear(x, z, { pd: 1.8, base: 10, temple: 13.5, ruins: 7, prop: 3.0, ny: 0.7, water: 0.15 })) return;
     if (hNear(treeH, x, z, 0.9)) return;
-    P.fern(B(low, x, z), x, hAt(x, z), z, rng, 0.8 + rng() * 0.6, detail); stats.fern++;
+    const lb = B(low, x, z), y = hAt(x, z);
+    const { parts } = track([lb], () => P.fern(lb, x, y, z, rng, 0.8 + rng() * 0.6, detail)); stats.fern++;
+    plants.push({ type: 'fern', x, y, z, r: 0.9, parts, alive: true });
   });
   scatter(9, (x, z) => { // broad-leaf plants
     if (rng() > 0.55 * V * underN(x, z)) return;
     if (!clear(x, z, { pd: 3, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.78, water: 0.3 })) return;
-    P.broadleaf(B(low, x, z), x, hAt(x, z), z, rng);
+    const lb = B(low, x, z), y = hAt(x, z);
+    const { parts } = track([lb], () => P.broadleaf(lb, x, y, z, rng));
+    plants.push({ type: 'broad', x, y, z, r: 0.8, parts, alive: true });
   });
   scatter(16, (x, z) => { // flowers (colour accent)
     if (rng() > 0.45) return;
     if (!clear(x, z, { pd: 2.4, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.8, water: 0.3 })) return;
-    P.flowerPlant(B(low, x, z), x, hAt(x, z), z, rng);
+    const lb = B(low, x, z), y = hAt(x, z);
+    const { parts } = track([lb], () => P.flowerPlant(lb, x, y, z, rng));
+    plants.push({ type: 'flower', x, y, z, r: 0.6, parts, alive: true });
   });
   const tuftP = q.grassBlades ? 0.3 : 0.42;
   scatter(2.1, (x, z) => { // tufts of grass
     const pd = pdAt(x, z);
     if (rng() > tuftP * (0.35 + 0.65 * V) * ramp(pd, 0.8, 4)) return;
     if (!clear(x, z, { pd: 0.8, base: 5, temple: 12, ruins: 5, prop: 2.6, ny: 0.7, water: 0.2, solid: 1.0 })) return;
-    P.tuft(B(low, x, z), x, hAt(x, z), z, rng, 0.9 + rng() * 0.5); stats.tuft++;
+    const lb = B(low, x, z), y = hAt(x, z);
+    const { parts } = track([lb], () => P.tuft(lb, x, y, z, rng, 0.9 + rng() * 0.5)); stats.tuft++;
+    plants.push({ type: 'tuft', x, y, z, r: 0.5, parts, alive: true });
   });
 
   // ---- bake meshes -------------------------------------------------------------------------
   const group = new THREE.Group();
   group.name = 'vegetation';
   let tris = 0;
+  const meshOf = new Map();
   const lists = [[bark, true, barkMat, false], [low, false, material, true]];
   if (tall !== low) lists.unshift([tall, true, material, true]);
   for (const [list, casts, mat, sw] of lists) {
@@ -194,11 +223,12 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
       if (!geo) continue;
       tris += b.triCount;
       const m = new THREE.Mesh(geo, mat);
+      meshOf.set(b, m);
       m.castShadow = casts && q.shadows;
       m.receiveShadow = q.shadows;
       group.add(m);
     }
   }
   ctx.scene.add(group);
-  return { group, blobs, stats, tris };
+  return { group, blobs, stats, tris, plants, trees, palms, meshOf };
 }

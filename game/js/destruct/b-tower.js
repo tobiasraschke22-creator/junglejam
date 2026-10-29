@@ -36,17 +36,39 @@ export function buildTower(S, p, rnd) {
     S.link(wood([s * 1.2, 0.9, 0], [0.08, 0.12, 2.6], null, 40, 'brace'), legs, 3);
   }
 
+  const platform = { members: [], deadLegs: [] };
+  const roofGrp = { members: [] };
+  const tip = (k) => (cen) => {
+    // tip toward the side where legs are gone
+    let dx = 0, dz = 0;
+    for (const l of platform.deadLegs) { dx += l.local.x; dz += l.local.z; }
+    const w = obj.toWorld(dx, 0, dz), o0 = obj.toWorld(0, 0, 0);
+    let vx = w.x - o0.x, vz = w.z - o0.z;
+    const l = Math.hypot(vx, vz) || 1;
+    vx /= l; vz /= l;
+    if (!platform.deadLegs.length) { vx = Math.cos(cen.x); vz = Math.sin(cen.x); }
+    return { vel: { x: vx * 1.8 * k, y: -0.5, z: vz * 1.8 * k }, ang: { x: vz * 1.1 * k, y: 0, z: -vx * 1.1 * k } };
+  };
+  platform.kick = tip(1);
+  roofGrp.kick = tip(0.8);
+  obj.hooks.onPart = (part) => {
+    if (part.kind !== 'leg') return;
+    platform.deadLegs.push(part);
+    if (platform.deadLegs.length >= 2) for (const l of legs) S.collapse(l, 0.3 + rnd() * 0.5);
+  };
+
   // platform
   const floor = [];
   for (let i = 0; i < 7; i++) {
     const pl = wood([0, PH + 0.06, -1.2 + i * 0.4], [3.0, 0.12, 0.39], [0, 0, 0], 70, 'floor');
     S.link(pl, legs, 3);
+    pl.group = platform; platform.members.push(pl);
     floor.push(pl);
   }
   S.cell(obj, floor, { material: 'wood' });
 
   // railings (open at the front where the ladder is)
-  const railCell = (parts) => { for (const q of parts) S.link(q, floor, 1); S.cell(obj, parts, { material: 'wood' }); };
+  const railCell = (parts) => { for (const q of parts) { S.link(q, floor, 1); q.group = platform; q.phys = false; platform.members.push(q); } S.cell(obj, parts, { material: 'wood' }); };
   const bars = (x, z, len, alongX) => {
     const parts = [];
     for (const hh of [0.25, 0.62, 1.0]) parts.push(wood([x, PH + 0.12 + hh, z], alongX ? [len, 0.11, 0.05] : [0.05, 0.11, len], null, 35, 'rail'));
@@ -64,6 +86,7 @@ export function buildTower(S, p, rnd) {
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const post = wood([sx * 1.4, PH + 1.2, sz * 1.4], [0.15, 2.4, 0.15], null, 80, 'rpost', [0.7, 0.65, 0.58]);
     S.link(post, floor, 1);
+    post.group = roofGrp; post.phys = false; roofGrp.members.push(post);
     rp.push(post);
   }
   const eave = PH + 2.4, rise = 0.95, ridge = eave + rise;
@@ -74,16 +97,18 @@ export function buildTower(S, p, rnd) {
       hp: 75, mat: 'thatch', tint: tint(rnd, [1, 0.95, 0.85], 0.12), frag: 2, kind: 'roof',
     });
     S.link(part, rp, 2);
+    part.group = roofGrp; roofGrp.members.push(part);
     S.cell(obj, [part], { material: 'thatch' });
   }
   const rb = wood([0, ridge + 0.07, 0], [3.7, 0.14, 0.15], null, 100, 'roof', [0.7, 0.65, 0.58]);
   S.link(rb, rp, 2);
+  rb.group = roofGrp; roofGrp.members.push(rb);
 
   // ladder
   const lad = [];
   const lh = PH + 0.9;
   for (const sx of [-1, 1]) lad.push(wood([sx * 0.34, lh / 2 - 0.25 + (gRel(0, 1.65) < 0 ? 0 : 0), 1.66], [0.07, lh + 0.5, 0.07], null, 30, 'ladder'));
   for (let k = 0; k < 10; k++) lad.push(wood([0, 0.55 + k * 0.42, 1.66], [0.68, 0.05, 0.05], null, 25, 'ladder'));
-  for (const q of lad) S.link(q, floor, 1);
+  for (const q of lad) { S.link(q, floor, 1); q.group = platform; q.phys = false; platform.members.push(q); }
   S.cell(obj, lad, { material: 'wood' });
 }

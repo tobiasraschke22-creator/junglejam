@@ -44,14 +44,16 @@ function patchMaterial(mat, T, quality, uniforms) {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec4 aSplat; attribute float aDirt;
+attribute vec4 aSplat; attribute float aDirt; attribute float aScorch;
+varying float vScorch;
 varying vec4 vSplat; varying float vDirt; varying vec3 vWPos; varying vec3 vWN;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vSplat = aSplat; vDirt = aDirt; vWPos = position; vWN = normal;`);
+vSplat = aSplat; vDirt = aDirt; vScorch = aScorch; vWPos = position; vWN = normal;`);
     const hi = quality.key !== 'low';
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
+varying float vScorch;
 varying vec4 vSplat; varying float vDirt; varying vec3 vWPos; varying vec3 vWN;
 float gH;
 vec4 dual(sampler2D t, vec2 p) {
@@ -91,6 +93,10 @@ float tot = bw4.x + bw4.y + bw4.z + bw4.w + bd + 1e-4;
 vec3 albedo = (cg.rgb * bw4.x + cs.rgb * bw4.y + cm.rgb * bw4.z + cr.rgb * bw4.w + cd.rgb * bd) / tot;
 gH = (cg.a * bw4.x + cs.a * bw4.y + cm.a * bw4.z + cr.a * bw4.w + cd.a * bd) / tot;
 albedo *= 0.72 + 0.56 * macro;
+if (vScorch > 0.003) { // blast craters: scorched, dark soil
+  float sc = clamp(vScorch * (0.75 + 0.5 * macro) * 1.15, 0.0, 1.0);
+  albedo = mix(albedo, vec3(0.045, 0.036, 0.03) + albedo * 0.1, sc * 0.92);
+}
 diffuseColor.rgb *= albedo * 1.35;
 float wet = clamp(W.z + 0.0, 0.0, 1.0);
 `)
@@ -143,12 +149,13 @@ export function buildTerrain(ctx) {
 
   const group = new THREE.Group();
   group.name = 'terrain';
+  const chunks = [];
   for (let cz = 0; cz < CH; cz++) {
     for (let cx = 0; cx < CH; cx++) {
       const x0 = -half + cx * per, z0 = -half + cz * per;
       const m = Math.round(per / step) + 1;
       const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3);
-      const spl = new Float32Array(m * m * 4), dirt = new Float32Array(m * m);
+      const spl = new Float32Array(m * m * 4), dirt = new Float32Array(m * m), scorch = new Float32Array(m * m);
       let v = 0;
       for (let j = 0; j < m; j++) {
         for (let i = 0; i < m; i++, v++) {
@@ -181,11 +188,13 @@ export function buildTerrain(ctx) {
       geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       geo.setAttribute('aSplat', new THREE.BufferAttribute(spl, 4));
       geo.setAttribute('aDirt', new THREE.BufferAttribute(dirt, 1));
+      geo.setAttribute('aScorch', new THREE.BufferAttribute(scorch, 1));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
       group.add(mesh);
+      chunks.push({ geo, x0, z0, m, step, per, pos, nor, scorch, base: new Float32Array(m * m), born: new Float32Array(m * m), active: new Set() });
     }
   }
   ctx.scene.add(group);
@@ -195,5 +204,5 @@ export function buildTerrain(ctx) {
   dataTex.minFilter = dataTex.magFilter = THREE.NearestFilter;
   dataTex.needsUpdate = true;
 
-  return { group, material: mat, uniforms, cls, pathGrid, dataTex, textures: T };
+  return { group, material: mat, uniforms, cls, pathGrid, dataTex, mask, chunks, textures: T };
 }

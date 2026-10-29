@@ -103,7 +103,15 @@ export function buildHut(S, p, rnd) {
   const yr = floorTop + HW + 0.1 + rh;
   const nx = Math.max(2, Math.ceil((w + 2 * ox) / 1.2)), sx = (w + 2 * ox) / nx;
   const thatchCol = rnd() < 0.5 ? [1.0, 0.95, 0.85] : [0.82, 0.8, 0.72];
+  const mkGroup = (sgn) => {
+    const dir = { x: sgn * obj.s, z: sgn * obj.c };
+    return {
+      members: [],
+      kick: () => ({ vel: { x: dir.x * 1.6, y: -0.3, z: dir.z * 1.6 }, ang: { x: dir.z * 0.9, y: 0, z: -dir.x * 0.9 } }),
+    };
+  };
   for (const sgn of [1, -1]) {
+    const grp = mkGroup(sgn);
     for (let i = 0; i < nx; i++) {
       const cx = -(w + 2 * ox) / 2 + (i + 0.5) * sx;
       for (const f of [0.25, 0.75]) {
@@ -113,6 +121,7 @@ export function buildHut(S, p, rnd) {
           rot: [sgn * phi, 0, 0], hp: 55, mat: 'thatch', tint: tint(rnd, thatchCol, 0.14), frag: 2, kind: 'roof',
         });
         S.link(part, posts, 3);
+        part.group = grp; grp.members.push(part);
         obj.roof.push(part);
         S.cell(obj, [part], { material: 'thatch' });
       }

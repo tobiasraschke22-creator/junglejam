@@ -8,7 +8,7 @@ import { createMaterials } from './materials.js';
 import { Pool } from './pool.js';
 import * as G from './geoms.js';
 import { createFx } from './fx.js';
-import { createDebris } from './debris.js';
+import { createRigid } from './rigid.js';
 import { createCore } from './core.js';
 import { buildCrate, buildCrateStack, buildBarrel } from './b-small.js';
 import { buildWall, buildFence } from './b-wall.js';
@@ -33,7 +33,7 @@ export function createDestruct(ctx) {
     pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8, low), m.bamboo, 40);
   }
   const fx = createFx(ctx);
-  const debris = createDebris(ctx, pools);
+  const debris = createRigid(ctx, pools);
   const S = createCore(ctx, pools, fx, debris);
   let built = false;
 

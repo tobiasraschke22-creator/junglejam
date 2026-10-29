@@ -33,10 +33,22 @@ export function makeStoneMaterial(ctx) {
   return m;
 }
 
+// Breakable groups (columns, arches, ruin walls): exported so destruct can swap them for rigid bodies.
+let cur = null;
+function stoneData() { return cur ? { static: true, material: 'stone', breakable: true, group: cur.id } : STONE; }
+
 /** Add a stone box: visual + collider. */
 function solid(ctx, sb, cx, cy, cz, hx, hy, hz, yaw = 0, o = {}, collide = true) {
   addBox(sb, cx, cy, cz, hx, hy, hz, yaw, { uvScale: 2.4, bottomDark: 0.35, tint: o.tint ?? [1, 1, 1], topTint: o.topTint ?? [0.95, 1, 0.9], ...o });
-  if (collide) ctx.physics.addBox(cx, cy, cz, hx, hy, hz, yaw, STONE);
+  if (collide) {
+    const c = ctx.physics.addBox(cx, cy, cz, hx, hy, hz, yaw, stoneData());
+    if (cur) { cur.colliders.push(c); cur.shapes.push({ kind: 'box', cx, cy, cz, hx, hy, hz, yaw }); }
+  }
+}
+function cylCollider(ctx, x, z, y0, y1, r) {
+  const c = ctx.physics.addCylinder(x, z, y0, y1, r, stoneData());
+  if (cur) { cur.colliders.push(c); cur.shapes.push({ kind: 'cyl', cx: x, cz: z, y0, y1, r }); }
+  return c;
 }
 
 export function buildTemple(ctx, stoneMat, vegMat) {
@@ -45,6 +57,16 @@ export function buildTemple(ctx, stoneMat, vegMat) {
   const sb = new MeshBuilder();   // stone
   const db = new MeshBuilder();   // decor (vines, ferns) using the vegetation material
   const keepOut = [];
+  const groups = new Map();
+  let gid = 0;
+  /** Run fn as one breakable group; remembers its mesh vertex range, colliders and shapes. */
+  const brk = (type, x, z, fn) => {
+    cur = { id: type + '-' + (gid++), type, x, z, colliders: [], shapes: [], v0: sb.count, v1: 0, hidden: false };
+    fn();
+    cur.v1 = sb.count;
+    if (cur.colliders.length) groups.set(cur.id, cur);
+    cur = null;
+  };
   const T = TEMPLE;
   const y0 = phys.heightAt(T.x, T.z);
 
@@ -132,16 +154,17 @@ export function buildTemple(ctx, stoneMat, vegMat) {
     if (pathDist(x, z) < 3.4 || propsNear(x, z, 4)) continue;
     if (i % 3 === 1 && Math.abs(x) < 8) continue;
     const gy = phys.heightAt(x, z), h = 1.4 + rng() * 3.4, rad = 0.5 + rng() * 0.12;
-    addBox(sb, x, gy + 0.18, z, 0.95, 0.5, 0.95, a, { uvScale: 2.4, tint: [0.85, 0.85, 0.8] });
-    addCylinder(sb, x, gy + 0.4, z, gy + h, rad, rad * 0.88, 9, { tint: [0.95, 0.95, 0.9], urep: 3, vrep: h / 1.4 });
-    phys.addCylinder(x, z, gy - 1, gy + h, rad + 0.1, STONE);
+    brk('column', x, z, () => {
+      addBox(sb, x, gy + 0.18, z, 0.95, 0.5, 0.95, a, { uvScale: 2.4, tint: [0.85, 0.85, 0.8] });
+      addCylinder(sb, x, gy + 0.4, z, gy + h, rad, rad * 0.88, 9, { tint: [0.95, 0.95, 0.9], urep: 3, vrep: h / 1.4 });
+      cylCollider(ctx, x, z, gy - 1, gy + h, rad + 0.1);
+    });
     keepOut.push({ x, z, r: 1.6 });
     if (rng() < 0.5) { // fallen drum next to it
       const da = rng() * 6.28, dx = x + Math.cos(da) * 1.6, dz = z + Math.sin(da) * 1.6;
       if (pathDist(dx, dz) > 3 && !propsNear(dx, dz, 3)) {
         const dy = phys.heightAt(dx, dz);
-        addBox(sb, dx, dy + 0.35, dz, 0.55, 0.38, 0.55, da, { uvScale: 2.4, tint: [0.9, 0.9, 0.85] });
-        phys.addBox(dx, dy + 0.35, dz, 0.55, 0.38, 0.55, da, STONE);
+        brk('drum', dx, dz, () => solid(ctx, sb, dx, dy + 0.35, dz, 0.55, 0.38, 0.55, da, { tint: [0.9, 0.9, 0.85] }));
         keepOut.push({ x: dx, z: dz, r: 1.0 });
       }
     }
@@ -177,7 +200,7 @@ export function buildTemple(ctx, stoneMat, vegMat) {
       if (!ok(x, z, 1)) return false;
       const gy = phys.heightAt(x, z), h = 1.2 + rng() * 2.8;
       addCylinder(sb, x, gy - 0.3, z, gy + h, 0.55, 0.5, 8, { tint: [0.9, 0.9, 0.85], urep: 3, vrep: h / 1.4 });
-      phys.addCylinder(x, z, gy - 1, gy + h, 0.6, STONE);
+      cylCollider(ctx, x, z, gy - 1, gy + h, 0.6);
       keepOut.push({ x, z, r: 1.4 });
       return true;
     },
@@ -189,6 +212,10 @@ export function buildTemple(ctx, stoneMat, vegMat) {
       return true;
     },
   };
+  for (const k of ['arch', 'wall', 'pillar', 'stele']) { // each ruin piece becomes a breakable group
+    const f = piece[k];
+    piece[k] = (x, z, ...a) => { let r = false; brk(k, x, z, () => { r = f(x, z, ...a); }); return r; };
+  }
   const cx = W.x, cz = W.z;
   piece.arch(cx - 8, cz - 9.5, 0.35);
   piece.arch(cx - 9, cz + 10, -0.4);
@@ -225,5 +252,18 @@ export function buildTemple(ctx, stoneMat, vegMat) {
     group.add(dm);
   }
   ctx.scene.add(group);
-  return { group, keepOut, tris: sb.triCount + db.triCount };
+  /** Hide a breakable group's visuals and remove its colliders; returns its description (or null). */
+  const hideGroup = (id) => {
+    const g = groups.get(id);
+    if (!g || g.hidden) return null;
+    g.hidden = true;
+    const pa = geo.attributes.position.array;
+    const y = Math.min(...g.shapes.map((s) => (s.kind === 'box' ? s.cy - s.hy : s.y0)));
+    for (let i = g.v0; i < g.v1; i++) { pa[i * 3] = g.x; pa[i * 3 + 1] = y - 0.5; pa[i * 3 + 2] = g.z; }
+    geo.attributes.position.needsUpdate = true;
+    for (const c of g.colliders) ctx.physics.remove(c);
+    return { id: g.id, type: g.type, x: g.x, z: g.z, shapes: g.shapes };
+  };
+  const breakables = [...groups.values()].map((g) => ({ id: g.id, type: g.type, x: g.x, z: g.z, shapes: g.shapes }));
+  return { group, keepOut, tris: sb.triCount + db.triCount, breakables, hideGroup };
 }
