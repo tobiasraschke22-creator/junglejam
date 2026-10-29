@@ -15,6 +15,7 @@ import { createFoliageQuery } from './foliage.js';
 import { createTerrainFx } from './terrainfx.js';
 import { createLeafParticles, createPlantFx } from './plantfx.js';
 import { createTreeFx } from './treefx.js';
+import { createWaterFx } from './waterfx.js';
 
 export async function buildWorld(ctx) {
   const t0 = performance.now();
@@ -45,6 +46,7 @@ export async function buildWorld(ctx) {
   const particles = createLeafParticles(ctx);
   const plantFx = createPlantFx(ctx, veg, particles);
   const treeFx = createTreeFx(ctx, veg, null, particles);
+  const waterFx = createWaterFx(ctx, uTime);
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
   const ms = Math.round(performance.now() - t0);
   console.log(`[world] built in ${ms} ms | trees ${veg.stats.trees} palms ${veg.stats.palms} banana ${veg.stats.banana} ferns ${veg.stats.fern} bushes ${veg.stats.bush} tufts ${veg.stats.tuft} rocks ${veg.stats.rock} logs ${veg.stats.log} | veg tris ${veg.tris} | foliage ${veg.blobs.length} | walks ${JSON.stringify(walks.info)}`);
@@ -53,9 +55,9 @@ export async function buildWorld(ctx) {
     foliage: veg.blobs,
     foliageBetween,
     /** Breakable stone pieces (temple columns, ruin arches/walls): [{id,type,x,z,shapes}] */
-    breakables: temple.breakables,
+    breakables: [...temple.breakables, ...walks.breakables],
     /** Hide a breakable's mesh + remove its colliders; returns its description or null. */
-    hideGroup: temple.hideGroup,
+    hideGroup: (id) => temple.hideGroup(id) ?? walks.hideGroup(id),
     stats: veg.stats,
     update(dt) {
       uTime.value += dt;
@@ -65,6 +67,7 @@ export async function buildWorld(ctx) {
       terrainFx.update(dt);
       plantFx.update(dt);
       treeFx.update(dt);
+      waterFx.update(dt);
     },
   };
 }

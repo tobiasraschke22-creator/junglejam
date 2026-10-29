@@ -10,7 +10,7 @@ import { buildWoodTexture } from './texgen.js';
 
 const WOOD = { static: true, material: 'wood' };
 const STEP = 0.5;      // path sampling (m)
-const SEG = 1.5;       // deck segment length (m)
+const SEG = 2.25;      // deck segment length (m) = one breakable group
 
 export function makeWoodMaterial(ctx) {
   const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), 4);
@@ -32,6 +32,14 @@ export function buildBoardwalks(ctx, material) {
   const keepOut = [];
   const info = { bridges: 0, piers: 0, swamp: 0, colliders: 0 };
   const hAt = (x, z) => phys.heightAt(x, z);
+  const groups = new Map();
+  let gid = 0, cur = null;
+  const wdata = () => (cur ? { static: true, material: 'wood', breakable: true, group: cur.id } : WOOD);
+  /** Collider that belongs to the segment currently being built. */
+  const addCol = (cx, cy, cz, hx, hy, hz, yaw) => {
+    const c = phys.addBox(cx, cy, cz, hx, hy, hz, yaw, wdata()); info.colliders++;
+    if (cur) { cur.colliders.push(c); cur.shapes.push({ kind: 'box', cx, cy, cz, hx, hy, hz, yaw }); }
+  };
   const propNear = (x, z, d) => PROPS.some((p) => Math.hypot(p.x - x, p.z - z) < d);
 
   function box(cx, cy, cz, hx, hy, hz, yaw, tint, collide = false) {
@@ -51,7 +59,8 @@ export function buildBoardwalks(ctx, material) {
       const dark = [0.6, 0.55, 0.5];
 
       // continuous deck collider (planks below are visual with gaps)
-      phys.addBox(mx, y - 0.1, mz, L / 2 + 0.03, 0.1, hw, yawA, WOOD); info.colliders++;
+      cur = { id: 'wood-' + (gid++), type: 'wood', x: mx, z: mz, y: y - 0.3, colliders: [], shapes: [], v0: b.count, v1: 0, hidden: false };
+      addCol(mx, y - 0.1, mz, L / 2 + 0.03, 0.1, hw, yawA);
       // planks across the path
       const n = Math.max(2, Math.round(L / 0.3)), pl = L / n;
       for (let i = 0; i < n; i++) {
@@ -70,7 +79,7 @@ export function buildBoardwalks(ctx, material) {
           const rx = mx + nx * s * (hw - 0.07), rz = mz + nz * s * (hw - 0.07);
           box(rx, y + 1.0, rz, L / 2 + 0.03, 0.035, 0.04, yawA, [0.8, 0.72, 0.62]);
           box(rx, y + 0.55, rz, L / 2 + 0.03, 0.02, 0.02, yawA, [0.85, 0.72, 0.5]);
-          phys.addBox(rx, y + 0.5, rz, L / 2, 0.5, 0.05, yawA, WOOD); info.colliders++;
+          addCol(rx, y + 0.5, rz, L / 2, 0.5, 0.05, yawA);
         }
       }
       // posts (rail posts every segment pair + stilts down to the ground)
@@ -86,6 +95,7 @@ export function buildBoardwalks(ctx, material) {
         }
         keepOut.push({ x: ax, z: az, r: hw + 1.6 });
       }
+      cur.v1 = b.count; groups.set(cur.id, cur); cur = null;
     }
   }
 
@@ -182,5 +192,16 @@ export function buildBoardwalks(ctx, material) {
     group.add(mesh);
   }
   ctx.scene.add(group);
-  return { group, keepOut, info, tris: b.triCount };
+  const hideGroup = (id) => {
+    const gr = groups.get(id);
+    if (!gr || gr.hidden) return null;
+    gr.hidden = true;
+    const pa = geo.attributes.position.array;
+    for (let i = gr.v0; i < gr.v1; i++) { pa[i * 3] = gr.x; pa[i * 3 + 1] = gr.y - 3; pa[i * 3 + 2] = gr.z; }
+    geo.attributes.position.needsUpdate = true;
+    for (const c of gr.colliders) phys.remove(c); // no events here: destruct emits navChanged
+    return { id: gr.id, type: 'wood', x: gr.x, z: gr.z, shapes: gr.shapes };
+  };
+  const breakables = [...groups.values()].map((gr) => ({ id: gr.id, type: 'wood', x: gr.x, z: gr.z, shapes: gr.shapes }));
+  return { group, keepOut, info, tris: b.triCount, breakables, hideGroup };
 }
