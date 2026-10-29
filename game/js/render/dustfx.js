@@ -73,7 +73,7 @@ export function createDustFx(ctx, sunColor) {
     mesh.visible = true; active++;
   }
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const EARTH = () => [rnd(0.2, 0.26), rnd(0.15, 0.2), rnd(0.1, 0.14)];
+  const EARTH = () => [rnd(0.19, 0.24), rnd(0.16, 0.2), rnd(0.12, 0.15)];
   const GREYB = () => { const v = rnd(0.13, 0.2); return [v, v * 0.98, v * 0.94]; };
 
   /** Rolling cloud hugging the ground around (x,z), radius r, strength 0..2. */
@@ -82,7 +82,7 @@ export function createDustFx(ctx, sunColor) {
     for (let k = 0; k < n; k++) {
       const a = Math.random() * 6.283, d = Math.random() * r * 0.6, sp = rnd(1.0, 2.8) * (0.6 + r * 0.12);
       const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, s = rnd(0.9, 1.6) * (0.7 + r * 0.25);
-      spawn(px, heightAt(px, pz) + s * 0.4, pz, Math.cos(a) * sp, rnd(0.2, 0.7), Math.sin(a) * sp, s, s * rnd(3, 4.5), rnd(0.42, 0.62), rnd(4, 6), EARTH(), { ground: true, drag: 1.1 });
+      spawn(px, heightAt(px, pz) + s * 0.4, pz, Math.cos(a) * sp, rnd(0.2, 0.7), Math.sin(a) * sp, s, s * rnd(2.6, 3.6), rnd(0.4, 0.58), rnd(4, 6), EARTH(), { ground: true, drag: 1.1 });
     }
   }
   function puff(x, y, z, size, count = 3) {
