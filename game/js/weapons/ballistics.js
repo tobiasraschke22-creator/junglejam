@@ -96,7 +96,7 @@ export function createBallistics(ctx, fx) {
       if (dist < 90) play('impact_flesh', hit.point);
     } else if (hit.type === 'collider') {
       const c = hit.collider;
-      const destructible = c && c.data && c.data.destructible;
+      const destructible = c && c.data && (c.data.destructible || c.data.breakable);
       if (destructible && ctx.destruct) ctx.destruct.damage(c, w.damage * fall * mul, hit.point, dir, shooter);
       const mat = materialOf(c);
       fx.impact(mat, hit.point, hit.normal, HOLE_SIZE[weaponId] || 0.085, !destructible);

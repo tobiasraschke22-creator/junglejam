@@ -112,7 +112,7 @@ export function createHazards(S) {
         for (const f of S.bots) if (f !== bot && f.alive && f.team === bot.team && Math.hypot(f.position.x - c.cx, f.position.z - c.cz) < BLAST + 1) friends++;
         if (friends) continue;
         _to.set(c.cx, c.y1 !== undefined ? c.y1 - 0.4 : ctx.physics.heightAt(c.cx, c.cz) + 0.5, c.cz);
-        if (!ctx.physics.lineOfSight(_from, _to)) continue;
+        if (!ctx.physics.lineOfSight(_from, _to, (o) => o !== c)) continue;
         best = c; bestN = n;
       }
       return best;
