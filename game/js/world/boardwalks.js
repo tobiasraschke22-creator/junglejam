@@ -120,6 +120,7 @@ export function buildBoardwalks(ctx, material) {
       const ys = limitSteps(seg.map((_, k) => yA + (yB - yA) * (k / (seg.length - 1))), 0.28);
       walk(seg, ys, 2.4);
       info.bridges++;
+      (info.list ||= []).push(`${seg[0].map((v) => v.toFixed(0))}>${seg[seg.length - 1].map((v) => v.toFixed(0))} y${ys[0].toFixed(1)}-${ys[ys.length - 1].toFixed(1)}`);
       s = i1;
     }
   }
@@ -145,6 +146,7 @@ export function buildBoardwalks(ctx, material) {
       walk(pts.slice(0, 6), ys.slice(0, 6), 1.3);
       walk(pts.slice(5), ys.slice(5), 3.0); // the platform itself
       info.piers++;
+      (info.list ||= []).push(`pier ${pts[0].map((v) => v.toFixed(1))}>${pts[pts.length - 1].map((v) => v.toFixed(1))} y${y0.toFixed(1)}`);
       break;
     }
   }
@@ -164,6 +166,7 @@ export function buildBoardwalks(ctx, material) {
       const ys = limitSteps(pts.map(([x, z]) => hAt(x, z) + 0.32), 0.28);
       walk(pts, ys, 1.4, { railSides: [side] });
       info.swamp++; done = true;
+      (info.list ||= []).push(`swamp ${pts[0].map((v) => v.toFixed(1))}>${pts[pts.length - 1].map((v) => v.toFixed(1))}`);
       break;
     }
     if (done) break;
