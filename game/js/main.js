@@ -21,6 +21,21 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
 
+// Show runtime errors on screen (the owner tests on a phone without dev tools).
+function showError(msg) {
+  let box = document.getElementById('error-box');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'error-box';
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:200;background:rgba(120,0,0,.9);color:#fff;font:12px monospace;padding:8px;border-radius:8px;max-height:30%;overflow:auto;white-space:pre-wrap';
+    box.addEventListener('click', () => box.remove());
+    document.body.appendChild(box);
+  }
+  box.textContent += (box.textContent ? '\n' : '') + 'Fehler: ' + msg;
+}
+window.addEventListener('error', (e) => showError(e.message + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : '')));
+window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.message || e.reason)));
+
 // ------------------------------------------------------------------ menu
 function readSettings() {
   return {
@@ -60,6 +75,7 @@ $('controls-hint').innerHTML = touch
 applyParamsToMenu();
 
 let ctx = null;
+const seenErrors = new Set();
 let running = false;
 
 $('btn-play').addEventListener('click', () => start(readSettings()));
@@ -128,7 +144,11 @@ async function start(settings) {
   const frame = () => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, clock.getDelta());
-    tick(dt);
+    try { tick(dt); } catch (e) {
+      // keep the game running; report each distinct error once
+      if (!seenErrors.has(e.message)) { seenErrors.add(e.message); console.error(e); showError(e.message); }
+      ctx.input.endFrame();
+    }
   };
   frame();
 }
