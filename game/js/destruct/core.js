@@ -263,6 +263,7 @@ export function createCore(ctx, pools, fx, debris) {
   S.explode = (position, radius, damage, attacker) => {
     S.exploding++;
     S.explodeCalls++;
+    try {
     const list = physics.overlapSphere(position.x, position.y, position.z, radius);
     const seen = new Set();
     for (const k of list) {
@@ -289,7 +290,9 @@ export function createCore(ctx, pools, fx, debris) {
         else S.hurtPart(part, dmg, dir, attacker, part.pos);
       }
     }
-    S.exploding--;
+    } finally {
+      S.exploding--;
+    }
   };
 
   // ------------------------------------------------------------ frame update

@@ -87,6 +87,7 @@ $('btn-quit').addEventListener('click', () => restartPage(false));
  *  some hosts (e.g. embedded viewers) do not keep query strings. */
 function restartPage(autostart) {
   try {
+    if (params.has('autostart')) throw new Error('url carries autostart');
     sessionStorage.setItem('js-autostart', autostart ? '1' : '0');
     location.reload();
   } catch (e) {
@@ -166,8 +167,16 @@ async function start(settings) {
   ctx.hud.show();
   ctx.input.setActive(true);
 
+  // Mouse look: pause when the lock is lost; a click on the game grabs the mouse again
+  // (also covers slow loads where the first lock request failed, and touch-screen laptops).
+  let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
-    if (!touch && !ctx.input.desktop.locked && !ctx.match.over && !ctx.paused) pause();
+    const locked = ctx.input.desktop.locked;
+    if (wasLocked && !locked && !ctx.match.over && !ctx.paused) pause();
+    wasLocked = locked;
+  });
+  ctx.renderer.domElement.addEventListener('click', () => {
+    if (!ctx.input.desktop.locked && !ctx.paused && !ctx.match.over && matchMedia('(any-pointer: fine)').matches) ctx.input.desktop.lock();
   });
   window.addEventListener('resize', checkOrientation);
   checkOrientation();
@@ -223,6 +232,7 @@ function resume() {
 
 function showEnd({ winner, score }) {
   ctx.input.setActive(false);
+  Object.assign(ctx.input.state, { moveX: 0, moveY: 0, fire: false, aim: false, sprint: false, crouch: false });
   const mine = ctx.player.team;
   $('end-title').textContent = winner === null ? 'Unentschieden' : winner === mine ? 'Sieg!' : 'Niederlage';
   $('end-score').innerHTML = `<b style="color:${TEAMS.A.css}">${TEAMS.A.name} ${score.A}</b> : <b style="color:${TEAMS.B.css}">${score.B} ${TEAMS.B.name}</b>`;

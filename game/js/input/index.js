@@ -21,7 +21,8 @@ export function createInput(ctx) {
     /** Show/hide on-screen controls and grab the mouse when a match is running. */
     setActive(active) {
       if (touchCtl) touchCtl.setVisible(active);
-      if (!touch) { if (active) desktop.lock(); else desktop.unlock(); }
+      const mouse = !touch || matchMedia('(any-pointer: fine)').matches;
+      if (mouse) { if (active) desktop.lock(); else desktop.unlock(); }
     },
     endFrame() { endFrame(state); },
   };
