@@ -9,7 +9,7 @@ import { mulberry32 } from '../core/noise.js';
 export function unitBox() { return new THREE.BoxGeometry(1, 1, 1); }
 
 /** Unit cylinder: diameter 1, height 1, centred. */
-export function unitCylinder(seg = 8) { return new THREE.CylinderGeometry(0.5, 0.5, 1, seg, 1, false); }
+export function unitCylinder(seg = 8, open = false) { return new THREE.CylinderGeometry(0.5, 0.5, 1, seg, 1, open); }
 
 /** Tapered trunk piece: bottom diameter 1, top 0.9. */
 export function unitTrunk(seg = 12) { return new THREE.CylinderGeometry(0.45, 0.5, 1, seg, 1, false); }

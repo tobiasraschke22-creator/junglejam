@@ -22,7 +22,7 @@ export function createDestruct(ctx) {
   const pools = {
     crate: new Pool('crate', G.unitBox(), m.crate, 20),
     thatch: new Pool('thatch', G.unitBox(), m.thatch, 80),
-    barrel: new Pool('barrel', G.barrelGeometry(low ? 10 : 14), m.barrel, 20),
+    barrel: new Pool('barrel', G.barrelGeometry(low ? 8 : 14), m.barrel, 20),
     trunk: new Pool('trunk', G.unitTrunk(low ? 8 : 12), m.trunk, 20),
     foliage: new Pool('foliage', G.palmCrown(5), m.foliage, 10),
   };
@@ -30,7 +30,7 @@ export function createDestruct(ctx) {
     pools[`wood@${r}`] = new Pool(`wood@${r}`, G.unitBox(), m.wood, 90);
     pools[`stone@${r}`] = new Pool(`stone@${r}`, G.unitBox(), m.stone, 90);
     pools[`sandbag@${r}`] = new Pool(`sandbag@${r}`, G.sandbagGeometry(low), m.sandbag, 40);
-    pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8), m.bamboo, 40);
+    pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8, low), m.bamboo, 40);
   }
   const fx = createFx(ctx);
   const debris = createDebris(ctx, pools);
