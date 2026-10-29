@@ -66,7 +66,7 @@ export function createRigidWorld(ctx) {
   }
 
   const api = {
-    world, materials, GROUP, max: maxInit,
+    world, materials, GROUP, CANNON, max: maxInit,
     get count() { return list.length; },
     get mirrorCount() { return mirror.count; },
     get terrainContacts() { return terrain.lastContacts; },
