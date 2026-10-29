@@ -107,7 +107,23 @@ async function start(settings) {
     renderer: r.renderer, scene: r.scene, camera: r.camera, render: r,
     time: 0, paused: false, isTouch: touch,
   };
-  if (TEST) window.__game = ctx;
+  if (TEST) {
+    window.__game = ctx;
+    // Fast headless simulation for tests: advances game logic without rendering.
+    ctx.simulate = (seconds, step = 1 / 30) => {
+      const n = Math.round(seconds / step);
+      for (let i = 0; i < n && !ctx.match.over; i++) {
+        ctx.time += step;
+        ctx.player.update(step, ctx);
+        ctx.ai.update(step);
+        ctx.weapons.update(step);
+        ctx.destruct.update(step);
+        ctx.match.update(step);
+        ctx.input.endFrame();
+      }
+      return { time: ctx.time, score: { ...ctx.match.score } };
+    };
+  }
 
   ctx.match = new Match(ctx);
   ctx.input = createInput(ctx);
