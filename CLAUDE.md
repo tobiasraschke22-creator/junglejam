@@ -39,6 +39,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 07:00 UTC: Bauplan-Ausführung gestartet (Ende frühestens 12:00 UTC). Grundgerüst (Physik, Spielregeln, Spieler, Eingabe, Renderer) fertig; fünf Helfer bauen parallel Welt, Zerstörung, Waffen+Sound, Bots, HUD+Touch.
 - 2026-10-29 07:40 UTC: Nutzungslimit erreicht, Pause bis 10:30 UTC. HUD+Touch fertig; Welt, Zerstörung, Waffen+Sound, Bots halb fertig (Stand gesichert, Spiel startet fehlerfrei mit 10 Akteuren).
 - 2026-10-29 10:35 UTC: Arbeit fortgesetzt nach „Fortsetzungsplan“ (unten).
+- 2026-10-29 11:10 UTC: Alle Module fertig und zusammengesteckt (Welt, Zerstörung, Waffen+Sound, Bots, HUD+Touch). Erste spielbare Demo veröffentlicht: https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH (Neu-Veröffentlichung: `python3 game/tools/build-artifact.py <ziel.html>` erzeugt Seite + Dateiliste, dann mit derselben Ziel-Datei erneut veröffentlichen, root = game). Prüfer-Runde 1 läuft.
 
 ## Sicherheits-Stände
 

@@ -79,12 +79,28 @@ const seenErrors = new Set();
 let running = false;
 
 $('btn-play').addEventListener('click', () => start(readSettings()));
-$('btn-again').addEventListener('click', () => { location.search = settingsQuery(ctx.settings, true); });
-$('btn-menu').addEventListener('click', () => { location.search = settingsQuery(ctx.settings, false); });
-$('btn-quit').addEventListener('click', () => { location.search = settingsQuery(ctx.settings, false); });
+$('btn-again').addEventListener('click', () => restartPage(true));
+$('btn-menu').addEventListener('click', () => restartPage(false));
+$('btn-quit').addEventListener('click', () => restartPage(false));
+
+/** Reload the page (fresh world). sessionStorage carries the autostart flag, because
+ *  some hosts (e.g. embedded viewers) do not keep query strings. */
+function restartPage(autostart) {
+  try {
+    sessionStorage.setItem('js-autostart', autostart ? '1' : '0');
+    location.reload();
+  } catch (e) {
+    location.search = settingsQuery(ctx.settings, autostart);
+  }
+}
 $('btn-resume').addEventListener('click', () => resume());
 
-if (params.get('autostart') === '1') start(readSettings());
+let autostart = params.get('autostart') === '1';
+try {
+  if (sessionStorage.getItem('js-autostart') === '1') autostart = true;
+  sessionStorage.removeItem('js-autostart');
+} catch (e) { /* storage unavailable */ }
+if (autostart) start(readSettings());
 
 // ------------------------------------------------------------------ start
 async function start(settings) {

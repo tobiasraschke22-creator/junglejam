@@ -1,5 +1,6 @@
 /* Jungle Strike – base styles. HUD/touch specific styles live in hud.css / touch.css */
 :root {
+  color-scheme: dark;
   --bg: #0b1a10;
   --panel: rgba(10, 22, 14, 0.88);
   --accent: #9be15d;
