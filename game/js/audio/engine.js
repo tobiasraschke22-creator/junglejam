@@ -1,0 +1,129 @@
+// Low-level WebAudio helpers: master bus, cached noise buffers, layer rendering.
+
+const FILTER = { lp: 'lowpass', bp: 'bandpass', hp: 'highpass' };
+const OSC = { sine: 'sine', square: 'square', saw: 'sawtooth', tri: 'triangle' };
+
+export class Engine {
+  constructor(ac) {
+    this.ac = ac;
+    this.master = ac.createGain();
+    this.master.gain.value = 0.7;
+    // limiter-ish compressor so stacked explosions / gunfire never clip
+    this.comp = ac.createDynamicsCompressor();
+    this.comp.threshold.value = -14;
+    this.comp.knee.value = 12;
+    this.comp.ratio.value = 6;
+    this.comp.attack.value = 0.003;
+    this.comp.release.value = 0.2;
+    this.master.connect(this.comp);
+    this.comp.connect(ac.destination);
+
+    this.sfx = ac.createGain();
+    this.sfx.gain.value = 1;
+    this.sfx.connect(this.master);
+    this.amb = ac.createGain();
+    this.amb.gain.value = 0.5;
+    this.amb.connect(this.master);
+
+    this.buffers = {};
+    this.hasPan = typeof ac.createStereoPanner === 'function';
+  }
+
+  /** Cached noise: 'w' white, 'p' pink, 'b' brown. 3 s mono. */
+  noise(kind) {
+    let buf = this.buffers[kind];
+    if (buf) return buf;
+    const ac = this.ac;
+    const len = Math.floor(ac.sampleRate * 3);
+    buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    if (kind === 'w') {
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } else if (kind === 'b') {
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+        d[i] = last * 3.5;
+      }
+    } else {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856;
+        b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+        b6 = w * 0.115926;
+      }
+    }
+    this.buffers[kind] = buf;
+    return buf;
+  }
+
+  /** Looping noise source (for ambience). */
+  loopNoise(kind) {
+    const s = this.ac.createBufferSource();
+    s.buffer = this.noise(kind);
+    s.loop = true;
+    s.start(0, Math.random() * 2);
+    return s;
+  }
+
+  /**
+   * Render recipe layers into `out`, starting at time t. Returns the time the last layer ends.
+   * opts: { pitch (freq multiplier), scale (time multiplier), far (skip `hi` layers), vol }
+   */
+  layers(layers, t, out, opts = {}) {
+    const ac = this.ac;
+    const pitch = opts.pitch || 1, scale = opts.scale || 1, far = !!opts.far, vol = opts.vol == null ? 1 : opts.vol;
+    let end = t;
+    for (let i = 0; i < layers.length; i++) {
+      const L = layers[i];
+      if (far && L.hi) continue;
+      const v = L.v * vol;
+      if (v < 0.004) continue;
+      const jit = L.r ? 1 + (Math.random() * 2 - 1) * L.r : 1;
+      const f1 = L.f * pitch * jit, f2 = L.f2 ? L.f2 * pitch * jit : 0;
+      const t0 = t + (L.at || 0) * scale;
+      const a = Math.max(0.001, (L.a || 0.002) * scale), d = Math.max(0.01, L.d * scale);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(v, t0 + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
+      g.connect(out);
+      let src;
+      if (L.n) {
+        src = ac.createBufferSource();
+        src.buffer = this.noise(L.n);
+        const flt = ac.createBiquadFilter();
+        flt.type = FILTER[L.ft] || 'lowpass';
+        flt.Q.value = L.q || 0.7;
+        flt.frequency.setValueAtTime(f1, t0);
+        if (f2) flt.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + a + d);
+        src.connect(flt);
+        flt.connect(g);
+        src.start(t0, Math.random() * 0.9);
+        src.stop(t0 + a + d + 0.05);
+      } else {
+        src = ac.createOscillator();
+        src.type = OSC[L.t] || 'sine';
+        src.frequency.setValueAtTime(f1, t0);
+        if (f2) src.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + a + d);
+        if (L.flt) {
+          const flt = ac.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.value = L.flt.f * pitch;
+          flt.Q.value = L.flt.q || 1;
+          src.connect(flt);
+          flt.connect(g);
+        } else {
+          src.connect(g);
+        }
+        src.start(t0);
+        src.stop(t0 + a + d + 0.05);
+      }
+      if (t0 + a + d > end) end = t0 + a + d;
+    }
+    return end;
+  }
+}

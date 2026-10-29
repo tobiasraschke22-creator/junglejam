@@ -1,0 +1,179 @@
+// Thrown grenades (pooled projectiles with bounce / roll physics) and the explosion itself.
+import * as THREE from 'three';
+import { GRENADE, MAP } from '../config.js';
+import { buildGrenade } from './models.js';
+
+const R = 0.07;          // collision radius
+const GRAV = 15;
+const MAX = 12;
+
+const _next = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _from = new THREE.Vector3();
+const _chest = new THREE.Vector3();
+const _tmp = new THREE.Vector3();
+const _push = new THREE.Vector3();
+
+export function createGrenades(ctx, fx, materials) {
+  const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
+  const template = buildGrenade(materials);
+  template.scale.setScalar(1.7);
+  const pool = [];
+  for (let i = 0; i < MAX; i++) {
+    const mesh = template.clone();
+    mesh.visible = false;
+    ctx.scene.add(mesh);
+    pool.push({ mesh, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fuse: 0, owner: null, spin: new THREE.Vector3(1, 0, 0), bounceCd: 0 });
+  }
+  let next = 0;
+  let depth = 0;
+  const shake = { t: 0, dur: 0.6, amp: 0 };
+
+  function throwGrenade(shooter, origin, velocity) {
+    const g = pool[next]; next = (next + 1) % MAX;
+    g.active = true;
+    g.pos.copy(origin);
+    g.vel.copy(velocity);
+    g.fuse = GRENADE.fuse;
+    g.owner = shooter || null;
+    g.bounceCd = 0;
+    g.spin.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    g.mesh.visible = true;
+    g.mesh.position.copy(g.pos);
+    g.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    play('grenade_throw', shooter && shooter.isPlayer ? null : origin);
+  }
+
+  function bounce(g, normal, rest, fr, snd) {
+    const vn = g.vel.dot(normal);
+    if (vn < 0) {
+      g.vel.addScaledVector(normal, -(1 + rest) * vn);
+      const vn2 = g.vel.dot(normal);
+      _tmp.copy(normal).multiplyScalar(vn2);
+      g.vel.sub(_tmp).multiplyScalar(fr).add(_tmp);
+      if (snd && -vn > 2.2 && g.bounceCd <= 0) { play('grenade_bounce', g.pos); g.bounceCd = 0.12; }
+    }
+  }
+
+  function step(g, h) {
+    g.vel.y -= GRAV * h;
+    _next.copy(g.pos).addScaledVector(g.vel, h);
+    const len = _next.distanceTo(g.pos);
+    if (len > 1e-5) {
+      _dir.subVectors(_next, g.pos).divideScalar(len);
+      const hit = ctx.physics.raycast(g.pos, _dir, len + R, { terrain: false, actors: false });
+      if (hit) {
+        _n.copy(hit.normal);
+        g.pos.copy(hit.point).addScaledVector(_n, R + 0.01);
+        bounce(g, _n, 0.38, 0.8, true);
+        return;
+      }
+    }
+    g.pos.copy(_next);
+    const lim = ctx.physics.limit + 3;
+    g.pos.x = Math.max(-lim, Math.min(lim, g.pos.x));
+    g.pos.z = Math.max(-lim, Math.min(lim, g.pos.z));
+    let gy = ctx.physics.heightAt(g.pos.x, g.pos.z);
+    const wet = gy < MAP.waterLevel;
+    if (wet) gy = MAP.waterLevel - 0.05;
+    if (g.pos.y - R < gy) {
+      g.pos.y = gy + R;
+      if (wet) {
+        g.vel.multiplyScalar(Math.exp(-4 * h));
+        if (g.vel.y < 0) g.vel.y *= -0.1;
+      } else {
+        ctx.physics.normalAt(g.pos.x, g.pos.z, _n);
+        bounce(g, _n, 0.32, 0.72, true);
+      }
+    }
+    if (g.pos.y - R - gy < 0.04) {   // resting on the ground: roll friction
+      const f = Math.exp(-(wet ? 5 : 2.0) * h);
+      g.vel.x *= f; g.vel.z *= f;
+      if (g.vel.lengthSq() < 0.04) g.vel.set(0, 0, 0);
+    }
+  }
+
+  function update(dt) {
+    for (const g of pool) {
+      if (!g.active) continue;
+      g.fuse -= dt;
+      g.bounceCd -= dt;
+      const n = Math.max(1, Math.ceil(dt / 0.02));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) step(g, h);
+      g.mesh.position.copy(g.pos);
+      const sp = g.vel.length();
+      if (sp > 0.1) g.mesh.rotateOnWorldAxis(g.spin, Math.min(sp, 12) * dt * 1.4);
+      if (g.fuse <= 0) {
+        g.active = false;
+        g.mesh.visible = false;
+        explode(g.pos, GRENADE.radius, GRENADE.damage, g.owner);
+      }
+    }
+  }
+
+  function explode(position, radius = GRENADE.radius, damage = GRENADE.damage, owner = null) {
+    if (depth > 6) return;
+    depth++;
+    try {
+      const px = position.x, py = position.y, pz = position.z;
+      const water = ctx.physics.heightAt(px, pz) < MAP.waterLevel && py < MAP.waterLevel + 0.6;
+      fx.explosion(_tmp.set(px, py, pz), radius, water);
+      play('explosion', _tmp);
+
+      // actor damage with linear falloff, blocked by cover
+      _from.set(px, py + 0.35, pz);
+      for (const a of ctx.match.actors) {
+        if (!a.alive) continue;
+        _chest.set(a.position.x, a.position.y + a.height * 0.55, a.position.z);
+        const d = _chest.distanceTo(_from);
+        if (d > radius) continue;
+        let seen = d < 0.6 || ctx.physics.lineOfSight(_from, _chest);
+        if (!seen) { _tmp.set(a.position.x, a.position.y + a.height * 0.9, a.position.z); seen = ctx.physics.lineOfSight(_from, _tmp); }
+        if (!seen) { _tmp.set(a.position.x, a.position.y + 0.25, a.position.z); seen = ctx.physics.lineOfSight(_from, _tmp); }
+        if (!seen) continue;
+        const f = 1 - d / radius;
+        _push.subVectors(_chest, _from);
+        if (_push.lengthSq() < 1e-4) _push.set(0, 1, 0);
+        _push.normalize();
+        const dmg = damage * f;
+        if (dmg >= 1) ctx.match.applyDamage(a, dmg, owner, { weapon: 'grenade', explosive: true, dir: _push.clone() });
+        if (a.alive && a.velocity) {
+          a.velocity.x += _push.x * 7 * f; a.velocity.z += _push.z * 7 * f;
+          a.velocity.y += (2 + Math.max(0, _push.y) * 4) * f;
+          if (a.velocity.y > 0.5) a.onGround = false;
+        }
+      }
+
+      if (ctx.destruct) ctx.destruct.explode(new THREE.Vector3(px, py, pz), radius, damage * (GRENADE.structureDamage / GRENADE.damage), owner);
+      ctx.events.emit('explosion', { position: new THREE.Vector3(px, py, pz), radius, owner });
+
+      // camera shake for the player
+      const pl = ctx.player;
+      if (pl) {
+        const d = Math.hypot(pl.position.x - px, pl.position.y + 1 - py, pl.position.z - pz);
+        const reach = 35 * Math.max(1, radius / 7.5);
+        if (d < reach) {
+          const amp = (1 - d / reach) * Math.min(1.6, radius / 7.5);
+          if (amp > shake.amp * (1 - shake.t / shake.dur)) { shake.amp = amp; shake.t = 0; shake.dur = 0.5 + amp * 0.5; }
+        }
+      }
+    } finally { depth--; }
+  }
+
+  /** Adds a decaying shake offset to the camera. Call after the player set the camera. */
+  function applyShake(dt, cam) {
+    if (shake.t >= shake.dur) return;
+    shake.t += dt;
+    const u = 1 - Math.min(1, shake.t / shake.dur);
+    const a = shake.amp * u * u;
+    const t = shake.t * 38;
+    cam.position.x += Math.sin(t * 1.3) * 0.05 * a;
+    cam.position.y += Math.sin(t * 1.7 + 1) * 0.05 * a;
+    cam.rotation.x += Math.sin(t * 1.1 + 2) * 0.025 * a;
+    cam.rotation.z += Math.sin(t * 0.9) * 0.03 * a;
+  }
+
+  return { throwGrenade, explode, update, applyShake };
+}

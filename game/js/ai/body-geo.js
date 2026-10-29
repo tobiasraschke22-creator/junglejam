@@ -1,0 +1,192 @@
+// Procedural soldier geometry: one merged, vertex-coloured mesh per rigid body part, shared by all bots of a team.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Pose constants shared with body.js (metres).
+export const DIM = {
+  hipsY: 0.94, thigh: 0.46, shin: 0.40, foot: 0.08,
+  hipX: 0.10, spineY: 0.10,
+  shoulderX: 0.255, shoulderY: 0.45, upperArm: 0.28, foreArm: 0.30,
+};
+
+const WHITE_UV = 0.04;
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
+
+/** Clone a primitive, place it, bake a colour (and camo / plain uv) into it. */
+function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], camo = false } = {}) {
+  const g = geo.clone();
+  _e.set(rot[0], rot[1], rot[2]);
+  _q.setFromEuler(_e);
+  _m.compose(_p.set(pos[0], pos[1], pos[2]), _q, _s.set(scale[0], scale[1], scale[2]));
+  g.applyMatrix4(_m);
+  const c = new THREE.Color(color);
+  const n = g.attributes.position.count;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (!camo) {
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, WHITE_UV, WHITE_UV);
+  }
+  return g;
+}
+
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 3, 8);
+const cyl = (r, h, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg);
+const sph = (r, ws = 12, hs = 8) => new THREE.SphereGeometry(r, ws, hs);
+
+const merge = (list) => {
+  const g = mergeGeometries(list, false);
+  list.forEach((x) => x.dispose());
+  g.computeBoundingSphere();
+  return g;
+};
+
+export function makeCamoTexture() {
+  const S = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#e6e2d0';
+  c.fillRect(0, 0, S, S);
+  const tones = ['#b9b496', '#8d9070', '#6e7a58', '#a69a76', '#d4d0b8', '#5d6648'];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 70; i++) {
+    c.fillStyle = tones[(rnd() * tones.length) | 0];
+    c.beginPath();
+    const x = rnd() * S, y = rnd() * S, r = 5 + rnd() * 14;
+    c.ellipse(x, y, r, r * (0.4 + rnd() * 0.5), rnd() * Math.PI, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, 14, 14);   // plain area used by non-camo parts
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  return tex;
+}
+
+export function makeBotMaterial() {
+  return new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.82, metalness: 0.06 });
+}
+
+const PAL = {
+  A: { camo: 0x7d8466, pants: 0x5f6650, vest: 0x2c3340, accent: 0x3d8fe0, helmet: 0x4b5340, band: 0x4aa3ff },
+  B: { camo: 0x52583f, pants: 0x3f4632, vest: 0x2b2926, accent: 0xd9452f, helmet: 0x353a2b, band: 0xff5a4a },
+};
+const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, METAL2 = 0x3a3d41, SCOPE = 0x181a1c;
+
+function buildTorso(p) {
+  const L = [];
+  L.push(part(box(0.40, 0.46, 0.23), p.camo, { pos: [0, 0.25, 0], camo: true }));
+  L.push(part(box(0.44, 0.34, 0.285), p.vest, { pos: [0, 0.29, 0.005] }));
+  L.push(part(box(0.30, 0.20, 0.05), METAL2, { pos: [0, 0.31, -0.15] }));                       // chest plate
+  L.push(part(box(0.45, 0.055, 0.295), p.accent, { pos: [0, 0.41, 0.005] }));                  // team band
+  for (const sx of [-1, 1]) {
+    L.push(part(box(0.11, 0.05, 0.16), p.accent, { pos: [sx * 0.2, 0.49, 0] }));               // shoulder patch
+    L.push(part(box(0.09, 0.11, 0.05), METAL, { pos: [sx * 0.11, 0.14, -0.15] }));              // mag pouches
+  }
+  L.push(part(box(0.09, 0.09, 0.05), METAL, { pos: [0, 0.14, -0.15] }));
+  L.push(part(box(0.30, 0.34, 0.13), p.helmet, { pos: [0, 0.30, 0.2], camo: true }));           // backpack
+  L.push(part(cyl(0.065, 0.1, 8), SKIN, { pos: [0, 0.53, 0] }));                                // neck
+  L.push(part(sph(0.1, 14, 10), SKIN, { pos: [0, 0.615, -0.005], scale: [0.95, 1.08, 1] }));    // head
+  L.push(part(box(0.19, 0.04, 0.05), SCOPE, { pos: [0, 0.635, -0.085] }));                      // glasses
+  L.push(part(box(0.17, 0.07, 0.14), METAL, { pos: [0, 0.565, -0.045] }));                      // face wrap
+  const helmet = new THREE.SphereGeometry(0.128, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  L.push(part(helmet, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true }));
+  L.push(part(cyl(0.13, 0.035, 14), p.band, { pos: [0, 0.64, 0.005], scale: [1, 1, 1.08] }));    // team helmet band
+  L.push(part(box(0.2, 0.025, 0.07), p.helmet, { pos: [0, 0.655, -0.12] }));                    // brim
+  return merge(L);
+}
+
+function buildArm(p, side) {
+  const upper = [
+    part(cap(0.052, 0.17), p.camo, { pos: [0, -0.135, 0], camo: true }),
+    part(cyl(0.058, 0.055, 10), p.accent, { pos: [0, -0.09, 0] }),                              // armband
+  ];
+  const fore = [
+    part(cap(0.046, 0.17), p.camo, { pos: [0, -0.125, 0], camo: true }),
+    part(box(0.075, 0.09, 0.09), GLOVE, { pos: [0, -0.27, 0] }),
+  ];
+  return { upper: merge(upper), fore: merge(fore), side };
+}
+
+function buildLeg(p) {
+  const thigh = merge([
+    part(cap(0.09, 0.30), p.pants, { pos: [0, -0.23, 0], camo: true }),
+    part(box(0.07, 0.13, 0.08), METAL, { pos: [0.075, -0.2, 0] }),                              // cargo pocket
+  ]);
+  const shin = merge([
+    part(cap(0.07, 0.26), p.pants, { pos: [0, -0.2, 0], camo: true }),
+    part(box(0.115, 0.11, 0.28), BOOT, { pos: [0, -0.345, -0.05] }),
+    part(box(0.1, 0.1, 0.09), METAL, { pos: [0, -0.02, -0.075] }),                              // knee pad
+  ]);
+  return { thigh, shin };
+}
+
+function buildPelvis(p) {
+  return merge([
+    part(box(0.35, 0.2, 0.22), p.pants, { pos: [0, 0.03, 0], camo: true }),
+    part(box(0.37, 0.05, 0.235), METAL, { pos: [0, 0.14, 0] }),                                 // belt
+  ]);
+}
+
+// ----------------------------------------------------------------- weapons (barrel along -z, origin at pistol grip)
+function buildRifle() {
+  return merge([
+    part(box(0.052, 0.085, 0.36), METAL, { pos: [0, 0.03, -0.1] }),
+    part(box(0.044, 0.095, 0.2), METAL2, { pos: [0, 0.0, 0.2], rot: [0.08, 0, 0] }),              // stock
+    part(box(0.058, 0.065, 0.26), METAL2, { pos: [0, 0.015, -0.4] }),                            // handguard
+    part(cyl(0.011, 0.34, 8), METAL, { pos: [0, 0.03, -0.7], rot: [Math.PI / 2, 0, 0] }),
+    part(cyl(0.02, 0.07, 8), SCOPE, { pos: [0, 0.03, -0.88], rot: [Math.PI / 2, 0, 0] }),
+    part(box(0.036, 0.15, 0.065), METAL, { pos: [0, -0.1, -0.12], rot: [0.25, 0, 0] }),          // magazine
+    part(box(0.034, 0.1, 0.05), METAL, { pos: [0, -0.07, 0.03], rot: [-0.3, 0, 0] }),            // grip
+    part(box(0.04, 0.045, 0.1), SCOPE, { pos: [0, 0.1, -0.1] }),                                 // optic
+  ]);
+}
+
+function buildSniper() {
+  return merge([
+    part(box(0.05, 0.08, 0.42), METAL, { pos: [0, 0.03, -0.1] }),
+    part(box(0.05, 0.11, 0.26), 0x3a3226, { pos: [0, -0.005, 0.25], rot: [0.06, 0, 0] }),
+    part(cyl(0.013, 0.62, 8), METAL, { pos: [0, 0.035, -0.62], rot: [Math.PI / 2, 0, 0] }),
+    part(cyl(0.024, 0.14, 8), SCOPE, { pos: [0, 0.035, -0.96], rot: [Math.PI / 2, 0, 0] }),
+    part(cyl(0.03, 0.26, 10), SCOPE, { pos: [0, 0.115, -0.1], rot: [Math.PI / 2, 0, 0] }),       // scope tube
+    part(box(0.03, 0.04, 0.05), METAL, { pos: [0, 0.075, -0.1] }),
+    part(box(0.03, 0.09, 0.05), METAL, { pos: [0, -0.07, -0.04] }),
+    part(cyl(0.006, 0.28, 6), METAL, { pos: [0.03, -0.1, -0.7], rot: [0.5, 0, 0] }),             // bipod
+  ]);
+}
+
+function buildPistol() {
+  return merge([
+    part(box(0.032, 0.05, 0.17), METAL, { pos: [0, 0.055, -0.06] }),
+    part(box(0.034, 0.1, 0.05), METAL2, { pos: [0, -0.01, 0.01], rot: [-0.2, 0, 0] }),
+  ]);
+}
+
+export const WEAPON_MUZZLE_Z = { rifle: -0.93, sniper: -1.05, pistol: -0.16 };
+export const WEAPON_GRIP = {
+  rifle: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3] },
+  sniper: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3] },
+  pistol: { right: [0, -0.02, 0.02], left: [0, -0.04, -0.02] },
+};
+
+const cache = {};
+/** Geometry set for a team ('A' | 'B'), built once. */
+export function getTemplates(team) {
+  if (cache[team]) return cache[team];
+  const p = PAL[team];
+  const left = buildArm(p, -1), right = buildArm(p, 1);
+  const leg = buildLeg(p);
+  cache[team] = {
+    pelvis: buildPelvis(p), torso: buildTorso(p),
+    upperL: left.upper, foreL: left.fore, upperR: right.upper, foreR: right.fore,
+    thigh: leg.thigh, shin: leg.shin,
+    weapons: { rifle: buildRifle(), sniper: buildSniper(), pistol: buildPistol() },
+  };
+  return cache[team];
+}

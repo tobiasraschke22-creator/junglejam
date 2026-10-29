@@ -1,0 +1,169 @@
+// Small procedural canvas textures for weapons and effects.
+import * as THREE from 'three';
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+function tex(c, srgb = true) {
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** Star-shaped muzzle flash (white hot core, orange spikes). */
+export function flashTexture() {
+  const [c, g] = canvas(128, 128);
+  g.translate(64, 64);
+  const rad = g.createRadialGradient(0, 0, 0, 0, 0, 64);
+  rad.addColorStop(0, 'rgba(255,255,240,1)');
+  rad.addColorStop(0.18, 'rgba(255,220,140,0.95)');
+  rad.addColorStop(0.5, 'rgba(255,140,40,0.35)');
+  rad.addColorStop(1, 'rgba(255,100,20,0)');
+  g.fillStyle = rad;
+  g.fillRect(-64, -64, 128, 128);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 7; i++) {
+    g.save();
+    g.rotate((i / 7) * Math.PI * 2 + 0.3);
+    const len = 40 + (i % 3) * 12;
+    const grd = g.createLinearGradient(0, 0, len, 0);
+    grd.addColorStop(0, 'rgba(255,230,160,0.9)');
+    grd.addColorStop(1, 'rgba(255,120,30,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(0, -4); g.lineTo(len, 0); g.lineTo(0, 4); g.closePath();
+    g.fill();
+    g.restore();
+  }
+  return tex(c);
+}
+
+/** Elongated side flash (cone along +x). */
+export function flashSideTexture() {
+  const [c, g] = canvas(128, 64);
+  const grd = g.createLinearGradient(0, 0, 128, 0);
+  grd.addColorStop(0, 'rgba(255,240,200,1)');
+  grd.addColorStop(0.4, 'rgba(255,170,70,0.7)');
+  grd.addColorStop(1, 'rgba(255,100,20,0)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(0, 32); g.quadraticCurveTo(50, 2, 128, 32); g.quadraticCurveTo(50, 62, 0, 32);
+  g.fill();
+  return tex(c);
+}
+
+/** Bullet hole: dark centre with a lighter chipped rim. Grayscale, tinted per instance. */
+export function holeTexture() {
+  const [c, g] = canvas(64, 64);
+  g.translate(32, 32);
+  let r = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+  r.addColorStop(0, 'rgba(255,255,255,0)');
+  r.addColorStop(0.35, 'rgba(255,255,255,0.0)');
+  r.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+  r.addColorStop(0.8, 'rgba(255,255,255,0.12)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(-32, -32, 64, 64);
+  r = g.createRadialGradient(0, 0, 0, 0, 0, 12);
+  r.addColorStop(0, 'rgba(0,0,0,1)');
+  r.addColorStop(0.55, 'rgba(0,0,0,0.95)');
+  r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r;
+  g.beginPath(); g.arc(0, 0, 12, 0, Math.PI * 2); g.fill();
+  // cracks / scorch streaks
+  g.strokeStyle = 'rgba(0,0,0,0.4)';
+  g.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.4, l = 14 + (i * 7) % 12;
+    g.beginPath(); g.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke();
+  }
+  return tex(c, false);
+}
+
+/** Wood grain for the sniper stock. */
+export function woodTexture() {
+  const [c, g] = canvas(128, 128);
+  g.fillStyle = '#7a4d2a';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 90; i++) {
+    const y = Math.random() * 128, w = 0.5 + Math.random() * 2;
+    const l = 30 + Math.random() * 70;
+    g.fillStyle = `rgba(${40 + Math.random() * 30},${20 + Math.random() * 20},8,${0.15 + Math.random() * 0.25})`;
+    g.fillRect(0, y, 128, w);
+    g.fillStyle = `rgba(190,130,80,${0.05 + Math.random() * 0.1})`;
+    g.fillRect(Math.random() * 128 - l * 0.5, y + w, l, 1);
+  }
+  const t = tex(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Jungle camo cloth for the sleeves. */
+export function camoTexture() {
+  const [c, g] = canvas(128, 128);
+  g.fillStyle = '#4b5a33';
+  g.fillRect(0, 0, 128, 128);
+  const cols = ['#2f3b22', '#6b6a3c', '#3a2f1f', '#56653a'];
+  for (let i = 0; i < 46; i++) {
+    g.fillStyle = cols[i % cols.length];
+    g.beginPath();
+    const x = Math.random() * 128, y = Math.random() * 128;
+    g.ellipse(x, y, 6 + Math.random() * 16, 4 + Math.random() * 10, Math.random() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  // fabric weave
+  g.globalAlpha = 0.12;
+  g.fillStyle = '#000';
+  for (let i = 0; i < 128; i += 3) g.fillRect(i, 0, 1, 128);
+  const t = tex(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Leather/fabric glove grain. */
+export function gloveTexture() {
+  const [c, g] = canvas(64, 64);
+  g.fillStyle = '#26282a';
+  g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 400; i++) {
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? 0 : 90},${Math.random() < 0.5 ? 0 : 90},${Math.random() < 0.5 ? 0 : 90},0.12)`;
+    g.fillRect(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 2, 1);
+  }
+  const t = tex(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Small environment map so metals have something to reflect (sky gradient, sun patch, dark ground). */
+export function makeEnvMap(renderer) {
+  try {
+    const scene = new THREE.Scene();
+    const geo = new THREE.SphereGeometry(10, 24, 16);
+    const n = geo.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const y = geo.attributes.position.getY(i) / 10;
+      const x = geo.attributes.position.getX(i) / 10, z = geo.attributes.position.getZ(i) / 10;
+      if (y > 0) c.setRGB(0.55 + 0.25 * (1 - y), 0.72 + 0.12 * (1 - y), 0.85 + 0.05 * (1 - y)); // sky
+      else c.setRGB(0.16, 0.2, 0.1).lerp(new THREE.Color(0.35, 0.42, 0.28), 1 + y); // jungle floor
+      // sun glow
+      const s = Math.max(0, x * 0.5 + y * 0.8 + z * 0.3);
+      if (s > 0.85) c.lerp(new THREE.Color(5, 4.4, 3.2), (s - 0.85) / 0.15);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+    const pm = new THREE.PMREMGenerator(renderer);
+    const rt = pm.fromScene(scene, 0.03);
+    pm.dispose();
+    geo.dispose();
+    return rt.texture;
+  } catch (e) {
+    return null;
+  }
+}

@@ -1,0 +1,145 @@
+// Tiny particle system (one THREE.Points draw call): dust puffs, splinters, flames, smoke, leaves.
+import * as THREE from 'three';
+
+const N = 520;
+
+const VERT = `
+attribute vec3 aCol;
+attribute float aSize;
+attribute float aAlpha;
+attribute float aHard;
+uniform float uScale;
+varying vec3 vCol;
+varying float vAlpha;
+varying float vHard;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(aSize * uScale / max(0.1, -mv.z), 0.0, 220.0);
+  vCol = aCol; vAlpha = aAlpha; vHard = aHard;
+}`;
+const FRAG = `
+varying vec3 vCol;
+varying float vAlpha;
+varying float vHard;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float soft = smoothstep(1.0, 0.25, d);
+  float hard = step(d, 0.95);
+  float a = mix(soft, hard, vHard) * vAlpha;
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(vCol, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const _c = new THREE.Color();
+const _v2 = new THREE.Vector2();
+const rnd = Math.random;
+
+export function createFx(ctx) {
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const size = new Float32Array(N), alpha = new Float32Array(N), hard = new Float32Array(N);
+  const vel = new Float32Array(N * 3), life = new Float32Array(N), maxL = new Float32Array(N);
+  const s0 = new Float32Array(N), s1 = new Float32Array(N), grav = new Float32Array(N), drag = new Float32Array(N), a0 = new Float32Array(N);
+  for (let i = 0; i < N; i++) pos[i * 3 + 1] = -1000;
+  let head = 0;
+
+  const geo = new THREE.BufferGeometry();
+  const dyn = (a, n) => new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', dyn(pos, 3));
+  geo.setAttribute('aCol', dyn(col, 3));
+  geo.setAttribute('aSize', dyn(size, 1));
+  geo.setAttribute('aAlpha', dyn(alpha, 1));
+  geo.setAttribute('aHard', dyn(hard, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uScale: { value: 600 } }, vertexShader: VERT, fragmentShader: FRAG,
+    transparent: true, depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+  points.name = 'destruct-fx';
+  ctx.scene.add(points);
+
+  function emit(x, y, z, vx, vy, vz, l, a, b, rgb, g, dr, al, hd) {
+    const i = head; head = (head + 1) % N;
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz;
+    _c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
+    col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
+    life[i] = maxL[i] = l; s0[i] = a; s1[i] = b; grav[i] = g; drag[i] = dr; a0[i] = al; hard[i] = hd;
+    size[i] = a; alpha[i] = 0;
+  }
+
+  const api = {
+    /** Soft dust cloud. */
+    dust(x, y, z, n, rgb, size = 0.5, spread = 1.2) {
+      for (let i = 0; i < n; i++) {
+        const sh = 0.75 + rnd() * 0.5;
+        emit(x + (rnd() - 0.5) * spread * 0.4, y + (rnd() - 0.2) * spread * 0.3, z + (rnd() - 0.5) * spread * 0.4,
+          (rnd() - 0.5) * spread, 0.3 + rnd() * 0.8, (rnd() - 0.5) * spread,
+          0.9 + rnd() * 1.1, size * (0.5 + rnd() * 0.5), size * (2.2 + rnd() * 1.4),
+          [rgb[0] * sh, rgb[1] * sh, rgb[2] * sh], -0.25, 1.6, 0.5, 0);
+      }
+    },
+    /** Hard little fragments flying along dir (unit vector or null). */
+    chips(x, y, z, dir, n, rgb, speed = 4) {
+      for (let i = 0; i < n; i++) {
+        const sh = 0.6 + rnd() * 0.6;
+        const bx = dir ? -dir.x * 0.5 : 0, by = dir ? -dir.y * 0.3 : 0, bz = dir ? -dir.z * 0.5 : 0;
+        emit(x, y, z, (bx + rnd() - 0.5) * speed, (by + rnd() * 0.8) * speed * 0.8, (bz + rnd() - 0.5) * speed,
+          0.45 + rnd() * 0.5, 0.05 + rnd() * 0.05, 0.03, [rgb[0] * sh, rgb[1] * sh, rgb[2] * sh], 16, 0.6, 1, 1);
+      }
+    },
+    sparks(x, y, z, n) {
+      for (let i = 0; i < n; i++) {
+        emit(x, y, z, (rnd() - 0.5) * 6, rnd() * 5, (rnd() - 0.5) * 6, 0.25 + rnd() * 0.3, 0.06, 0.02, [1, 0.75, 0.3], 14, 0.2, 1, 1);
+      }
+    },
+    flame(x, y, z, n) {
+      for (let i = 0; i < n; i++) {
+        emit(x + (rnd() - 0.5) * 0.4, y, z + (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.8, 1.5 + rnd() * 2, (rnd() - 0.5) * 0.8,
+          0.3 + rnd() * 0.3, 0.5, 0.15, [1, 0.45 + rnd() * 0.3, 0.1], -1, 1, 0.85, 0);
+      }
+    },
+    smoke(x, y, z, n, size = 0.7) {
+      for (let i = 0; i < n; i++) {
+        emit(x + (rnd() - 0.5) * 0.5, y, z + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.6, 1 + rnd(), (rnd() - 0.5) * 0.6,
+          1.3 + rnd() * 1.0, size, size * 3.2, [0.16, 0.16, 0.16], -0.3, 0.8, 0.5, 0);
+      }
+    },
+    leaves(x, y, z, n) {
+      for (let i = 0; i < n; i++) {
+        emit(x + (rnd() - 0.5) * 2, y + (rnd() - 0.5), z + (rnd() - 0.5) * 2, (rnd() - 0.5) * 3, rnd() * 2, (rnd() - 0.5) * 3,
+          1.2 + rnd() * 1.2, 0.12, 0.1, [0.2 + rnd() * 0.2, 0.45 + rnd() * 0.3, 0.12], 2.2, 1.2, 1, 1);
+      }
+    },
+    update(dt) {
+      mat.uniforms.uScale.value = (ctx.renderer.getDrawingBufferSize(_v2).y) / (2 * Math.tan((ctx.camera.fov * Math.PI) / 360));
+      let any = false;
+      for (let i = 0; i < N; i++) {
+        if (life[i] <= 0) continue;
+        any = true;
+        life[i] -= dt;
+        if (life[i] <= 0) { size[i] = 0; alpha[i] = 0; pos[i * 3 + 1] = -1000; continue; }
+        const k = 1 - life[i] / maxL[i];
+        const damp = Math.max(0, 1 - drag[i] * dt);
+        vel[i * 3] *= damp; vel[i * 3 + 2] *= damp;
+        vel[i * 3 + 1] = vel[i * 3 + 1] * (hard[i] > 0.5 ? 1 : damp) - grav[i] * dt;
+        pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+        size[i] = s0[i] + (s1[i] - s0[i]) * k;
+        alpha[i] = a0[i] * Math.min(1, k * 7) * (1 - k * k);
+      }
+      if (any || api._dirty) {
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.aSize.needsUpdate = true;
+        geo.attributes.aAlpha.needsUpdate = true;
+        geo.attributes.aCol.needsUpdate = true;
+        geo.attributes.aHard.needsUpdate = true;
+        api._dirty = any;
+      }
+    },
+  };
+  return api;
+}

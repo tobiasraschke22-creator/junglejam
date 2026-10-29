@@ -1,0 +1,334 @@
+// Destruction model: props are made of Parts (one instance in a shared pool each) grouped into
+// Cells (one collider each). Parts have HP, break into debris, cascade through support links.
+import * as THREE from 'three';
+
+export const MATS = {
+  wood:    { snd: 'wood_break',  dust: [0.58, 0.46, 0.32], frag: 1 },
+  bamboo:  { snd: 'wood_break',  dust: [0.6, 0.65, 0.36], frag: 1 },
+  stone:   { snd: 'stone_break', dust: [0.62, 0.6, 0.54], frag: 3 },
+  sandbag: { snd: 'sandbag_hit', dust: [0.72, 0.62, 0.44], frag: 0 },
+  metal:   { snd: 'metal_hit',   dust: [0.35, 0.33, 0.3], frag: 0 },
+  leaf:    { snd: 'wood_break',  dust: [0.3, 0.5, 0.2], frag: 0 },
+  thatch:  { snd: 'wood_break',  dust: [0.64, 0.54, 0.32], frag: 2 },
+};
+
+const MIN_HALF = 0.07;
+const rnd = Math.random;
+const _e = new THREE.Euler();
+const _m4 = new THREE.Matrix4();
+const _v = new THREE.Vector3();
+const WHITE = { r: 1, g: 1, b: 1 };
+
+export function createCore(ctx, pools, fx, debris) {
+  const physics = ctx.physics;
+  const S = {
+    ctx, pools, fx, debris, physics,
+    time: 0, objs: [], dirty: [], timers: [], collapseQ: [], anims: [], exploding: 0, explodeCalls: 0,
+  };
+  const lastSnd = {};
+
+  S.sound = (name, pos) => {
+    const t = performance.now();
+    if (t - (lastSnd[name] || 0) < 70) return;
+    lastSnd[name] = t;
+    ctx.audio?.play?.(name, pos);
+  };
+  S.after = (sec, fn) => S.timers.push({ t: S.time + sec, fn });
+
+  // ------------------------------------------------------------ objects & parts
+  S.obj = (type, p, y) => {
+    const yaw = p.rot || 0;
+    const o = {
+      type, p, x: p.x, z: p.z, y, yaw, c: Math.cos(yaw), s: Math.sin(yaw),
+      q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
+      parts: [], cells: [], hooks: {},
+      toWorld(lx, ly, lz, out = new THREE.Vector3()) {
+        return out.set(this.x + lx * this.c + lz * this.s, this.y + ly, this.z - lx * this.s + lz * this.c);
+      },
+      toLocal(p3, out = new THREE.Vector3()) {
+        const dx = p3.x - this.x, dz = p3.z - this.z;
+        return out.set(dx * this.c - dz * this.s, p3.y - this.y, dx * this.s + dz * this.c);
+      },
+    };
+    S.objs.push(o);
+    return o;
+  };
+
+  /**
+   * spec: { pool, at:[x,y,z] (obj-local centre), size:[sx,sy,sz], rot?:[rx,ry,rz], q?, hp, mat, tint?:{r,g,b},
+   *         frag?, fragPool?, fragSize?, kind? }
+   */
+  S.part = (obj, s) => {
+    const pool = pools[s.pool];
+    const idx = pool.alloc();
+    const local = new THREE.Vector3(s.at[0], s.at[1], s.at[2]);
+    const size = new THREE.Vector3(s.size[0], s.size[1], s.size[2]);
+    const lq = s.q ? s.q.clone() : new THREE.Quaternion().setFromEuler(_e.set(s.rot?.[0] || 0, s.rot?.[1] || 0, s.rot?.[2] || 0));
+    _m4.makeRotationFromQuaternion(lq);
+    const e = _m4.elements, hx = size.x / 2, hy = size.y / 2, hz = size.z / 2;
+    const ext = new THREE.Vector3(
+      Math.abs(e[0]) * hx + Math.abs(e[4]) * hy + Math.abs(e[8]) * hz,
+      Math.abs(e[1]) * hx + Math.abs(e[5]) * hy + Math.abs(e[9]) * hz,
+      Math.abs(e[2]) * hx + Math.abs(e[6]) * hy + Math.abs(e[10]) * hz,
+    );
+    const quat = obj.q.clone().multiply(lq);
+    const pos = obj.toWorld(local.x, local.y, local.z);
+    const mat = s.mat || 'wood';
+    const p = {
+      obj, poolName: s.pool, idx, local, size, ext, quat, pos, mat,
+      hp: s.hp ?? 60, maxHp: s.hp ?? 60, tint: s.tint || WHITE, cell: null, kind: s.kind || '',
+      supports: [], supporting: [], minSupports: 0, alive: true, queued: false,
+      frag: s.frag ?? MATS[mat].frag, fragPool: s.fragPool || null, fragSize: s.fragSize || null,
+    };
+    pool.set(idx, pos, quat, size);
+    pool.setColor(idx, p.tint);
+    obj.parts.push(p);
+    return p;
+  };
+
+  S.link = (upper, lowers, min = 1) => {
+    upper.supports = lowers.filter(Boolean);
+    upper.minSupports = Math.min(min, upper.supports.length);
+    for (const l of upper.supports) l.supporting.push(upper);
+  };
+
+  // ------------------------------------------------------------ cells / colliders
+  function calcBox(c) {
+    const o = c.obj;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    if (c.fixed) {
+      const [a, b, d] = c.fixed.at, [hx, hy, hz] = c.fixed.half;
+      x0 = a - hx; x1 = a + hx; y0 = b - hy; y1 = b + hy; z0 = d - hz; z1 = d + hz;
+    } else {
+      for (const p of c.parts) {
+        if (!p.alive) continue;
+        x0 = Math.min(x0, p.local.x - p.ext.x); x1 = Math.max(x1, p.local.x + p.ext.x);
+        y0 = Math.min(y0, p.local.y - p.ext.y); y1 = Math.max(y1, p.local.y + p.ext.y);
+        z0 = Math.min(z0, p.local.z - p.ext.z); z1 = Math.max(z1, p.local.z + p.ext.z);
+      }
+    }
+    const w = o.toWorld((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    return {
+      cx: w.x, cy: w.y, cz: w.z,
+      hx: Math.max(MIN_HALF, (x1 - x0) / 2), hy: Math.max(MIN_HALF, (y1 - y0) / 2), hz: Math.max(MIN_HALF, (z1 - z0) / 2),
+    };
+  }
+
+  function refit(c) {
+    const b = calcBox(c), k = c.collider;
+    k.cx = b.cx; k.cy = b.cy; k.cz = b.cz; k.hx = b.hx; k.hy = b.hy; k.hz = b.hz;
+    physics.update(k);
+  }
+
+  /** opts: { material, fixed:{at,half}, cyl:{x,z,y0,y1,r}, handler } */
+  S.cell = (obj, parts, o = {}) => {
+    const c = {
+      obj, parts, material: o.material || parts[0]?.mat || 'wood', handler: o.handler || null,
+      fixed: o.fixed || null, dead: false, alive: parts.length, collider: null,
+    };
+    c.data = { destructible: c, cell: c, obj, material: c.material };
+    if (o.cyl) {
+      const k = o.cyl;
+      c.collider = physics.addCylinder(k.x, k.z, k.y0, k.y1, k.r, c.data);
+    } else {
+      const b = calcBox(c);
+      c.collider = physics.addBox(b.cx, b.cy, b.cz, b.hx, b.hy, b.hz, obj.yaw, c.data);
+    }
+    for (const p of parts) p.cell = c;
+    obj.cells.push(c);
+    return c;
+  };
+
+  S.removeCell = (c) => {
+    if (c.dead) return;
+    c.dead = true;
+    const b = physics.bounds(c.collider);
+    physics.remove(c.collider);
+    ctx.events.emit('destroyed', { object: c, bounds: { minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ } });
+    S.dirty.push(b);
+  };
+
+  // ------------------------------------------------------------ destruction
+  function kickVel(dir, power) {
+    const v = new THREE.Vector3();
+    if (dir && power > 0) {
+      v.set(dir.x, 0, dir.z);
+      const l = v.length();
+      if (l < 1e-3) v.set(rnd() - 0.5, 0, rnd() - 0.5); else v.divideScalar(l);
+      v.multiplyScalar(power * (0.4 + rnd() * 0.7));
+      v.y = Math.max(0, dir.y || 0) * power * 0.4 + 1.2 + rnd() * power * 0.3;
+      v.x += (rnd() - 0.5) * power * 0.3; v.z += (rnd() - 0.5) * power * 0.3;
+    } else {
+      v.set((rnd() - 0.5) * 1.4, -rnd() * 0.5, (rnd() - 0.5) * 1.4);
+    }
+    return v;
+  }
+  const randAng = (k) => new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(k);
+
+  function spawnFragments(part, n, dir, power) {
+    const q = new THREE.Quaternion(), sz = new THREE.Vector3(), pp = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      if (part.fragSize) sz.set(part.fragSize[0] * (0.55 + rnd() * 0.7), part.fragSize[1] * (0.8 + rnd() * 0.4), part.fragSize[2] * (0.8 + rnd() * 0.4));
+      else sz.set(part.size.x * (0.25 + rnd() * 0.4), part.size.y * (0.3 + rnd() * 0.4), part.size.z * (0.3 + rnd() * 0.4));
+      sz.max(_v.set(0.05, 0.05, 0.05));
+      pp.copy(part.pos).add(_v.set((rnd() - 0.5) * part.size.x * 0.5, (rnd() - 0.5) * part.size.y * 0.5, (rnd() - 0.5) * part.size.z * 0.5));
+      q.copy(part.quat).multiply(new THREE.Quaternion().setFromEuler(_e.set(rnd() * 6, rnd() * 6, rnd() * 6)));
+      debris.spawn(part.fragPool || part.poolName, pp, q, sz, kickVel(dir, power), randAng(14), part.tint);
+    }
+  }
+
+  /** opts: { dir, power, vel, ang, quiet } */
+  S.destroyPart = (part, opts = {}) => {
+    if (!part.alive) return;
+    part.alive = false;
+    const obj = part.obj, cell = part.cell, m = MATS[part.mat] || MATS.wood;
+    const power = opts.power ?? 3;
+    const vel = opts.vel || kickVel(opts.dir, power);
+    const ang = opts.ang || randAng(power > 0.5 ? 10 : 3);
+    if (!opts.quiet) {
+      const vol = part.size.x * part.size.y * part.size.z;
+      fx.dust(part.pos.x, part.pos.y, part.pos.z, Math.max(1, Math.min(6, Math.round(1 + vol * 26))), m.dust, 0.35 + Math.min(0.7, vol * 3));
+      if (part.frag > 0) spawnFragments(part, part.frag, opts.dir, power);
+      S.sound(m.snd, part.pos);
+    }
+    debris.launch(part, vel, ang);
+
+    if (cell && !cell.dead) {
+      cell.alive--;
+      if (cell.alive <= 0) S.removeCell(cell);
+      else if (!cell.handler && !cell.fixed && cell.collider.kind === 'box') {
+        const old = physics.bounds(cell.collider);
+        refit(cell);
+        S.dirty.push(old);
+      }
+    }
+    obj.hooks.onPart?.(part);
+    for (const q of part.supporting) {
+      if (!q.alive || q.queued) continue;
+      let n = 0;
+      for (const s of q.supports) if (s.alive && !s.queued) n++;
+      if (n < q.minSupports) S.collapse(q, 0.06 + rnd() * 0.24);
+    }
+  };
+
+  S.collapse = (part, delay = 0.1) => {
+    if (!part.alive || part.queued) return;
+    part.queued = true;
+    S.collapseQ.push({ part, t: S.time + delay });
+  };
+
+  S.hurtPart = (part, amount, dir, attacker, point) => {
+    if (!part.alive) return false;
+    part.hp -= amount;
+    if (part.hp <= 0) {
+      S.destroyPart(part, { dir, power: 3 + Math.min(7, amount * 0.05) });
+      return true;
+    }
+    const k = 0.55 + 0.45 * (part.hp / part.maxHp);
+    if (part.idx >= 0) pools[part.poolName].setColor(part.idx, part.tint, k);
+    const m = MATS[part.mat] || MATS.wood, p = point || part.pos;
+    if (part.mat === 'metal') fx.sparks(p.x, p.y, p.z, 4);
+    else { fx.chips(p.x, p.y, p.z, dir, 3, m.dust, 3.5); fx.dust(p.x, p.y, p.z, 1, m.dust, 0.25, 0.4); }
+    if (part.mat === 'sandbag' || part.mat === 'metal') S.sound(m.snd, p);
+    return true;
+  };
+
+  function nearest(cell, point) {
+    if (!point) return cell.parts.find((p) => p.alive) || null;
+    const l = cell.obj.toLocal(point);
+    let best = null, bd = Infinity;
+    for (const p of cell.parts) {
+      if (!p.alive) continue;
+      const dx = Math.max(0, Math.abs(l.x - p.local.x) - p.ext.x);
+      const dy = Math.max(0, Math.abs(l.y - p.local.y) - p.ext.y);
+      const dz = Math.max(0, Math.abs(l.z - p.local.z) - p.ext.z);
+      const d = dx * dx + dy * dy + dz * dz + 1e-4 * (Math.abs(l.x - p.local.x) + Math.abs(l.y - p.local.y) + Math.abs(l.z - p.local.z));
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------ public damage API
+  S.damage = (collider, amount, point, dir, attacker) => {
+    const cell = collider?.data?.cell;
+    if (!cell || cell.dead || !collider.active) return false;
+    if (cell.handler) { cell.handler.damage(amount, point, dir, attacker, false); return true; }
+    const part = nearest(cell, point);
+    if (!part) return false;
+    return S.hurtPart(part, amount, dir, attacker, point);
+  };
+
+  S.explode = (position, radius, damage, attacker) => {
+    S.exploding++;
+    S.explodeCalls++;
+    const list = physics.overlapSphere(position.x, position.y, position.z, radius);
+    const seen = new Set();
+    for (const k of list) {
+      const cell = k.data?.cell;
+      if (!cell || cell.dead || seen.has(cell)) continue;
+      seen.add(cell);
+      if (cell.handler) {
+        const cp = k.kind === 'box' ? _v.set(k.cx, k.cy, k.cz) : _v.set(k.cx, (k.y0 + k.y1) / 2, k.cz);
+        const d = Math.max(0, cp.distanceTo(position) - 0.6);
+        if (d > radius) continue;
+        const dir = new THREE.Vector3().subVectors(cp, position).normalize();
+        cell.handler.damage(damage * (1 - d / radius), cp.clone(), dir, attacker, true);
+        continue;
+      }
+      for (const part of cell.parts.slice()) {
+        if (!part.alive) continue;
+        const d = Math.max(0, part.pos.distanceTo(position) - part.ext.length() * 0.4);
+        if (d >= radius) continue;
+        const f = 1 - d / radius;
+        const dir = new THREE.Vector3().subVectors(part.pos, position);
+        dir.y += 0.4; dir.normalize();
+        const dmg = damage * f;
+        if (part.hp - dmg <= 0) S.destroyPart(part, { dir, power: 4 + 14 * f });
+        else S.hurtPart(part, dmg, dir, attacker, part.pos);
+      }
+    }
+    S.exploding--;
+  };
+
+  // ------------------------------------------------------------ frame update
+  function flushNav() {
+    if (!S.dirty.length) return;
+    const rects = S.dirty.splice(0).map((b) => ({ minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ }));
+    const out = [];
+    for (const r of rects) {
+      let merged = false;
+      for (const o of out) {
+        if (r.minX <= o.maxX + 4 && r.maxX >= o.minX - 4 && r.minZ <= o.maxZ + 4 && r.maxZ >= o.minZ - 4) {
+          o.minX = Math.min(o.minX, r.minX); o.minZ = Math.min(o.minZ, r.minZ);
+          o.maxX = Math.max(o.maxX, r.maxX); o.maxZ = Math.max(o.maxZ, r.maxZ);
+          merged = true; break;
+        }
+      }
+      if (!merged) out.push(r);
+    }
+    for (const r of out) ctx.events.emit('navChanged', r);
+  }
+
+  S.update = (dt) => {
+    S.time += dt;
+    if (S.timers.length) {
+      for (let i = S.timers.length - 1; i >= 0; i--) {
+        if (S.timers[i].t <= S.time) { const f = S.timers[i].fn; S.timers.splice(i, 1); f(); }
+      }
+    }
+    if (S.collapseQ.length) {
+      const due = S.collapseQ.filter((c) => c.t <= S.time);
+      if (due.length) {
+        S.collapseQ = S.collapseQ.filter((c) => c.t > S.time);
+        for (const c of due) { c.part.queued = false; if (c.part.alive) S.destroyPart(c.part, { power: 0.6 }); }
+      }
+    }
+    for (let i = S.anims.length - 1; i >= 0; i--) if (S.anims[i](dt)) S.anims.splice(i, 1);
+    debris.update(dt);
+    fx.update(dt);
+    for (const k in pools) pools[k].flush();
+    flushNav();
+  };
+
+  return S;
+}

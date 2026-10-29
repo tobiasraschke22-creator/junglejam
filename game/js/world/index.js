@@ -1,22 +1,50 @@
-// World builder (placeholder – full jungle in step 3): terrain mesh + water plane.
+// World builder: sky/atmosphere, terrain, river, temple + ruins, vegetation, grass, post-processing.
+// Returns { update(dt), foliage, foliageBetween(a, b) } (see ARCHITECTURE.md).
 import * as THREE from 'three';
-import { MAP } from '../config.js';
+import { buildAtmosphere } from '../render/atmosphere.js';
+import { createPostFx } from '../render/postfx.js';
+import { buildTerrain } from './terrain.js';
+import { buildWater } from './water.js';
+import { buildLeafAtlas } from './leafatlas.js';
+import { makeVegMaterial, makeGrass } from './vegmat.js';
+import { buildTemple, makeStoneMaterial } from './temple.js';
+import { buildVegetation } from './vegetation.js';
+import { createFoliageQuery } from './foliage.js';
 
 export async function buildWorld(ctx) {
-  const g = ctx.grid;
-  const geo = new THREE.PlaneGeometry(g.size, g.size, g.size, g.size);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, ctx.physics.heightAt(pos.getX(i), pos.getZ(i)));
-  geo.computeVertexNormals();
-  const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x4f6b2c, roughness: 0.95 }));
-  terrain.receiveShadow = true;
-  ctx.scene.add(terrain);
+  const t0 = performance.now();
+  const q = ctx.quality;
+  const uTime = { value: 0 };
+  const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), q.key === 'high' ? 8 : 4);
 
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(g.size, g.size), new THREE.MeshStandardMaterial({ color: 0x2c5a4a, transparent: true, opacity: 0.8, roughness: 0.1 }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = MAP.waterLevel;
-  ctx.scene.add(water);
+  const atmo = buildAtmosphere(ctx, uTime);
+  const terrain = buildTerrain(ctx);
+  const water = buildWater(ctx, atmo, uTime);
+  const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
+  const vegMat = makeVegMaterial(atlas, q, uTime);
+  const stoneMat = makeStoneMaterial(ctx);
+  const temple = buildTemple(ctx, stoneMat, vegMat);
+  const veg = buildVegetation(ctx, terrain, vegMat, temple.keepOut);
 
-  return { update(dt) {} };
+  let grass = null;
+  if (q.grassBlades > 0) {
+    grass = makeGrass(q.grassBlades, q, terrain, uTime);
+    ctx.scene.add(grass.mesh);
+  }
+  if (q.postfx) ctx.render.composer = createPostFx(ctx);
+
+  const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
+  const ms = Math.round(performance.now() - t0);
+  console.log(`[world] built in ${ms} ms | trees ${veg.stats.trees} palms ${veg.stats.palms} banana ${veg.stats.banana} ferns ${veg.stats.fern} bushes ${veg.stats.bush} tufts ${veg.stats.tuft} rocks ${veg.stats.rock} logs ${veg.stats.log} | veg tris ${veg.tris} | foliage ${veg.blobs.length}`);
+
+  return {
+    foliage: veg.blobs,
+    foliageBetween,
+    stats: veg.stats,
+    update(dt) {
+      uTime.value += dt;
+      atmo.update(dt);
+      if (grass) grass.uniforms.uCam.value.copy(ctx.camera.position);
+    },
+  };
 }

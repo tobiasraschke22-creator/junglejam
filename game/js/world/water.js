@@ -1,0 +1,122 @@
+// River water: a strip mesh following the river, animated normal maps, fresnel sky reflection,
+// depth tint and shoreline foam. No render-to-texture (cheap enough for phones).
+import * as THREE from 'three';
+import { MAP } from '../config.js';
+import { RIVER, riverX } from './layout.js';
+import { buildWaterNormals } from './texgen.js';
+
+const VERT = /* glsl */`
+attribute float aDepth;
+varying vec3 vWorld; varying float vDepth;
+#include <fog_pars_vertex>
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorld = wp.xyz; vDepth = aDepth;
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+
+const FRAG = /* glsl */`
+uniform sampler2D tN;
+uniform float uTime;
+uniform vec3 uSun, uSunCol, uDeep, uShallow, uHorizon, uZenith;
+varying vec3 vWorld; varying float vDepth;
+#include <fog_pars_fragment>
+vec3 skyCol(vec3 d) {
+  float t = pow(clamp(d.y, 0.0, 1.0), 0.45);
+  vec3 c = mix(uHorizon, uZenith, t);
+  float s = max(dot(d, uSun), 0.0);
+  c += uSunCol * (pow(s, 600.0) * 5.0 + pow(s, 30.0) * 0.25);
+  return c;
+}
+void main() {
+  vec3 V = normalize(cameraPosition - vWorld);
+  vec2 p = vWorld.xz;
+  vec3 n1 = texture2D(tN, p * 0.21 + vec2(0.0, uTime * 0.085)).xyz * 2.0 - 1.0;
+  vec3 n2 = texture2D(tN, p * 0.47 + vec2(uTime * 0.03, uTime * 0.13) + 0.37).xyz * 2.0 - 1.0;
+  vec3 n3 = texture2D(tN, p * 1.3 + vec2(-uTime * 0.05, uTime * 0.22)).xyz * 2.0 - 1.0;
+  vec2 nn = n1.xy * 0.55 + n2.xy * 0.4 + n3.xy * 0.18;
+  vec3 N = normalize(vec3(nn.x, 2.1, nn.y));
+  if (!gl_FrontFacing) {
+    // seen from below: murky green ceiling
+    gl_FragColor = vec4(uDeep * 0.9 + vec3(0.02, 0.06, 0.05), 0.82);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+    return;
+  }
+  float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
+  vec3 R = reflect(-V, N); R.y = abs(R.y);
+  vec3 refl = skyCol(R);
+  float depthT = smoothstep(0.0, 1.5, vDepth);
+  vec3 body = mix(uShallow, uDeep, depthT);
+  // a little brightening from the sun in shallow water
+  body += uSunCol * 0.04 * (1.0 - depthT);
+  vec3 col = mix(body, refl, fres);
+  // shoreline foam + faint foam streaks
+  float wob = n2.x * 0.08 + n3.y * 0.05;
+  float foam = smoothstep(0.30, 0.02, vDepth + wob) * (0.65 + 0.35 * n1.z);
+  foam += smoothstep(0.62, 0.9, n3.x * 0.5 + n1.y * 0.5 + 0.5) * 0.12 * (1.0 - depthT);
+  col = mix(col, vec3(0.88, 0.93, 0.9), clamp(foam, 0.0, 0.85));
+  float alpha = mix(0.50, 0.93, depthT);
+  alpha = max(alpha, fres);
+  alpha = max(alpha * smoothstep(0.0, 0.10, vDepth), clamp(foam, 0.0, 0.8) * smoothstep(0.0, 0.03, vDepth + 0.04));
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+export function buildWater(ctx, sky, uTime) {
+  const q = ctx.quality;
+  const aniso = Math.min(4, ctx.renderer.capabilities.getMaxAnisotropy());
+  const normals = buildWaterNormals(q.key === 'low' ? 128 : 256, aniso);
+  const half = MAP.size / 2;
+  const W = RIVER.halfWidth + RIVER.bankWidth + 0.8;
+  const stepZ = q.key === 'low' ? 3 : 2, stepX = q.key === 'low' ? 1.2 : 0.8;
+  const cols = Math.round((W * 2) / stepX) + 1, rows = Math.round(MAP.size / stepZ) + 1;
+  const pos = new Float32Array(cols * rows * 3), dep = new Float32Array(cols * rows);
+  let v = 0;
+  for (let j = 0; j < rows; j++) {
+    const z = -half + j * stepZ, cx = riverX(z);
+    for (let i = 0; i < cols; i++, v++) {
+      const x = cx - W + i * stepX;
+      pos[v * 3] = x; pos[v * 3 + 1] = MAP.waterLevel; pos[v * 3 + 2] = z;
+      dep[v] = Math.max(0, MAP.waterLevel - ctx.physics.heightAt(x, z));
+    }
+  }
+  const idx = new Uint32Array((cols - 1) * (rows - 1) * 6);
+  let t = 0;
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+    const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+    idx[t++] = a; idx[t++] = c; idx[t++] = b; idx[t++] = b; idx[t++] = c; idx[t++] = d;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aDepth', new THREE.BufferAttribute(dep, 1));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: VERT, fragmentShader: FRAG,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+      tN: { value: normals }, uTime,
+      uSun: { value: sky.sunDir }, uSunCol: { value: new THREE.Color(1.0, 0.86, 0.62) },
+      uDeep: { value: new THREE.Color(0x0c2a24) }, uShallow: { value: new THREE.Color(0x3b6a4c) },
+      uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
+    }]),
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+  });
+  // merge() clones values: re-link the shared ones
+  mat.uniforms.uTime = uTime;
+  mat.uniforms.tN = { value: normals };
+  mat.uniforms.uSun = { value: sky.sunDir };
+  mat.uniforms.uHorizon = { value: sky.horizon };
+  mat.uniforms.uZenith = { value: sky.zenith };
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 5;
+  mesh.name = 'water';
+  ctx.scene.add(mesh);
+  return mesh;
+}

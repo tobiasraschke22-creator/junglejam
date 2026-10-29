@@ -1,0 +1,70 @@
+// Movement intents for bots: path following and look helpers.
+import { PLAYER } from '../config.js';
+
+export const WALK = PLAYER.walkSpeed;
+export const SPRINT = PLAYER.sprintSpeed;
+export const CROUCH = PLAYER.crouchSpeed;
+
+/**
+ * Walk toward (x,z) along an A* path (requested lazily). Returns true when arrived.
+ * Sets bot.wantX/wantZ/wantSpeed. bot.pathFail is set when no path exists.
+ */
+export function navTo(bot, x, z, speed, S, arriveR = 1.6, moving = false) {
+  const px = bot.position.x, pz = bot.position.z;
+  const dx = x - px, dz = z - pz;
+  const d = Math.hypot(dx, dz);
+  if (d < arriveR) { bot.path = null; bot.hasGoal = false; return true; }
+  const nav = S.nav;
+  if (!nav.built) { setWant(bot, dx / d, dz / d, speed); return false; }
+
+  const ddx = x - bot.reqX, ddz = z - bot.reqZ;
+  const changed = !bot.hasGoal || ddx * ddx + ddz * ddz > (moving ? 25 : 4);
+  const needNew = changed || bot.replan || (!bot.path && !bot.pathQueued && !bot.pathFail && S.time - bot.lastPathReq > 1.5);
+  if (needNew && S.time - bot.lastPathReq > 0.3 && !bot.pathQueued) {
+    S.paths.request(bot, x, z);
+    bot.reqX = x; bot.reqZ = z; bot.hasGoal = true; bot.replan = false; bot.pathFail = false;
+    bot.lastPathReq = S.time;
+  }
+  const p = bot.path;
+  if (p) {
+    let idx = bot.pathIdx;
+    const n = p.length >> 1;
+    while (idx < n) {
+      const nx = p[idx * 2] - px, nz = p[idx * 2 + 1] - pz;
+      const reach = idx === n - 1 ? 0.9 : 1.4;
+      if (nx * nx + nz * nz < reach * reach) idx++;
+      else break;
+    }
+    bot.pathIdx = idx;
+    if (idx >= n) {
+      if (d < 3.5) { bot.path = null; bot.hasGoal = false; return true; }
+      bot.path = null; bot.hasGoal = false;               // ended short of goal -> replan next frame
+      bot.wantSpeed = 0;
+      return false;
+    }
+    const nx = p[idx * 2] - px, nz = p[idx * 2 + 1] - pz;
+    const nl = Math.hypot(nx, nz) || 1;
+    setWant(bot, nx / nl, nz / nl, speed);
+    return false;
+  }
+  // waiting for a path: creep straight toward the goal only if very close
+  if (d < 6 && !bot.pathFail) setWant(bot, dx / d, dz / d, speed * 0.6);
+  else bot.wantSpeed = 0;
+  return false;
+}
+
+export function setWant(bot, x, z, speed) {
+  bot.wantX = x; bot.wantZ = z; bot.wantSpeed = speed;
+}
+
+export function lookAtPoint(bot, x, y, z) {
+  bot.hasLook = true; bot.lookX = x; bot.lookY = y; bot.lookZ = z;
+}
+
+/** Look along a yaw angle (0 = -z) at eye level. */
+export function lookYaw(bot, yaw, dist = 20) {
+  bot.hasLook = true;
+  bot.lookX = bot.position.x - Math.sin(yaw) * dist;
+  bot.lookZ = bot.position.z - Math.cos(yaw) * dist;
+  bot.lookY = bot.position.y + bot.height - 0.2;
+}

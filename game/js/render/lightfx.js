@@ -1,0 +1,124 @@
+// Atmospheric extras (medium/high): soft sun shafts slanting through the canopy and floating dust
+// motes around the player. Both wrap around the camera so they cost a single draw call each.
+import * as THREE from 'three';
+
+const SHAFT_V = /* glsl */`
+attribute vec2 aCorner; attribute vec4 aInst;
+uniform vec3 uCam; uniform vec3 uSunDir; uniform float uR, uTime;
+varying vec2 vUv; varying float vI;
+#include <fog_pars_vertex>
+void main() {
+  vec2 o = aInst.xy * uR;
+  vec2 b = floor((uCam.xz - o) / uR + 0.5) * uR + o;
+  float dist = length(b - uCam.xz);
+  float len = 30.0;
+  vec3 base = vec3(b.x, uCam.y - 7.0, b.y);
+  vec3 center = base + uSunDir * len * 0.5;
+  vec3 v = normalize(uCam - center);
+  vec3 right = normalize(cross(uSunDir, v));
+  float w = aInst.z;
+  vec3 wp = base + uSunDir * len * aCorner.y + right * w * aCorner.x;
+  vUv = vec2(aCorner.x * 0.5 + 0.5, aCorner.y);
+  float tw = 0.6 + 0.4 * sin(uTime * 0.35 + aInst.w * 6.283);
+  vI = tw * (1.0 - smoothstep(uR * 0.28, uR * 0.48, dist)) * smoothstep(3.0, 9.0, dist);
+  vec4 mv = viewMatrix * vec4(wp, 1.0);
+  gl_Position = projectionMatrix * mv;
+  #include <fog_vertex>
+}`;
+const SHAFT_F = /* glsl */`
+uniform vec3 uColor; varying vec2 vUv; varying float vI;
+#include <fog_pars_fragment>
+void main() {
+  float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
+  across = smoothstep(0.0, 0.8, across);
+  float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+  float a = across * along * vI * 0.10;
+  gl_FragColor = vec4(uColor * a, a);
+  #include <fog_fragment>
+}`;
+
+const DUST_V = /* glsl */`
+attribute vec4 aInst; uniform vec3 uCam; uniform float uR, uTime, uScale;
+varying float vA;
+void main() {
+  vec3 o = aInst.xyz * uR;
+  vec3 p = floor((uCam - o) / uR + 0.5) * uR + o;
+  p += vec3(sin(uTime * 0.3 + aInst.w * 20.0), sin(uTime * 0.23 + aInst.w * 9.0) * 0.6, cos(uTime * 0.27 + aInst.w * 13.0)) * 0.6;
+  float d = length(p - uCam);
+  vA = (1.0 - smoothstep(uR * 0.25, uR * 0.5, d)) * (0.5 + 0.5 * sin(uTime * 0.8 + aInst.w * 40.0));
+  vec4 mv = viewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(uScale * 0.035 / max(0.3, -mv.z), 1.0, 5.0);
+}`;
+const DUST_F = /* glsl */`
+varying float vA;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float a = smoothstep(0.5, 0.0, length(c)) * vA * 0.55;
+  gl_FragColor = vec4(vec3(1.0, 0.93, 0.75) * a, a);
+}`;
+
+export function createLightFx(ctx, sunDir, uTime) {
+  const q = ctx.quality;
+  const group = new THREE.Group();
+  group.name = 'lightfx';
+  const R = 80;
+  const parts = [];
+
+  // --- sun shafts
+  {
+    const N = q.key === 'high' ? 16 : 9;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+    g.setAttribute('aCorner', new THREE.Float32BufferAttribute([-1, 0, 1, 0, 1, 1, -1, 1], 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const inst = new Float32Array(N * 4);
+    let s = 99;
+    const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < N; i++) { inst[i * 4] = rnd(); inst[i * 4 + 1] = rnd(); inst[i * 4 + 2] = 1.2 + rnd() * 2.2; inst[i * 4 + 3] = rnd(); }
+    g.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst, 4));
+    g.instanceCount = N;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SHAFT_V, fragmentShader: SHAFT_F,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCam: { value: new THREE.Vector3() }, uR: { value: R }, uTime: { value: 0 }, uColor: { value: new THREE.Color(1.0, 0.85, 0.55) }, uSunDir: { value: new THREE.Vector3() } }]),
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
+    });
+    mat.uniforms.uTime = uTime; mat.uniforms.uSunDir = { value: sunDir };
+    const m = new THREE.Mesh(g, mat);
+    m.frustumCulled = false; m.renderOrder = 6;
+    group.add(m); parts.push(mat);
+  }
+
+  // --- dust motes (high only)
+  if (q.key === 'high') {
+    const N = 260, Rd = 22;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+    const inst = new Float32Array(N * 4);
+    let s = 4242;
+    const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < inst.length; i++) inst[i] = rnd();
+    g.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst, 4));
+    g.instanceCount = N;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: DUST_V, fragmentShader: DUST_F,
+      uniforms: { uCam: { value: new THREE.Vector3() }, uR: { value: Rd }, uTime, uScale: { value: ctx.renderer.domElement.height } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const pts = new THREE.Points(g, mat);
+    pts.frustumCulled = false; pts.renderOrder = 7;
+    group.add(pts); parts.push(mat);
+  }
+  ctx.scene.add(group);
+
+  return {
+    update() {
+      for (const m of parts) {
+        m.uniforms.uCam.value.copy(ctx.camera.position);
+        if (m.uniforms.uScale) m.uniforms.uScale.value = ctx.renderer.domElement.height;
+      }
+    },
+  };
+}
