@@ -244,7 +244,7 @@ export const BUILDERS = {
       L.push({ n: 'w', ft: 'bp', f: rnd(1400, 5200), q: 3, a: 0.0008, d: rnd(0.008, 0.03), v: rnd(0.3, 0.8), at: Math.random() * 0.95, hi: i > 5 });
       if (Math.random() < 0.4) L.push({ n: 'b', ft: 'lp', f: rnd(300, 700), a: 0.001, d: 0.04, v: rnd(0.3, 0.6), at: Math.random() * 0.95 });
     }
-    return { vol: 0.8, ref: 4, roll: 1.2, max: 80, lp: true, pri: 0, layers: L };
+    return { vol: 1.5, ref: 4, roll: 1.2, max: 80, lp: true, pri: 0, layers: L };
   },
   debris: () => {
     const L = [];
