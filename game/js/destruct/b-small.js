@@ -7,7 +7,7 @@ const CRATE_FRAG = [0.6, 0.14, 0.09];
 function addCrate(S, obj, rnd, x, y, z, s, yawJ) {
   const part = S.part(obj, {
     pool: 'crate', at: [x, y + s / 2, z], size: [s, s, s], rot: [0, yawJ, 0], hp: 70, mat: 'wood',
-    tint: tint(rnd, [1, 0.97, 0.92], 0.16), frag: 7, fragPool: 'wood', fragSize: CRATE_FRAG,
+    tint: tint(rnd, [1.25, 1.2, 1.1], 0.16), frag: 7, fragPool: 'wood', fragSize: CRATE_FRAG,
   });
   S.cell(obj, [part]);
   return part;

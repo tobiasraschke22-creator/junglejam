@@ -16,7 +16,7 @@ export function buildHut(S, p, rnd) {
   const floorTop = Math.max(0.28, g.max - y0 + 0.07);
   const gRel = (lx, lz) => ph.heightAt(obj.x + lx * obj.c + lz * obj.s, obj.z - lx * obj.s + lz * obj.c) - y0;
   const wallTop = floorTop + HW;
-  const col = (b = [0.92, 0.86, 0.8], v = 0.15) => tint(rnd, b, v);
+  const col = (b = [1.05, 0.98, 0.92], v = 0.15) => tint(rnd, b, v);
   obj.roof = []; obj.planks = 0; obj.planksDead = 0;
 
   // floor

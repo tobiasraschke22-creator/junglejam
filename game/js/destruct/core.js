@@ -23,7 +23,7 @@ export function createCore(ctx, pools, fx, debris) {
   const physics = ctx.physics;
   const S = {
     ctx, pools, fx, debris, physics,
-    time: 0, objs: [], dirty: [], timers: [], collapseQ: [], anims: [], exploding: 0, explodeCalls: 0,
+    time: 0, budget: { dust: 24, frag: 48 }, objs: [], dirty: [], timers: [], collapseQ: [], anims: [], exploding: 0, explodeCalls: 0,
   };
   const lastSnd = {};
 
@@ -126,7 +126,7 @@ export function createCore(ctx, pools, fx, debris) {
       obj, parts, material: o.material || parts[0]?.mat || 'wood', handler: o.handler || null,
       fixed: o.fixed || null, dead: false, alive: parts.length, collider: null,
     };
-    c.data = { destructible: c, cell: c, obj, material: c.material };
+    c.data = { destructible: c, cell: c, obj, material: c.material === 'thatch' ? 'wood' : c.material };
     if (o.cyl) {
       const k = o.cyl;
       c.collider = physics.addCylinder(k.x, k.z, k.y0, k.y1, k.r, c.data);
@@ -187,8 +187,10 @@ export function createCore(ctx, pools, fx, debris) {
     const ang = opts.ang || randAng(power > 0.5 ? 10 : 3);
     if (!opts.quiet) {
       const vol = part.size.x * part.size.y * part.size.z;
-      fx.dust(part.pos.x, part.pos.y, part.pos.z, Math.max(1, Math.min(6, Math.round(1 + vol * 26))), m.dust, 0.35 + Math.min(0.7, vol * 3));
-      if (part.frag > 0) spawnFragments(part, part.frag, opts.dir, power);
+      const nd = Math.min(S.budget.dust, Math.max(1, Math.min(6, Math.round(1 + vol * 26))));
+      if (nd > 0) { S.budget.dust -= nd; fx.dust(part.pos.x, part.pos.y, part.pos.z, nd, m.dust, 0.35 + Math.min(0.7, vol * 3)); }
+      const nf = Math.min(S.budget.frag, part.frag);
+      if (nf > 0) { S.budget.frag -= nf; spawnFragments(part, nf, opts.dir, power); }
       S.sound(m.snd, part.pos);
     }
     debris.launch(part, vel, ang);
@@ -311,17 +313,20 @@ export function createCore(ctx, pools, fx, debris) {
 
   S.update = (dt) => {
     S.time += dt;
+    S.budget.dust = 24; S.budget.frag = 48;
     if (S.timers.length) {
       for (let i = S.timers.length - 1; i >= 0; i--) {
         if (S.timers[i].t <= S.time) { const f = S.timers[i].fn; S.timers.splice(i, 1); f(); }
       }
     }
     if (S.collapseQ.length) {
-      const due = S.collapseQ.filter((c) => c.t <= S.time);
-      if (due.length) {
-        S.collapseQ = S.collapseQ.filter((c) => c.t > S.time);
-        for (const c of due) { c.part.queued = false; if (c.part.alive) S.destroyPart(c.part, { power: 0.6 }); }
+      let n = 0;
+      const rest = [];
+      for (const c of S.collapseQ) {
+        if (c.t <= S.time && n < 14) { n++; c.part.queued = false; if (c.part.alive) S.destroyPart(c.part, { power: 0.6 }); }
+        else rest.push(c);
       }
+      S.collapseQ = rest;
     }
     for (let i = S.anims.length - 1; i >= 0; i--) if (S.anims[i](dt)) S.anims.splice(i, 1);
     debris.update(dt);

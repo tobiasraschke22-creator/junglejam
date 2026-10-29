@@ -45,7 +45,7 @@ export function buildAtmosphere(ctx, uTime) {
   const { scene, camera, render } = ctx;
   const q = ctx.quality;
 
-  const sunDir = new THREE.Vector3(0.55, 0.66, 0.45).normalize();
+  const sunDir = new THREE.Vector3(0.8, 0.58, -0.18).normalize();
   const horizon = new THREE.Color(0xb4cdbf);
   const zenith = new THREE.Color(0x3d7ec2);
   const sunCol = new THREE.Color(1.0, 0.88, 0.66);
@@ -62,8 +62,8 @@ export function buildAtmosphere(ctx, uTime) {
   render.sun.color.setRGB(1.0, 0.93, 0.78);
   render.sun.intensity = 3.1;
   render.hemi.color.set(0xb8d8f4);
-  render.hemi.groundColor.set(0x40502a);
-  render.hemi.intensity = 1.05;
+  render.hemi.groundColor.set(0x56683a);
+  render.hemi.intensity = 1.3;
   ctx.renderer.toneMappingExposure = 0.92;
   render.sunOffset = null; // let followShadow re-read the offset from the new sun position
 

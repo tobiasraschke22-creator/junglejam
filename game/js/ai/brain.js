@@ -52,7 +52,7 @@ function distTo(bot, e) {
 // ------------------------------------------------------------------ aiming
 function aimAt(bot, e, dist) {
   const D = bot.diff;
-  let frac = 0.5 + 0.22 * D.accuracy;
+  let frac = 0.46 + 0.14 * D.accuracy;
   if (bot.seePoint === 1) frac = 0.9;
   lookAtPoint(bot, e.position.x, e.position.y + e.height * frac, e.position.z);
   bot.aimRaised = 1;
@@ -83,8 +83,16 @@ function shoot(bot, e, seen, dt, S) {
   const range = bot.weapon === 'sniper' ? D.viewDist * 1.8 : bot.weapon === 'pistol' ? 40 : Math.min(D.viewDist * 1.1, 95);
   if (dist > range) return;
   if (!bot.canFire()) return;
-  const thresh = bot.weapon === 'sniper' ? 0.02 : 0.05 + 1.6 / Math.max(dist, 5);
+  const thresh = bot.weapon === 'sniper' ? 0.02 : 0.015 + 1.0 / Math.max(dist, 5) + 0.4 * (bot.sigma || 0.03);
   if (bot.turnErr > thresh) return;
+  // do not shoot into walls / trees: re-check the line to the aim point every ~0.1 s
+  if (now > bot.losCheckT) {
+    bot.losCheckT = now + 0.1;
+    bot.eyePosition(_from);
+    _to.set(bot.lookX, bot.lookY, bot.lookZ);
+    bot.losOk = S.ctx.physics.lineOfSight(_from, _to);
+  }
+  if (!bot.losOk) return;
   if (bot.weapon === 'sniper' && bot.trackT < 0.3 + D.reaction * 0.8) return;
   if (bot.burstPause > 0) { bot.burstPause -= dt; return; }
   if (bot.burstLeft <= 0) {
@@ -142,8 +150,9 @@ function combat(bot, e, dt, S) {
   const rx = -fz, rz = fx;
   let mx = rx * bot.strafeDir * 0.9 + fx * approach, mz = rz * bot.strafeDir * 0.9 + fz * approach;
   const ml = Math.hypot(mx, mz);
-  if (ml > 0.05) setWant(bot, mx / ml, mz / ml, approach > 0 ? WALK : WALK * (0.5 + 0.5 * D.strafe));
-  else bot.wantCrouch = bot.combatCrouch;
+  const settle = D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
+  if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? WALK : WALK * (0.5 + 0.5 * D.strafe));
+  else if (!settle) bot.wantCrouch = bot.combatCrouch;
 }
 
 // ------------------------------------------------------------------ cover
@@ -248,7 +257,7 @@ function tryGrenade(bot, S, dt) {
   if (Math.random() > chance) return;
   bot.eyePosition(_from);
   _to.set(lk.x, S.ctx.physics.heightAt(lk.x, lk.z) + 0.3, lk.z);
-  const g = S.ctx.weapons.grenadeGravity ?? 16;
+  const g = S.ctx.weapons.grenadeGravity ?? 15;
   const v = lobVelocity(S, _from, _to, g);
   if (!v) { bot.grenadeCheckT = now + 1.5; return; }
   bot.pendingThrow = v;

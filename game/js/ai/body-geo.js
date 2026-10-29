@@ -70,12 +70,12 @@ export function makeCamoTexture() {
 }
 
 export function makeBotMaterial() {
-  return new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.82, metalness: 0.06 });
+  return new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
 }
 
 const PAL = {
-  A: { camo: 0x7d8466, pants: 0x5f6650, vest: 0x2c3340, accent: 0x3d8fe0, helmet: 0x4b5340, band: 0x4aa3ff },
-  B: { camo: 0x52583f, pants: 0x3f4632, vest: 0x2b2926, accent: 0xd9452f, helmet: 0x353a2b, band: 0xff5a4a },
+  A: { camo: 0x8f9873, pants: 0x747d5c, vest: 0x46505f, accent: 0x3d8fe0, helmet: 0x5c664d, band: 0x4aa3ff },
+  B: { camo: 0x626a49, pants: 0x535c3d, vest: 0x45413b, accent: 0xd9452f, helmet: 0x434a32, band: 0xff5a4a },
 };
 const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, METAL2 = 0x3a3d41, SCOPE = 0x181a1c;
 

@@ -21,8 +21,8 @@ export function rightGripHand(M, lean = 0) {
   const g = new THREE.Group();
   b.build(g);
   const sl = new ModelBuilder();
-  sl.cylZ(M.cuff, 0.04, 0.042, 0.05, 0, 0, 0, 12);
-  sl.cylZ(M.sleeve, 0.043, 0.05, 0.5, 0, 0, 0.29, 12);
+  sl.cylZ(M.cuff, 0.03, 0.032, 0.05, 0, 0, 0, 12);
+  sl.cylZ(M.sleeve, 0.033, 0.04, 0.5, 0, 0, 0.29, 12);
   const arm = sl.build();
   arm.position.set(0.046 + lean, -0.012, 0.08);
   arm.rotation.set(0.45, 0.32, 0.0);
@@ -46,11 +46,31 @@ export function leftSupportHand(M, width = 0.034) {
   const g = new THREE.Group();
   b.build(g);
   const sl = new ModelBuilder();
-  sl.cylZ(M.cuff, 0.04, 0.042, 0.05, 0, 0, 0, 12);
-  sl.cylZ(M.sleeve, 0.043, 0.05, 0.55, 0, 0, 0.3, 12);
+  sl.cylZ(M.cuff, 0.03, 0.032, 0.05, 0, 0, 0, 12);
+  sl.cylZ(M.sleeve, 0.033, 0.04, 0.55, 0, 0, 0.3, 12);
   const arm = sl.build();
   arm.position.set(-0.03, -width - 0.01, 0.07);
   arm.rotation.set(0.3, -0.38, 0.0);
+  g.add(arm);
+  return g;
+}
+
+/** Left hand cupping the pistol grip from the left/front. Origin = grip centre, stays inside the grip silhouette. */
+export function pistolSupportHand(M) {
+  const b = new ModelBuilder();
+  b.box(M.glove, 0.018, 0.075, 0.05, -0.027, -0.005, 0.02);                  // palm on the left of the grip
+  for (let i = 0; i < 3; i++) {                                               // fingers across the front
+    b.box(M.glove, 0.04, 0.016, 0.018, -0.008, -0.022 - i * 0.0185 + 0.012, -0.022);
+  }
+  b.box(M.glove, 0.012, 0.016, 0.05, -0.03, 0.04, -0.01);                    // thumb along the frame
+  const g = new THREE.Group();
+  b.build(g);
+  const sl = new ModelBuilder();
+  sl.cylZ(M.cuff, 0.03, 0.032, 0.05, 0, 0, 0, 12);
+  sl.cylZ(M.sleeve, 0.033, 0.04, 0.5, 0, 0, 0.29, 12);
+  const arm = sl.build();
+  arm.position.set(-0.035, -0.03, 0.045);
+  arm.rotation.set(0.5, -0.5, 0);
   g.add(arm);
   return g;
 }

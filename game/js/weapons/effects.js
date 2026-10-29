@@ -8,7 +8,7 @@ const C = {
   dust: lin(0xa39274), dustDark: lin(0x6e5d44), dirt: lin(0x4a3a28), sand: lin(0xc2ae82),
   stoneDust: lin(0x8c8a84), wood: lin(0xc79b5c), woodDark: lin(0x7a5532), blood: lin(0x7d0b0b), mist: lin(0xa02020),
   leaf: lin(0x4f8a2e), leaf2: lin(0x7aa33c), smokeDark: lin(0x34322f), smokeLight: lin(0x77746c),
-  sparkA: lin(0xfff2b0), sparkB: lin(0xff7a1a), fireA: lin(0xfff0b8), fireB: lin(0xc2400a), water: lin(0xdbeaf0),
+  sparkA: lin(0xfff2b0), sparkB: lin(0xff7a1a), fireA: lin(0xffc878), fireB: lin(0xc2400a), water: lin(0xdbeaf0),
 };
 
 const r = (a, b) => a + Math.random() * (b - a);
@@ -128,7 +128,7 @@ export function createEffects(ctx) {
     explosion(pos, radius, water) {
       const k = Math.max(0.5, radius / 7.5);
       const g = heightAt(pos.x, pos.z);
-      glow(_t.set(pos.x, pos.y + 1.2, pos.z), 600 * k, 2.6, 0xffa050, 36 * k);
+      glow(_t.set(pos.x, pos.y + 1.2, pos.z), 380 * k, 2.8, 0xffa050, 34 * k);
       rings.add(_t.set(pos.x, Math.max(g, pos.y - 0.3) + 0.12, pos.z), radius);
       if (water) {
         for (let i = 0; i < 26; i++) {

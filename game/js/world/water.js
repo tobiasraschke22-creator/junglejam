@@ -56,7 +56,7 @@ void main() {
   vec3 col = mix(body, refl, fres);
   // shoreline foam + faint foam streaks
   float wob = n2.x * 0.08 + n3.y * 0.05;
-  float foam = smoothstep(0.30, 0.02, vDepth + wob) * (0.65 + 0.35 * n1.z);
+  float foam = (1.0 - smoothstep(0.02, 0.30, vDepth + wob)) * (0.65 + 0.35 * n1.z);
   foam += smoothstep(0.62, 0.9, n3.x * 0.5 + n1.y * 0.5 + 0.5) * 0.12 * (1.0 - depthT);
   col = mix(col, vec3(0.88, 0.93, 0.9), clamp(foam, 0.0, 0.85));
   float alpha = mix(0.50, 0.93, depthT);

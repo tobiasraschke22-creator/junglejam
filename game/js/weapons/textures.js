@@ -127,10 +127,10 @@ export function camoTexture() {
 /** Leather/fabric glove grain. */
 export function gloveTexture() {
   const [c, g] = canvas(64, 64);
-  g.fillStyle = '#26282a';
+  g.fillStyle = '#6a5a41';
   g.fillRect(0, 0, 64, 64);
   for (let i = 0; i < 400; i++) {
-    g.fillStyle = `rgba(${Math.random() < 0.5 ? 0 : 90},${Math.random() < 0.5 ? 0 : 90},${Math.random() < 0.5 ? 0 : 90},0.12)`;
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(30,22,10,0.22)' : 'rgba(210,190,150,0.14)';
     g.fillRect(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 2, 1);
   }
   const t = tex(c);

@@ -213,8 +213,19 @@ export const BUILDERS = {
   },
 };
 
+// Loudness calibration (measured offline: peak after master/compressor -> target peak).
+const NORM = {
+  rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
+  grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
+  impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
+  jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+};
+
 export function getRecipe(name) {
   const b = BUILDERS[name];
-  if (b) return b();
-  return RECIPES[name] || null;
+  const r = b ? b() : RECIPES[name];
+  if (!r) return null;
+  const k = NORM[name];
+  if (k && !r._n) return { ...r, vol: (r.vol == null ? 1 : r.vol) * k, _n: 1 };
+  return r;
 }

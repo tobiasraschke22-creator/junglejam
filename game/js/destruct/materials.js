@@ -62,6 +62,6 @@ export function createMaterials(ctx) {
     crate: std({ map: t.crate, roughness: 0.88, ...withBump(t.crate, 1.4) }),
     sandbag: std({ map: t.sandbag, roughness: 1.0, ...withBump(t.sandbag, 1.2) }),
     barrel: std({ map: t.barrel, roughness: 0.5, metalness: 0.45, ...withBump(t.barrel, 1.0) }),
-    foliage: std({ map: t.leaf, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, color: 0xd8ffc8 }),
+    foliage: std({ map: t.leaf, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, color: 0xf0ffe0, emissive: 0x153b0c, emissiveIntensity: 0.6 }),
   };
 }

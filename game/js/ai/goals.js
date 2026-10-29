@@ -90,7 +90,7 @@ export function patrol(bot, dt, S) {
     bot.goalActive = false;
     const nest = bot.goalMode === 'nest';
     bot.holdT = nest ? 18 + Math.random() * 22 : (1.5 + Math.random() * 6) * (1.2 - D.accuracy * 0.5);
-    bot.holdYaw = ENEMY_YAW[bot.team] + (Math.random() - 0.5) * 1.6;
+    bot.holdYaw = ENEMY_YAW[bot.team] + (Math.random() - 0.5) * 1.0;
     bot.holdCrouch = nest || (Math.random() < 0.15 + D.accuracy * 0.35);
     if (bot.goalMode === 'flank') { bot.flanker = false; bot.holdT = 0.5; }
   }
@@ -101,7 +101,7 @@ export function hold(bot, dt, S) {
   bot.wantSpeed = 0;
   bot.aimRaised = 0.55;
   bot.wantCrouch = bot.holdCrouch;
-  const sweep = Math.sin(S.time * 0.55 + bot.id * 1.7) * (bot.role === 'sniper' ? 0.7 : 1.0);
+  const sweep = Math.sin(S.time * 0.55 + bot.id * 1.7) * (bot.role === 'sniper' ? 0.5 : 0.65);
   lookYaw(bot, bot.holdYaw + sweep);
 }
 

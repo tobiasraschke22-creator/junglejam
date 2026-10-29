@@ -91,7 +91,7 @@ export function createAudio(ctx, acOverride) {
 
       // output chain: gain -> [lowpass] -> [pan] -> sfx bus
       const out = ac.createGain();
-      out.gain.value = Math.min(gain, 1.6);
+      out.gain.value = Math.min(gain, 12);
       let tail = out;
       if (position && recipe.lp && dist > 18) {
         const lp = ac.createBiquadFilter();

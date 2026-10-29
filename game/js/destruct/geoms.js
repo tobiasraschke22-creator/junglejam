@@ -16,7 +16,7 @@ export function unitTrunk() { return new THREE.CylinderGeometry(0.45, 0.5, 1, 12
 /** Barrel with ribs, diameter 1 / height 1 (scale to 0.6 x 0.9). */
 export function barrelGeometry() {
   const pts = BARREL_PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(pts, 20);
+  const g = new THREE.LatheGeometry(pts, 14);
   const arc = barrelArc();
   const uv = g.attributes.uv;
   const n = pts.length;
@@ -27,7 +27,7 @@ export function barrelGeometry() {
 
 /** Rounded, slightly bulging sandbag, 1 x 1 x 1 (scale to 0.62 x 0.27 x 0.38). */
 export function sandbagGeometry() {
-  const g = new THREE.BoxGeometry(1, 1, 1, 4, 3, 3);
+  const g = new THREE.BoxGeometry(1, 1, 1, 3, 2, 2);
   const pos = g.attributes.position, nor = g.attributes.normal;
   const p = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {

@@ -111,7 +111,7 @@ export function buildGroundTextures(size, aniso) {
 
   // ---- grass (jungle floor grass + moss) -------------------------------------------------
   {
-    const f1 = tileFbm(11, 3, 5), f2 = tileFbm(12, 8, 3, 0.5, 1, 6), f3 = tileFbm(13, 24, 2, 0.5, 1, 3);
+    const f1 = tileFbm(11, 3, 5), f2 = tileFbm(12, 14, 3), f3 = tileFbm(13, 26, 2);
     const dk = hex(0x2b4318), md = hex(0x4d6f26), lt = hex(0x82a23c), dry = hex(0x7b7a3a);
     const img = makeTile(S, (u, v) => {
       const n = f1(u, v), st = f2(u, v) * 0.6 + f3(u, v) * 0.4;
@@ -161,13 +161,13 @@ export function buildGroundTextures(size, aniso) {
   // ---- mud (wet, cracked) ----------------------------------------------------------------
   {
     const f1 = tileFbm(31, 3, 5), f2 = tileFbm(32, 10, 4);
-    const dk = hex(0x2f2418), md = hex(0x55422d), lt = hex(0x7d6a4e);
+    const dk = hex(0x2a2016), md = hex(0x4a3a28), lt = hex(0x6a5a42);
     const img = makeTile(S, (u, v) => {
       const n = f1(u, v), r = Math.abs(f2(u, v) - 0.5) * 2; // ridged -> cracks where r small
       let c = mix3(dk, md, clamp01(n * 1.5));
       c = mix3(c, lt, clamp01((n - 0.55) * 2.5) * 0.7);
-      const crack = clamp01((0.09 - r) * 14);
-      return mix3(c, [20, 14, 8], crack * 0.8);
+      const crack = clamp01((0.05 - r) * 18);
+      return mix3(c, [20, 14, 8], crack * 0.5);
     }, (c) => {
       const rng = mulberry32(13);
       for (let i = 0; i < 120 * k * k; i++) { // pebbles / puddle glints
@@ -181,14 +181,14 @@ export function buildGroundTextures(size, aniso) {
   // ---- rock (layered, cracked) -----------------------------------------------------------
   {
     const f1 = tileFbm(41, 3, 6), f2 = tileFbm(42, 4, 5, 0.55, 1, 5), f3 = tileFbm(43, 9, 4);
-    const dk = hex(0x4a4640), md = hex(0x7c766a), lt = hex(0xb0a898), moss = hex(0x586b34);
+    const dk = hex(0x2c2926), md = hex(0x4d4942), lt = hex(0x6f695c), moss = hex(0x4a5e2c);
     const img = makeTile(S, (u, v) => {
       const n = f1(u, v), st = f2(u, v), r = Math.abs(f3(u, v) - 0.5) * 2;
       let c = mix3(dk, md, clamp01(n * 1.5 - 0.1));
       c = mix3(c, lt, clamp01((st - 0.5) * 2.4) * 0.8);
       c = mix3(c, moss, clamp01((n - 0.66) * 3.5) * 0.55);
-      const crack = clamp01((0.07 - r) * 16);
-      return mix3(c, [22, 20, 18], crack * 0.9);
+      const crack = clamp01((0.045 - r) * 22);
+      return mix3(c, [22, 20, 18], crack * 0.8);
     });
     T.rock = toTexture(img, S, aniso);
   }
@@ -235,7 +235,7 @@ export function buildGroundTextures(size, aniso) {
 export function buildStoneTexture(size, aniso) {
   const S = size, k = S / 256;
   const f1 = tileFbm(71, 5, 5), f2 = tileFbm(72, 14, 3), f3 = tileFbm(73, 3, 4);
-  const dk = hex(0x6e675b), md = hex(0x9a927f), lt = hex(0xc0b8a2), moss = hex(0x5d7436);
+  const dk = hex(0x8a8274), md = hex(0xb3ab98), lt = hex(0xd6cfba), moss = hex(0x5d7436);
   const rows = 4, cols = 3;
   const img = makeTile(S, (u, v) => {
     const row = Math.floor(v * rows), vv = v * rows - row;
@@ -253,9 +253,9 @@ export function buildStoneTexture(size, aniso) {
     return mix3([40, 36, 30], c, m);
   }, (c) => {
     const rng = mulberry32(19);
-    for (let i = 0; i < 90 * k * k; i++) { // pits & chips
-      const x = rng() * S, y = rng() * S, r = (0.8 + rng() * 2) * k;
-      wrapped(c, S, x, y, r, (px, py) => { c.fillStyle = 'rgba(30,26,20,0.45)'; c.beginPath(); c.arc(px, py, r, 0, 6.28); c.fill(); });
+    for (let i = 0; i < 70 * k * k; i++) { // pits & chips
+      const x = rng() * S, y = rng() * S, r = (0.5 + rng() * 1.1) * k;
+      wrapped(c, S, x, y, r, (px, py) => { c.fillStyle = 'rgba(40,34,26,0.35)'; c.beginPath(); c.arc(px, py, r, 0, 6.28); c.fill(); });
     }
   });
   return toTexture(img, S, aniso);

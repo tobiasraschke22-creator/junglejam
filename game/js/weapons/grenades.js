@@ -175,5 +175,5 @@ export function createGrenades(ctx, fx, materials) {
     cam.rotation.z += Math.sin(t * 0.9) * 0.03 * a;
   }
 
-  return { throwGrenade, explode, update, applyShake };
+  return { throwGrenade, explode, update, applyShake, pool };
 }

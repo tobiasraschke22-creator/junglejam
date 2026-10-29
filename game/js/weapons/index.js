@@ -294,6 +294,6 @@ export function createWeapons(ctx) {
       };
     },
     /** Test / debug access. */
-    debug: { st, ammo, vm, fx, setWeapon(id) { st.id = id; vm.setWeapon(id); if (ctx.player) ctx.player.weapon = id; st.swPhase = 0; st.lower = 0; } },
+    debug: { st, ammo, vm, fx, gren, setWeapon(id) { st.id = id; vm.setWeapon(id); if (ctx.player) ctx.player.weapon = id; st.swPhase = 0; st.lower = 0; } },
   };
 }

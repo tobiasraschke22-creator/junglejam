@@ -13,9 +13,9 @@ const TAN_BASE = Math.tan((75 * Math.PI) / 360);
 
 // per-weapon poses (camera space, virtual metres) and recoil kick strength
 const SET = {
-  rifle:  { hip: [0.19, -0.215, -0.68], ads: [0, -0.1, -0.5], ry: 0.045, kz: 0.45, kr: 1.0, bobAds: 0.25 },
-  sniper: { hip: [0.2, -0.255, -0.58], ads: [0, -0.095, -0.5], ry: 0.04, kz: 1.4, kr: 2.6, bobAds: 0.15 },
-  pistol: { hip: [0.17, -0.165, -0.4], ads: [0, -0.052, -0.36], ry: 0.04, kz: 0.7, kr: 1.7, bobAds: 0.3 },
+  rifle:  { hip: [0.24, -0.285, -0.74], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.45, kr: 1.0, bobAds: 0.25 },
+  sniper: { hip: [0.24, -0.3, -0.76], ads: [0, -0.095, -0.5], ry: 0.06, kz: 1.4, kr: 2.6, bobAds: 0.15 },
+  pistol: { hip: [0.17, -0.19, -0.6], ads: [0, -0.056, -0.42], ry: 0.05, kz: 0.7, kr: 1.7, bobAds: 0.3 },
 };
 
 export function createViewmodel(ctx) {
@@ -183,7 +183,7 @@ export function createViewmodel(ctx) {
       rig.rotation.set(rx, ry, rz);
 
       // moving parts
-      if (cur.mag) { cur.mag.position.set(A.magX, A.magY, 0); cur.mag.visible = A.magVis; cur.mag.rotation.x = A.magY * 0.5; }
+      if (cur.mag) { cur.mag.position.set(A.magX, A.magY, 0); cur.mag.visible = A.magVis && (cur !== models.pistol || s.reloadP >= 0); cur.mag.rotation.x = A.magY * 0.5; }
       if (cur.charge) cur.charge.position.z = cur.charge.userData.rest.z + A.chargeZ;
       if (cur.handL) {
         const r = cur.handL.userData.rest;
@@ -211,8 +211,8 @@ export function createViewmodel(ctx) {
       if (tp >= 0 && !st.hidden) {
         throwRig.visible = true;
         const up = sstep(0, 0.22, tp), back = sstep(0.22, 0.44, tp), fwd = sstep(0.44, 0.58, tp), away = sstep(0.62, 0.9, tp);
-        const gx = (0.12 - 0.02 * back + 0.05 * fwd) * xMul, gy = -0.34 + 0.2 * up + 0.09 * back - 0.14 * fwd - 0.2 * away;
-        const gz = -0.3 + 0.16 * back - 0.5 * fwd;
+        const gx = (0.17 - 0.03 * back + 0.04 * fwd) * xMul, gy = -0.46 + 0.26 * up + 0.08 * back - 0.14 * fwd - 0.25 * away;
+        const gz = -0.58 + 0.14 * back - 0.45 * fwd;
         throwRig.position.set(gx, gy, gz);
         throwRig.rotation.set(-0.3 * back + 0.9 * fwd, -0.2, 0.15 - 0.35 * back);
         handGrenade.visible = tp < 0.5;

@@ -2,7 +2,7 @@
 // Each builder returns { root, muzzle (Object3D at the barrel tip), mag, slide, bolt, charge, handL, handR }.
 import * as THREE from 'three';
 import { ModelBuilder } from './modelkit.js';
-import { rightGripHand, leftSupportHand } from './hands.js';
+import { rightGripHand, leftSupportHand, pistolSupportHand } from './hands.js';
 
 function holder(x, y, z) {
   const g = new THREE.Group();
@@ -181,11 +181,8 @@ export function buildPistol(M) {
   handR.add(rightGripHand(M, -0.008));
   handR.rotation.x = 0.2;
   root.add(handR);
-  const handL = holder(-0.03, -0.07, 0.045);
-  const lh = leftSupportHand(M, 0.026);
-  lh.rotation.set(0, 0, 1.45);
-  lh.position.set(-0.005, 0.0, 0.005);
-  handL.add(lh);
+  const handL = holder(0, -0.056, 0.046);
+  handL.add(pistolSupportHand(M));
   root.add(handL);
   return { root, muzzle, slide, mag, handL, handR };
 }

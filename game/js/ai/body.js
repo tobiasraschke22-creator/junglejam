@@ -10,7 +10,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-const LOW = { x: 0.14, y: 0.14, z: -0.08, rx: -0.75 };
+const LOW = { x: 0.12, y: 0.2, z: -0.1, rx: -0.5 };
 const HIGH = { x: 0.07, y: 0.37, z: -0.1, rx: 0.0 };
 
 function tagSprite(name, css) {
@@ -27,7 +27,7 @@ function tagSprite(name, css) {
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, fog: false });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(1.5, 0.375, 1);
+  sp.scale.set(1.1, 0.275, 1);
   sp.position.y = 2.2;
   sp.renderOrder = 20;
   return sp;
@@ -167,7 +167,7 @@ export class BotBody {
     const side = hsp > 0.1 ? (vx * cy - vz * sy) / hsp : 0;
     this.phase += dt * (hsp * 1.35 + 0.0);
     const moving = clamp(hsp / 2, 0, 1);
-    const amp = clamp(hsp * 0.14, 0, 0.9);
+    const amp = clamp(hsp * 0.11, 0, 0.72);
     const targetCrouch = clamp((PLAYER.height - bot.height) / (PLAYER.height - PLAYER.crouchHeight), 0, 1);
     this.crouch += (targetCrouch - this.crouch) * Math.min(1, dt * 14);
     const c = this.crouch;

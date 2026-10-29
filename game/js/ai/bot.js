@@ -58,12 +58,13 @@ export class Bot extends Actor {
     this.lastHitT = -99;
     this.relocate = false;
     this.needPlan = true;
+    this.stepTimer = 0;
     // misc brain state
     this.reqX = 0; this.reqZ = 0; this.replan = false;
     this.gx = 0; this.gz = 0; this.goalActive = false; this.goalMode = 'push'; this.lastWp = null; this.spotIdx = 0;
     this.holdCrouch = false; this.retreatCd = 0; this.strafeFlipT = 0; this.noSeeT = 0;
     this.firePosX = 0; this.firePosZ = 0; this.tgx = 0; this.tgy = 0; this.tgz = 0;
-    this.grenadeCheckT = 0; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
+    this.grenadeCheckT = 0; this.losCheckT = 0; this.losOk = true; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
   }
 
   spawn(x, y, z, yaw) {
@@ -219,8 +220,17 @@ export class Bot extends Actor {
     S.ctx.physics.moveBody(this, dt);
     if (this.position.y < -22) S.ctx.match.applyDamage(this, 999, null, { weapon: 'fall' });
 
-    // stuck detection
+    // footsteps (audio listens); only worth emitting when the player could hear them
     const hsp = Math.hypot(v.x, v.z);
+    if (this.onGround && hsp > 1.2) {
+      this.stepTimer -= dt * hsp;
+      if (this.stepTimer <= 0) {
+        this.stepTimer = 2.4;
+        const cp = S.camPos, ddx = this.position.x - cp.x, ddz = this.position.z - cp.z;
+        if (ddx * ddx + ddz * ddz < 2500) S.ctx.events.emit('footstep', { actor: this, water: this.inWater, sprint: this.sprinting });
+      }
+    }
+    // stuck detection
     if (speed > 1.5 && hsp < speed * 0.3) this.stuckT += dt;
     else this.stuckT = Math.max(0, this.stuckT - dt * 2);
     if (this.stuckT > 0.45 && this.onGround && this.jumpT <= 0 && this.stuckT < 0.6) this.jumpT = 0.15;
@@ -267,12 +277,12 @@ export class Bot extends Actor {
     }
     let d = ty - this.yaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    const k = 1 - Math.exp(-rate * dt);
+    const k = 1 - Math.exp(-rate * 1.6 * dt);
     // constant-speed component so far-away targets are reached in bounded time
     const maxStep = (rate * 0.9 + 2) * dt;
     this.yaw += Math.abs(d * k) > maxStep ? Math.sign(d) * maxStep : d * k;
     this.turnErr = Math.abs(d);
-    this.pitch += (tp - this.pitch) * Math.min(1, (rate * 0.9) * dt);
+    this.pitch += (tp - this.pitch) * Math.min(1, rate * 1.4 * dt);
   }
 }
 

@@ -36,7 +36,7 @@ function woodPx(u, v, o, k = 0) {
   const fine = fbm(u, v, 4, 90, 3, 23 + k);
   const broad = fbm(u, v, 2, 14, 2, 5 + k);
   const t = clamp01(0.3 + ring * 0.2 + (fine - 0.5) * 0.6 + (broad - 0.5) * 0.45);
-  o[0] = mix(66, 176, t); o[1] = mix(44, 128, t); o[2] = mix(26, 80, t);
+  o[0] = mix(92, 206, t); o[1] = mix(62, 152, t); o[2] = mix(38, 98, t);
 }
 
 function woodTex(aniso) {
@@ -75,7 +75,7 @@ function crateTex(aniso) {
     }
     // grime in corners
     const gr = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.75);
-    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(10,8,4,0.45)');
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(10,8,4,0.28)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   }, aniso, false);
 }

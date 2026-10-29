@@ -44,11 +44,11 @@ function randUnit(rng) {
   return [r * Math.cos(a), z, r * Math.sin(a)];
 }
 
-/** Trunk piece made of stacked cylinder segments; each segment repeats the bark cell vertically. */
-export function trunk(b, x, y, z, h, rFn, leanX, leanZ, sides, segLen, tint, sway = 0) {
-  const [u0, v0, u1, v1] = uvOf('bark');
+/** Trunk piece (bark builder: tiling bark texture, ~1.6 m per repeat). Returns the top centre. */
+export function trunk(bb, x, y, z, h, rFn, leanX, leanZ, sides, segLen, tint) {
   const segs = Math.max(1, Math.round(h / segLen));
   const c = (t) => [x + leanX * t * t, y + h * t, z + leanZ * t * t];
+  const urep = Math.max(1, Math.round((Math.PI * 2 * rFn(h * 0.15)) / 1.6));
   for (let s = 0; s < segs; s++) {
     const rows = [];
     for (let j = 0; j < 2; j++) {
@@ -56,52 +56,59 @@ export function trunk(b, x, y, z, h, rFn, leanX, leanZ, sides, segLen, tint, swa
       const row = [];
       for (let i = 0; i <= sides; i++) {
         const a = (i / sides) * TAU, sn = Math.sin(a), cs = Math.cos(a);
-        const ao = 0.6 + 0.4 * Math.min(1, t * 6);
-        row.push(b.v(cx + cs * r, cy, cz + sn * r, cs, 0.1, sn, u0 + (i / sides) * (u1 - u0), j ? v1 : v0, tint[0] * ao, tint[1] * ao, tint[2] * ao, sway * t));
+        const ao = 0.62 + 0.38 * Math.min(1, t * 5);
+        row.push(bb.v(cx + cs * r, cy, cz + sn * r, cs, 0.1, sn, (i / sides) * urep, (cy - y) / 1.6, tint[0] * ao, tint[1] * ao, tint[2] * ao, 0));
       }
       rows.push(row);
     }
-    for (let i = 0; i < sides; i++) b.quad(rows[0][i], rows[1][i], rows[1][i + 1], rows[0][i + 1]);
+    for (let i = 0; i < sides; i++) bb.quad(rows[0][i], rows[1][i], rows[1][i + 1], rows[0][i + 1]);
   }
   return c(1);
 }
 
 /** Giant rainforest tree. Returns { r (collision radius), top: y of crown }. */
-export function bigTree(b, x, y, z, rng, detail = 1) {
+export function bigTree(b, bb, x, y, z, rng, detail = 1) {
   const H = 22 + rng() * 14;
   const r0 = 0.85 + rng() * 0.5;
   const lean = rng() * H * 0.05, la = rng() * TAU;
   const tone = 0.85 + rng() * 0.3;
   const tint = [tone, tone * (0.95 + rng() * 0.08), tone * 0.95];
   const rFn = (hh) => r0 * (1 - 0.42 * (hh / H)) * (1 + 0.4 * Math.max(0, 1 - hh / 2.4));
-  const top = trunk(b, x, y - 0.3, z, H + 0.3, rFn, Math.cos(la) * lean, Math.sin(la) * lean, detail > 0.6 ? 8 : 6, 4.2, tint, 0.15);
+  const top = trunk(bb, x, y - 0.3, z, H + 0.3, rFn, Math.cos(la) * lean, Math.sin(la) * lean, detail > 0.6 ? 8 : 6, 5.5, tint);
 
-  // buttress roots
-  const [u0, v0, u1, v1] = uvOf('bark');
+  // buttress roots (bark texture, positional UVs)
   const nf = detail > 0.6 ? 6 : 4, a0 = rng() * TAU;
   for (let f = 0; f < nf; f++) {
     const a = a0 + (f / nf) * TAU + (rng() - 0.5) * 0.5, d = [Math.cos(a), Math.sin(a)], l = [-d[1], d[0]];
     const out = r0 * 1.15 + 1.3 + rng() * 1.3, ht = 3 + rng() * 2.2, w = 0.45 + rng() * 0.3;
-    const T = b.v(x + d[0] * r0 * 0.9, y + ht, z + d[1] * r0 * 0.9, 0, 1, 0, (u0 + u1) / 2, v1, 0.9, 0.9, 0.9);
-    const O = b.v(x + d[0] * out, y - 0.15, z + d[1] * out, d[0], 0.4, d[1], (u0 + u1) / 2, v0, 0.55, 0.55, 0.55);
-    const A = b.v(x + d[0] * r0 * 1.05 + l[0] * w, y - 0.15, z + d[1] * r0 * 1.05 + l[1] * w, l[0], 0.3, l[1], u0, v0 + 0.4 * (v1 - v0), 0.6, 0.6, 0.6);
-    const B = b.v(x + d[0] * r0 * 1.05 - l[0] * w, y - 0.15, z + d[1] * r0 * 1.05 - l[1] * w, -l[0], 0.3, -l[1], u1, v0 + 0.4 * (v1 - v0), 0.6, 0.6, 0.6);
-    b.tri(T, A, O); b.tri(T, O, B);
+    const T = bb.v(x + d[0] * r0 * 0.9, y + ht, z + d[1] * r0 * 0.9, 0, 1, 0, 0.5, ht / 1.6, 0.9, 0.9, 0.9);
+    const O = bb.v(x + d[0] * out, y - 0.15, z + d[1] * out, d[0], 0.4, d[1], 0.5, 0, 0.55, 0.55, 0.55);
+    const A = bb.v(x + d[0] * r0 * 1.05 + l[0] * w, y - 0.15, z + d[1] * r0 * 1.05 + l[1] * w, l[0], 0.3, l[1], 0, 0.6, 0.6, 0.6, 0.6);
+    const B = bb.v(x + d[0] * r0 * 1.05 - l[0] * w, y - 0.15, z + d[1] * r0 * 1.05 - l[1] * w, -l[0], 0.3, -l[1], 1.2, 0.6, 0.6, 0.6, 0.6);
+    bb.tri(T, A, O); bb.tri(T, O, B);
   }
 
   // crown
-  const nc = Math.round((8 + rng() * 4) * (0.55 + detail * 0.6));
+  const nc = Math.round((12 + rng() * 5) * (0.55 + detail * 0.6));
   const g = 0.8 + rng() * 0.25;
   for (let i = 0; i < nc; i++) {
-    const a = rng() * TAU, rr = Math.sqrt(rng()) * 6.5;
-    const px = top[0] + Math.cos(a) * rr, pz = top[2] + Math.sin(a) * rr, py = top[1] - 5.5 + rng() * 6.5 - rr * 0.18;
+    const a = rng() * TAU, rr = Math.sqrt(rng()) * 7.5;
+    const px = top[0] + Math.cos(a) * rr, pz = top[2] + Math.sin(a) * rr, py = top[1] - 7 + rng() * 8 - rr * 0.22;
     const th = rng() * TAU, tilt = (rng() - 0.35) * 0.9, ct = Math.cos(tilt);
     const ax = [Math.cos(th), 0, Math.sin(th)], up = [-Math.sin(th) * ct, Math.sin(tilt), Math.cos(th) * ct];
-    const size = 3.6 + rng() * 2.6;
+    const size = 3.2 + rng() * 2.8;
     const n = [px - top[0], py - top[1] + 4, pz - top[2]];
     const nl = 1 / Math.hypot(n[0], n[1], n[2]);
     const sh = g * (0.85 + rng() * 0.3);
     card(b, 'canopy', px, py, pz, ax, up, size, size, [n[0] * nl, n[1] * nl, n[2] * nl], [sh * 0.95, sh, sh * 0.85], 0.5, 0.9);
+  }
+  // mid-level leaf clusters along the upper trunk (seen from the ground as the canopy layer)
+  const nm = Math.round(5 * detail);
+  for (let i = 0; i < nm; i++) {
+    const a = rng() * TAU, rr = 2 + rng() * 3.5, hy = H * (0.5 + rng() * 0.35);
+    const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, th = rng() * TAU, sz = 2 + rng() * 1.6;
+    const n = [Math.cos(a), 0.5, Math.sin(a)], nl2 = 1 / Math.hypot(...n);
+    card(b, 'canopy', px, y + hy, pz, [Math.cos(th), 0, Math.sin(th)], [-Math.sin(th) * 0.9, 0.42, Math.cos(th) * 0.9], sz, sz, [n[0] * nl2, n[1] * nl2, n[2] * nl2], [g * 0.9, g * 0.95, g * 0.8], 0.4, 0.8);
   }
   // hanging lianas
   const nl = rng() < 0.8 ? 1 + Math.floor(rng() * 3 * detail) : 0;
@@ -123,10 +130,10 @@ export function hang(b, x, z, yBottom, yTop, rng) {
   }
 }
 
-export function palm(b, x, y, z, rng, detail = 1) {
+export function palm(b, bb, x, y, z, rng, detail = 1) {
   const H = 6.5 + rng() * 5, la = rng() * TAU, lean = 0.6 + rng() * 2.2;
   const tone = 0.95 + rng() * 0.25;
-  const top = trunk(b, x, y - 0.2, z, H, (hh) => 0.24 - 0.09 * (hh / H), Math.cos(la) * lean, Math.sin(la) * lean, 5, 3, [tone * 1.05, tone, tone * 0.85], 0.1);
+  const top = trunk(bb, x, y - 0.2, z, H, (hh) => 0.24 - 0.09 * (hh / H), Math.cos(la) * lean, Math.sin(la) * lean, 5, 3, [tone * 1.1, tone * 1.05, tone * 0.9]);
   const n = Math.round((9 + rng() * 3) * (0.6 + detail * 0.5));
   const g = 0.85 + rng() * 0.25;
   for (let i = 0; i < n; i++) {
@@ -136,9 +143,9 @@ export function palm(b, x, y, z, rng, detail = 1) {
   return { r: 0.3, top: top[1] };
 }
 
-export function banana(b, x, y, z, rng) {
+export function banana(b, bb, x, y, z, rng) {
   const H = 1.4 + rng() * 1.2;
-  const top = trunk(b, x, y - 0.1, z, H, (hh) => 0.17 - 0.05 * (hh / H), (rng() - 0.5) * 0.3, (rng() - 0.5) * 0.3, 5, 2.5, [0.8, 0.95, 0.55], 0.05);
+  const top = trunk(bb, x, y - 0.1, z, H, (hh) => 0.17 - 0.05 * (hh / H), (rng() - 0.5) * 0.3, (rng() - 0.5) * 0.3, 5, 2.5, [0.8, 1.0, 0.55]);
   const n = 6 + Math.floor(rng() * 3);
   const g = 0.85 + rng() * 0.25;
   for (let i = 0; i < n; i++) {
@@ -242,15 +249,14 @@ export function rock(b, THREE, x, y, z, rng, size, mossy = 0.5) {
   return { hx: sx * 0.72, hy: sy * 0.7, hz: sz * 0.72, yaw, cy: y + sy * 0.35 };
 }
 
-/** Fallen log between two ground points. */
-export function log(b, x0, y0, z0, x1, y1, z1, r, sides = 6) {
-  const [u0, v0, u1, v1] = uvOf('bark');
+/** Fallen log between two ground points (bark builder, tiling UVs). */
+export function log(bb, x0, y0, z0, x1, y1, z1, r, sides = 6) {
   const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
   const dx = (x1 - x0) / L, dy = (y1 - y0) / L, dz = (z1 - z0) / L;
-  // perpendicular basis
   let ax = -dz, az = dx; const al = 1 / (Math.hypot(ax, az) || 1); ax *= al; az *= al;
   const bx = dy * az, by = dz * ax - dx * az, bz = -dy * ax;
-  const rings = Math.max(1, Math.round(L / 3));
+  const rings = Math.max(1, Math.round(L / 2));
+  const urep = Math.max(1, Math.round((Math.PI * 2 * r) / 1.6));
   const rowIds = [];
   for (let k = 0; k <= rings; k++) {
     const t = k / rings, cx = x0 + (x1 - x0) * t, cy = y0 + (y1 - y0) * t + r * 0.55, cz = z0 + (z1 - z0) * t;
@@ -258,13 +264,13 @@ export function log(b, x0, y0, z0, x1, y1, z1, r, sides = 6) {
     for (let i = 0; i <= sides; i++) {
       const a = (i / sides) * TAU, c = Math.cos(a), s = Math.sin(a);
       const nx = ax * c + bx * s, ny = by * s, nz = az * c + bz * s;
-      row.push(b.v(cx + nx * r, cy + ny * r, cz + nz * r, nx, ny, nz, u0 + (i / sides) * (u1 - u0), k % 2 ? v1 : v0, 0.8, 0.78, 0.7, 0));
+      row.push(bb.v(cx + nx * r, cy + ny * r, cz + nz * r, nx, ny, nz, (i / sides) * urep, (t * L) / 1.6, 0.85, 0.8, 0.7, 0));
     }
     rowIds.push(row);
   }
-  for (let k = 0; k < rings; k++) for (let i = 0; i < sides; i++) b.quad(rowIds[k][i], rowIds[k + 1][i], rowIds[k + 1][i + 1], rowIds[k][i + 1]);
+  for (let k = 0; k < rings; k++) for (let i = 0; i < sides; i++) bb.quad(rowIds[k][i], rowIds[k + 1][i], rowIds[k + 1][i + 1], rowIds[k][i + 1]);
   for (const [row, s] of [[rowIds[0], -1], [rowIds[rings], 1]]) { // end caps
-    const cc = b.v(s < 0 ? x0 : x1, (s < 0 ? y0 : y1) + r * 0.55, s < 0 ? z0 : z1, dx * s, dy * s, dz * s, (u0 + u1) / 2, (v0 + v1) / 2, 0.7, 0.6, 0.5, 0);
-    for (let i = 0; i < sides; i++) b.tri(cc, row[i], row[i + 1]);
+    const cc = bb.v(s < 0 ? x0 : x1, (s < 0 ? y0 : y1) + r * 0.55, s < 0 ? z0 : z1, dx * s, dy * s, dz * s, 0.5, 0.5, 0.6, 0.5, 0.4, 0);
+    for (let i = 0; i < sides; i++) bb.tri(cc, row[i], row[i + 1]);
   }
 }

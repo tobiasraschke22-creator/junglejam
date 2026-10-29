@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { buildAtmosphere } from '../render/atmosphere.js';
 import { createPostFx } from '../render/postfx.js';
+import { createLightFx } from '../render/lightfx.js';
 import { buildTerrain } from './terrain.js';
 import { buildWater } from './water.js';
-import { buildLeafAtlas } from './leafatlas.js';
+import { buildLeafAtlas, buildBarkTexture } from './leafatlas.js';
 import { makeVegMaterial, makeGrass } from './vegmat.js';
 import { buildTemple, makeStoneMaterial } from './temple.js';
 import { buildVegetation } from './vegetation.js';
@@ -22,15 +23,17 @@ export async function buildWorld(ctx) {
   const water = buildWater(ctx, atmo, uTime);
   const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
   const vegMat = makeVegMaterial(atlas, q, uTime);
+  const barkMat = new THREE.MeshLambertMaterial({ map: buildBarkTexture(q.key === 'low' ? 256 : 512, aniso), vertexColors: true });
   const stoneMat = makeStoneMaterial(ctx);
   const temple = buildTemple(ctx, stoneMat, vegMat);
-  const veg = buildVegetation(ctx, terrain, vegMat, temple.keepOut);
+  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, temple.keepOut);
 
   let grass = null;
   if (q.grassBlades > 0) {
     grass = makeGrass(q.grassBlades, q, terrain, uTime);
     ctx.scene.add(grass.mesh);
   }
+  const lightfx = q.key !== 'low' ? createLightFx(ctx, atmo.sunDir, uTime) : null;
   if (q.postfx) ctx.render.composer = createPostFx(ctx);
 
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
@@ -45,6 +48,7 @@ export async function buildWorld(ctx) {
       uTime.value += dt;
       atmo.update(dt);
       if (grass) grass.uniforms.uCam.value.copy(ctx.camera.position);
+      lightfx?.update();
     },
   };
 }

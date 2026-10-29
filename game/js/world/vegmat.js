@@ -71,10 +71,10 @@ float hh = (0.32 + 0.5 * aInst.w) * fade * smoothstep(0.12, 0.5, hm.y + (aVar - 
 float ca = cos(aInst.z), sa = sin(aInst.z);
 float y = position.y;
 float sway = (sin(uTime * 2.1 + base.x * 0.45 + base.y * 0.37) * 0.6 + sin(uTime * 3.4 + base.y * 0.8) * 0.4) * 0.09 * y * y;
-vec3 transformed = vec3(base.x + ca * position.x * 0.035 * (1.0 - y * 0.6) + sa * (y * y * 0.16 * aVar + sway),
+vec3 transformed = vec3(base.x + ca * position.x * 0.05 * (1.0 - y * 0.55) + sa * (y * y * 0.16 * aVar + sway),
                         hm.x + y * hh - 0.03,
-                        base.y - sa * position.x * 0.035 * (1.0 - y * 0.6) + ca * (y * y * 0.16 * aVar + sway));
-vGC = mix(vec3(0.07, 0.13, 0.03), mix(vec3(0.30, 0.44, 0.10), vec3(0.50, 0.60, 0.18), aVar), y) * (0.8 + 0.4 * fract(aInst.w * 7.0));
+                        base.y - sa * position.x * 0.05 * (1.0 - y * 0.55) + ca * (y * y * 0.16 * aVar + sway));
+vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.10, 0.19, 0.035), vec3(0.20, 0.28, 0.06), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0));
 `);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGC;')

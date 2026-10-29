@@ -12,7 +12,7 @@ export function classify(x, z, h, ny, rd, pd) {
   const n1 = fbm2(x * 0.045, z * 0.045, 3, 31) * 0.5 + 0.5;
   const n2 = fbm2(x * 0.16 + 9, z * 0.16 - 4, 2, 33) * 0.5 + 0.5;
 
-  let rock = smoothstep(0.88, 0.7, ny) + smoothstep(half - 30, half - 6, edge) * 0.55;
+  let rock = smoothstep(0.93, 0.76, ny) + smoothstep(half - 30, half - 6, edge) * 0.55;
   rock += smoothstep(0.93, 0.85, ny) * 0.25 * n2;
   rock = clamp(rock, 0, 1);
   // temple plateau + ruins: paved/rocky ground
@@ -57,6 +57,7 @@ float gH;
 vec4 dual(sampler2D t, vec2 p) {
   vec4 a = texture2D(t, p * 0.27);
   ${hi ? 'vec4 b = texture2D(t, p * 0.043 + vec2(0.37, 0.61)); a.rgb *= (0.55 + 0.9 * b.a); a.a = a.a * 0.65 + b.a * 0.35;' : ''}
+  ${quality.key === 'high' ? 'vec4 d = texture2D(t, p * 1.37 + vec2(0.11, 0.73)); a.rgb *= (0.72 + 0.56 * d.a); a.a = a.a * 0.7 + d.a * 0.3;' : ''}
   return a;
 }
 vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
@@ -64,7 +65,9 @@ vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
   vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
   float det = dot(sx, r1);
   vec3 gr = sign(det) * (dh.x * r1 + dh.y * r2);
-  return normalize(abs(det) * sn - gr);
+  vec3 nn = abs(det) * sn - gr;
+  float nl = length(nn);
+  return nl > 1e-5 ? nn / nl : sn;
 }`)
       .replace('#include <map_fragment>', `
 vec2 wp = vWPos.xz;
@@ -95,7 +98,7 @@ float roughnessFactor = mix(0.97, 0.42, wet * 0.85);
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   float fade = 1.0 - smoothstep(18.0, 70.0, length(vViewPosition));
-  normal = bumpN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * (9.0 * fade));
+  normal = bumpN(-vViewPosition, normal, clamp(vec2(dFdx(gH), dFdy(gH)), vec2(-0.08), vec2(0.08)) * (7.0 * fade));
 }
 `);
   };

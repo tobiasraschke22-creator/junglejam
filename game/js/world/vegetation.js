@@ -7,16 +7,16 @@ import { PROPS, BASES, TEMPLE, WEST_RUINS, RIVER, riverDist } from './layout.js'
 import { MeshBuilder } from './meshbuild.js';
 import * as P from './plants.js';
 
-const TILE = 40;
+const TILE = 48;
 
-export function buildVegetation(ctx, terrain, material, keepOut) {
+export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const q = ctx.quality;
   const V = q.vegetation;
   const detail = q.key === 'low' ? 0.5 : q.key === 'medium' ? 0.75 : 1;
   const rng = mulberry32(20261029);
   const half = MAP.size / 2, n = ctx.grid.n, NT = MAP.size / TILE;
   const phys = ctx.physics;
-  const tall = new Array(NT * NT), low = new Array(NT * NT);
+  const tall = new Array(NT * NT), low = new Array(NT * NT), bark = new Array(NT * NT);
   const blobs = [];
   const stats = { trees: 0, palms: 0, banana: 0, fern: 0, bush: 0, tuft: 0, rock: 0, log: 0 };
 
@@ -77,7 +77,7 @@ export function buildVegetation(ctx, terrain, material, keepOut) {
     if (!clear(x, z, { pd: 4.4, base: 18, temple: 25, ruins: 15, prop: 4.8, ny: 0.8, water: 0.8, solid: 3 })) return;
     if (hNear(treeH, x, z, 5.2)) return;
     const y = hAt(x, z);
-    const t = P.bigTree(B(tall, x, z), x, y, z, rng, detail);
+    const t = P.bigTree(B(tall, x, z), B(bark, x, z), x, y, z, rng, detail);
     phys.addCylinder(x, z, y - 1, y + t.H * 0.92, t.r, { static: true, material: 'wood' });
     hAdd(treeH, x, z, t.r); stats.trees++;
   });
@@ -88,7 +88,7 @@ export function buildVegetation(ctx, terrain, material, keepOut) {
     if (!clear(x, z, { pd: 3.2, base: 14, temple: 18, ruins: 12, prop: 3.4, ny: 0.82, water: 0.6 })) return;
     if (hNear(treeH, x, z, 3.0)) return;
     const y = hAt(x, z);
-    const t = P.palm(B(tall, x, z), x, y, z, rng, detail);
+    const t = P.palm(B(tall, x, z), B(bark, x, z), x, y, z, rng, detail);
     phys.addCylinder(x, z, y - 0.5, y + 8, 0.3, { static: true, material: 'wood' });
     hAdd(treeH, x, z, 0.3); stats.palms++;
   });
@@ -103,7 +103,7 @@ export function buildVegetation(ctx, terrain, material, keepOut) {
       if (!clear(px, pz, { pd: 3.4, base: 13, temple: 17, ruins: 11, prop: 3.4, ny: 0.8, water: 0.4 })) continue;
       if (hNear(treeH, px, pz, 1.8)) continue;
       const y = hAt(px, pz);
-      const b = P.banana(B(low, px, pz), px, y, pz, rng);
+      const b = P.banana(B(low, px, pz), B(bark, px, pz), px, y, pz, rng);
       blobs.push({ x: b.x, z: b.z, r: b.r * 0.7, h: b.h, y }); stats.banana++;
     }
   });
@@ -136,7 +136,7 @@ export function buildVegetation(ctx, terrain, material, keepOut) {
     if (!clear(x, z, o) || !clear(x0, z0, o) || !clear(x1, z1, o)) continue;
     if (hNear(treeH, x, z, len * 0.5 + 1.2)) continue;
     const y0 = hAt(x0, z0), y1 = hAt(x1, z1);
-    P.log(B(low, x, z), x0, y0 - 0.05, z0, x1, y1 - 0.05, z1, rad);
+    P.log(B(bark, x, z), x0, y0 - 0.05, z0, x1, y1 - 0.05, z1, rad);
     phys.addBox(x, (y0 + y1) / 2 + rad * 0.55, z, len / 2 * 0.95, rad * 0.8, rad * 0.8, -a, { static: true, material: 'wood' });
     hAdd(solidH, x, z, len / 2); stats.log++;
   }
@@ -180,13 +180,13 @@ export function buildVegetation(ctx, terrain, material, keepOut) {
   const group = new THREE.Group();
   group.name = 'vegetation';
   let tris = 0;
-  for (const [list, casts] of [[tall, true], [low, false]]) {
+  for (const [list, casts, mat, sw] of [[tall, true, material, true], [bark, true, barkMat, false], [low, false, material, true]]) {
     for (const b of list) {
       if (!b) continue;
-      const geo = b.toGeometry();
+      const geo = b.toGeometry(sw);
       if (!geo) continue;
       tris += b.triCount;
-      const m = new THREE.Mesh(geo, material);
+      const m = new THREE.Mesh(geo, mat);
       m.castShadow = casts && q.shadows;
       m.receiveShadow = q.shadows;
       group.add(m);

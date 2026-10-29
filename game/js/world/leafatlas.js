@@ -37,32 +37,26 @@ const GREENS_L = ['#4b8128', '#5c9430', '#6aa337', '#548a2a', '#79ad3e'];
 
 const DRAW = {
   bark(c, S, rng) {
-    c.fillStyle = '#5d4b3a'; c.fillRect(0, 0, S, S);
+    c.fillStyle = '#6b5b4b'; c.fillRect(0, 0, S, S);
     const wob = (x, y, k, a, ph) => x + Math.sin((y / S) * Math.PI * 2 * k + ph) * a * S;
-    for (let i = 0; i < 90; i++) { // ridges
-      const x = rng() * S, w = (0.006 + rng() * 0.03) * S, k = 1 + Math.floor(rng() * 2), a = 0.01 + rng() * 0.02, ph = rng() * 6.28;
+    const line = (x, k, a, ph, style, w) => {
+      c.strokeStyle = style; c.lineWidth = w;
+      for (const ox of [-S, 0, S]) {
+        c.beginPath();
+        for (let y = 0; y <= S; y += S / 24) { const px = wob(x, y, k, a, ph) + ox; y ? c.lineTo(px, y) : c.moveTo(px, y); }
+        c.stroke();
+      }
+    };
+    for (let i = 0; i < 140; i++) { // soft ridges
       const light = rng() < 0.5;
-      c.strokeStyle = light ? `rgba(150,128,102,${0.25 + rng() * 0.3})` : `rgba(32,24,17,${0.25 + rng() * 0.35})`;
-      c.lineWidth = w;
-      for (const ox of [-S, 0, S]) {
-        c.beginPath();
-        for (let y = 0; y <= S; y += S / 24) { const px = wob(x, y, k, a, ph) + ox; y ? c.lineTo(px, y) : c.moveTo(px, y); }
-        c.stroke();
-      }
+      line(rng() * S, 1 + Math.floor(rng() * 2), 0.006 + rng() * 0.012, rng() * 6.28,
+        light ? `rgba(160,140,115,${0.10 + rng() * 0.16})` : `rgba(40,30,22,${0.10 + rng() * 0.2})`, (0.008 + rng() * 0.03) * S);
     }
-    for (let i = 0; i < 26; i++) { // deep fissures
-      const x = rng() * S, k = 1 + Math.floor(rng() * 2), a = 0.015 + rng() * 0.02, ph = rng() * 6.28;
-      c.strokeStyle = 'rgba(18,12,8,0.75)'; c.lineWidth = (0.004 + rng() * 0.008) * S;
-      for (const ox of [-S, 0, S]) {
-        c.beginPath();
-        for (let y = 0; y <= S; y += S / 24) { const px = wob(x, y, k, a, ph) + ox; y ? c.lineTo(px, y) : c.moveTo(px, y); }
-        c.stroke();
-      }
-    }
-    for (let i = 0; i < 16; i++) { // lichen / moss blotches
-      const x = rng() * S, y = rng() * S, r = (0.04 + rng() * 0.09) * S;
-      c.fillStyle = rng() < 0.6 ? 'rgba(80,110,50,0.28)' : 'rgba(160,165,140,0.22)';
-      for (const ox of [-S, 0, S]) { c.beginPath(); c.ellipse(x + ox, y, r * 0.8, r * 1.6, 0, 0, 6.28); c.fill(); }
+    for (let i = 0; i < 16; i++) line(rng() * S, 1 + Math.floor(rng() * 2), 0.01 + rng() * 0.015, rng() * 6.28, 'rgba(20,14,9,0.55)', (0.003 + rng() * 0.005) * S);
+    for (let i = 0; i < 90; i++) { // mottled lichen / moss, very faint
+      const x = rng() * S, y = rng() * S, r = (0.02 + rng() * 0.05) * S;
+      c.fillStyle = rng() < 0.6 ? 'rgba(85,110,55,0.10)' : 'rgba(170,170,150,0.09)';
+      for (const ox of [-S, 0, S]) { c.beginPath(); c.ellipse(x + ox, y, r * 0.7, r * 1.5, 0, 0, 6.28); c.fill(); }
     }
   },
 
@@ -273,4 +267,18 @@ export function buildLeafAtlas(size, aniso) {
   tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true; tex.anisotropy = aniso; tex.needsUpdate = true;
   return tex;
+}
+
+/** Tiling bark texture (RepeatWrapping) for trunks and logs. */
+export function buildBarkTexture(size, aniso) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const c = cv.getContext('2d');
+  c.scale(size / 256, size / 256);
+  DRAW.bark(c, 256, mulberry32(4711));
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = aniso;
+  return t;
 }
