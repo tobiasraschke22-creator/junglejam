@@ -7,11 +7,13 @@ import { createBallistics } from './ballistics.js';
 import { createGrenades } from './grenades.js';
 import { createViewmodel } from './viewmodel.js';
 import { createScope } from './scope.js';
+import { createMelee } from './melee.js';
 
 const ORDER = Object.keys(WEAPONS).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
 const BASE_FOV = 75;
 const TAN_BASE = Math.tan((BASE_FOV * Math.PI) / 360);
 const THROW_TIME = 0.75, THROW_RELEASE = 0.34;
+const MELEE_TIME = 0.45, MELEE_HIT = 0.2, MELEE_CD = 0.6;
 
 const _dir = new THREE.Vector3();
 const _right = new THREE.Vector3();
@@ -33,6 +35,7 @@ export function createWeapons(ctx) {
   const scope = createScope();
   const ballistics = createBallistics(ctx, fx);
   const gren = createGrenades(ctx, fx, vm.materials);
+  const melee = createMelee(ctx, fx);
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
 
   const ammo = {};
@@ -44,7 +47,7 @@ export function createWeapons(ctx) {
     reloading: false, rt: 0,
     swPhase: 0, sw: 0, swTo: 'rifle', lower: 0,
     aimT: 0, scopeA: 0, spread: 0.02, heat: 0, sinceShot: 9,
-    pending: 0, debt: 0, throwT: -1, throwDone: false,
+    pending: 0, debt: 0, throwT: -1, throwDone: false, meleeT: -1, meleeDone: false, meleeCd: 0, meleeReq: false,
     sprintT: 0, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
   };
   const muzzleW = new THREE.Vector3();
@@ -55,13 +58,18 @@ export function createWeapons(ctx) {
     refill();
     st.id = 'rifle'; vm.setWeapon('rifle');
     pl.weapon = 'rifle';
-    st.cd = 0.25; st.reloading = false; st.throwT = -1; st.aimT = 0; st.pending = 0; st.debt = 0;
+    st.cd = 0.25; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeCd = 0; st.aimT = 0; st.pending = 0; st.debt = 0;
     startRaise();
   }
+  // V = explicit knife swing (desktop), only while a round is running
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyV' || e.repeat || ctx.paused || (ctx.match && ctx.match.over)) return;
+    if (ctx.player && ctx.player.alive) st.meleeReq = true;
+  });
   ctx.events.on('spawn', (e) => { if (e.actor && e.actor.isPlayer) onSpawn(e.actor); });
 
   function startSwitch(to) {
-    if (to === st.id || !WEAPONS[to] || st.swPhase === 1 || st.throwT >= 0) return;
+    if (to === st.id || !WEAPONS[to] || st.swPhase === 1 || st.throwT >= 0 || st.meleeT >= 0) return;
     st.reloading = false;
     st.swTo = to; st.swPhase = 1; st.sw = 0;
     play('switch');
@@ -69,7 +77,7 @@ export function createWeapons(ctx) {
 
   function startReload(pl) {
     const w = WEAPONS[st.id], a = ammo[st.id];
-    if (st.reloading || st.swPhase || st.throwT >= 0 || a.mag >= w.mag || a.reserve <= 0) return;
+    if (st.reloading || st.swPhase || st.throwT >= 0 || st.meleeT >= 0 || a.mag >= w.mag || a.reserve <= 0) return;
     st.reloading = true; st.rt = 0;
     play('reload', null, { scale: w.reload / 2.2 });
     void pl;
@@ -145,7 +153,7 @@ export function createWeapons(ctx) {
 
     if (!pl.alive) {
       if (st.lastAlive) {
-        st.lastAlive = false; st.reloading = false; st.throwT = -1; st.aimT = 0; st.swPhase = 0; st.lower = 0;
+        st.lastAlive = false; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeReq = false; st.aimT = 0; st.swPhase = 0; st.lower = 0;
         pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true);
         if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
       }
@@ -177,7 +185,23 @@ export function createWeapons(ctx) {
       st.sw += dt / 0.22; st.lower = 1 - ease(Math.min(1, st.sw));
       if (st.sw >= 1) { st.swPhase = 0; st.lower = 0; }
     }
-    const busy = st.swPhase !== 0 || st.throwT >= 0;
+    // --- contextual knife: fire with an enemy in reach slashes instead of shooting; V always swings
+    st.meleeCd -= dt;
+    const meleeKey = st.meleeReq; st.meleeReq = false;
+    if (st.meleeT < 0 && st.meleeCd <= 0 && st.swPhase !== 1 && st.throwT < 0 && !ctx.match.over
+        && (meleeKey || (inp.fire && melee.find(pl)))) {
+      st.meleeT = 0; st.meleeDone = false; st.meleeCd = MELEE_CD; st.reloading = false; st.queuedT = 0;
+      st.cd = Math.max(st.cd, 0.25);
+      play('knife_swoosh', null, { delay: 0.08 });
+    }
+    if (st.meleeT >= 0) {
+      st.meleeT += dt;
+      if (!st.meleeDone && st.meleeT >= MELEE_HIT) { st.meleeDone = true; melee.strike(pl); }
+      if (st.meleeT >= MELEE_TIME) st.meleeT = -1;
+    }
+    // fire held with an enemy still in reach: wait for the next slash instead of point-blank shooting
+    const meleeWait = inp.fire && st.meleeCd > 0 && st.meleeT < 0 && !!melee.find(pl);
+    const busy = st.swPhase !== 0 || st.throwT >= 0 || st.meleeT >= 0 || meleeWait;
 
     // --- grenade
     if (inp.grenade && pl.grenades > 0 && !busy) {
@@ -202,7 +226,7 @@ export function createWeapons(ctx) {
     }
 
     // --- aim
-    const canAim = !st.reloading && st.swPhase === 0 && st.throwT < 0 && !pl.sprinting;
+    const canAim = !st.reloading && st.swPhase === 0 && st.throwT < 0 && st.meleeT < 0 && !pl.sprinting;
     const aimTime = w.scope ? 0.22 : 0.15;
     st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
@@ -271,7 +295,7 @@ export function createWeapons(ctx) {
     shadeUpdate(dt, pl);
     vm.update(dt, {
       aimT: st.aimT, sprintT: st.sprintT, reloadP: st.reloading ? clamp(st.rt / w.reload, 0, 1) : -1,
-      lower: st.lower, throwP: st.throwT >= 0 ? st.throwT / THROW_TIME : -1,
+      lower: st.lower, throwP: st.throwT >= 0 ? st.throwT / THROW_TIME : -1, meleeP: st.meleeT >= 0 ? st.meleeT / MELEE_TIME : -1,
       lookX: inp.lookX, lookY: inp.lookY, bobT: pl.bobTime, bobAmt: pl.bobAmount,
       onGround: pl.onGround, vy: pl.velocity.y, landKick: pl.landKick,
       aspect: cam.aspect, fov: st.fov,

@@ -6,6 +6,7 @@ import { makeMaterials } from './materials.js';
 import { makeEnvMap, flashTexture, flashSideTexture } from './textures.js';
 import { buildRifle, buildSniper, buildPistol, buildGrenade } from './models.js';
 import { rightGripHand } from './hands.js';
+import { buildKnifeRig } from './models-knife.js';
 import { newAnim, reset, rifleReload, sniperReload, pistolReload, sstep } from './reloadanim.js';
 
 const S = 0.25;
@@ -56,6 +57,11 @@ export function createViewmodel(ctx) {
   throwRig.visible = false;
   scaleGroup.add(throwRig);
 
+  const knifeRig = new THREE.Group();
+  knifeRig.add(buildKnifeRig(M));
+  knifeRig.visible = false;
+  scaleGroup.add(knifeRig);
+
   const A = newAnim();
   const st = {
     id: 'rifle', hidden: false, flashT: 0, t: 0,
@@ -88,7 +94,7 @@ export function createViewmodel(ctx) {
       if (st.hidden === h) return;
       st.hidden = h;
       cur.root.visible = !h;
-      if (h) { throwRig.visible = false; flash.visible = false; }
+      if (h) { throwRig.visible = false; knifeRig.visible = false; flash.visible = false; }
     },
     /** Recoil impulse + muzzle flash. */
     shot() {
@@ -223,6 +229,22 @@ export function createViewmodel(ctx) {
         rig.position.y += -0.38 * lowW; rig.position.x += 0.06 * lowW; rig.rotation.x += -0.6 * lowW;
       } else {
         throwRig.visible = false;
+      }
+
+      // knife slash: wind up low right, sweep across to the left, recover
+      const mp = s.meleeP;
+      if (mp >= 0 && !st.hidden) {
+        knifeRig.visible = true;
+        const wind = sstep(0, 0.28, mp), slash = sstep(0.28, 0.58, mp), back = sstep(0.62, 1, mp);
+        const gx = ((0.26 - 0.5 * slash) * (1 - back) + 0.3 * back) * xMul;
+        const gy = -0.42 + 0.14 * wind - 0.06 * slash - 0.3 * back;
+        const gz = -0.5 - 0.1 * slash + 0.05 * wind;
+        knifeRig.position.set(gx, gy, gz);
+        knifeRig.rotation.set(-1.15 + 0.2 * slash, -0.5 * wind + 1.5 * slash - 1.0 * back, -0.3 * wind + 0.5 * slash);
+        const lowM = sstep(0, 0.2, mp) * (1 - sstep(0.75, 1, mp));
+        rig.position.y += -0.4 * lowM; rig.position.x += 0.08 * lowM; rig.rotation.x += -0.6 * lowM;
+      } else {
+        knifeRig.visible = false;
       }
 
       // muzzle flash
