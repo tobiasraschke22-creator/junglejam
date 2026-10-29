@@ -74,7 +74,7 @@ float sway = (sin(uTime * 2.1 + base.x * 0.45 + base.y * 0.37) * 0.6 + sin(uTime
 vec3 transformed = vec3(base.x + ca * position.x * 0.05 * (1.0 - y * 0.55) + sa * (y * y * 0.16 * aVar + sway),
                         hm.x + y * hh - 0.03,
                         base.y - sa * position.x * 0.05 * (1.0 - y * 0.55) + ca * (y * y * 0.16 * aVar + sway));
-vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.10, 0.19, 0.035), vec3(0.20, 0.28, 0.06), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0));
+vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.07, 0.14, 0.025), vec3(0.13, 0.20, 0.04), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0));
 `);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGC;')

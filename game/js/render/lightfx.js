@@ -21,8 +21,8 @@ void main() {
   vUv = vec2(aCorner.x * 0.5 + 0.5, aCorner.y);
   float tw = 0.6 + 0.4 * sin(uTime * 0.35 + aInst.w * 6.283);
   vI = tw * (1.0 - smoothstep(uR * 0.28, uR * 0.48, dist)) * smoothstep(3.0, 9.0, dist);
-  vec4 mv = viewMatrix * vec4(wp, 1.0);
-  gl_Position = projectionMatrix * mv;
+  vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const SHAFT_F = /* glsl */`

@@ -63,8 +63,10 @@ export function buildAtmosphere(ctx, uTime) {
   render.sun.intensity = 3.1;
   render.hemi.color.set(0xb8d8f4);
   render.hemi.groundColor.set(0x56683a);
-  render.hemi.intensity = 1.3;
+  render.hemi.intensity = 1.55;
   ctx.renderer.toneMappingExposure = 0.92;
+  render.sun.shadow.bias = -0.0008;
+  render.sun.shadow.normalBias = 0.14;
   render.sunOffset = null; // let followShadow re-read the offset from the new sun position
 
   // --- sky dome
