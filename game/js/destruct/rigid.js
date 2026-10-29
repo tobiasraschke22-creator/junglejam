@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { GROUP, surfKey } from '../rb/groups.js';
 
-const DENS = { drum: 1700, wood: 450, bamboo: 520, stone: 2200, sandbag: 1500, metal: 140, thatch: 130, leaf: 90 };
-const SHRINK = { drum: 0.8, sandbag: 0.84, stone: 0.98, wood: 0.96, bamboo: 0.9, metal: 0.95, thatch: 0.95, leaf: 0.9 };
+const DENS = { concrete: 2400, drum: 1700, wood: 450, bamboo: 520, stone: 2200, sandbag: 1500, metal: 140, thatch: 130, leaf: 90 };
+const SHRINK = { concrete: 0.98, drum: 0.8, sandbag: 0.84, stone: 0.98, wood: 0.96, bamboo: 0.9, metal: 0.95, thatch: 0.95, leaf: 0.9 };
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bp = new THREE.Vector3();
 const STATIC_MIN_MASS = 150;
 
@@ -204,7 +204,7 @@ export function createRigid(ctx, pools) {
     /** A destroyed part continues as a rigid body in its own instance slot. */
     launch(part, vel, ang, o = {}) {
       if (part.idx < 0) return null;
-      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life });
+      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life, chunk: true });
       part.idx = -1;
       return r;
     },

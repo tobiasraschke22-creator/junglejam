@@ -6,6 +6,7 @@ export const MATS = {
   wood:    { snd: 'wood_break',  dust: [0.58, 0.46, 0.32], frag: 1 },
   bamboo:  { snd: 'wood_break',  dust: [0.6, 0.65, 0.36], frag: 1 },
   stone:   { snd: 'stone_break', dust: [0.62, 0.6, 0.54], frag: 3 },
+  concrete: { snd: 'stone_break', dust: [0.68, 0.68, 0.66], frag: 3 },
   sandbag: { snd: 'sandbag_hit', dust: [0.72, 0.62, 0.44], frag: 0 },
   metal:   { snd: 'metal_hit',   dust: [0.35, 0.33, 0.3], frag: 0 },
   leaf:    { snd: 'wood_break',  dust: [0.3, 0.5, 0.2], frag: 0 },
@@ -130,7 +131,7 @@ export function createCore(ctx, pools, fx, debris) {
       obj, parts, material: o.material || parts[0]?.mat || 'wood', handler: o.handler || null,
       fixed: o.fixed || null, dead: false, alive: parts.length, collider: null,
     };
-    c.data = { destructible: c, cell: c, obj, material: c.material === 'thatch' ? 'wood' : c.material };
+    c.data = { destructible: c, cell: c, obj, material: c.material === 'thatch' ? 'wood' : c.material === 'concrete' ? 'stone' : c.material };
     if (o.cyl) {
       const k = o.cyl;
       c.collider = physics.addCylinder(k.x, k.z, k.y0, k.y1, k.r, c.data);
@@ -253,7 +254,7 @@ export function createCore(ctx, pools, fx, debris) {
     for (const p of parts) S.afterRelease(p);
   };
 
-  const chunkKey = (p) => p.group || (p.obj.type === 'wall' && p.cell ? p.cell : null);
+  const chunkKey = (p) => p.group || ((p.obj.type === 'wall' || p.obj.chunkByCell) && p.cell ? p.cell : null);
   const keyDelay = new Map();
   S.collapse = (part, delay = 0.1) => {
     if (!part.alive || part.queued) return;

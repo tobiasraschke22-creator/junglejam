@@ -94,6 +94,18 @@ function stoneTex(aniso) {
   }), aniso);
 }
 
+function concreteTex(aniso) {
+  return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => {
+    const n1 = fbm(u, v, 4, 4, 5, 131), n2 = fbm(u, v, 24, 24, 3, 137), pit = clamp01((fbm(u, v, 40, 40, 2, 139) - 0.72) * 9);
+    const stain = clamp01((fbm(u, v, 3, 6, 4, 141) - 0.5) * 3);
+    let t = 0.62 + (n1 - 0.5) * 0.45 + (n2 - 0.5) * 0.2 - pit * 0.25 - stain * 0.12;
+    t = clamp01(t);
+    o[0] = mix(96, 176, t) * (1 - stain * 0.05); o[1] = mix(98, 176, t); o[2] = mix(92, 168, t) * (1 - stain * 0.08);
+    const e = Math.min(u, 1 - u, v, 1 - v);
+    if (e < 0.012) { o[0] *= 0.7; o[1] *= 0.7; o[2] *= 0.7; }
+  }), aniso);
+}
+
 function sandbagTex(aniso) {
   return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => {
     const wu = Math.sin(u * TAU * 34), wv = Math.sin(v * TAU * 34);
@@ -195,7 +207,7 @@ function paint2(g, x, y, w, h) {
 
 export function createTextures(aniso = 4) {
   return {
-    wood: woodTex(aniso), crate: crateTex(aniso), stone: stoneTex(aniso), sandbag: sandbagTex(aniso),
+    wood: woodTex(aniso), concrete: concreteTex(aniso), crate: crateTex(aniso), stone: stoneTex(aniso), sandbag: sandbagTex(aniso),
     thatch: thatchTex(aniso), bamboo: bambooTex(aniso), barrel: barrelTex(aniso),
   };
 }

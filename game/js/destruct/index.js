@@ -15,6 +15,8 @@ import { createFire } from './fire.js';
 import { buildCrate, buildCrateStack, buildBarrel } from './b-small.js';
 import { buildWall, buildFence } from './b-wall.js';
 import { buildHut } from './b-hut.js';
+import { buildHouse2 } from './b-house2.js';
+import { buildBunker } from './b-bunker.js';
 import { buildTree } from './b-tree.js';
 import { buildTower } from './b-tower.js';
 
@@ -27,6 +29,7 @@ export function createDestruct(ctx) {
     barrel: new Pool('barrel', G.barrelGeometry(low ? 8 : 14), m.barrel, 20),
     trunk: new Pool('trunk', G.unitTrunk(low ? 8 : 12), m.trunk, 20),
     foliage: new Pool('foliage', G.palmCrown(5), m.foliage, 10),
+    concrete: new Pool('concrete', G.unitBox(), m.concrete, 120),
     drum: new Pool('drum', G.unitCylinder(low ? 8 : 12), m.drum, 60),
   };
   for (let r = 0; r < 4; r++) {
@@ -60,6 +63,8 @@ export function createDestruct(ctx) {
             case 'hut': buildHut(S, p, rnd); break;
             case 'tree': buildTree(S, p, rnd); break;
             case 'tower': buildTower(S, p, rnd); break;
+            case 'house2': buildHouse2(S, p, rnd); break;
+            case 'bunker': buildBunker(S, p, rnd); break;
             default: console.warn('[destruct] unknown prop type', p.type);
           }
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
