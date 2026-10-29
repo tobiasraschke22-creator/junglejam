@@ -1,0 +1,55 @@
+# Jungle Strike – Architektur & Schnittstellen (für alle Helfer verbindlich)
+
+Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `vendor/three`, Import-Map: `three`, `three/addons/...`). Kein Build-Schritt. Kein externes Netz zur Laufzeit (keine CDNs, keine Bilddateien von außen) – Texturen prozedural (Canvas/Shader), Sounds per WebAudio.
+
+## Koordinaten
+- Y nach oben, Meter. Karte 240×240 m, Mitte (0,0). Spielbarer Bereich bis ±114.
+- Team A (blau, „Jaguare“, Spieler) Basis bei z = −96, Team B (rot, „Kobras“) bei z = +96.
+- `yaw = 0` schaut nach −z. Vorwärts = (−sin yaw, 0, −cos yaw). Kamera-Rotation-Order `'YXZ'`.
+- `actor.position` = Fußpunkt.
+
+## Der Kontext `ctx` (in `js/main.js` gebaut, an alle Systeme gereicht)
+| Feld | Inhalt |
+|---|---|
+| `settings` | `{ difficulty: 'easy'|'medium'|'hard'|'elite', teamSize, quality, sensitivity }` |
+| `quality` | Preset aus `config.js QUALITY` + `{ key, auto }` |
+| `events` | Event-Bus (`on/off/emit`), Ereignisliste in `js/core/events.js` |
+| `physics` | `js/core/physics.js` (Gelände, Kollider, Raycast, Sichtlinie) |
+| `grid` | Höhenraster (1 m), Rohdaten für Gelände-Mesh |
+| `renderer`, `scene`, `camera`, `render` | aus `js/render/renderer.js` (`render.sun`, `render.hemi`, `render.composer`) |
+| `match` | `js/core/match.js` – `actors`, `score`, `applyDamage(target, amount, attacker, info)`, `enemiesOf(a)`, `timeLeft` |
+| `player` | `js/player/player.js` (erbt `Actor`) |
+| `input` | `js/input/index.js` – `input.state` (siehe `js/input/state.js`), `input.isTouch` |
+| `world` | `buildWorld(ctx)` → `{ update(dt) }` |
+| `destruct` | `createDestruct(ctx)` → `{ build(props), damage(collider, amount, point, dir, attacker), explode(pos, radius, damage, attacker), update(dt) }` |
+| `weapons` | `createWeapons(ctx)` → `{ update(dt), fireBullet(shooter, origin, dir, weaponId, muzzle?), throwGrenade(shooter, origin, velocity), explode(pos, radius, damage, owner), hudInfo() }` |
+| `ai` | `createAI(ctx)` → `{ createBots({A,B}, names), update(dt) }` |
+| `hud` | `createHUD(ctx)` → `{ show(), hide(), update(dt) }` |
+| `audio` | `createAudio(ctx)` → `{ unlock(), play(name, position?, opts?), update(dt) }` |
+| `time`, `paused`, `isTouch` | |
+
+Reihenfolge pro Frame (`main.js tick`): player → ai → weapons → destruct → match → world → audio → shadow-follow → hud → render → input.endFrame.
+
+## Physik (`ctx.physics`)
+- `heightAt(x,z)`, `normalAt(x,z)`.
+- `addBox(cx,cy,cz, hx,hy,hz, yaw, data)` (Mittelpunkt + halbe Maße, um Y gedreht), `addCylinder(cx,cz,y0,y1,r,data)`, `remove(collider)`, `update(collider)` nach Verschieben, `bounds(c)`, `query(minX,minZ,maxX,maxZ)`, `overlapSphere(x,y,z,r)`.
+- `data` ist frei; Konvention: `{ destructible: obj }` für zerstörbare Teile, `{ static: true, material: 'stone'|'wood'|'leaf'|... }` für Fixes.
+- `raycast(origin, dir, maxDist, { terrain, colliders, actors, ignore, filter })` → `{ distance, point, normal, type:'terrain'|'collider'|'actor', collider, actor, part:'head'|'body' }` oder `null`.
+- `lineOfSight(a, b, filter?)` → bool (Gelände + Kollider, Akteure ignoriert).
+- `moveBody(body, dt)` – Kapselbewegung (Schwerkraft macht der Aufrufer). Setzt `onGround`, `inWater`.
+
+## Akteure (`js/core/actor.js`)
+`id, name, team, isPlayer, position, velocity, yaw, pitch, radius, height, crouching, onGround, inWater, health, maxHealth, alive, kills, deaths, grenades, weapon, mesh, lastAttacker` · `eyePosition()`, `headCenter()`, `forward()`, `flatForward()`, `flatRight()`, `spawn(x,y,z,yaw)`, `die(info)`.
+Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon, headshot, dir, explosive })`. Match vergibt Punkte, löst `'damage'`, `'hit'`, `'kill'` aus und belebt nach 4 s wieder (`'spawn'`).
+
+## Karte (`js/world/layout.js`)
+`BASES`, `TEMPLE`, `WEST_RUINS`, `RIVER` + `riverX(z)`, `LANES`, `pathDist(x,z)`, `WAYPOINTS`, `SPAWNS`, `PROPS` (Liste zerstörbarer Objekte, Typen: crate, crateStack, barrel, hut, wall, fence, tree, tower). Gelände: `js/world/terrain-height.js`. Wasseroberfläche bei `MAP.waterLevel` (−1.2), Flussbett −2.6.
+
+## Dateibesitz (wer was ändern darf)
+- Kern (nur Hauptsitzung): `js/main.js`, `js/config.js`, `js/core/*`, `js/player/*`, `js/world/layout.js`, `js/world/terrain-height.js`, `js/input/state.js`, `js/input/desktop.js`, `js/input/index.js`, `index.html`, `css/style.css`.
+- Braucht ein Helfer eine Änderung im Kern, meldet er sie am Ende genau (Datei, was, warum) statt sie selbst zu machen. Ausnahme: neue Werte in `config.js` darf jeder **anhängen**.
+- Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. ~400 Zeilen je Datei).
+
+## Prüfen
+`NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds 6] [--shot /pfad.png] [--eval "js"] [--query "d=hard&t=5&q=high"]`
+startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS, Zustand und speichert einen Screenshot. `window.__game` = `ctx` im Testmodus. Muss ohne Fehler durchlaufen.

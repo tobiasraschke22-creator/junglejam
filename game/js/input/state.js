@@ -1,0 +1,32 @@
+// Shared input state. Desktop (desktop.js) and touch (touch.js) both write into it.
+// Gameplay code only reads it. Edge flags (jump, reload, grenade, nextWeapon, slot, crouchToggle)
+// are true for exactly one frame; look deltas accumulate between frames and are reset in endFrame().
+export function createInputState() {
+  return {
+    moveX: 0,          // -1 left .. +1 right
+    moveY: 0,          // -1 back .. +1 forward
+    lookX: 0,          // yaw delta in radians this frame (positive = turn right)
+    lookY: 0,          // pitch delta in radians this frame (positive = look up)
+    fire: false,       // held
+    aim: false,        // held (desktop) or toggled (touch)
+    sprint: false,     // held
+    crouch: false,     // held / toggled
+    jump: false,       // edge
+    reload: false,     // edge
+    grenade: false,    // edge
+    nextWeapon: false, // edge
+    slot: 0,           // edge: 1..3 to pick a weapon slot, 0 = none
+    pause: false,      // edge
+  };
+}
+
+export function endFrame(s) {
+  s.lookX = 0;
+  s.lookY = 0;
+  s.jump = false;
+  s.reload = false;
+  s.grenade = false;
+  s.nextWeapon = false;
+  s.slot = 0;
+  s.pause = false;
+}

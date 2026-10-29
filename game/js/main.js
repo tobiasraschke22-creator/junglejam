@@ -1,0 +1,193 @@
+// Entry point: menu -> build world -> game loop -> end screen.
+import * as THREE from 'three';
+import { TEAMS, BOT_NAMES } from './config.js';
+import { Events } from './core/events.js';
+import { Physics } from './core/physics.js';
+import { Match } from './core/match.js';
+import { buildHeightGrid } from './world/terrain-height.js';
+import { PROPS } from './world/layout.js';
+import { createRenderer } from './render/renderer.js';
+import { pickQuality, createAdaptiveResolution } from './render/quality.js';
+import { buildWorld } from './world/index.js';
+import { createDestruct } from './destruct/index.js';
+import { createWeapons } from './weapons/index.js';
+import { createAI } from './ai/index.js';
+import { createInput, isTouchDevice } from './input/index.js';
+import { createHUD } from './ui/hud.js';
+import { createAudio } from './audio/index.js';
+import { Player } from './player/player.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const TEST = params.has('test');
+
+// ------------------------------------------------------------------ menu
+function readSettings() {
+  return {
+    difficulty: $('opt-difficulty').value,
+    teamSize: parseInt($('opt-teamsize').value, 10),
+    quality: $('opt-quality').value,
+    sensitivity: parseFloat($('opt-sens').value),
+  };
+}
+
+function applyParamsToMenu() {
+  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens' };
+  for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
+  try {
+    const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
+    if (saved && !params.has('d')) {
+      $('opt-difficulty').value = saved.difficulty;
+      $('opt-teamsize').value = String(saved.teamSize);
+      $('opt-quality').value = saved.quality;
+      $('opt-sens').value = String(saved.sensitivity);
+    }
+  } catch (e) { /* storage unavailable */ }
+}
+
+function settingsQuery(s, autostart) {
+  const q = new URLSearchParams({ d: s.difficulty, t: s.teamSize, q: s.quality, s: s.sensitivity });
+  if (autostart) q.set('autostart', '1');
+  if (TEST) q.set('test', '1');
+  return '?' + q.toString();
+}
+
+const touch = isTouchDevice();
+$('controls-hint').innerHTML = touch
+  ? 'Linker Daumen: laufen · rechts wischen: umsehen · Knöpfe: schießen, zielen, springen, Granate'
+  : 'WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · Shift sprinten · C ducken · Leertaste springen · R nachladen · 1-3/Q Waffe · G Granate · Esc Pause';
+
+applyParamsToMenu();
+
+let ctx = null;
+let running = false;
+
+$('btn-play').addEventListener('click', () => start(readSettings()));
+$('btn-again').addEventListener('click', () => { location.search = settingsQuery(ctx.settings, true); });
+$('btn-menu').addEventListener('click', () => { location.search = settingsQuery(ctx.settings, false); });
+$('btn-quit').addEventListener('click', () => { location.search = settingsQuery(ctx.settings, false); });
+$('btn-resume').addEventListener('click', () => resume());
+
+if (params.get('autostart') === '1') start(readSettings());
+
+// ------------------------------------------------------------------ start
+async function start(settings) {
+  if (running) return;
+  running = true;
+  try { localStorage.setItem('js-settings', JSON.stringify(settings)); } catch (e) { /* ignore */ }
+  $('btn-play').disabled = true;
+  $('loading').classList.remove('hidden');
+  if (touch) requestFullscreenLandscape();
+  await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
+
+  const quality = pickQuality(settings.quality, touch);
+  const events = new Events();
+  const grid = buildHeightGrid();
+  const physics = new Physics(grid);
+  const r = createRenderer($('app'), quality);
+
+  ctx = {
+    settings, quality, events, grid, physics,
+    renderer: r.renderer, scene: r.scene, camera: r.camera, render: r,
+    time: 0, paused: false, isTouch: touch,
+  };
+  if (TEST) window.__game = ctx;
+
+  ctx.match = new Match(ctx);
+  ctx.input = createInput(ctx);
+  ctx.audio = createAudio(ctx);
+  ctx.world = await buildWorld(ctx);
+  ctx.destruct = createDestruct(ctx);
+  ctx.destruct.build(PROPS);
+  ctx.weapons = createWeapons(ctx);
+  ctx.ai = createAI(ctx);
+
+  ctx.player = new Player({ name: 'Du', team: 'A' });
+  ctx.match.add(ctx.player);
+  ctx.ai.createBots({ A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  ctx.hud = createHUD(ctx);
+  ctx.adaptive = createAdaptiveResolution(ctx.renderer, quality);
+
+  events.on('matchEnd', (e) => showEnd(e));
+
+  ctx.match.start();
+  ctx.audio.unlock();
+
+  $('menu').classList.add('hidden');
+  $('loading').classList.add('hidden');
+  ctx.hud.show();
+  ctx.input.setActive(true);
+
+  document.addEventListener('pointerlockchange', () => {
+    if (!touch && !ctx.input.desktop.locked && !ctx.match.over && !ctx.paused) pause();
+  });
+  window.addEventListener('resize', checkOrientation);
+  checkOrientation();
+
+  const clock = new THREE.Clock();
+  const frame = () => {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, clock.getDelta());
+    tick(dt);
+  };
+  frame();
+}
+
+function tick(dt) {
+  const c = ctx;
+  if (c.input.state.pause && !c.match.over) { c.input.endFrame(); if (!c.paused) pause(); }
+  if (!c.paused) {
+    c.time += dt;
+    c.player.update(dt, c);
+    c.ai.update(dt);
+    c.weapons.update(dt);
+    c.destruct.update(dt);
+    c.match.update(dt);
+    c.world.update(dt);
+    c.audio.update(dt);
+    c.render.followShadow(c.player.position);
+  }
+  c.hud.update(dt);
+  c.adaptive.update(dt);
+  c.render.render();
+  c.input.endFrame();
+}
+
+function pause() {
+  if (!ctx || ctx.match.over) return;
+  ctx.paused = true;
+  ctx.input.setActive(false);
+  ctx.input.state.fire = false;
+  $('pause').classList.remove('hidden');
+  ctx.events.emit('pause', {});
+}
+
+function resume() {
+  ctx.paused = false;
+  $('pause').classList.add('hidden');
+  ctx.input.setActive(true);
+  ctx.events.emit('resume', {});
+}
+
+function showEnd({ winner, score }) {
+  ctx.input.setActive(false);
+  const mine = ctx.player.team;
+  $('end-title').textContent = winner === null ? 'Unentschieden' : winner === mine ? 'Sieg!' : 'Niederlage';
+  $('end-score').innerHTML = `<b style="color:${TEAMS.A.css}">${TEAMS.A.name} ${score.A}</b> : <b style="color:${TEAMS.B.css}">${score.B} ${TEAMS.B.name}</b>`;
+  const rows = [...ctx.match.actors].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
+    .map((a) => `<tr class="${a.team}"><td>${a.isPlayer ? '<b>' + a.name + '</b>' : a.name}</td><td>${a.kills}</td><td>${a.deaths}</td></tr>`).join('');
+  $('end-table').innerHTML = `<table><tr><th>Name</th><th>Abschüsse</th><th>Tode</th></tr>${rows}</table>`;
+  setTimeout(() => $('end').classList.remove('hidden'), 1200);
+}
+
+// ------------------------------------------------------------------ mobile helpers
+function requestFullscreenLandscape() {
+  const el = document.documentElement;
+  const p = el.requestFullscreen?.({ navigationUI: 'hide' }) || el.webkitRequestFullscreen?.();
+  Promise.resolve(p).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+}
+
+function checkOrientation() {
+  const portrait = touch && window.innerHeight > window.innerWidth;
+  $('rotate-hint').classList.toggle('hidden', !portrait);
+}

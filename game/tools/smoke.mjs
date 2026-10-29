@@ -1,0 +1,82 @@
+// Headless smoke test: serves game/, opens it in Chromium, collects console errors,
+// measures frames, optionally runs a script in the page, saves a screenshot.
+//
+// Usage: node game/tools/smoke.mjs [--mobile] [--seconds 6] [--query "d=hard&t=5"]
+//                                  [--shot out.png] [--eval "js expression run after start"]
+//                                  [--menu]   (do not autostart, screenshot the menu)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright')); }
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
+const flag = (name) => args.includes('--' + name);
+
+const mobile = flag('mobile');
+const seconds = parseFloat(opt('seconds', '6'));
+const shot = opt('shot', null);
+const evalExpr = opt('eval', null);
+const menu = flag('menu');
+const query = opt('query', 'd=medium&t=5&q=low');
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let f = path.join(root, u === '/' ? 'index.html' : u);
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const context = await browser.newContext(mobile
+  ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+  : { viewport: { width: 1280, height: 720 } });
+const page = await context.newPage();
+const errors = [];
+const logs = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); else if (m.type() === 'warning' || m.type() === 'log') logs.push(`[${m.type()}] ${m.text()}`); });
+page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message + '\n' + (e.stack || '')));
+page.on('requestfailed', (r) => errors.push('REQUESTFAILED ' + r.url()));
+
+const url = `http://127.0.0.1:${port}/index.html?test=1&${query}${menu ? '' : '&autostart=1'}`;
+await page.goto(url);
+let result = {};
+if (!menu) {
+  await page.waitForFunction(() => window.__game && window.__game.match && window.__game.hud, null, { timeout: 60000 }).catch(() => errors.push('TIMEOUT waiting for game start'));
+  await page.evaluate(() => {
+    window.__frames = 0;
+    const f = () => { window.__frames++; requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+  if (evalExpr) {
+    try { result.eval = await page.evaluate(evalExpr); } catch (e) { errors.push('EVAL ' + e.message); }
+  }
+  await page.waitForTimeout(seconds * 1000);
+  result.fps = await page.evaluate((s) => (window.__frames / s).toFixed(1), seconds);
+  result.state = await page.evaluate(() => {
+    const g = window.__game; if (!g) return null;
+    return {
+      score: g.match.score, timeLeft: Math.round(g.match.timeLeft), actors: g.match.actors.length,
+      alive: g.match.actors.filter((a) => a.alive).length,
+      player: { pos: g.player.position.toArray().map((v) => +v.toFixed(2)), health: g.player.health, alive: g.player.alive },
+      drawCalls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles,
+    };
+  });
+} else {
+  await page.waitForTimeout(1500);
+}
+if (shot) await page.screenshot({ path: shot });
+console.log(JSON.stringify({ url, ...result, errors, logs: logs.slice(0, 15) }, null, 2));
+await browser.close();
+server.close();
+process.exit(errors.length ? 1 : 0);
