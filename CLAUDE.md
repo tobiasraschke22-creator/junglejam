@@ -28,11 +28,15 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - **`.claude/settings.json`:** Hauptsitzung läuft auf Modell `opus`.
 - **`.claude/agents/`:** Fünf Helfer für die Modell-Verteilung – `haiku-schnell`, `sonnet-standard`, `sonnet-gruendlich`, `opus-experte`, `pruefer` (nur prüfen, darf nichts ändern).
 - **Arbeitszweig:** `claude/autopilot-frage-loop-modell-sbte64`.
+- **Spiel „Jungle Strike“:** liegt komplett in `game/` (Start: `game/index.html`). Schnittstellen und Dateibesitz stehen in `game/ARCHITECTURE.md` – zuerst dort lesen statt Code zu durchsuchen. Three.js r170 lokal in `game/vendor/three`.
+- **Spiel testen:** `NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds N] [--shot bild.png] [--eval js]` (headless Chromium, meldet Fehler/FPS/Zustand).
+- **`.github/workflows/pages.yml`:** veröffentlicht `game/` auf GitHub Pages bei Push auf `main` (Pages muss in den Repo-Einstellungen auf „GitHub Actions“ stehen).
 
 ## Projektstand
 
 - 2026-10-29: Bestehendes Projekt erkannt (nur Workflow-Datei `yml`). CLAUDE.md, Modell-Einstellung und Helfer-Team angelegt. Nächster Schritt: erste Idee mit dem Auftraggeber klären.
 - 2026-10-29: Bauplan für Browser-Egoshooter „Jungle Strike“ erstellt (siehe unten). Wartet auf „Führe den Bauplan aus“.
+- 2026-10-29 07:00 UTC: Bauplan-Ausführung gestartet (Ende frühestens 12:00 UTC). Grundgerüst (Physik, Spielregeln, Spieler, Eingabe, Renderer) fertig; fünf Helfer bauen parallel Welt, Zerstörung, Waffen+Sound, Bots, HUD+Touch.
 
 ## Sicherheits-Stände
 
