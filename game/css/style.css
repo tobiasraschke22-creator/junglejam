@@ -144,3 +144,66 @@ button:active { transform: scale(0.98); }
   .sub { display: none; }
   button.big { padding: 10px; font-size: 17px; }
 }
+
+/* ================= Menu / pause / end: military jungle look ================= */
+:root { --warm: #ff9d2e; --olive: #1a2a18; }
+.overlay { background: radial-gradient(ellipse at center, rgba(12, 28, 16, 0.75), rgba(0, 0, 0, 0.92)); }
+.panel {
+  background: linear-gradient(180deg, rgba(20, 32, 18, 0.92), rgba(9, 16, 10, 0.94));
+  border: 1px solid rgba(255, 157, 46, 0.35);
+  border-top: 3px solid var(--warm);
+  border-radius: 6px;
+  position: relative;
+}
+h2 { letter-spacing: 4px; text-transform: uppercase; color: var(--warm); font-weight: 900; }
+button { background: rgba(40, 58, 34, 0.9); border: 1px solid #55703f; border-radius: 4px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+button.big { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b1004; border-radius: 4px; box-shadow: 0 4px 18px rgba(255, 140, 30, 0.35); }
+
+#menu { background: #07130c; padding: 12px; }
+#menu-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: auto; z-index: 0; }
+#menu::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, transparent 30%, rgba(0, 0, 0, 0.55)); z-index: 0; pointer-events: none; }
+.menu-panel { z-index: 1; max-width: 880px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px 28px; background: rgba(8, 16, 10, 0.72); backdrop-filter: blur(3px); align-items: center; }
+.brand { text-align: left; }
+.brand-tag { font-size: 11px; letter-spacing: 3px; color: var(--warm); font-weight: 800; margin-bottom: 6px; }
+.menu-panel h1 { text-align: left; font-size: 62px; line-height: 0.92; letter-spacing: 2px; font-weight: 900; font-family: Impact, "Arial Black", "Haettenschweiler", system-ui, sans-serif; text-transform: uppercase; }
+.menu-panel h1 span { display: block; }
+.menu-panel h1 .w1 { color: #eef5e9; text-shadow: 0 3px 0 #0b1a10, 0 0 24px rgba(155, 225, 93, 0.25); }
+.menu-panel h1 .w2 { color: var(--warm); letter-spacing: 8px; font-size: 0.86em; background: linear-gradient(180deg, #ffd27a, #ff8a1e); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 #4a2200); }
+.menu-panel .sub { text-align: left; margin-top: 10px; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.field { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.field.sens { flex-direction: row; align-items: center; justify-content: space-between; }
+.field select { display: none; }
+.field input[type=range] { flex: 0 0 55%; max-width: 55%; accent-color: var(--warm); }
+.seg { display: flex; gap: 4px; }
+.seg button { flex: 1; padding: 10px 4px; font-size: 14px; min-height: 42px; color: #c8d6c0; background: rgba(30, 44, 26, 0.85); }
+.seg button.on { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b1004; border-color: #ffd08a; }
+#btn-play { margin-top: 4px; font-size: 22px; letter-spacing: 5px; }
+.menu-panel .hint { font-size: 11px; }
+
+#pause .panel, #end .panel { max-width: 440px; }
+#end-title { font-size: 34px; }
+#end-score { text-align: center; margin: 0; font-size: 18px; }
+#end-table { max-height: 38vh; overflow-y: auto; }
+
+/* phone landscape: two compact columns, no scrolling */
+@media (max-height: 460px) {
+  .menu-panel { padding: 10px 16px; gap: 16px; max-width: 760px; }
+  .menu-panel h1 { font-size: 40px; }
+  .menu-panel h1 .w2 { letter-spacing: 5px; }
+  .brand-tag { font-size: 9px; margin-bottom: 3px; }
+  .opts { gap: 5px; }
+  .seg button { min-height: 34px; padding: 6px 2px; font-size: 13px; }
+  #btn-play { font-size: 18px; padding: 8px; }
+  .field { font-size: 10px; gap: 2px; }
+  .menu-panel .hint { display: none; }
+  #end-table { max-height: 30vh; }
+}
+/* portrait / narrow: stacked */
+@media (max-width: 700px) {
+  .menu-panel { grid-template-columns: 1fr; gap: 12px; padding: 16px; max-height: 100%; overflow-y: auto; }
+  .brand { text-align: center; }
+  .menu-panel h1, .menu-panel .sub { text-align: center; }
+  .menu-panel h1 { font-size: 46px; }
+}
+@media (max-width: 700px) and (max-height: 460px) { .menu-panel { grid-template-columns: 1fr 1fr; } }

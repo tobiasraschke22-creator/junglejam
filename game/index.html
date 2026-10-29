@@ -30,38 +30,53 @@
 
   <!-- Menus -->
   <div id="menu" class="overlay">
-    <div class="panel">
-      <h1>JUNGLE <span>STRIKE</span></h1>
-      <p class="sub">Team gegen Team im Dschungel</p>
-      <label>Bot-Schwierigkeit
-        <select id="opt-difficulty">
-          <option value="easy">Leicht</option>
-          <option value="medium" selected>Mittel</option>
-          <option value="hard">Schwer</option>
-          <option value="elite">Elite</option>
-        </select>
-      </label>
-      <label>Spieler pro Team
-        <select id="opt-teamsize">
-          <option value="3">3 gegen 3</option>
-          <option value="5" selected>5 gegen 5</option>
-          <option value="8">8 gegen 8</option>
-        </select>
-      </label>
-      <label>Grafik
-        <select id="opt-quality">
-          <option value="auto" selected>Automatisch</option>
-          <option value="low">Niedrig</option>
-          <option value="medium">Mittel</option>
-          <option value="high">Hoch</option>
-        </select>
-      </label>
-      <label>Empfindlichkeit
-        <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1">
-      </label>
-      <button id="btn-play" class="big">SPIELEN</button>
-      <p class="hint" id="controls-hint"></p>
-      <p class="loading hidden" id="loading">Dschungel wird geladen …</p>
+    <canvas id="menu-bg"></canvas>
+    <div class="panel menu-panel">
+      <div class="brand">
+        <div class="brand-tag">TAKTISCHER DSCHUNGEL-SHOOTER</div>
+        <h1><span class="w1">JUNGLE</span><span class="w2">STRIKE</span></h1>
+        <p class="sub">Team gegen Team &middot; zerst&ouml;rbare Umgebung</p>
+      </div>
+      <div class="opts">
+        <div class="field"><span class="fl">Bot-Schwierigkeit</span>
+          <div class="seg" data-for="opt-difficulty">
+            <button type="button" data-v="easy">Leicht</button><button type="button" data-v="medium">Mittel</button><button type="button" data-v="hard">Schwer</button><button type="button" data-v="elite">Elite</button>
+          </div>
+          <select id="opt-difficulty">
+            <option value="easy">Leicht</option>
+            <option value="medium" selected>Mittel</option>
+            <option value="hard">Schwer</option>
+            <option value="elite">Elite</option>
+          </select>
+        </div>
+        <div class="field"><span class="fl">Spieler pro Team</span>
+          <div class="seg" data-for="opt-teamsize">
+            <button type="button" data-v="3">3 : 3</button><button type="button" data-v="5">5 : 5</button><button type="button" data-v="8">8 : 8</button>
+          </div>
+          <select id="opt-teamsize">
+            <option value="3">3 gegen 3</option>
+            <option value="5" selected>5 gegen 5</option>
+            <option value="8">8 gegen 8</option>
+          </select>
+        </div>
+        <div class="field"><span class="fl">Grafik</span>
+          <div class="seg" data-for="opt-quality">
+            <button type="button" data-v="auto">Auto</button><button type="button" data-v="low">Niedrig</button><button type="button" data-v="medium">Mittel</button><button type="button" data-v="high">Hoch</button>
+          </div>
+          <select id="opt-quality">
+            <option value="auto" selected>Automatisch</option>
+            <option value="low">Niedrig</option>
+            <option value="medium">Mittel</option>
+            <option value="high">Hoch</option>
+          </select>
+        </div>
+        <label class="field sens">Empfindlichkeit
+          <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1">
+        </label>
+        <button id="btn-play" class="big">SPIELEN</button>
+        <p class="hint" id="controls-hint"></p>
+        <p class="loading hidden" id="loading">Dschungel wird geladen &hellip;</p>
+      </div>
     </div>
   </div>
 
@@ -86,5 +101,6 @@
   <div id="rotate-hint" class="hidden">Bitte Handy quer halten 📱↻</div>
 
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/ui/menu.js"></script>
 </body>
 </html>

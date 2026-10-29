@@ -2,6 +2,7 @@
 import { TEAMS } from '../config.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
+import { showTouchTips } from './tips.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -130,8 +131,9 @@ export function createHUD(ctx) {
     map.update(dt);
   }
 
+  let tipsShown = false;
   return {
-    show() { root.classList.remove('hidden'); },
+    show() { root.classList.remove('hidden'); if (ctx.isTouch && !tipsShown) { tipsShown = true; showTouchTips(root); } },
     hide() { root.classList.add('hidden'); },
     update,
   };
