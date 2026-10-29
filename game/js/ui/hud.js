@@ -1,9 +1,138 @@
-// HUD (placeholder – full version in step 7).
+// HUD: scores/timer, health, weapon/ammo, crosshair, death screen. Effects in hud-fx.js, map in minimap.js.
+import { TEAMS } from '../config.js';
+import { createFx } from './hud-fx.js';
+import { createMinimap } from './minimap.js';
+
+const HTML = `
+<div class="h-vig"></div>
+<div class="h-top">
+  <div class="sc sc-A"><span class="sc-name"></span><b class="sc-n">0</b><small class="sc-max"></small></div>
+  <div class="h-timer">10:00</div>
+  <div class="sc sc-B"><b class="sc-n">0</b><small class="sc-max"></small><span class="sc-name"></span></div>
+</div>
+<div class="h-map"></div>
+<div class="h-health">
+  <div class="hp-num"><b>100</b><small>LEBEN</small></div>
+  <div class="hp-bar"><i></i></div>
+</div>
+<div class="h-weapon">
+  <div class="w-name"></div>
+  <div class="w-ammo"><b class="a-mag">0</b><span class="a-res">/ 0</span></div>
+  <div class="w-reload"><i></i><em>NACHLADEN</em></div>
+  <div class="w-gren"></div>
+</div>
+<div class="h-cross"><i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-d"></i></div>
+<div class="h-protect">SPAWN-SCHUTZ AKTIV</div>
+<div class="h-death">
+  <div class="d-title">ELIMINIERT</div>
+  <div class="d-by"></div>
+  <div class="d-count"></div>
+</div>`;
+
 export function createHUD(ctx) {
   const root = document.getElementById('hud');
+  root.classList.toggle('touch', !!ctx.isTouch);
+  root.innerHTML = HTML;
+  const q = (s) => root.querySelector(s);
+  const E = {
+    vig: q('.h-vig'), timer: q('.h-timer'),
+    nameA: q('.sc-A .sc-name'), nameB: q('.sc-B .sc-name'),
+    nA: q('.sc-A .sc-n'), nB: q('.sc-B .sc-n'),
+    hpNum: q('.hp-num b'), hpBar: q('.hp-bar i'), health: q('.h-health'),
+    wName: q('.w-name'), aMag: q('.a-mag'), aRes: q('.a-res'), ammo: q('.w-ammo'),
+    reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
+    cross: q('.h-cross'), protect: q('.h-protect'),
+    death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
+  };
+  root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = '/ ' + ctx.match.scoreLimit; });
+  E.nameA.textContent = TEAMS.A.name.toUpperCase();
+  E.nameB.textContent = TEAMS.B.name.toUpperCase();
+  q('.sc-A').style.setProperty('--tc', TEAMS.A.css);
+  q('.sc-B').style.setProperty('--tc', TEAMS.B.css);
+  q('.sc-' + (ctx.player?.team || 'A')).classList.add('mine');
+
+  const fx = createFx(ctx, root);
+  const map = createMinimap(ctx, q('.h-map'));
+
+  // write only on change (cheap DOM)
+  const cache = new Map();
+  const text = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
+  const flag = (el, cls, on) => { const f = el.__f || (el.__f = {}); if (f[cls] !== on) { f[cls] = on; el.classList.toggle(cls, on); } };
+
+  let gap = 8;
+
+  function pxPerRad() {
+    const fov = (ctx.camera.fov || 75) * Math.PI / 180;
+    return window.innerHeight / (2 * Math.tan(fov / 2));
+  }
+
+  function update(dt) {
+    const p = ctx.player, m = ctx.match;
+    if (!p) return;
+
+    // scores + timer
+    text(E.nA, String(m.score.A));
+    text(E.nB, String(m.score.B));
+    const t = Math.max(0, Math.ceil(m.timeLeft));
+    text(E.timer, String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
+    flag(E.timer, 'warn', t <= 30);
+
+    // health
+    const hp = Math.max(0, Math.ceil(p.health));
+    text(E.hpNum, String(hp));
+    const frac = Math.max(0, Math.min(1, p.health / (p.maxHealth || 100)));
+    E.hpBar.style.width = (frac * 100).toFixed(0) + '%';
+    flag(E.health, 'low', hp < 30 && p.alive);
+    flag(E.health, 'mid', hp >= 30 && hp < 60);
+    flag(E.vig, 'on', hp < 30 && p.alive);
+
+    // weapon
+    let info = {};
+    try { info = ctx.weapons?.hudInfo?.() || {}; } catch (e) { info = {}; }
+    text(E.wName, (info.name || '').toUpperCase());
+    text(E.aMag, String(info.ammo ?? 0));
+    text(E.aRes, '/ ' + (info.reserve ?? 0));
+    flag(E.ammo, 'low', info.mag > 0 && (info.ammo ?? 1) <= Math.ceil(info.mag * 0.25));
+    flag(E.reload, 'on', !!info.reloading);
+    if (info.reloading) E.rBar.style.width = (Math.max(0, Math.min(1, info.reloadProgress || 0)) * 100).toFixed(0) + '%';
+    const gr = info.grenades ?? p.grenades ?? 0;
+    text(E.gren, '●'.repeat(Math.max(0, Math.min(6, gr))) + (gr ? '' : '–') + '  GRANATEN');
+
+    // crosshair
+    const scoped = !!info.scoped;
+    flag(E.cross, 'off', scoped || !p.alive);
+    if (!scoped) {
+      const target = Math.max(5, Math.min(90, (info.spread || 0.01) * pxPerRad() * 1.0 + 4));
+      gap += (target - gap) * Math.min(1, dt * 18);
+      E.cross.style.setProperty('--g', gap.toFixed(1) + 'px');
+    }
+
+    // death screen / spawn protection
+    const dead = !p.alive && !m.over;
+    flag(E.death, 'on', dead);
+    if (dead) {
+      const by = p.lastAttacker;
+      if (by && by !== p) {
+        if (cache.get(E.dBy) !== by.name + by.team) {
+          cache.set(E.dBy, by.name + by.team);
+          E.dBy.textContent = 'von ';
+          const b = document.createElement('b');
+          b.textContent = by.name;
+          b.style.color = TEAMS[by.team]?.css || '#fff';
+          E.dBy.appendChild(b);
+        }
+      } else text(E.dBy, 'Unfall');
+      text(E.dCount, 'Neuer Einsatz in ' + Math.max(1, Math.ceil(p.respawnTimer)));
+    }
+    flag(E.protect, 'on', p.alive && p.protectTimer > 0 && !m.over);
+
+    fx.update(dt);
+    map.update(dt);
+  }
+
   return {
     show() { root.classList.remove('hidden'); },
     hide() { root.classList.add('hidden'); },
-    update(dt) {},
+    update,
   };
 }

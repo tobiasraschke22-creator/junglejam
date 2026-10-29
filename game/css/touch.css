@@ -96,8 +96,9 @@
 .t-btn svg .f { fill: currentColor; }
 .t-btn svg .b { stroke-width: 3.5; }
 .t-btn span {
-  font: 800 calc(8.5px * var(--s)) / 1 system-ui, sans-serif;
-  letter-spacing: 0.6px;
+  font: 800 calc(7.5px * var(--s)) / 1 system-ui, sans-serif;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
   opacity: 0.85;
 }
 .t-btn.down {
@@ -117,9 +118,9 @@
 .b-jump    { --d: 58; --x: 38;  --y: 134; }
 .b-aim     { --d: 58; --x: 134; --y: 88; }
 .b-reload  { --d: 50; --x: 138; --y: 20; }
-.b-crouch  { --d: 50; --x: 198; --y: 40; }
+.b-crouch  { --d: 54; --x: 198; --y: 40; }
 .b-weapon  { --d: 50; --x: 206; --y: 108; }
-.b-grenade { --d: 52; --x: 50;  --y: 200; }
+.b-grenade { --d: 56; --x: 50;  --y: 200; }
 .b-pause   { --d: 38; --x: 8;   --y: 0; right: calc(var(--sr) + 8px); bottom: auto; top: calc(var(--st) + 8px); opacity: 0.8; }
 .b-pause span { display: none; }
 
