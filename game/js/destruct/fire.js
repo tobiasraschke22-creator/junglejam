@@ -19,7 +19,7 @@ export function createFire(S) {
   const rateK = qk === 'low' ? 0.6 : 1;
   const burning = [];
   let tick = 0, crackleT = 0, time = 0;
-  const lights = qk === 'low' ? [] : [0, 1].map(() => {
+  const lights = qk !== 'high' ? [] : [0, 1].map(() => {
     const l = new THREE.PointLight(0xff8a30, 0, 11, 2);
     l.position.set(0, -200, 0);
     ctx.scene.add(l);
