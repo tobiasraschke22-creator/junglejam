@@ -82,8 +82,8 @@ export class Match {
     if (killer && killer !== victim) {
       killer.kills++;
       this.score[killer.team]++;
-    } else {
-      // suicide: point for the other team
+    } else if (this.ctx.settings.mode !== 'sandbox') {
+      // suicide: point for the other team (not in the sandbox, which keeps no score)
       this.score[victim.team === 'A' ? 'B' : 'A']++;
     }
     this.ctx.events.emit('kill', { killer: killer || victim, victim, weapon: info?.weapon || null, headshot: !!info?.headshot });

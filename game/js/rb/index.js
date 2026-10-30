@@ -63,6 +63,16 @@ export function createRigidWorld(ctx) {
     wakeNear((bb.minX + bb.maxX) / 2, (bb.minZ + bb.maxZ) / 2, Math.max(bb.maxX - bb.minX, bb.maxZ - bb.minZ) / 2 + 2);
   });
 
+  // cannon-es iterates world.bodies by a cached length inside step(); removing a body from an
+  // event fired during the step (sleep, collide) corrupts that loop. Queue such removals instead.
+  let stepping = false;
+  const deferredRemovals = [];
+  const rawRemoveBody = world.removeBody.bind(world);
+  world.removeBody = (b) => {
+    if (stepping) { if (!deferredRemovals.includes(b)) deferredRemovals.push(b); }
+    else rawRemoveBody(b);
+  };
+
   function dispose(e) {
     const i = list.indexOf(e);
     if (i >= 0) list.splice(i, 1);
@@ -160,7 +170,10 @@ export function createRigidWorld(ctx) {
         for (const w of woke) wakeNear(w[0], w[1], w[2]);
       }
       const T1 = performance.now();
-      world.step(fixedDt, dt, maxSub);
+      stepping = true;
+      try { world.step(fixedDt, dt, maxSub); } finally { stepping = false; }
+      // bodies removed from inside step callbacks (e.g. 'sleep' events) are removed now
+      while (deferredRemovals.length) rawRemoveBody(deferredRemovals.shift());
       const T2 = performance.now();
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
