@@ -2,7 +2,7 @@
 // a log roof carrying a sandbag parapet. Strong: bullets chip, grenades / barrels / rockets bring it down.
 import { groundRange, tint } from './util.js';
 
-const BH = 0.46, ROWS = 5, BW = 0.9, BD = 0.6;
+const BH = 0.4, ROWS = 6, BW = 0.9, BD = 0.6;
 
 function edges(L, bw, odd) {
   const cols = Math.max(1, Math.round(L / bw)), w = L / cols, e = [];
@@ -16,7 +16,10 @@ function edges(L, bw, odd) {
 export function buildBunker(S, p, rnd) {
   const w = p.w, d = p.d;
   const g = groundRange(S.physics, p.x, p.z, w / 2 + 0.6, d / 2 + 0.6, p.rot);
-  const obj = S.obj('bunker', p, g.min - 0.4);
+  const gAt = (lx, lz) => S.physics.heightAt(p.x + lx * Math.cos(p.rot) + lz * Math.sin(p.rot), p.z - lx * Math.sin(p.rot) + lz * Math.cos(p.rot));
+  const gF = gAt(0, d / 2 + 0.7), gB = gAt(0, -d / 2 - 0.7);
+  const entr = gB <= gF ? 'B' : 'F';           // entrance on the lower side so the door is not buried
+  const obj = S.obj('bunker', p, (entr === 'B' ? gB : gF) - 0.05);
   obj.chunkByCell = true;
   const col = () => tint(rnd, [1, 1, 1], 0.1);
   const HT = ROWS * BH;
@@ -29,18 +32,20 @@ export function buildBunker(S, p, rnd) {
     const rp = [];
     for (let r = 0; r < ROWS; r++) {
       const e = edges(L, BW, r % 2 === 1), list = [];
+      let run = 0, k = 0;
       for (let i = 0; i < e.length - 1; i++) {
         const x0 = e[i], x1 = e[i + 1], cc = (x0 + x1) / 2, ww = x1 - x0;
         if (ww < 0.2) continue;
-        if (skip && skip(r, center + x0, center + x1)) continue;
+        if (skip && skip(r, center + x0, center + x1)) { run++; k = 0; continue; }
         const size = axis === 'x' ? [ww * 0.985, BH * 0.985, BD * 0.97] : [BD * 0.97, BH * 0.985, ww * 0.985];
         const at = axis === 'x' ? [center + cc, (r + 0.5) * BH, fixed] : [fixed, (r + 0.5) * BH, center + cc];
         const part = S.part(obj, { pool: 'concrete', at, size, rot: [0, 0, 0], hp: 300 * (0.9 + rnd() * 0.2), mat: 'concrete', tint: col(), frag: 3, kind: 'block' });
         part.a0 = center + x0; part.a1 = center + x1; part.wallId = id;
         list.push(part);
-        const k = `${id}:${Math.floor((cc + L / 2) / (BW * 2))}:${Math.floor(r / 2)}`;
-        if (!cells.has(k)) cells.set(k, []);
-        cells.get(k).push(part);
+        const ck = `${id}:${r}:${run}:${Math.floor(k / 2)}`;
+        k++;
+        if (!cells.has(ck)) cells.set(ck, []);
+        cells.get(ck).push(part);
         if (r === ROWS - 1 && (id === 'L' || id === 'R')) tops[id === 'L' ? 'left' : 'right'].push(part);
       }
       rp.push(list);
@@ -53,8 +58,12 @@ export function buildBunker(S, p, rnd) {
   }
 
   const slitC = [-w * 0.3, 0, w * 0.3];
-  wall('F', 'x', d / 2 - BD / 2, w, 0, (r, a, b) => r === 2 && slitC.some((c) => a < c + 0.4 && b > c - 0.4));
-  wall('B', 'x', -d / 2 + BD / 2, w, 0, (r, a, b) => r <= 3 && a < 0.7 && b > -0.7);
+  const slitRow = (gHigh) => Math.max(2, Math.min(4, Math.ceil((gHigh - obj.y + 0.9) / BH) - 1));
+  const sRow = slitRow(entr === 'B' ? gF : gB);
+  const slits = (r, a, b) => r === sRow && slitC.some((c) => a < c + 0.4 && b > c - 0.4);
+  const door = (r, a, b) => r <= 4 && a < 0.7 && b > -0.7;
+  wall('F', 'x', d / 2 - BD / 2, w, 0, entr === 'F' ? door : slits);
+  wall('B', 'x', -d / 2 + BD / 2, w, 0, entr === 'B' ? door : slits);
   wall('L', 'z', -w / 2 + BD / 2, d - 2 * BD, 0, null);
   wall('R', 'z', w / 2 - BD / 2, d - 2 * BD, 0, null);
   for (const parts of cells.values()) S.cell(obj, parts, { material: 'concrete' });
