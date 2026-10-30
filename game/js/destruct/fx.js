@@ -117,7 +117,7 @@ export function createFx(ctx) {
         const sp = speed * (0.5 + rnd() * 0.9);
         const dx = dir ? dir.x : 0, dy = dir ? dir.y : 1, dz = dir ? dir.z : 0;
         emit(x, y, z, dx * sp + (rnd() - 0.5) * sp * spread, dy * sp + rnd() * sp * 0.3, dz * sp + (rnd() - 0.5) * sp * spread,
-          0.6 + rnd() * 0.7, 0.13, 0.08, [0.72 + rnd() * 0.2, 0.85, 1], 15, 0.3, 0.85, 1);
+          0.6 + rnd() * 0.7, 0.26, 0.14, [0.78 + rnd() * 0.2, 0.9, 1], 15, 0.3, 0.9, 1);
       }
     },
     /** Low ground wave: a ring of mist expanding outward. */

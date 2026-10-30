@@ -103,6 +103,7 @@ export function buildWaterTower(S, p, rnd) {
       S.fx.water(pos.x, pos.y + 0.5, pos.z, 18, 14, null, 0.5);
       S.fx.wave(pos.x, S.physics.heightAt(pos.x, pos.z), pos.z, 7, 28);
       S.fx.dust(pos.x, pos.y, pos.z, 6, [0.6, 0.5, 0.38], 1.2, 3);
+      S.fx.dust(pos.x, pos.y + 0.6, pos.z, 10, [0.85, 0.93, 1], 1.5, 5);
       S.fire?.extinguishArea(pos, 6.5);
       S.sound('wood_break', pos);
       S.sound('water_burst', pos);
