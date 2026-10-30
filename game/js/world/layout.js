@@ -140,6 +140,8 @@ const HALF = [
   // Large multi-storey structures (built by js/destruct; vegetation keeps clear by w/d)
   { type: 'house2', x: -30, z: -36, rot: 0.35, w: 9, d: 7 },
   { type: 'bunker', x: 18, z: -44, rot: -0.25, w: 7, d: 5 },
+  // Water tower at each base (topples when its legs break, tank bursts)
+  { type: 'watertower', x: 17, z: -104, rot: 0.3 },
   // Propane gas tanks (vent and rocket around when shot, then explode)
   { type: 'gastank', x: -9, z: -90, rot: 0.4 },
   { type: 'gastank', x: 13, z: -88, rot: 1.2 },
