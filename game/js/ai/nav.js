@@ -119,7 +119,7 @@ export class NavGrid extends GridBase {
         if (this.stamp[ni] !== stamp || ng < g[ni]) {
           this.stamp[ni] = stamp;
           g[ni] = ng; parent[ni] = cur;
-          const h = (Math.hypot(nx_[ni] - goalX, nz_[ni] - goalZ) / CELL) * 1.1 * CELL * 0.5;
+          const h = Math.hypot(nx_[ni] - goalX, nz_[ni] - goalZ) * 1.25;       // slightly greedy: far fewer expansions
           this._push(ni, ng + h);
         }
       }
