@@ -114,6 +114,25 @@ export function createMinimap(ctx, root) {
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     const rr = Math.max(2.4, size * 0.026) / sc;
 
+    const cq = ctx.match.conquest;
+    if (cq) {
+      for (const f of cq.flags) {
+        const col = f.owner ? TEAMS[f.owner].css : '#9aa39a';
+        const R = Math.max(5, size * 0.055) / sc;
+        g.save();
+        g.translate(f.x, f.z);
+        g.rotate(-p.yaw);
+        g.beginPath();
+        g.moveTo(0, -R); g.lineTo(R, 0); g.lineTo(0, R); g.lineTo(-R, 0); g.closePath();
+        g.fillStyle = col; g.fill();
+        g.lineWidth = (f.contested ? 2.4 : 1.4) / sc; g.strokeStyle = f.contested ? '#fff' : 'rgba(0,0,0,0.8)'; g.stroke();
+        g.fillStyle = '#000';
+        g.font = `bold ${R * 1.15}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(f.id, 0, R * 0.05);
+        g.restore();
+      }
+    }
+
     for (const a of ctx.match.actors) {
       if (a === p || !a.alive) continue;
       const mine = a.team === p.team;

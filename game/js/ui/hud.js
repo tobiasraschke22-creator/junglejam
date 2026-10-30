@@ -11,6 +11,8 @@ const HTML = `
   <div class="h-timer">10:00</div>
   <div class="sc sc-B"><b class="sc-n">0</b><small class="sc-max"></small><span class="sc-name"></span></div>
 </div>
+<div class="h-flags"></div>
+<div class="h-cap"><div class="cap-t"></div><div class="cap-bar"><i></i></div></div>
 <div class="h-map"></div>
 <div class="h-health">
   <div class="hp-num"><b>100</b><small>LEBEN</small></div>
@@ -31,6 +33,7 @@ const HTML = `
 <div class="h-usehint"></div>
 <div class="h-streak"><i></i><i></i><i></i></div>
 <div class="h-toast"></div>
+<div class="h-toast2"></div>
 <div class="h-incoming">ARTILLERIE! IN DECKUNG!</div>
 <div class="h-cross"><i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-d"></i></div>
 <div class="h-protect">SPAWN-SCHUTZ AKTIV</div>
@@ -53,7 +56,7 @@ export function createHUD(ctx) {
     wName: q('.w-name'), aMag: q('.a-mag'), aRes: q('.a-res'), ammo: q('.w-ammo'),
     reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
     cross: q('.h-cross'), protect: q('.h-protect'),
-    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'),
+    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'), flags: q('.h-flags'), cap: q('.h-cap'), capT: q('.cap-t'), capBar: q('.cap-bar i'), toast2: q('.h-toast2'),
     death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = Number.isFinite(ctx.match.scoreLimit) ? '/ ' + ctx.match.scoreLimit : ''; });
@@ -62,6 +65,31 @@ export function createHUD(ctx) {
   q('.sc-A').style.setProperty('--tc', TEAMS.A.css);
   q('.sc-B').style.setProperty('--tc', TEAMS.B.css);
   q('.sc-' + (ctx.player?.team || 'A')).classList.add('mine');
+
+  // ---- conquest (flags + tickets); inactive when ctx.match.conquest is missing
+  const cq = ctx.match.conquest || null;
+  const flagEls = [];
+  let ticketWarned = false;
+  if (cq) {
+    root.classList.add('conquest');
+    root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = 'Tickets'; });
+    for (const f of cq.flags) {
+      const d = document.createElement('div');
+      d.className = 'fb';
+      d.innerHTML = `<div class="fb-ring"><div class="fb-core">${f.id}</div></div>`;
+      E.flags.appendChild(d);
+      flagEls.push(d);
+    }
+    const toast2 = (msg, col) => {
+      E.toast2.textContent = msg; E.toast2.style.color = col;
+      E.toast2.classList.remove('go'); void E.toast2.offsetWidth; E.toast2.classList.add('go');
+    };
+    ctx.events.on('flagCaptured', ({ flag, team }) => {
+      const mine = team === ctx.player?.team;
+      toast2(mine ? `Flagge ${flag.id} eingenommen!` : `Flagge ${flag.id} verloren!`, TEAMS[team].css);
+    });
+    E.toast2.__fn = toast2;
+  }
 
   const fx = createFx(ctx, root);
   const map = createMinimap(ctx, q('.h-map'));
@@ -84,13 +112,45 @@ export function createHUD(ctx) {
     return window.innerHeight / (2 * Math.tan(fov / 2));
   }
 
+  function updateConquest(p) {
+    cq.flags.forEach((f, i) => {
+      const el = flagEls[i], ring = el.firstChild;
+      const col = f.owner ? TEAMS[f.owner].css : '#8a948a';
+      const pc = f.progress > 0 ? TEAMS.A.css : f.progress < 0 ? TEAMS.B.css : 'transparent';
+      const key = col + pc + Math.round(Math.abs(f.progress) * 100);
+      if (el.__k !== key) {
+        el.__k = key;
+        el.style.setProperty('--fc', col);
+        ring.style.background = `conic-gradient(${pc} ${Math.abs(f.progress) * 360}deg, rgba(255,255,255,0.18) 0)`;
+      }
+      flag(el, 'contested', !!f.contested);
+    });
+    const mine = cq.tickets[p.team];
+    flag(p.team === 'A' ? E.nA : E.nB, 'warn', mine < 30);
+    if (mine < 30 && !ticketWarned) { ticketWarned = true; E.toast2.__fn?.(`Nur noch ${Math.ceil(mine)} Tickets!`, '#ff6a5a'); }
+    const f = p.alive ? cq.flags.find((x) => cq.inside(x, p)) : null;
+    flag(E.cap, 'on', !!f);
+    if (f) {
+      const sign = p.team === 'A' ? 1 : -1, me = f.progress * sign;
+      const en = p.team === 'A' ? 'B' : 'A';
+      let st = 'wird eingenommen';
+      if (f.contested) st = 'umkämpft';
+      else if (f.owner === p.team && me >= 0.999) st = 'verteidigt';
+      else if (f.owner === p.team) st = 'wird gehalten';
+      text(E.capT, `FLAGGE ${f.id} – ${f.name.toUpperCase()} ${st} (${f.count[p.team]} : ${f.count[en]})`);
+      E.capBar.style.width = (Math.abs(f.progress) * 100).toFixed(0) + '%';
+      E.capBar.style.background = f.progress >= 0 ? TEAMS.A.css : TEAMS.B.css;
+    }
+  }
+
   function update(dt) {
     const p = ctx.player, m = ctx.match;
     if (!p) return;
 
-    // scores + timer
-    text(E.nA, String(m.score.A));
-    text(E.nB, String(m.score.B));
+    // scores (or conquest tickets) + timer
+    text(E.nA, String(cq ? Math.ceil(cq.tickets.A) : m.score.A));
+    text(E.nB, String(cq ? Math.ceil(cq.tickets.B) : m.score.B));
+    if (cq) updateConquest(p);
     const t = Math.max(0, Math.ceil(m.timeLeft));
     text(E.timer, Number.isFinite(t) ? String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : '∞');
     flag(E.timer, 'warn', t <= 30);
