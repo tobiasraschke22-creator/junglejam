@@ -79,6 +79,7 @@ export class NavGrid extends GridBase {
     if (!starts.length) return null;
     if (!this.nearestFree(gx, gz, tmp, 8, gy, gy !== undefined) && !this.nearestFree(gx, gz, tmp, 10)) return null;
     const goal = tmp.node, goalX = tmp.x, goalZ = tmp.z, goalY = tmp.y;
+    this._deadline = performance.now() + 2.8;
     let best = null;
     for (let si = 0; si < starts.length; si++) {
       const r = this._search(starts[si], goal, goalX, goalZ, goalY);
@@ -103,7 +104,7 @@ export class NavGrid extends GridBase {
       if (this.closed[cur] === stamp) continue;
       this.closed[cur] = stamp;
       if (cur === goal) { found = true; break; }
-      if (++expanded > 12000) break;
+      if (++expanded > 7000 || ((expanded & 255) === 0 && performance.now() > this._deadline)) break;   // never stall a frame
       const hh = Math.hypot(nx_[cur] - goalX, nz_[cur] - goalZ) + Math.abs(sh[cur] - goalY) * 1.5;
       if (hh < bestH) { bestH = hh; bestNode = cur; }
       const c = (cur / K) | 0, cz = (c / n) | 0, cx = c - cz * n;
@@ -175,7 +176,7 @@ export class PathService {
   update() {
     let done = 0;
     const t0 = performance.now();
-    while (this.queue.length && done < this.perFrame && performance.now() - t0 < 5) {
+    while (this.queue.length && done < this.perFrame && performance.now() - t0 < 2.5) {
       const bot = this.queue.shift();
       bot.pathQueued = false;
       const req = bot.pathReq;

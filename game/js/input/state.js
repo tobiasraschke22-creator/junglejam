@@ -17,6 +17,7 @@ export function createInputState() {
     nextWeapon: false, // edge
     slot: 0,           // edge: 1..3 to pick a weapon slot, 0 = none
     pause: false,      // edge
+    use: false,        // edge: enter/leave vehicle (E key / touch button)
   };
 }
 
@@ -29,4 +30,5 @@ export function endFrame(s) {
   s.nextWeapon = false;
   s.slot = 0;
   s.pause = false;
+  s.use = false;
 }

@@ -26,6 +26,7 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 | `ai` | `createAI(ctx)` → `{ createBots({A,B}, names), update(dt) }` |
 | `hud` | `createHUD(ctx)` → `{ show(), hide(), update(dt) }` |
 | `rb` | `js/rb/index.js` `createRigidWorld(ctx)` – cannon-es Starrkörper-Welt (Trümmer, Einstürze, Ragdolls). Import: `import * as CANNON from 'cannon-es'` (lokal `vendor/cannon-es`). Wird vor `destruct` erzeugt, `rb.update(dt)` läuft nach `destruct.update` |
+| `vehicles` | `js/vehicles/index.js` `createVehicles(ctx)` → `{ list, update(dt), nearest(actor, maxDist), hudInfo() }`. Fährt der Spieler, ist `ctx.player.vehicle` gesetzt; `player.update` kehrt dann sofort zurück, das Fahrzeug bewegt Spieler + Kamera. Ein-/Aussteigen: `input.state.use` (Taste E/F, Touch-Knopf) |
 | `audio` | `createAudio(ctx)` → `{ unlock(), play(name, position?, opts?), update(dt) }` |
 | `time`, `paused`, `isTouch` | |
 
@@ -50,7 +51,7 @@ Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon,
 ## Dateibesitz (wer was ändern darf)
 - Kern (nur Hauptsitzung): `js/main.js`, `js/config.js`, `js/core/*`, `js/player/*`, `js/world/layout.js`, `js/world/terrain-height.js`, `js/input/state.js`, `js/input/desktop.js`, `js/input/index.js`, `index.html`, `css/style.css`.
 - Braucht ein Helfer eine Änderung im Kern, meldet er sie am Ende genau (Datei, was, warum) statt sie selbst zu machen. Ausnahme: neue Werte in `config.js` darf jeder **anhängen**.
-- `js/rb/` gehört dem Zerstörungs-Helfer.
+- `js/rb/` gehört dem Zerstörungs-Helfer. `js/vehicles/` gehört dem Waffen-Helfer.
 - Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. ~400 Zeilen je Datei).
 
 ## Prüfen

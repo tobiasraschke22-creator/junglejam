@@ -17,6 +17,7 @@ export function attachDesktop(state, canvas, getSensitivity) {
       case 'Space': state.jump = true; e.preventDefault(); break;
       case 'KeyR': state.reload = true; break;
       case 'KeyG': state.grenade = true; break;
+      case 'KeyE': case 'KeyF': state.use = true; break;
       case 'KeyQ': state.nextWeapon = true; break;
       case 'Digit1': state.slot = 1; break;
       case 'Digit2': state.slot = 2; break;

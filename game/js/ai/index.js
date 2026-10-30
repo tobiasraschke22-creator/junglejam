@@ -97,14 +97,19 @@ export function createAI(ctx) {
   ev.on('navChanged', navDirty);
   ev.on('destroyed', (e) => navDirty(e && e.bounds));
 
+  const replanRects = [];
+  let replanSince = 0;
+  const lowQ = ctx.quality && ctx.quality.key === 'low';
+
+  /** Queue changed areas, rebuild a few cells per frame, re-plan affected paths once the area is up to date. */
   function flushNav() {
-    if (!pendingNav.length) return;
-    for (const r of pendingNav) {
-      nav.refresh(r.minX, r.minZ, r.maxX, r.maxZ);
-      for (const b of bots) if (b.alive && b.pathTouches(r)) b.replan = true;
-    }
+    for (const r of pendingNav) { nav.refresh(r.minX, r.minZ, r.maxX, r.maxZ); if (!replanRects.length) replanSince = S.time; replanRects.push(r); }
     pendingNav.length = 0;
-    nav.settle();
+    nav.process(lowQ ? 1.5 : 2.5);
+    if (replanRects.length && (nav.pending === 0 || S.time - replanSince > 3)) {
+      for (const r of replanRects) for (const b of bots) if (b.alive && b.pathTouches(r)) b.replan = true;
+      replanRects.length = 0;
+    }
   }
 
   return {

@@ -11,6 +11,7 @@ import { pickQuality, createAdaptiveResolution } from './render/quality.js';
 import { buildWorld } from './world/index.js';
 import { createDestruct } from './destruct/index.js';
 import { createRigidWorld } from './rb/index.js';
+import { createVehicles } from './vehicles/index.js';
 import { createWeapons } from './weapons/index.js';
 import { createAI } from './ai/index.js';
 import { createInput, isTouchDevice } from './input/index.js';
@@ -137,6 +138,7 @@ async function start(settings) {
         ctx.weapons.update(step);
         ctx.destruct.update(step);
         ctx.rb.update(step);
+        ctx.vehicles.update(step);
         ctx.match.update(step);
         ctx.input.endFrame();
       }
@@ -157,6 +159,7 @@ async function start(settings) {
   ctx.player = new Player({ name: 'Du', team: 'A' });
   ctx.match.add(ctx.player);
   ctx.ai.createBots({ A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  ctx.vehicles = createVehicles(ctx);
   ctx.hud = createHUD(ctx);
   ctx.adaptive = createAdaptiveResolution(ctx.renderer, quality);
 
@@ -207,6 +210,7 @@ function tick(dt) {
     c.weapons.update(dt);
     c.destruct.update(dt);
     c.rb.update(dt);
+    c.vehicles.update(dt);
     c.match.update(dt);
     c.world.update(dt);
     c.audio.update(dt);

@@ -43,6 +43,8 @@ export class Player extends Actor {
     const input = ctx.input.state;
     if (!this.alive) { this.updateDeathCam(dt, ctx); return; }
     if (ctx.match.over) { this.velocity.set(0, 0, 0); this.updateCamera(dt, ctx, 0); return; }
+    // while driving, the vehicle system moves the player and sets the camera
+    if (this.vehicle) return;
 
     // --- look
     this.yaw -= input.lookX;

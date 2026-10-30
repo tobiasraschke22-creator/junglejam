@@ -43,6 +43,25 @@ export class NavGrid {
     this._list = []; this._cand = [];
     this._tmp = { x: 0, z: 0, y: 0 };
     this.floodDirty = false;
+    this.dirtyFlag = new Uint8Array(N); this.dq = []; this.dqHead = 0;       // cells waiting for a surface rebuild
+    this.pairFlag = new Uint8Array(N); this.pq = []; this.pqHead = 0;        // cells waiting for an edge rebuild
+    this._near = [];
+    this.lastFlood = -9;
+  }
+
+  /** Colliders whose bounding box is within r of (x,z) (the physics hash returns whole 8 m buckets). */
+  _nearList(x, z, r) {
+    const all = this.ph.query(x - r, z - r, x + r, z + r, this._list), out = this._near;
+    out.length = 0;
+    for (let i = 0; i < all.length; i++) {
+      const c = all[i];
+      if (!c.active) continue;
+      let ex, ez;
+      if (c.kind === 'cyl') { ex = ez = c.r; }
+      else { const ac = Math.abs(c.cos), as = Math.abs(c.sin); ex = ac * c.hx + as * c.hz; ez = as * c.hx + ac * c.hz; }
+      if (Math.abs(c.cx - x) <= ex + r && Math.abs(c.cz - z) <= ez + r) out.push(c);
+    }
+    return out;
   }
 
   cellX(x) { return Math.min(this.n - 1, Math.max(0, Math.floor((x - this.origin) / CELL))); }
@@ -58,19 +77,65 @@ export class NavGrid {
     this.version++;
   }
 
-  /** Re-evaluate cells touching a world rectangle (after destruction). */
+  /** Queue the cells touching a world rectangle for re-evaluation (after destruction); see process(). */
   refresh(minX, minZ, maxX, maxZ) {
     const x0 = this.cellX(minX - 3), x1 = this.cellX(maxX + 3), z0 = this.cellZ(minZ - 3), z1 = this.cellZ(maxZ + 3);
-    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) this._surfaces(ix, iz);
-    for (let iz = Math.max(0, z0 - 1); iz <= Math.min(this.n - 1, z1 + 1); iz++) {
-      for (let ix = Math.max(0, x0 - 1); ix <= Math.min(this.n - 1, x1 + 1); ix++) this._pairs(ix, iz);
+    const n = this.n;
+    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+      const c = iz * n + ix;
+      if (!this.dirtyFlag[c]) { this.dirtyFlag[c] = 1; this.dq.push(c); }
     }
-    this.floodDirty = true;
     this.version++;
   }
 
-  /** Call once per frame after refresh() batches. */
-  settle() { if (this.floodDirty) { this.floodDirty = false; this._flood(); } }
+  get pending() { return this.dq.length - this.dqHead + this.pq.length - this.pqHead; }
+
+  /** Rebuild queued cells within a time budget (ms). Surfaces first, then edges, then the reachability flood. */
+  process(budgetMs) {
+    if (!this.pending && !this.floodDirty) return;
+    const t0 = performance.now(), n = this.n;
+    let k = 0;
+    while (this.dqHead < this.dq.length) {
+      const c = this.dq[this.dqHead++];
+      this.dirtyFlag[c] = 0;
+      const cz = (c / n) | 0, cx = c - cz * n;
+      this._surfaces(cx, cz);
+      this._clearEdges(cx, cz);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const jx = cx + dx, jz = cz + dz;
+        if (jx < 0 || jz < 0 || jx >= n || jz >= n) continue;
+        const j = jz * n + jx;
+        if (!this.pairFlag[j]) { this.pairFlag[j] = 1; this.pq.push(j); }
+      }
+      this.floodDirty = true; this.floodRestart = true;
+      if (performance.now() - t0 > budgetMs) return;
+    }
+    this.dq.length = 0; this.dqHead = 0;
+    while (this.pqHead < this.pq.length) {
+      const c = this.pq[this.pqHead++];
+      this.pairFlag[c] = 0;
+      const cz = (c / n) | 0, cx = c - cz * n;
+      this._pairs(cx, cz);
+      if (performance.now() - t0 > budgetMs) return;
+    }
+    this.pq.length = 0; this.pqHead = 0;
+    if (this.floodDirty) {
+      if (this.floodRun && this.floodRestart) { this.floodRun = false; this.floodRestart = false; }
+      if (this._flood(Math.max(0.5, budgetMs - (performance.now() - t0)))) this.floodDirty = false;
+    }
+  }
+
+  /** Drop every edge into / out of a cell whose surfaces were just rebuilt (stale layer indices). */
+  _clearEdges(ix, iz) {
+    const n = this.n, c = iz * n + ix, e = this.edge;
+    e.fill(255, c * K * 8, (c * K + K) * 8);
+    for (let d = 0; d < 8; d++) {
+      const jx = ix + NB[d][0], jz = iz + NB[d][1];
+      if (jx < 0 || jz < 0 || jx >= n || jz >= n) continue;
+      const j = jz * n + jx;
+      for (let m = 0; m < K; m++) e[(j * K + m) * 8 + (d ^ 1)] = 255;
+    }
+  }
 
   // ------------------------------------------------------------ surfaces
   _surfaces(ix, iz) {
@@ -78,7 +143,7 @@ export class NavGrid {
     const cx = this.centerX(ix), cz = this.centerX(iz);
     const g = ph.heightAt(cx, cz);
     this.gh[i] = g;
-    const list = ph.query(cx - 5, cz - 5, cx + 5, cz + 5, this._list);
+    const list = this._nearList(cx, cz, 2.6);
     const cand = this._cand; cand.length = 0;
     cand.push({ h: g, x: cx, z: cz, t: 1 });
     for (let k = 0; k < list.length; k++) {
@@ -175,7 +240,7 @@ export class NavGrid {
       for (let k = 0; k < K; k++) e[(a * K + k) * 8 + dI] = 255;
       for (let m = 0; m < K; m++) e[(b * K + m) * 8 + (dI ^ 1)] = 255;
       if (!nb) continue;
-      if (!list) list = ph.query(this.centerX(ix) - 5, this.centerX(iz) - 5, this.centerX(ix) + 5, this.centerX(iz) + 5, this._list);
+      if (!list) list = this._nearList(this.centerX(ix), this.centerX(iz), 3.8);
       let bestAB = null, bestBA = null;
       for (let k = 0; k < na; k++) {
         const A = a * K + k;
@@ -197,12 +262,17 @@ export class NavGrid {
     }
   }
 
-  /** Mark every node connected to a terrain node. */
-  _flood() {
+  /** Mark every node connected to a terrain node (budgetMs <= 0: run to completion). Resumable. */
+  _flood(budgetMs = 0) {
     const n = this.n, reach = this.reach, q = this.cells, e = this.edge;
-    reach.fill(0);
-    let head = 0, tail = 0;
-    for (let c = 0; c < n * n; c++) for (let k = 0; k < this.sn[c]; k++) { const nd = c * K + k; if (this.sg[nd]) { reach[nd] = 1; q[tail++] = nd; } }
+    if (!this.floodRun) {
+      reach.fill(0);
+      let tail = 0;
+      for (let c = 0; c < n * n; c++) for (let k = 0; k < this.sn[c]; k++) { const nd = c * K + k; if (this.sg[nd]) { reach[nd] = 1; q[tail++] = nd; } }
+      this.fHead = 0; this.fTail = tail; this.floodRun = true;
+    }
+    const t0 = performance.now();
+    let head = this.fHead, tail = this.fTail, cnt = 0;
     while (head < tail) {
       const nd = q[head++], c = (nd / K) | 0, cz = (c / n) | 0, cx = c - cz * n;
       for (let d = 0; d < 8; d++) {
@@ -211,7 +281,11 @@ export class NavGrid {
         const nn = ((cz + NB[d][1]) * n + cx + NB[d][0]) * K + m;
         if (!reach[nn]) { reach[nn] = 1; q[tail++] = nn; }
       }
+      if (budgetMs > 0 && (++cnt & 511) === 0 && performance.now() - t0 > budgetMs) break;
     }
+    this.fHead = head; this.fTail = tail;
+    if (head >= tail) { this.floodRun = false; return true; }
+    return false;
   }
 
   // ---------------------------------------------------------- queries
