@@ -46,11 +46,12 @@ function readSettings() {
     quality: $('opt-quality').value,
     sensitivity: parseFloat($('opt-sens').value),
     weather: $('opt-weather').value === 'random' ? undefined : $('opt-weather').value,
+    mode: $('opt-mode').value,
   };
 }
 
 function applyParamsToMenu() {
-  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather' };
+  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode' };
   for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
   try {
     const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
@@ -60,6 +61,7 @@ function applyParamsToMenu() {
       $('opt-quality').value = saved.quality;
       $('opt-sens').value = String(saved.sensitivity);
       $('opt-weather').value = saved.weather || 'random';
+      $('opt-mode').value = saved.mode || 'tdm';
     }
   } catch (e) { /* storage unavailable */ }
 }
@@ -67,6 +69,7 @@ function applyParamsToMenu() {
 function settingsQuery(s, autostart) {
   const q = new URLSearchParams({ d: s.difficulty, t: s.teamSize, q: s.quality, s: s.sensitivity });
   if (s.weather) q.set('w', s.weather);
+  if (s.mode) q.set('m', s.mode);
   if (autostart) q.set('autostart', '1');
   if (TEST) q.set('test', '1');
   return '?' + q.toString();
@@ -161,7 +164,10 @@ async function start(settings) {
 
   ctx.player = new Player({ name: 'Du', team: 'A' });
   ctx.match.add(ctx.player);
-  ctx.ai.createBots({ A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  // Sandbox: no bots, no limits – free destruction playground
+  const sandbox = settings.mode === 'sandbox';
+  ctx.ai.createBots(sandbox ? { A: 0, B: 0 } : { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
   ctx.hud = createHUD(ctx);
   ctx.adaptive = createAdaptiveResolution(ctx.renderer, quality);

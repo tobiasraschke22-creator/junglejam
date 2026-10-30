@@ -39,6 +39,15 @@
         <p class="sub">Team gegen Team &middot; zerst&ouml;rbare Umgebung</p>
       </div>
       <div class="opts">
+        <div class="field"><span class="fl">Modus</span>
+          <div class="seg" data-for="opt-mode">
+            <button type="button" data-v="tdm">Gefecht</button><button type="button" data-v="sandbox">Sandkasten</button>
+          </div>
+          <select id="opt-mode">
+            <option value="tdm" selected>Gefecht</option>
+            <option value="sandbox">Sandkasten</option>
+          </select>
+        </div>
         <div class="field"><span class="fl">Bot-Schwierigkeit</span>
           <div class="seg" data-for="opt-difficulty">
             <button type="button" data-v="easy">Leicht</button><button type="button" data-v="medium">Mittel</button><button type="button" data-v="hard">Schwer</button><button type="button" data-v="elite">Elite</button>

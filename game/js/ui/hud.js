@@ -56,7 +56,7 @@ export function createHUD(ctx) {
     unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'),
     death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
-  root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = '/ ' + ctx.match.scoreLimit; });
+  root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = Number.isFinite(ctx.match.scoreLimit) ? '/ ' + ctx.match.scoreLimit : ''; });
   E.nameA.textContent = TEAMS.A.name.toUpperCase();
   E.nameB.textContent = TEAMS.B.name.toUpperCase();
   q('.sc-A').style.setProperty('--tc', TEAMS.A.css);
@@ -92,7 +92,7 @@ export function createHUD(ctx) {
     text(E.nA, String(m.score.A));
     text(E.nB, String(m.score.B));
     const t = Math.max(0, Math.ceil(m.timeLeft));
-    text(E.timer, String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
+    text(E.timer, Number.isFinite(t) ? String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : '∞');
     flag(E.timer, 'warn', t <= 30);
 
     // health
