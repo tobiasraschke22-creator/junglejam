@@ -30,6 +30,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - **Arbeitszweig:** `claude/autopilot-frage-loop-modell-sbte64`.
 - **Spiel „Jungle Strike“:** liegt komplett in `game/` (Start: `game/index.html`). Schnittstellen und Dateibesitz stehen in `game/ARCHITECTURE.md` – zuerst dort lesen statt Code zu durchsuchen. Three.js r170 lokal in `game/vendor/three`.
 - **Spiel testen:** `NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds N] [--shot bild.png] [--eval js]` (headless Chromium, meldet Fehler/FPS/Zustand).
+- **PC-Version (Windows):** `desktop/` (Electron, lädt `game/` über `app://`). `.github/workflows/desktop.yml` baut bei Push (game/**, desktop/**) auf windows-latest Installer + Portable-.exe und veröffentlicht sie im Release `desktop-latest`: https://github.com/tobiasraschke22-creator/nfe-scan/releases/tag/desktop-latest . WIP-Commits mit `[skip ci]` markieren, damit nicht jeder Zwischenstand einen Build auslöst.
 - **`.github/workflows/pages.yml`:** veröffentlicht `game/` auf GitHub Pages bei Push auf `main` (Pages muss in den Repo-Einstellungen auf „GitHub Actions“ stehen).
 
 ## Projektstand
@@ -56,6 +57,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 08:30 UTC: Prüfer 5: ein Absturz (Körper während Physikschritt entfernt) behoben, Kleinigkeiten behoben. Version 5 veröffentlicht, Sicherheits-Stand gespeichert. Nächstes: Modus „Eroberung“ (Flaggen wie Battlefield).
 - 2026-10-30 09:10 UTC: Eroberungs-Modus fertig (Flaggen, Tickets, Bots, HUD, Fahnenmasten), Version 6 veröffentlicht. Menü: Tageszeit-Option angelegt (Umsetzung offen). ~09:15 Nutzungslimit; 12:42 UTC weiter. Verbraucht ca. 2 h 56 min, Rest ca. 2 h 04 min → Ziel-Ende ca. 14:46 UTC.
 - 2026-10-30 12:42 UTC: Auftraggeber: Spiel auf PC/Chrome bei „Hoch“ sehr schwerfällig → Leistungsoptimierung (Frustum Culling, Occlusion, Streaming prüfen/umsetzen). Wunsch: PC-Version als .exe/Setup.
+- 2026-10-30 13:00 UTC: Windows-Installer + Portable-.exe gebaut und im GitHub-Release veröffentlicht (erster Build erfolgreich). Bots gebündelt gezeichnet (Bots ~176 → 19 Zeichenaufrufe), Objekte: Schatten nur in der Nähe, feinere Regionen. Grafik-Optimierung (Auflösungsdeckel, MSAA, Occlusion, Baum-LOD) läuft.
 
 ## Sicherheits-Stände
 
