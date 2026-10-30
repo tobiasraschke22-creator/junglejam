@@ -25,7 +25,11 @@ void main() {
 }`;
 const RING_F = /* glsl */`
 varying vec3 vCol; varying float vA;
-void main() { if (vA < 0.01) discard; gl_FragColor = vec4(vCol, vA); #include <colorspace_fragment> }`;
+void main() {
+  if (vA < 0.01) discard;
+  gl_FragColor = vec4(vCol, vA);
+  #include <colorspace_fragment>
+}`;
 
 export function buildFlags(ctx) {
   const flags = ctx.match?.conquest?.flags;
