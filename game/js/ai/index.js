@@ -63,6 +63,7 @@ export function createAI(ctx) {
 
   S.onBotShot = (bot, eye) => hearShot(S, bot, eye, bot.weapon);
 
+  const _n = { x: 0, z: 0, y: 0 };
   S.onBotSpawn = (bot) => {
     const r = Math.random();
     bot.lane = r < 0.4 ? 'center' : r < 0.7 ? 'west' : 'east';
@@ -70,10 +71,12 @@ export function createAI(ctx) {
     bot.aggr = Math.random();
     bot.lastWp = null;
     bot.spotIdx = Math.floor(Math.random() * 3);
+    if (nav.built && nav.isBlockedAt(bot.position.x, bot.position.z) && nav.nearestFree(bot.position.x, bot.position.z, _n, 5)) {
+      bot.position.set(_n.x, _n.y + 0.05, _n.z);         // spawned inside a prop footprint (tower legs...)
+    }
     if (S.objective) S.objective.onSpawn(bot);
   };
 
-  const _n = { x: 0, z: 0, y: 0 };
   S.onStuck = (bot) => {
     if (bot.stuckCount >= 4 && nav.nearestFree(bot.position.x, bot.position.z, _n, 5, bot.position.y)) {
       // wedged somewhere the grid cannot route out of (e.g. between tower legs): put the bot on the nearest free node

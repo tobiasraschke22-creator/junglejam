@@ -79,7 +79,7 @@ export class NavGrid extends GridBase {
     if (!starts.length) return null;
     if (!this.nearestFree(gx, gz, tmp, 8, gy, gy !== undefined) && !this.nearestFree(gx, gz, tmp, 10)) return null;
     const goal = tmp.node, goalX = tmp.x, goalZ = tmp.z, goalY = tmp.y;
-    this._deadline = performance.now() + 2.8;
+    this._deadline = performance.now() + 4;
     let best = null;
     for (let si = 0; si < starts.length; si++) {
       const r = this._search(starts[si], goal, goalX, goalZ, goalY);
@@ -98,13 +98,14 @@ export class NavGrid extends GridBase {
     const { g, parent, sc, sh, sx: nx_, sz: nz_, edge } = this;
     g[s] = 0; parent[s] = -1; this.stamp[s] = stamp;
     this._push(s, 0);
-    let found = false, expanded = 0, bestNode = s, bestH = Infinity;
+    let found = false, expanded = 0, bestNode = s, bestH = Infinity, timedOut = false;
     while (this.heapSize > 0) {
       const cur = this._pop();
       if (this.closed[cur] === stamp) continue;
       this.closed[cur] = stamp;
       if (cur === goal) { found = true; break; }
-      if (++expanded > 7000 || ((expanded & 255) === 0 && performance.now() > this._deadline)) break;   // never stall a frame
+      if (++expanded > 7000) break;
+      if ((expanded & 127) === 0 && performance.now() > this._deadline) { timedOut = true; break; }   // never stall a frame
       const hh = Math.hypot(nx_[cur] - goalX, nz_[cur] - goalZ) + Math.abs(sh[cur] - goalY) * 1.5;
       if (hh < bestH) { bestH = hh; bestNode = cur; }
       const c = (cur / K) | 0, cz = (c / n) | 0, cx = c - cz * n;
@@ -127,7 +128,7 @@ export class NavGrid extends GridBase {
     const nodes = [];
     for (let c = end; c !== -1 && c !== s; c = parent[c]) nodes.push(c);
     nodes.reverse();
-    return { found, expanded, nodes, cnt: nodes.length, s, goal };
+    return { found, expanded, nodes, cnt: nodes.length, s, goal, timedOut };
   }
 
   _finish(r, sx, sz, gx, gz, goalY) {
@@ -155,7 +156,7 @@ export class NavGrid extends GridBase {
       ax = rx[far]; az = rz[far]; aGround = !!rg[far];
       i = far + 1;
     }
-    out.h = oh; out.partial = partial;
+    out.h = oh; out.partial = partial && !r.timedOut;     // a time-out is not 'unreachable': the bot just plans again from further on
     return out;
   }
 }

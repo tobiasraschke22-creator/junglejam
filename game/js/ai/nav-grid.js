@@ -217,6 +217,15 @@ export class NavGrid {
         if (tp > sup && tp <= cur + STEP && footDist(c, x, z) <= 0.3) sup = tp;
       }
       if (cur - sup > 0.7) return false;                     // would drop off a ledge
+      if (sup - this.ph.heightAt(x, z) > 1.0 && len > 0.01) {   // elevated: no ledge within one body radius beside the line
+        const nx = -(z1 - z0) / len * 0.42, nz = (x1 - x0) / len * 0.42;
+        for (let sd = -1; sd <= 1; sd += 2) {
+          const sx2 = x + nx * sd, sz2 = z + nz * sd;
+          let ss = this.ph.heightAt(sx2, sz2);
+          for (let q = 0; q < list.length; q++) { const c = list[q]; const tp = cTop(c); if (c.active && tp > ss && tp <= cur + STEP && footDist(c, sx2, sz2) <= 0.3) ss = tp; }
+          if (sup - ss > 0.9) return false;
+        }
+      }
       for (let q = 0; q < list.length; q++) {
         const c = list[q];
         if (!c.active || cTop(c) <= sup + LOW || cBot(c) >= sup + HEAD) continue;
