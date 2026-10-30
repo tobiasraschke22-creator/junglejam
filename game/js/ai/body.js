@@ -1,7 +1,7 @@
 // Soldier rig + procedural animation (walk/run, crouch, aim, recoil, flinch, reload, throw, death).
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
-import { DIM, getTemplates, WEAPON_MUZZLE_Z, WEAPON_GRIP, buildRpg, RPG_MUZZLE_Z } from './body-geo.js';
+import { DIM, WEAPON_MUZZLE_Z, WEAPON_GRIP, RPG_MUZZLE_Z } from './body-geo.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _S = new THREE.Vector3(), _H = new THREE.Vector3(), _E = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -34,21 +34,18 @@ function tagSprite(name, css) {
 }
 
 export class BotBody {
+  /** Pure pivot hierarchy: nothing here is added to the scene; ai/instancing.js draws all bots through shared InstancedMeshes. */
   constructor(team, material, name, tagCss) {
-    const T = getTemplates(team);
-    const mesh = (geo) => { const m = new THREE.Mesh(geo, material); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = true; return m; };
+    this.team = team;
     this.root = new THREE.Group();
     this.tilt = new THREE.Group();
     this.hips = new THREE.Group();
     this.root.add(this.tilt);
     this.tilt.add(this.hips);
-    this.hips.add(mesh(T.pelvis));
     this.thigh = []; this.shin = [];
     for (const side of [-1, 1]) {
       const th = new THREE.Group(); th.position.set(side * DIM.hipX, 0, 0);
-      th.add(mesh(T.thigh));
       const sh = new THREE.Group(); sh.position.y = -DIM.thigh;
-      sh.add(mesh(T.shin));
       th.add(sh);
       this.hips.add(th);
       this.thigh.push(th); this.shin.push(sh);
@@ -56,33 +53,26 @@ export class BotBody {
     this.spine = new THREE.Group();
     this.spine.position.y = DIM.spineY;
     this.hips.add(this.spine);
-    this.spine.add(mesh(T.torso));
     this.shoulder = []; this.elbow = [];
-    [[-1, T.upperL, T.foreL], [1, T.upperR, T.foreR]].forEach(([side, up, fo]) => {
+    for (const side of [-1, 1]) {
       const sh = new THREE.Group(); sh.position.set(side * DIM.shoulderX, DIM.shoulderY, 0);
-      sh.add(mesh(up));
       const el = new THREE.Group(); el.position.y = -DIM.upperArm;
-      el.add(mesh(fo));
       sh.add(el);
       this.spine.add(sh);
       this.shoulder.push(sh); this.elbow.push(el);
-    });
+    }
     this.weaponPivot = new THREE.Group();
     this.spine.add(this.weaponPivot);
-    this.weapons = {}; this.muzzles = {};
-    for (const id of Object.keys(T.weapons)) {
-      const w = mesh(T.weapons[id]);
-      w.visible = false;
-      this.weaponPivot.add(w);
+    this.muzzles = {};
+    for (const id of Object.keys(WEAPON_MUZZLE_Z)) {
       const mz = new THREE.Object3D(); mz.position.z = WEAPON_MUZZLE_Z[id];
-      w.add(mz);
-      this.weapons[id] = w; this.muzzles[id] = mz;
+      this.weaponPivot.add(mz);
+      this.muzzles[id] = mz;
     }
     this.rpgMesh = null; this.rpgMuzzle = null; this.rpgAim = 0;
     this.weaponId = 'rifle';
-    this.weapons.rifle.visible = true;
     this.tag = null;
-    if (team === 'A') { this.tag = tagSprite(name, tagCss); this.root.add(this.tag); }
+    if (team === 'A') this.tag = tagSprite(name, tagCss);      // added to the scene by the owner (not a child of root)
 
     this.phase = Math.random() * 6;
     this.t = Math.random() * 10;
@@ -111,12 +101,10 @@ export class BotBody {
     this.rig.forEach((o, i) => { o.position.copy(this.restPos[i]); o.quaternion.identity(); o.scale.set(1, 1, 1); });
   }
 
-  /** Show / hide the shoulder launcher (created lazily, one mesh per carrier). */
+  /** Show / hide the shoulder launcher (a pivot only; drawn by the instanced renderer). */
   setRpg(on) {
     if (on && !this.rpgMesh) {
-      BotBody.rpgGeo = BotBody.rpgGeo || buildRpg();
-      const m = new THREE.Mesh(BotBody.rpgGeo, this.weapons.rifle.material);
-      m.castShadow = true;
+      const m = new THREE.Group();
       m.position.set(0.24, 0.5, 0.06);
       this.spine.add(m);
       const mz = new THREE.Object3D(); mz.position.z = RPG_MUZZLE_Z; m.add(mz);
@@ -126,9 +114,7 @@ export class BotBody {
   }
 
   setWeapon(id) {
-    if (id === this.weaponId || !this.weapons[id]) return;
-    this.weapons[this.weaponId].visible = false;
-    this.weapons[id].visible = true;
+    if (id === this.weaponId || !this.muzzles[id]) return;
     this.weaponId = id;
   }
 
@@ -297,5 +283,8 @@ export class BotBody {
     this.tag.visible = !this.dead && dx * dx + dz * dz < 1600;
   }
 
-  updateTag(bot, camPos) { this._tag(bot, camPos); if (this.tag && !this.dead) this.tag.position.y = bot.height + 0.4; }
+  updateTag(bot, camPos) {
+    this._tag(bot, camPos);
+    if (this.tag && this.tag.visible) this.tag.position.set(bot.position.x, bot.position.y + bot.height + 0.4, bot.position.z);
+  }
 }

@@ -1,0 +1,57 @@
+{
+  "name": "jungle-strike",
+  "productName": "Jungle Strike",
+  "version": "1.0.0",
+  "description": "Jungle Strike – Dschungel-Egoshooter mit zerstörbarer Umgebung (Desktop-Version)",
+  "author": "Jungle Strike",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node tools/make-icon.js",
+    "dist": "npm run icon && electron-builder --win --x64 --publish never",
+    "dist:dir": "npm run icon && electron-builder --win --x64 --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.junglestrike.game",
+    "productName": "Jungle Strike",
+    "copyright": "Jungle Strike",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "package.json", "build/icon.png"],
+    "extraResources": [
+      {
+        "from": "../game",
+        "to": "game",
+        "filter": ["**/*", "!tools/**", "!ARCHITECTURE.md", "!**/*.map", "!**/.DS_Store"]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Jungle Strike",
+      "language": "1031",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "JungleStrike-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "JungleStrike-Portable-${version}.${ext}"
+    }
+  }
+}

@@ -13,7 +13,7 @@ const WHITE_UV = 0.04;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 
 /** Clone a primitive, place it, bake a colour (and camo / plain uv) into it. */
-function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], camo = false } = {}) {
+function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], camo = false, accent = false } = {}) {
   const g = geo.clone();
   _e.set(rot[0], rot[1], rot[2]);
   _q.setFromEuler(_e);
@@ -24,6 +24,7 @@ function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1],
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aMask', new THREE.BufferAttribute(new Float32Array(n).fill(accent ? 1 : 0), 1));   // 1 = team accent colour (instance attribute)
   if (!camo) {
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, WHITE_UV, WHITE_UV);
@@ -73,10 +74,8 @@ export function makeBotMaterial() {
   return new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
 }
 
-const PAL = {
-  A: { camo: 0x8f9873, pants: 0x747d5c, vest: 0x46505f, accent: 0x3d8fe0, helmet: 0x5c664d, band: 0x4aa3ff },
-  B: { camo: 0x626a49, pants: 0x535c3d, vest: 0x45413b, accent: 0xd9452f, helmet: 0x434a32, band: 0xff5a4a },
-};
+// One neutral jungle palette for both teams; the accent parts (mask 1) take the team colour per instance.
+const PAL = { camo: 0x727a5a, pants: 0x626a4b, vest: 0x3a414b, accent: 0xffffff, helmet: 0x4d5640, band: 0xffffff };
 const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, METAL2 = 0x3a3d41, SCOPE = 0x181a1c;
 
 function buildTorso(p) {
@@ -84,9 +83,9 @@ function buildTorso(p) {
   L.push(part(box(0.40, 0.46, 0.23), p.camo, { pos: [0, 0.25, 0], camo: true }));
   L.push(part(box(0.44, 0.34, 0.285), p.vest, { pos: [0, 0.29, 0.005] }));
   L.push(part(box(0.30, 0.20, 0.05), METAL2, { pos: [0, 0.31, -0.15] }));                       // chest plate
-  L.push(part(box(0.45, 0.055, 0.295), p.accent, { pos: [0, 0.41, 0.005] }));                  // team band
+  L.push(part(box(0.45, 0.055, 0.295), p.accent, { pos: [0, 0.41, 0.005], accent: true }));                  // team band
   for (const sx of [-1, 1]) {
-    L.push(part(box(0.11, 0.05, 0.16), p.accent, { pos: [sx * 0.2, 0.49, 0] }));               // shoulder patch
+    L.push(part(box(0.11, 0.05, 0.16), p.accent, { pos: [sx * 0.2, 0.49, 0], accent: true }));               // shoulder patch
     L.push(part(box(0.09, 0.11, 0.05), METAL, { pos: [sx * 0.11, 0.14, -0.15] }));              // mag pouches
   }
   L.push(part(box(0.09, 0.09, 0.05), METAL, { pos: [0, 0.14, -0.15] }));
@@ -97,7 +96,7 @@ function buildTorso(p) {
   L.push(part(box(0.17, 0.07, 0.14), METAL, { pos: [0, 0.565, -0.045] }));                      // face wrap
   const helmet = new THREE.SphereGeometry(0.128, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
   L.push(part(helmet, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true }));
-  L.push(part(cyl(0.13, 0.035, 14), p.band, { pos: [0, 0.64, 0.005], scale: [1, 1, 1.08] }));    // team helmet band
+  L.push(part(cyl(0.13, 0.035, 14), p.band, { pos: [0, 0.64, 0.005], scale: [1, 1, 1.08], accent: true }));    // team helmet band
   L.push(part(box(0.2, 0.025, 0.07), p.helmet, { pos: [0, 0.655, -0.12] }));                    // brim
   return merge(L);
 }
@@ -105,7 +104,7 @@ function buildTorso(p) {
 function buildArm(p, side) {
   const upper = [
     part(cap(0.052, 0.17), p.camo, { pos: [0, -0.135, 0], camo: true }),
-    part(cyl(0.058, 0.055, 10), p.accent, { pos: [0, -0.09, 0] }),                              // armband
+    part(cyl(0.058, 0.055, 10), p.accent, { pos: [0, -0.09, 0], accent: true }),                              // armband
   ];
   const fore = [
     part(cap(0.046, 0.17), p.camo, { pos: [0, -0.125, 0], camo: true }),
@@ -187,18 +186,28 @@ export const WEAPON_GRIP = {
   pistol: { right: [0, -0.02, 0.02], left: [0, -0.04, -0.02] },
 };
 
-const cache = {};
-/** Geometry set for a team ('A' | 'B'), built once. */
-export function getTemplates(team) {
-  if (cache[team]) return cache[team];
-  const p = PAL[team];
-  const left = buildArm(p, -1), right = buildArm(p, 1);
+let cache = null;
+/** Geometry set shared by all bots (team colour comes from the per-instance accent attribute). */
+export function getTemplates() {
+  if (cache) return cache;
+  const p = PAL;
+  const arm = buildArm(p, 1);
   const leg = buildLeg(p);
-  cache[team] = {
-    pelvis: buildPelvis(p), torso: buildTorso(p),
-    upperL: left.upper, foreL: left.fore, upperR: right.upper, foreR: right.fore,
-    thigh: leg.thigh, shin: leg.shin,
-    weapons: { rifle: buildRifle(), sniper: buildSniper(), pistol: buildPistol() },
+  cache = {
+    pelvis: buildPelvis(p), torso: buildTorso(p), upper: arm.upper, fore: arm.fore, thigh: leg.thigh, shin: leg.shin,
+    rifle: buildRifle(), sniper: buildSniper(), pistol: buildPistol(), rpg: buildRpg(), far: buildFar(p),
   };
-  return cache[team];
+  return cache;
+}
+
+/** Low-poly silhouette for distant bots (static standing pose, ~70 triangles). */
+function buildFar(p) {
+  return merge([
+    part(box(0.2, 0.9, 0.2), p.pants, { pos: [-0.1, 0.45, 0] }),
+    part(box(0.2, 0.9, 0.2), p.pants, { pos: [0.1, 0.45, 0] }),
+    part(box(0.44, 0.55, 0.28), p.vest, { pos: [0, 1.22, 0] }),
+    part(box(0.45, 0.07, 0.3), p.accent, { pos: [0, 1.38, 0], accent: true }),
+    part(box(0.2, 0.22, 0.2), p.helmet, { pos: [0, 1.65, 0] }),
+    part(box(0.07, 0.1, 0.95), METAL, { pos: [0.1, 1.2, -0.4] }),
+  ]);
 }

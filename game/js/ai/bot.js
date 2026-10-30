@@ -15,8 +15,8 @@ export class Bot extends Actor {
     this.role = role;                    // 'rifle' | 'sniper'
     this.diff = S.diff;
     this.body = new BotBody(team, material, name, tagCss);
-    this.mesh = this.body.root;
-    S.ctx.scene.add(this.mesh);
+    this.mesh = this.body.root;                 // pivot hierarchy only (drawn through ai/instancing.js)
+    if (this.body.tag) S.ctx.scene.add(this.body.tag);
     this.mesh.visible = false;
     this.weapon = role === 'sniper' ? 'sniper' : 'rifle';
     this.lastFiredAt = -99;
