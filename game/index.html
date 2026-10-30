@@ -81,6 +81,7 @@
             <option value="high">Hoch</option>
           </select>
         </div>
+        <div class="pair">
         <div class="field"><span class="fl">Wetter</span>
           <div class="seg" data-for="opt-weather">
             <button type="button" data-v="random">Zufall</button><button type="button" data-v="clear">Sonne</button><button type="button" data-v="rain">Gewitter</button>
@@ -90,6 +91,17 @@
             <option value="clear">Sonne</option>
             <option value="rain">Gewitter</option>
           </select>
+        </div>
+        <div class="field"><span class="fl">Tageszeit</span>
+          <div class="seg" data-for="opt-time">
+            <button type="button" data-v="day">Tag</button><button type="button" data-v="dusk">Abend</button><button type="button" data-v="night">Nacht</button>
+          </div>
+          <select id="opt-time">
+            <option value="day" selected>Tag</option>
+            <option value="dusk">Abend</option>
+            <option value="night">Nacht</option>
+          </select>
+        </div>
         </div>
         <label class="field sens">Empfindlichkeit
           <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1">

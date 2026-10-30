@@ -47,11 +47,12 @@ function readSettings() {
     sensitivity: parseFloat($('opt-sens').value),
     weather: $('opt-weather').value === 'random' ? undefined : $('opt-weather').value,
     mode: $('opt-mode').value,
+    timeOfDay: $('opt-time').value,
   };
 }
 
 function applyParamsToMenu() {
-  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode' };
+  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode', tod: 'opt-time' };
   for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
   try {
     const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
@@ -62,6 +63,7 @@ function applyParamsToMenu() {
       $('opt-sens').value = String(saved.sensitivity);
       $('opt-weather').value = saved.weather || 'random';
       $('opt-mode').value = saved.mode || 'tdm';
+      $('opt-time').value = saved.timeOfDay || 'day';
     }
   } catch (e) { /* storage unavailable */ }
 }
@@ -70,6 +72,7 @@ function settingsQuery(s, autostart) {
   const q = new URLSearchParams({ d: s.difficulty, t: s.teamSize, q: s.quality, s: s.sensitivity });
   if (s.weather) q.set('w', s.weather);
   if (s.mode) q.set('m', s.mode);
+  if (s.timeOfDay) q.set('tod', s.timeOfDay);
   if (autostart) q.set('autostart', '1');
   if (TEST) q.set('test', '1');
   return '?' + q.toString();

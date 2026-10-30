@@ -208,3 +208,11 @@ button.big { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b10
 }
 @media (max-width: 700px) and (max-height: 460px) { .menu-panel { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 380px) { .seg button { min-height: 30px; padding: 4px 2px; font-size: 12px; } .opts { gap: 3px; } }
+
+/* weather + time of day share one row; compact segments in landscape phones */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair .seg button { padding-left: 2px; padding-right: 2px; font-size: 12px; letter-spacing: 0.5px; }
+@media (max-height: 460px) {
+  .seg button { min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
+  .opts { gap: 4px; }
+}
