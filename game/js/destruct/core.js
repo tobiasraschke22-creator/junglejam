@@ -83,9 +83,9 @@ export function createCore(ctx, pools, fx, debris) {
       obj, poolName: key, idx, local, size, ext, quat, pos, mat,
       hp: s.hp ?? 60, maxHp: s.hp ?? 60, tint: s.tint || WHITE, cell: null, kind: s.kind || '',
       supports: [], supporting: [], minSupports: 0, alive: true, queued: false,
-      frag: s.frag ?? MATS[mat].frag, fragPool: s.fragPool || null, fragSize: s.fragSize || null,
+      hide: !!s.hide, frag: s.frag ?? MATS[mat].frag, fragPool: s.fragPool || null, fragSize: s.fragSize || null,
     };
-    pool.set(idx, pos, quat, size);
+    pool.set(idx, pos, quat, s.hide ? new THREE.Vector3(0.001, 0.001, 0.001) : size);
     pool.setColor(idx, p.tint);
     obj.parts.push(p);
     return p;
@@ -250,7 +250,7 @@ export function createCore(ctx, pools, fx, debris) {
       vel = side.clone().multiplyScalar(0.7 + (opts.power || 0) * 0.15);
       ang = new THREE.Vector3(side.z, 0, -side.x).multiplyScalar(0.9 + rnd() * 0.6);
     }
-    debris.chunk(parts, { vel, ang, attacker: opts.attacker });
+    debris.chunk(parts, { vel, ang, attacker: opts.attacker, onBody: parts[0].group?.onBody });
     for (const p of parts) S.afterRelease(p);
   };
 
@@ -277,10 +277,12 @@ export function createCore(ctx, pools, fx, debris) {
     if (!part.alive) return false;
     part.hp -= amount;
     if (part.hp <= 0) {
+      part.obj.hooks.onHurt?.(part, point, dir);
       S.destroyPart(part, { dir, power: 3 + Math.min(7, amount * 0.05), attacker });
       return true;
     }
     S.shade(part);
+    part.obj.hooks.onHurt?.(part, point, dir);
     const m = MATS[part.mat] || MATS.wood, p = point || part.pos;
     if (part.mat === 'metal') fx.sparks(p.x, p.y, p.z, 4);
     else { fx.chips(p.x, p.y, p.z, dir, 3, m.dust, 3.5); fx.dust(p.x, p.y, p.z, 1, m.dust, 0.25, 0.4); }

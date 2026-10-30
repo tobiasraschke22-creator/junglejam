@@ -56,7 +56,7 @@ export function createRigid(ctx, pools) {
         shapes++;
       }
       radius = Math.max(radius, it.pos.distanceTo(cen) + it.size.length() * 0.5);
-      parts.push({ pool: it.pool, idx: it.idx, lp: new THREE.Vector3().subVectors(it.pos, cen), lq: it.quat.clone(), size: it.size.clone() });
+      parts.push({ pool: it.pool, idx: it.idx, mat: it.mat, hide: !!it.hide, lp: new THREE.Vector3().subVectors(it.pos, cen), lq: it.quat.clone(), size: it.hide ? new THREE.Vector3(0.001, 0.001, 0.001) : it.size.clone() });
     }
     if (!shapes) body.addShape(new CANNON.Box(new CANNON.Vec3(0.3, 0.1, 0.3)));
     body.position.set(cen.x, cen.y, cen.z);
@@ -72,6 +72,7 @@ export function createRigid(ctx, pools) {
     });
     recs.push(rec);
     write(rec, 1);
+    o.onBody?.(rec);
     return rec;
   }
 
@@ -239,11 +240,37 @@ export function createRigid(ctx, pools) {
       const items = [];
       for (const p of parts) {
         if (p.idx < 0) continue;
-        items.push({ pool: p.poolName, idx: p.idx, pos: p.pos, quat: p.quat, size: p.size, mat: p.mat, phys: p.phys !== false });
+        items.push({ pool: p.poolName, idx: p.idx, pos: p.pos, quat: p.quat, size: p.size, mat: p.mat, phys: p.phys !== false, hide: p.hide });
         p.idx = -1;
       }
       if (!items.length) return null;
-      return enqueue(items, parts[0].mat, { vel: o.vel, ang: o.ang, attacker: o.attacker, chunk: true, life: o.life ?? 14 });
+      return enqueue(items, parts[0].mat, { vel: o.vel, ang: o.ang, attacker: o.attacker, chunk: true, life: o.life ?? 14, onBody: o.onBody });
+    },
+
+    /**
+     * Break a chunk apart: every visual part becomes its own rigid piece flying outward from the chunk centre
+     * (hidden helper parts are just released). The compound body is removed.
+     */
+    splitAll(rec, o = {}) {
+      const b = rec.body;
+      if (!b.world) return;
+      const bq = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+      const bp = new THREE.Vector3(b.position.x, b.position.y, b.position.z);
+      const bv = new THREE.Vector3(b.velocity.x, b.velocity.y, b.velocity.z);
+      const list = rec.parts;
+      rec.parts = [];
+      for (const p of list) {
+        if (p.hide) { pools[p.pool].release(p.idx); continue; }
+        const pos = p.lp.clone().applyQuaternion(bq).add(bp), quat = bq.clone().multiply(p.lq);
+        const out = new THREE.Vector3(pos.x - bp.x, 0, pos.z - bp.z);
+        const l = out.length() || 1;
+        out.multiplyScalar((o.speed ?? 5) * (0.4 + Math.random() * 0.9) / l);
+        out.y = 1 + Math.random() * (o.up ?? 5);
+        out.addScaledVector(bv, 0.35);
+        enqueue([{ pool: p.pool, idx: p.idx, pos, quat, size: p.size.clone(), mat: p.mat || 'wood' }], p.mat || 'wood',
+          { vel: out, ang: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10), attacker: rec.attacker, life: 8 + Math.random() * 4 });
+      }
+      rb.remove(b);
     },
 
     /** Visual-only piece with a long life (fallen tree trunks). */

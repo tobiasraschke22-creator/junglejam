@@ -111,6 +111,22 @@ export function createFx(ctx) {
           0.7 + rnd() * 0.7, 0.3, 1.6 + rnd() * 0.9, [0.95, 0.97, 1], -0.3, 2.0, 0.7, 0);
       }
     },
+    /** Water spray: blue-white droplets thrown along dir (or up), falling back down. */
+    water(x, y, z, n, speed = 6, dir = null, spread = 1) {
+      for (let i = 0; i < n; i++) {
+        const sp = speed * (0.5 + rnd() * 0.9);
+        const dx = dir ? dir.x : 0, dy = dir ? dir.y : 1, dz = dir ? dir.z : 0;
+        emit(x, y, z, dx * sp + (rnd() - 0.5) * sp * spread, dy * sp + rnd() * sp * 0.3, dz * sp + (rnd() - 0.5) * sp * spread,
+          0.6 + rnd() * 0.7, 0.13, 0.08, [0.72 + rnd() * 0.2, 0.85, 1], 15, 0.3, 0.85, 1);
+      }
+    },
+    /** Low ground wave: a ring of mist expanding outward. */
+    wave(x, y, z, r, n) {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283 + rnd() * 0.3, sp = r / 0.9;
+        emit(x, y + 0.2, z, Math.cos(a) * sp, 0.6 + rnd(), Math.sin(a) * sp, 0.9 + rnd() * 0.4, 0.5, 1.6, [0.85, 0.92, 1], 0.5, 1.0, 0.45, 0);
+      }
+    },
     ember(x, y, z, n) {
       for (let i = 0; i < n; i++) {
         emit(x, y, z, (rnd() - 0.5) * 1.6, 1.5 + rnd() * 2.5, (rnd() - 0.5) * 1.6, 0.8 + rnd() * 1.2, 0.07, 0.03, [1, 0.55 + rnd() * 0.3, 0.15], -1.5, 0.4, 1, 1);

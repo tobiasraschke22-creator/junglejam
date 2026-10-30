@@ -108,6 +108,13 @@ export function createFire(S) {
   return {
     get count() { return burning.length; },
     ignite, igniteArea,
+    /** Water: put out every burning part within radius of pos. */
+    extinguishArea(pos, radius) {
+      for (let i = burning.length - 1; i >= 0; i--) {
+        const p = burning[i];
+        if (p.pos.distanceTo(pos) < radius) { p.char = Math.max(p.char || 0, 0.5); S.shade(p); p.fire = null; burning.splice(i, 1); fx.smoke(p.pos.x, p.pos.y, p.pos.z, 2, 0.8); }
+      }
+    },
     update(dt) {
       if (!burning.length) { if (lights.length) updateLights(dt); return; }
       time += dt;
