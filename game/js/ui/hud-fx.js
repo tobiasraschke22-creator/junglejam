@@ -2,7 +2,7 @@
 const FEED_LIFE = 5000;
 const DMG_LIFE = 2.2;
 
-const WEAPON_TAG = { rifle: 'STG', sniper: 'SSG', pistol: 'PIS', grenade: 'GRANATE' };
+const WEAPON_TAG = { rifle: 'STG', sniper: 'SSG', pistol: 'PIS', grenade: 'GRANATE', knife: 'MESSER', rpg: 'RAKETE', fire: 'FEUER', debris: 'TRÜMMER', vehicle: 'ÜBERFAHREN' };
 const HEAD_ICON = '<svg viewBox="0 0 16 16" class="hs-ico"><circle cx="8" cy="8" r="5.5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg>';
 
 function restart(el, cls) {

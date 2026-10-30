@@ -15,6 +15,7 @@ const ICONS = {
   reload: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>',
   weapon: '<svg viewBox="0 0 24 24"><path d="M3 9h13l3-3M21 15H8l-3 3"/><path d="M16 4l3 2-3 3M8 13l-3 2 3 3"/></svg>',
   grenade: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M10 7V4h4v3M14 4l4-1"/></svg>',
+  use: '<svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6M3 15v4h18v-4M3 15h18"/><circle cx="7.5" cy="19" r="1.6" class="f"/><circle cx="16.5" cy="19" r="1.6" class="f"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" class="b"/></svg>',
 };
 
@@ -28,6 +29,7 @@ const BUTTONS = [
   ['reload', 'LADEN', 'b-reload'],
   ['weapon', 'WAFFE', 'b-weapon'],
   ['grenade', 'GRANATE', 'b-grenade'],
+  ['use', 'EINSTEIGEN', 'b-use hidden'],
   ['pause', '', 'b-pause'],
 ];
 
@@ -50,6 +52,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
   for (const [id, label, cls] of BUTTONS) {
     const b = mk(`t-btn ${cls}`);
     b.dataset.btn = id;
+    if (id === 'jump') b.dataset.label = 'SPRUNG';
     const icon = ICONS[id === 'fire2' ? 'fire' : id];
     b.innerHTML = icon + (label ? `<span>${label}</span>` : '');
     el[id] = b;
@@ -91,6 +94,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
       case 'reload': state.reload = true; break;
       case 'weapon': state.nextWeapon = true; break;
       case 'grenade': state.grenade = true; break;
+      case 'use': state.use = true; break;
       case 'pause': state.pause = true; break;
     }
     if (navigator.vibrate && id !== 'pause') { try { navigator.vibrate(8); } catch (e) { /* ignore */ } }
@@ -187,6 +191,29 @@ export function attachTouch(state, root, getSensitivity, ctx) {
     for (const b of Object.values(el)) b.classList.remove('down', 'on');
   }
 
+  // contextual vehicle button + driving layout (polled ~5x/s)
+  const useLabel = el.use.querySelector('span');
+  const jumpLabel = el.jump.querySelector('span');
+  let driving = false, nearV = false, poll = 0;
+  function pollVehicle() {
+    const pl = ctx.player;
+    if (!pl) return;
+    const d = !!pl.vehicle;
+    let near = false;
+    if (!d) { try { near = !!ctx.vehicles?.nearest?.(pl, 3); } catch (e) { near = false; } }
+    if (d !== driving) {
+      driving = d;
+      root.classList.toggle('driving', d);
+      jumpLabel.textContent = d ? 'BREMSE' : 'SPRUNG';
+      useLabel.textContent = d ? 'AUSSTEIGEN' : 'EINSTEIGEN';
+      if (d) { state.fire = false; state.aim = false; state.crouch = false; toggled('aim', false); toggled('crouch', false); }
+    }
+    if (near !== nearV || d !== el.use.__d) {
+      nearV = near; el.use.__d = d;
+      el.use.classList.toggle('hidden', !(near || d));
+    }
+  }
+
   // a fresh life starts standing and un-zoomed
   ctx.events?.on('spawn', ({ actor }) => {
     if (actor?.isPlayer) { state.aim = false; state.crouch = false; toggled('aim', false); toggled('crouch', false); }
@@ -195,6 +222,8 @@ export function attachTouch(state, root, getSensitivity, ctx) {
   return {
     setVisible(v) {
       root.classList.toggle('hidden', !v);
+      clearInterval(poll);
+      if (v) poll = setInterval(pollVehicle, 200);
       if (!v) releaseAll();
     },
   };

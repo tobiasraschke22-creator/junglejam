@@ -18,10 +18,17 @@ const HTML = `
 </div>
 <div class="h-weapon">
   <div class="w-name"></div>
-  <div class="w-ammo"><b class="a-mag">0</b><span class="a-res">/ 0</span></div>
+  <div class="w-ammo"><b class="a-mag">0</b><span class="a-res">/ 0</span><span class="a-unit"></span></div>
   <div class="w-reload"><i></i><em>NACHLADEN</em></div>
   <div class="w-gren"></div>
 </div>
+<div class="h-vehicle">
+  <div class="v-name">FAHRZEUG</div>
+  <div class="v-speed"><b>0</b><small>km/h</small></div>
+  <div class="v-bar"><i></i></div>
+  <div class="v-hint"></div>
+</div>
+<div class="h-usehint"></div>
 <div class="h-cross"><i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-d"></i></div>
 <div class="h-protect">SPAWN-SCHUTZ AKTIV</div>
 <div class="h-death">
@@ -43,6 +50,7 @@ export function createHUD(ctx) {
     wName: q('.w-name'), aMag: q('.a-mag'), aRes: q('.a-res'), ammo: q('.w-ammo'),
     reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
     cross: q('.h-cross'), protect: q('.h-protect'),
+    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'),
     death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = '/ ' + ctx.match.scoreLimit; });
@@ -93,15 +101,33 @@ export function createHUD(ctx) {
     text(E.wName, (info.name || '').toUpperCase());
     text(E.aMag, String(info.ammo ?? 0));
     text(E.aRes, '/ ' + (info.reserve ?? 0));
+    text(E.unit, info.weaponId === 'rpg' ? 'RAKETEN' : '');
     flag(E.ammo, 'low', info.mag > 0 && (info.ammo ?? 1) <= Math.ceil(info.mag * 0.25));
     flag(E.reload, 'on', !!info.reloading);
     if (info.reloading) E.rBar.style.width = (Math.max(0, Math.min(1, info.reloadProgress || 0)) * 100).toFixed(0) + '%';
     const gr = info.grenades ?? p.grenades ?? 0;
     text(E.gren, '●'.repeat(Math.max(0, Math.min(6, gr))) + (gr ? '' : '–') + '  GRANATEN');
 
+    // vehicle panel / enter hint
+    const driving = !!p.vehicle;
+    flag(E.veh, 'on', driving);
+    flag(E.weapon, 'off', driving);
+    if (driving) {
+      let vi = {};
+      try { vi = ctx.vehicles?.hudInfo?.() || {}; } catch (e) { vi = {}; }
+      text(E.vSpeed, String(Math.round(Math.abs(vi.speed || 0))));
+      E.vBar.style.width = (Math.max(0, Math.min(1, (vi.hp ?? 0) / (vi.maxHp || 1))) * 100).toFixed(0) + '%';
+      flag(E.vBar, 'low', (vi.hp ?? 1) / (vi.maxHp || 1) < 0.3);
+      text(E.vHint, ctx.isTouch ? '' : 'E – Aussteigen');
+    }
+    let near = false;
+    if (!ctx.isTouch && !driving && p.alive) { try { near = !!ctx.vehicles?.nearest?.(p, 3); } catch (e) { near = false; } }
+    text(E.useHint, near ? 'E – Einsteigen' : '');
+    flag(E.useHint, 'on', near);
+
     // crosshair
     const scoped = !!info.scoped;
-    flag(E.cross, 'off', scoped || !p.alive);
+    flag(E.cross, 'off', scoped || !p.alive || driving);
     if (!scoped) {
       const target = Math.max(5, Math.min(90, (info.spread || 0.01) * pxPerRad() * 1.0 + 4));
       gap += (target - gap) * Math.min(1, dt * 18);

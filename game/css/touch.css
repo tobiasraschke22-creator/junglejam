@@ -128,3 +128,11 @@
 @media (max-height: 360px) {
   .b-grenade { --y: 190; }
 }
+
+/* vehicle button + driving layout */
+.b-use { --d: 64; --x: 276; --y: 100; background: rgba(244, 201, 93, 0.35); border-color: #ffd45e; }
+.b-use span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
+#touch.driving .b-fire, #touch.driving .b-fire2, #touch.driving .b-aim, #touch.driving .b-reload,
+#touch.driving .b-grenade, #touch.driving .b-weapon, #touch.driving .b-crouch { display: none; }
+#touch.driving .b-jump { --d: 80; --x: 30; --y: 40; border-color: #ff8a6a; }
+#touch.driving .b-use { --x: 140; --y: 40; }
