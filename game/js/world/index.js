@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildAtmosphere } from '../render/atmosphere.js';
 import { createPostFx } from '../render/postfx.js';
 import { createLightFx } from '../render/lightfx.js';
+import { createGovernor } from '../render/quality.js';
 import { createDustFx } from '../render/dustfx.js';
 import { buildTerrain } from './terrain.js';
 import { buildWater } from './water.js';
@@ -52,6 +53,7 @@ export async function buildWorld(ctx) {
   const waterFx = createWaterFx(ctx, uTime);
   const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
+  const governor = createGovernor(ctx, { atmo, grass, vegGroup: veg.group, weather, dust: dustFx });
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
   const ms = Math.round(performance.now() - t0);
   console.log(`[world] built in ${ms} ms | trees ${veg.stats.trees} palms ${veg.stats.palms} banana ${veg.stats.banana} ferns ${veg.stats.fern} bushes ${veg.stats.bush} tufts ${veg.stats.tuft} rocks ${veg.stats.rock} logs ${veg.stats.log} | veg tris ${veg.tris} | foliage ${veg.blobs.length} | walks ${JSON.stringify(walks.info)}`);
@@ -77,6 +79,7 @@ export async function buildWorld(ctx) {
       waterFx.update(dt);
       dustFx.update(dt);
       weather.update(dt);
+      governor.update(dt);
     },
   };
 }

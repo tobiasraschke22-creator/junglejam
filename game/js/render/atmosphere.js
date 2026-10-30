@@ -85,7 +85,7 @@ export function buildAtmosphere(ctx, uTime) {
   sky.name = 'sky';
   scene.add(sky);
 
-  const baseDens = dens;
+  let baseDens = dens, viewScale = 1;
   const uwColor = new THREE.Color(0x14382e);
   let under = false;
   const hBase = horizon.clone(), zBase = zenith.clone();
@@ -94,6 +94,14 @@ export function buildAtmosphere(ctx, uTime) {
   const hemiSky0 = render.hemi.color.clone(), hemiSkyGrey = new THREE.Color(0x9aa8b4);
   let over = 0, flash = 0;
   const fogFromSky = () => { scene.fog.color.copy(horizon).multiplyScalar(0.98); scene.fog.density = baseDens * (1 + 1.2 * over) * (1 + flash * 0.1); };
+  /** Governor: shorten the view (camera far + denser fog so the cut-off is hidden). */
+  function setViewScale(s) {
+    viewScale = s;
+    camera.far = (q.key === 'low' ? q.viewDist * 0.88 : q.viewDist) * s;
+    camera.updateProjectionMatrix();
+    baseDens = dens / s;
+    if (!under) fogFromSky();
+  }
   /** over: 0 clear .. 1 overcast storm; flash: lightning 0..1. */
   function setWeather(o, f = 0) {
     over = o; flash = f;
@@ -108,7 +116,7 @@ export function buildAtmosphere(ctx, uTime) {
   }
 
   return {
-    sunDir, horizon, zenith, sky, setWeather,
+    sunDir, horizon, zenith, sky, setWeather, setViewScale,
     update(dt) {
       sky.position.copy(camera.position);
       const cp = camera.position;

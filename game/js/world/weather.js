@@ -60,6 +60,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
     uniforms: { uCam: { value: new THREE.Vector3() }, uTime, uR: { value: R }, uH: { value: H }, uSpeed: { value: 17 }, uLen: { value: 0.75 }, uW: { value: 0.012 }, uWind: { value: wind }, uAlpha: { value: 0 } },
     transparent: true, depthWrite: false,
   });
+  out.setDensity = (f) => { g.instanceCount = Math.max(40, Math.floor(N * f)); }; // governor hook
   const streaks = new THREE.Mesh(g, mat);
   streaks.frustumCulled = false; streaks.renderOrder = 9; streaks.name = 'rain';
   ctx.scene.add(streaks);

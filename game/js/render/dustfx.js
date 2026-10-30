@@ -59,11 +59,11 @@ export function createDustFx(ctx, sunColor) {
   const vel = new Float32Array(N * 3), age = new Float32Array(N), life = new Float32Array(N);
   const s0 = new Float32Array(N), s1 = new Float32Array(N), a0 = new Float32Array(N), drag = new Float32Array(N);
   const ground = new Uint8Array(N), smoke = new Uint8Array(N), rgb = new Float32Array(N * 3);
-  let head = 0, active = 0;
+  let head = 0, active = 0, NL = N; // NL: live pool size (governor can shrink it)
   const heightAt = (x, z) => ctx.physics.heightAt(x, z);
 
   function spawn(x, y, z, vx, vy, vz, size0, size1, alpha, lifeS, col, o = {}) {
-    const i = head; head = (head + 1) % N;
+    const i = head; head = (head + 1) % NL;
     posA[i * 4] = x; posA[i * 4 + 1] = y; posA[i * 4 + 2] = z; posA[i * 4 + 3] = size0;
     vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz;
     s0[i] = size0; s1[i] = size1; a0[i] = alpha; life[i] = lifeS; age[i] = 0;
@@ -140,6 +140,7 @@ export function createDustFx(ctx, sunColor) {
   }
 
   return {
+    scale(f) { NL = Math.max(16, Math.floor(N * f)); head %= NL; },
     update(dt) {
       if (!hooked && ctx.rb?.onStep) { ctx.rb.onStep(onStep); hooked = true; }
       if (!mesh.visible) return;
