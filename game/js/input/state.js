@@ -18,6 +18,7 @@ export function createInputState() {
     slot: 0,           // edge: 1..3 to pick a weapon slot, 0 = none
     pause: false,      // edge
     use: false,        // edge: enter/leave vehicle (E key / touch button)
+    special: false,    // edge: call in the earned special (artillery strike; B key / touch button)
   };
 }
 
@@ -31,4 +32,5 @@ export function endFrame(s) {
   s.slot = 0;
   s.pause = false;
   s.use = false;
+  s.special = false;
 }
