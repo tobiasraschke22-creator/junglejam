@@ -136,3 +136,9 @@
 #touch.driving .b-grenade, #touch.driving .b-weapon, #touch.driving .b-crouch { display: none; }
 #touch.driving .b-jump { --d: 80; --x: 30; --y: 40; border-color: #ff8a6a; }
 #touch.driving .b-use { --x: 140; --y: 40; }
+
+/* artillery */
+.b-special { --d: 60; --x: 276; --y: 176; background: rgba(210, 60, 30, 0.45); border-color: #ff9d2e; animation: spPulse 1s ease-in-out infinite; }
+.b-special span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
+.b-special.aim { background: rgba(255, 157, 46, 0.6); }
+@keyframes spPulse { 50% { box-shadow: 0 0 16px rgba(255, 157, 46, 0.9); } }

@@ -16,6 +16,7 @@ const ICONS = {
   weapon: '<svg viewBox="0 0 24 24"><path d="M3 9h13l3-3M21 15H8l-3 3"/><path d="M16 4l3 2-3 3M8 13l-3 2 3 3"/></svg>',
   grenade: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M10 7V4h4v3M14 4l4-1"/></svg>',
   use: '<svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6M3 15v4h18v-4M3 15h18"/><circle cx="7.5" cy="19" r="1.6" class="f"/><circle cx="16.5" cy="19" r="1.6" class="f"/></svg>',
+  special: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" class="b"/></svg>',
 };
 
@@ -30,6 +31,7 @@ const BUTTONS = [
   ['weapon', 'WAFFE', 'b-weapon'],
   ['grenade', 'GRANATE', 'b-grenade'],
   ['use', 'EINSTEIGEN', 'b-use hidden'],
+  ['special', 'ARTILLERIE', 'b-special hidden'],
   ['pause', '', 'b-pause'],
 ];
 
@@ -95,6 +97,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
       case 'weapon': state.nextWeapon = true; break;
       case 'grenade': state.grenade = true; break;
       case 'use': state.use = true; break;
+      case 'special': state.special = true; break;
       case 'pause': state.pause = true; break;
     }
     if (navigator.vibrate && id !== 'pause') { try { navigator.vibrate(8); } catch (e) { /* ignore */ } }
@@ -198,6 +201,16 @@ export function attachTouch(state, root, getSensitivity, ctx) {
   function pollVehicle() {
     const pl = ctx.player;
     if (!pl) return;
+    let sp = null;
+    try { sp = ctx.weapons?.special?.() || null; } catch (e) { sp = null; }
+    const spShow = !!(sp && (sp.ready || sp.aiming)) && !pl.vehicle;
+    const spAim = !!(sp && sp.aiming);
+    if (spShow !== el.special.__s || spAim !== el.special.__a) {
+      el.special.__s = spShow; el.special.__a = spAim;
+      el.special.classList.toggle('hidden', !spShow);
+      el.special.classList.toggle('aim', spAim);
+      el.special.querySelector('span').textContent = spAim ? 'BESTÄTIGEN' : 'ARTILLERIE';
+    }
     const d = !!pl.vehicle;
     let near = false;
     if (!d) { try { near = !!ctx.vehicles?.nearest?.(pl, 3); } catch (e) { near = false; } }

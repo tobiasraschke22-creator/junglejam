@@ -29,6 +29,9 @@ const HTML = `
   <div class="v-hint"></div>
 </div>
 <div class="h-usehint"></div>
+<div class="h-streak"><i></i><i></i><i></i></div>
+<div class="h-toast"></div>
+<div class="h-incoming">ARTILLERIE! IN DECKUNG!</div>
 <div class="h-cross"><i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-d"></i></div>
 <div class="h-protect">SPAWN-SCHUTZ AKTIV</div>
 <div class="h-death">
@@ -50,7 +53,7 @@ export function createHUD(ctx) {
     wName: q('.w-name'), aMag: q('.a-mag'), aRes: q('.a-res'), ammo: q('.w-ammo'),
     reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
     cross: q('.h-cross'), protect: q('.h-protect'),
-    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'),
+    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'),
     death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = '/ ' + ctx.match.scoreLimit; });
@@ -68,7 +71,13 @@ export function createHUD(ctx) {
   const text = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
   const flag = (el, cls, on) => { const f = el.__f || (el.__f = {}); if (f[cls] !== on) { f[cls] = on; el.classList.toggle(cls, on); } };
 
-  let gap = 8;
+  let gap = 8, wasReady = false, incT = 0;
+  ctx.events.on('artilleryIncoming', (e) => {
+    const p = ctx.player;
+    if (!p || !p.alive || !e?.position || e.team === p.team) return;
+    if (Math.hypot(e.position.x - p.position.x, e.position.z - p.position.z) <= 40) incT = 5;
+  });
+  const pips = [...E.streak.children];
 
   function pxPerRad() {
     const fov = (ctx.camera.fov || 75) * Math.PI / 180;
@@ -108,6 +117,23 @@ export function createHUD(ctx) {
     const gr = info.grenades ?? p.grenades ?? 0;
     text(E.gren, '●'.repeat(Math.max(0, Math.min(6, gr))) + (gr ? '' : '–') + '  GRANATEN');
 
+    // artillery streak / ready toast / incoming warning
+    let sp = null;
+    try { sp = ctx.weapons?.special?.() || null; } catch (e) { sp = null; }
+    flag(E.streak, 'on', !!sp);
+    if (sp) {
+      const lit = sp.ready ? 3 : Math.floor(Math.max(0, Math.min(1, sp.progress || 0)) * 3 + 1e-6);
+      pips.forEach((n, i) => flag(n, 'lit', i < lit));
+      flag(E.streak, 'ready', !!sp.ready);
+      if (sp.ready && !wasReady) {
+        text(E.toast, 'ARTILLERIE BEREIT – ' + (ctx.isTouch ? 'Knopf' : 'Taste B'));
+        E.toast.classList.remove('go'); void E.toast.offsetWidth; E.toast.classList.add('go');
+      }
+      wasReady = !!sp.ready;
+    }
+    incT = Math.max(0, incT - dt);
+    flag(E.incoming, 'on', incT > 0 && p.alive);
+
     // vehicle panel / enter hint
     const driving = !!p.vehicle;
     flag(E.veh, 'on', driving);
@@ -115,6 +141,7 @@ export function createHUD(ctx) {
     if (driving) {
       let vi = {};
       try { vi = ctx.vehicles?.hudInfo?.() || {}; } catch (e) { vi = {}; }
+      text(E.vName, String(vi.name || 'Fahrzeug').toUpperCase());
       text(E.vSpeed, String(Math.round(Math.abs(vi.speed || 0))));
       E.vBar.style.width = (Math.max(0, Math.min(1, (vi.hp ?? 0) / (vi.maxHp || 1))) * 100).toFixed(0) + '%';
       flag(E.vBar, 'low', (vi.hp ?? 1) / (vi.maxHp || 1) < 0.3);

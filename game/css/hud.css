@@ -219,3 +219,18 @@
 .h-usehint.on { display: block; }
 #hud.touch .h-vehicle { right: calc(var(--sr) + 58px); bottom: auto; top: calc(var(--st) + 8px); min-width: 128px; padding: 4px 10px 5px; }
 #hud.touch .v-speed b { font-size: 24px; }
+
+/* artillery streak / toast / incoming */
+.h-streak { display: none; right: calc(var(--sr) + 24px); bottom: calc(var(--sb) + 112px); gap: 5px; padding: 4px 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.h-streak.on { display: flex; }
+.h-streak i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); }
+.h-streak i.lit { background: #ff9d2e; border-color: #ffd08a; }
+.h-streak.ready { border-color: #ff9d2e; animation: blink 1s steps(2) infinite; }
+#hud.touch .h-streak { bottom: auto; top: calc(var(--st) + 70px); right: calc(var(--sr) + 58px); }
+#hud.touch .h-feed { top: calc(var(--st) + 98px); }
+.h-toast { left: 50%; top: 14%; transform: translateX(-50%); opacity: 0; white-space: nowrap; font-size: 20px; font-weight: 900; letter-spacing: 2px; color: #ff9d2e; padding: 6px 16px; background: var(--panel); border: 1px solid #ff9d2e; border-radius: 6px; }
+.h-toast.go { animation: toast 3.5s ease-out; }
+@keyframes toast { 0% { opacity: 0; transform: translateX(-50%) scale(1.3); } 8% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+.h-incoming { left: 50%; top: 30%; transform: translateX(-50%); display: none; white-space: nowrap; font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #fff; padding: 6px 18px; background: rgba(200, 20, 10, 0.75); border-radius: 6px; }
+.h-incoming.on { display: block; animation: incPulse 0.5s ease-in-out infinite; }
+@keyframes incPulse { 50% { opacity: 0.5; } }
