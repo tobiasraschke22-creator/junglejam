@@ -21,7 +21,7 @@ export function createEngineVoices(e) {
     rumble.connect(rg); rg.connect(lp);
     // slow wobble = uneven combustion
     const lfo = ac.createOscillator(); lfo.frequency.value = 9;
-    const lg = ac.createGain(); lg.gain.value = 0.12;
+    const lg = ac.createGain(); lg.gain.value = 0.024;
     lfo.connect(lg); lg.connect(out.gain);
     lp.connect(out); out.connect(e.sfx);
     saw.start(); sq.start(); sub.start(); lfo.start();
@@ -40,7 +40,7 @@ export function createEngineVoices(e) {
       v.sub.frequency.setTargetAtTime(f * 0.5, t, tc);
       v.lp.frequency.setTargetAtTime(260 + rpm * 900 + load * 700, t, tc);
       v.lfo.frequency.setTargetAtTime(6 + rpm * 20, t, 0.1);
-      v.out.gain.setTargetAtTime(Math.min(1, vol) * (0.28 + 0.22 * load + 0.12 * rpm), t, 0.08);
+      v.out.gain.setTargetAtTime(Math.min(1, vol) * 0.2 * (0.28 + 0.22 * load + 0.12 * rpm), t, 0.08);
     },
     stop(key) {
       const v = voices.get(key);

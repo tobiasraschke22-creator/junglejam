@@ -73,7 +73,7 @@ export class Jeep {
     this.fwdSpeed = vf; this.speed = speed;
     const steerTarget = inp.steer * 0.55 / (1 + speed * 0.12);
     this.steer += (steerTarget - this.steer) * Math.min(1, dt * 7);
-    let thr = this.dead ? 0 : inp.throttle;
+    let thr = this.dead ? 0 : inp.throttle * (1 - 0.6 * (occupied ? inp.hand : 0));
     let brake = 0;
     if (!occupied) brake = 0.5;
     else if (thr < -0.05 && vf > 1.2) { brake = -thr; thr = 0; }
@@ -125,7 +125,7 @@ export class Jeep {
       if (thr > 0.05) Fx = (ENGINE / 4) * thr * Math.max(0, 1 - vF / MAX_SPEED);
       else if (thr < -0.05) Fx = -(ENGINE / 4) * (-thr) * Math.max(0, 1 + vF / REV_SPEED);
       if (brake > 0) Fx -= Math.sign(vF) * Math.min(Math.abs(vF) * 700, (BRAKE / 4) * brake);
-      if (!front && hand > 0.1) Fx -= Math.sign(vF) * Math.min(Math.abs(vF) * 700, BRAKE * 0.35 * hand);
+      if (hand > 0.1) Fx -= Math.sign(vF) * Math.min(Math.abs(vF) * 700, (front ? BRAKE * 0.12 : BRAKE * 0.38) * hand);
       if (Math.abs(thr) < 0.05 && !brake) Fx -= vF * 60;
       loadSum += Math.abs(Fx);
       // lateral grip (friction-limited)

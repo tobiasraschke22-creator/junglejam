@@ -146,11 +146,11 @@ export function createVehicles(ctx) {
   }
 
   function drive(dt, v, pl, inp) {
-    if (inp.jump) handT = 0.7;
+    if (inp.jump) handT = 0.9;
     handT = Math.max(0, handT - dt);
     v.input.throttle = inp.moveY;
     v.input.steer = inp.moveX;
-    v.input.hand = (inp.crouch || handT > 0) ? 1 : 0;
+    v.input.hand = inp.crouch ? 1 : Math.min(1, handT / 0.4);   // held crouch = full, jump/BREMSE pulse fades out
     // actor follows the seat (so bots can shoot the driver)
     _q.set(v.body.quaternion.x, v.body.quaternion.y, v.body.quaternion.z, v.body.quaternion.w);
     _v.set(-0.4, 0.05, 0.3).applyQuaternion(_q);

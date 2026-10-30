@@ -3,7 +3,7 @@ export function createRainBed(e) {
   const ac = e.ac;
   const out = ac.createGain();
   out.gain.value = 0;
-  out.gain.setTargetAtTime(1, ac.currentTime, 1.2);       // fade in
+  out.gain.setTargetAtTime(0.28, ac.currentTime, 1.2);   // fade in; quiet enough not to mask gunfire
   out.connect(e.amb);
   const nodes = [];
   const lfo = (freq, depth, target) => {

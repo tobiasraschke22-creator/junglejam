@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const _t = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 
 export function createChaseCam(ctx) {
-  let yaw = 0, orbitYaw = 0, orbitPitch = 0.22, idle = 0, dist = 7.5, ready = false;
+  let yaw = 0, orbitYaw = 0, orbitPitch = 0.22, idle = 0, dist = 7.5, ready = false, curDist = 7.5;
   return {
     reset(v) { yaw = v.yaw; orbitYaw = 0; orbitPitch = 0.2; ready = false; },
     update(dt, v, input) {
@@ -19,7 +19,6 @@ export function createChaseCam(ctx) {
       let target = v.yaw;
       let d = Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw));
       yaw += d * Math.min(1, dt * (ready ? 3.2 : 20));
-      ready = true;
       const a = yaw + orbitYaw;
       const p = v.body.position;
       _t.set(p.x, p.y + 1.35, p.z);
@@ -27,14 +26,25 @@ export function createChaseCam(ctx) {
       _d.set(Math.sin(a) * cp, Math.sin(orbitPitch), Math.cos(a) * cp);       // behind = +z at yaw 0
       const want = dist * (1 + Math.min(0.25, v.speed / 90));
       _c.copy(_t).addScaledVector(_d, want);
-      // pull in when something is in the way
-      const len = _c.distanceTo(_t);
-      _d.subVectors(_c, _t).divideScalar(len || 1);
-      const hit = ctx.physics.raycast(_t, _d, len + 0.3, { actors: false, filter: (c) => !(c.data && (c.data.vehicle || c.data.rbBody)) });
-      if (hit) _c.copy(_t).addScaledVector(_d, Math.max(1.2, hit.distance - 0.4));
+      // allowed length: walls / terrain pull the camera in, dense foliage as well (so the view is not full of leaves)
+      let allowed = want;
+      const hit = ctx.physics.raycast(_t, _d, want + 0.3, { actors: false, filter: (c) => !(c.data && (c.data.vehicle || c.data.rbBody)) });
+      if (hit) allowed = Math.max(1.2, hit.distance - 0.4);
+      const fb = ctx.world && ctx.world.foliageBetween;
+      if (typeof fb === 'function') {
+        for (let k = 0; k < 4; k++) {
+          _c.copy(_t).addScaledVector(_d, allowed);
+          if (fb(_t, _c) <= 0.5 || allowed <= 2.8) break;
+          allowed = Math.max(2.8, allowed * 0.72);
+        }
+      }
+      curDist += (allowed - curDist) * Math.min(1, dt * (allowed < curDist ? 9 : 1.6));
+      if (!ready) curDist = allowed;
+      _c.copy(_t).addScaledVector(_d, curDist);
       const gy = ctx.physics.heightAt(_c.x, _c.z) + 0.5;
       if (_c.y < gy) _c.y = gy;
       cam.position.copy(_c);
+      ready = true;
       // look at a point slightly ahead of the vehicle
       _d.set(-Math.sin(v.yaw) * 2.5, 0.2, -Math.cos(v.yaw) * 2.5).add(_t);
       cam.lookAt(_d);
