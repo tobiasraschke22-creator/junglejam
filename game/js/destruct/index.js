@@ -23,6 +23,7 @@ import { buildTree } from './b-tree.js';
 import { buildTower } from './b-tower.js';
 
 export function createDestruct(ctx) {
+  const VIS_DIST = Math.min(ctx.quality?.viewDist || 160, 165);
   const m = createMaterials(ctx);
   const low = ctx.quality?.key === 'low';
   const pools = {
@@ -92,7 +93,9 @@ export function createDestruct(ctx) {
           const P = pools[k];
           if (!P.mesh) continue;
           const s = P.sphere;
-          P.mesh.castShadow = s.radius > 0 && cam.distanceTo(s.center) - s.radius < 55;
+          const d = cam.distanceTo(s.center) - s.radius;
+          P.mesh.castShadow = s.radius > 0 && d < 55;
+          P.mesh.visible = d < VIS_DIST;                    // beyond the fog nobody sees props
         }
       }
       S.update(dt);
