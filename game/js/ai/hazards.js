@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GRENADE } from '../config.js';
 import { setWant, lookAtPoint, SPRINT } from './move.js';
+import { burningJeep } from './vehicles.js';
 
 const GREN_G = 15;
 const BLAST = 6;
@@ -68,6 +69,8 @@ export function createHazards(S) {
 
     /** Position to run away from (live enemy grenade close by), or null. */
     threatFor(bot) {
+      const bj = burningJeep(S, bot);
+      if (bj) return bj;                                              // a burning jeep is a bomb
       for (const t of threats) {
         if (t.team === bot.team) continue;
         const d = Math.hypot(t.x - bot.position.x, t.z - bot.position.z);
@@ -84,6 +87,8 @@ export function createHazards(S) {
 
     /** Nearest live barrel within r of the bot (for keeping away). */
     barrelNear(bot, r) {
+      const bj = burningJeep(S, bot, r + 3);
+      if (bj) return { cx: bj.x, cz: bj.z };
       let best = null, bd = r;
       for (const c of barrels) {
         if (!c.active) continue;

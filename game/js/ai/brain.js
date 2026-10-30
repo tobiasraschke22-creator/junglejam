@@ -7,6 +7,7 @@ import { navTo, setWant, lookAtPoint, WALK, SPRINT } from './move.js';
 import { patrol, investigate, hold, elevatedY } from './goals.js';
 import { findCover, lobVelocity } from './tactics.js';
 import { rpgPick, rpgStep, rocketReady } from './rpg.js';
+import { jeepDodge, dodgeStep, jeepGrenade } from './vehicles.js';
 
 const _from = new THREE.Vector3(), _to = new THREE.Vector3();
 const _free = { x: 0, z: 0 };
@@ -25,6 +26,8 @@ export function think(bot, dt, S) {
   if (bot.throwT >= 0) {
     lookAtPoint(bot, bot.tgx, bot.tgy, bot.tgz);
     bot.aimRaised = 0.2;
+  } else if (jeepDodge(bot, S, dt)) {
+    dodgeStep(bot);                                               // enemy jeep about to run us over: sidestep
   } else if (S.hazards.threatFor(bot)) {
     S.hazards.flee(bot, S.hazards.threatFor(bot));                // live enemy grenade nearby: run
   } else if (bot.barrelC && S.hazards.barrelStep(bot, dt)) {
@@ -56,7 +59,7 @@ export function think(bot, dt, S) {
     bot.rpgCheckT = now + 0.7 + Math.random() * 0.4;
     rpgPick(bot, S);
   }
-  if (D.grenades) tryGrenade(bot, S, dt);
+  if (D.grenades && !jeepGrenade(bot, S)) tryGrenade(bot, S, dt);
   shoot(bot, e, clear, dt, S);
   updateBias(bot, dt);
 }
@@ -70,6 +73,7 @@ function aimAt(bot, e, dist) {
   const D = bot.diff;
   let frac = 0.46 + 0.14 * D.accuracy;
   if (bot.seePoint === 1) frac = 0.9;
+  if (e.vehicle) frac = 0.82;                       // seated driver: aim at head / shoulders above the hull
   lookAtPoint(bot, e.position.x, e.position.y + e.height * frac, e.position.z);
   bot.aimRaised = 1;
 }

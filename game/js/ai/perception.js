@@ -66,7 +66,7 @@ function scan(bot, step, S) {
       spot = Math.min(1.2, spot + rate * step);
       if (bot.target === e || spot >= 1) {
         if (spot >= 0.99) {
-          const score = dist * (bot.target === e ? 0.6 : 1);
+          const score = dist * (bot.target === e ? 0.6 : 1) * (e.vehicle ? 0.35 : 1);   // enemy drivers first
           if (score < bestScore) { bestScore = score; best = e; }
         }
       }

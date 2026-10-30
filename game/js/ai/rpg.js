@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { WEAPONS } from '../config.js';
 import { lookAtPoint } from './move.js';
+import { enemyJeeps } from './vehicles.js';
 
 const _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _mz = new THREE.Vector3(), _dir = new THREE.Vector3();
 const PLAYER_GAP = 20;             // min seconds between rockets aimed at the human
@@ -23,9 +24,19 @@ export function rpgPick(bot, S) {
   const enemies = S.enemiesOf(bot);
   const pl = S.ctx.player;
   let px = 0, py = 0, pz = 0, vx = 0, vz = 0, atPlayer = false, found = false;
+  // 0) enemy-driven jeep (lead the target)
+  const jl = enemyJeeps(S, bot, S._jtmp || (S._jtmp = []));
+  for (const v of jl) {
+    const p = v.body.position, d = Math.hypot(p.x - bot.position.x, p.z - bot.position.z);
+    if (d < 15 || d > 70) continue;
+    _a.set(p.x, p.y + 0.4, p.z);
+    if (!ph.lineOfSight(_eye, _a, (c) => !(c.data && c.data.vehicle))) continue;
+    found = true; px = p.x; py = p.y - 0.4; pz = p.z; vx = v.body.velocity.x; vz = v.body.velocity.z;
+    break;
+  }
   // 1) clustered enemies in the open
   let bestN = 0;
-  for (const e of enemies) {
+  for (const e of found ? [] : enemies) {
     if (!e.alive) continue;
     const d = Math.hypot(e.position.x - bot.position.x, e.position.z - bot.position.z);
     if (d < 15 || d > 70) continue;
