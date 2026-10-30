@@ -78,7 +78,7 @@ export function createAI(ctx) {
   };
 
   S.onStuck = (bot) => {
-    if (bot.stuckCount >= 4 && nav.nearestFree(bot.position.x, bot.position.z, _n, 5, bot.position.y)) {
+    if (bot.stuckCount >= 2 && nav.nearestFree(bot.position.x, bot.position.z, _n, 5, bot.position.y)) {
       // wedged somewhere the grid cannot route out of (e.g. between tower legs): put the bot on the nearest free node
       bot.position.set(_n.x, _n.y + 0.05, _n.z); bot.velocity.set(0, 0, 0);
       bot.stuckCount = 0; bot.path = null; bot.hasGoal = false; bot.goalActive = false;
