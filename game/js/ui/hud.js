@@ -109,7 +109,7 @@ export function createHUD(ctx) {
     try { info = ctx.weapons?.hudInfo?.() || {}; } catch (e) { info = {}; }
     text(E.wName, (info.name || '').toUpperCase());
     text(E.aMag, String(info.ammo ?? 0));
-    text(E.aRes, '/ ' + (info.reserve ?? 0));
+    text(E.aRes, '/ ' + (info.reserve === Infinity ? '∞' : (info.reserve ?? 0)));
     text(E.unit, info.weaponId === 'rpg' ? 'RAKETEN' : '');
     flag(E.ammo, 'low', info.mag > 0 && (info.ammo ?? 1) <= Math.ceil(info.mag * 0.25));
     flag(E.reload, 'on', !!info.reloading);

@@ -6,7 +6,8 @@ const NEED = 5, RANGE = 150, ZONE = 12, DELAY = 2.5, SPREAD = 4.0, FALL = 1.1, B
 const _fwd = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 export function createArtillery(ctx, fx, explode, play) {
-  let streak = 0, stored = false, aiming = false;
+  const sandbox = ctx.settings && ctx.settings.mode === 'sandbox';
+  let streak = 0, stored = false, aiming = false, cd = 20;
   const strikes = [];
   const fires = [];
   const botStreak = new Map();
@@ -110,7 +111,7 @@ export function createArtillery(ctx, fx, explode, play) {
 
   return {
     get aiming() { return aiming; },
-    info() { return { ready: stored, progress: stored ? 1 : (streak % NEED) / NEED, aiming }; },
+    info() { return { ready: stored, progress: stored ? 1 : sandbox ? Math.max(0, 1 - cd / 20) : (streak % NEED) / NEED, aiming }; },
 
     /** Called every frame with the player + input; returns true if the fire button was used to confirm. */
     handleInput(pl, inp) {
@@ -128,6 +129,7 @@ export function createArtillery(ctx, fx, explode, play) {
     update(dt) {
       const pl = ctx.player;
       if (aiming && pl && (!pl.alive || pl.vehicle)) aiming = false;
+      if (sandbox && !stored && !aiming && pl && pl.alive) { cd -= dt; if (cd <= 0) { stored = true; cd = 20; play('kill'); } }
       // aim reticle
       if (aiming && pl) {
         aimPoint(pl);

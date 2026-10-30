@@ -159,6 +159,8 @@ export function createWeapons(ctx) {
     pl.grenades = Math.max(0, pl.grenades - 1);
   }
 
+  const sandbox = !!(ctx.settings && ctx.settings.mode === 'sandbox');
+  let gTimer = 0;
   function update(dt) {
     st.time += dt;
     const pl = ctx.player;
@@ -170,6 +172,11 @@ export function createWeapons(ctx) {
     fx.update(dt);
     if (!pl || !inp) return;
     const cam = ctx.camera;
+    if (sandbox) {
+      // sandbox: endless ammo, grenades come back after 3 s
+      for (const id of ORDER) if (ammo[id].reserve < WEAPONS[id].reserve) ammo[id].reserve = WEAPONS[id].reserve;
+      if (pl.grenades < GRENADE.count) { gTimer += dt; if (gTimer >= 3) { pl.grenades = GRENADE.count; gTimer = 0; } } else gTimer = 0;
+    }
 
     if (pl.vehicle && pl.alive) {
       // driving: no weapon, no scope, normal field of view; the vehicle system owns the camera
@@ -351,7 +358,7 @@ export function createWeapons(ctx) {
       const w = WEAPONS[st.id], a = ammo[st.id];
       const pl = ctx.player;
       return {
-        weaponId: st.id, name: w.name, ammo: a.mag, mag: w.mag, reserve: a.reserve,
+        weaponId: st.id, name: w.name, ammo: a.mag, mag: w.mag, reserve: sandbox ? Infinity : a.reserve,
         reloading: st.reloading, reloadProgress: st.reloading ? clamp(st.rt / w.reload, 0, 1) : 0,
         grenades: pl ? pl.grenades : 0, scoped: !!w.scope && st.aimT > 0.93, aiming: st.aimT > 0.5, spread: st.spread,
       };
