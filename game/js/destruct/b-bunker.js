@@ -86,5 +86,6 @@ export function buildBunker(S, p, rnd) {
       if (grp.length === 3 || i === spots.length - 1) { S.cell(obj, grp, { material: 'sandbag' }); grp = []; }
     });
   };
-  bagRow(0); bagRow(1);
+  bagRow(0);
+  if (S.ctx.quality?.key !== 'low') bagRow(1);
 }

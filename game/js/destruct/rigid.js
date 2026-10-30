@@ -107,10 +107,14 @@ export function createRigid(ctx, pools) {
     if (e0 && !rec.big) e0.life = Math.min(e0.life, e0.age + 5);
     if (!rec.big || rec.collider || rec.mass < STATIC_MIN_MASS) return;
     const b = rec.body, q = b.quaternion;
-    // yaw from the body's local x axis
+    // only settled chunks: one body axis must point (almost) straight up, the yaw comes from another axis
     _q.set(q.x, q.y, q.z, q.w);
-    _v.set(1, 0, 0).applyQuaternion(_q);
-    const yaw = Math.atan2(-_v.z, _v.x);
+    let upAxis = -1;
+    const axes = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+    for (let k = 0; k < 3; k++) { axes[k].applyQuaternion(_q); if (Math.abs(axes[k].y) > 0.93) upAxis = k; }
+    if (upAxis < 0) return;
+    const hAx = axes[(upAxis + 1) % 3];
+    const yaw = Math.atan2(-hAx.z, hAx.x);
     const c = Math.cos(yaw), s = Math.sin(yaw);
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const sh of b.shapes) {

@@ -16,9 +16,12 @@ export function unitTrunk(seg = 12) { return new THREE.CylinderGeometry(0.45, 0.
 
 /** Barrel with ribs, diameter 1 / height 1 (scale to 0.6 x 0.9). */
 export function barrelGeometry(seg = 14) {
-  const pts = BARREL_PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
+  let prof = BARREL_PROFILE;
+  if (seg <= 8) prof = BARREL_PROFILE.filter((_, i) => i % 2 === 0 || i === BARREL_PROFILE.length - 1);
+  const pts = prof.map(([r, y]) => new THREE.Vector2(r, y));
   const g = new THREE.LatheGeometry(pts, seg);
-  const arc = barrelArc();
+  const arcAll = barrelArc();
+  const arc = prof === BARREL_PROFILE ? arcAll : arcAll.filter((_, i) => i % 2 === 0 || i === arcAll.length - 1);
   const uv = g.attributes.uv;
   const n = pts.length;
   for (let i = 0; i < uv.count; i++) uv.setY(i, arc[i % n]);
@@ -28,7 +31,7 @@ export function barrelGeometry(seg = 14) {
 
 /** Rounded, slightly bulging sandbag, 1 x 1 x 1 (scale to 0.62 x 0.27 x 0.38). */
 export function sandbagGeometry(low = false) {
-  const g = low ? new THREE.BoxGeometry(1, 1, 1, 2, 1, 2) : new THREE.BoxGeometry(1, 1, 1, 3, 2, 2);
+  const g = low ? new THREE.BoxGeometry(1, 1, 1, 1, 1, 1) : new THREE.BoxGeometry(1, 1, 1, 3, 2, 2);
   const pos = g.attributes.position, nor = g.attributes.normal;
   const p = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {

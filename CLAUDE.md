@@ -48,6 +48,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 ~17:30 UTC: Nutzungslimit (Reset 20:30 UTC). Erstes 5-h-Budget: 2 h 38 min verbraucht. Seitdem fertig: neues Startmenü, Touch-Tipps, Brücken/Stege, Bots laufen Treppen/Brücken (Tempel), Messer-Nahkampf (fast fertig).
 - 2026-10-29 21:38 UTC: Auftraggeber gibt **weitere 5 Stunden** frei („nach eigener Vorstellung“, Wunsch: so viel physikbasierte Zerstörung wie möglich). Neues Budget: 5 h Arbeitszeit ab 21:38 UTC, Ziel-Ende ca. 02:38 UTC plus jede Limit-Pause. Bei Limit-Pause: Reset-Zeit aus der Fehlermeldung lesen und automatische Fortsetzung kurz danach einplanen.
 - 2026-10-29 22:20 UTC: Ausbaustufe 2 weitgehend fertig: Messer, Raketenwerfer (auch Bots auf Schwer/Elite), Durchschuss, Krater, Pflanzen/Bäume zerstörbar + fallen physikalisch, cannon-es-Trümmer mit Einstürzen, zerstörbare Tempelsäulen/Brücken, Feuer, Ragdolls, Staub/Rauch, Wasserspritzer. In Arbeit: zweistöckige Häuser + Bunker. Prüfer-Runde 3 läuft.
+- 2026-10-29 ~22:25 UTC: Nutzungslimit (Reset 02:30 UTC). Ausbaustufe-2-Budget: 47 min verbraucht. 02:46 UTC weiter, Rest 4 h 13 min → Ziel-Ende ca. 07:00 UTC (plus weitere Pausen).
 
 ## Sicherheits-Stände
 

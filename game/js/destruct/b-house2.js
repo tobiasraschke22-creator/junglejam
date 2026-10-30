@@ -4,13 +4,14 @@
 // the roof crashes down.
 import { groundRange, tint } from './util.js';
 
-const PW = 0.42;          // wall plank width
+const PW_HI = 0.42, PW_LOW = 0.62;   // wall plank width (wider on low: fewer instances)
 const HW = 2.5;           // wall height per storey
 const STOREY = 2.7;       // floor to floor
 const STEP = 0.36;
 
 export function buildHouse2(S, p, rnd) {
   const w = p.w, d = p.d, ph = S.physics;
+  const PW = S.ctx.quality?.key === 'low' ? PW_LOW : PW_HI;
   const g = groundRange(ph, p.x, p.z, w / 2 + 1.2, d / 2 + 2.6, p.rot);
   const obj = S.obj('house2', p, g.min - 0.05);
   const F1 = Math.max(1.0, Math.min(1.9, g.max - g.min + 0.25));
