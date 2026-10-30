@@ -11,29 +11,61 @@ export function pickQuality(setting, isTouch) {
   return { key, auto: true, ...QUALITY[key] };
 }
 
-/** Lowers / raises the pixel ratio to hold ~45+ fps. Call every frame. */
-export function createAdaptiveResolution(renderer, quality) {
-  const baseMax = Math.min(window.devicePixelRatio || 1, quality.pixelRatio);
-  const minRatio = Math.max(0.5, baseMax * 0.5);
+const MAX_PIXELS = 3.7e6; // total rendered pixels cap (about 1440p at ratio 1)
+/** Highest allowed pixel ratio: device ratio, preset ratio (high is capped at 1.25) and the total-pixel budget. */
+export function pixelCeiling(quality) {
+  const preset = quality.key === 'high' ? Math.min(quality.pixelRatio, 1.25) : quality.pixelRatio;
+  return Math.min(window.devicePixelRatio || 1, preset, Math.sqrt(MAX_PIXELS / Math.max(1, window.innerWidth * window.innerHeight)));
+}
+
+/** Apply the fill-rate caps before the post-fx targets are created. */
+export function initFillRate(ctx) {
+  const r = pixelCeiling(ctx.quality);
+  if (ctx.renderer.getPixelRatio() > r + 0.01) { ctx.renderer.setPixelRatio(r); ctx.renderer.setSize(window.innerWidth, window.innerHeight); }
+  ctx.quality.pixelRatio = Math.min(ctx.quality.pixelRatio, r);
+  // The shadow map is re-rendered every 2nd frame (the sun box is texel-snapped, so it barely moves).
+  const sun = ctx.render.sun, rr = ctx.render, renderer = ctx.renderer;
+  renderer.shadowMap.autoUpdate = false;
+  const orig = rr.render;
+  let n = 0;
+  rr.render = function () {
+    renderer.shadowMap.autoUpdate = false;
+    if (sun.castShadow && (n++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
+    orig.call(rr);
+  };
+}
+
+/**
+ * Dynamic resolution: the 3D view is rendered at a lower pixel ratio when the frame rate drops (the HUD is DOM and
+ * stays sharp). Reacts within ~2 s (two 1 s windows below target), recovers slowly. Also caps the total pixel count.
+ */
+export function createAdaptiveResolution(renderer, quality, isTouch = matchMedia('(pointer: coarse)').matches) {
+  const ceiling = () => pixelCeiling(quality);
+  const minRatio = () => Math.max(0.5, ceiling() * 0.5);
   let ratio = renderer.getPixelRatio();
-  let acc = 0, frames = 0;
+  let acc = 0, frames = 0, bad = 0, good = 0;
+  const apply = (r) => {
+    ratio = r;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  };
+  // first frame: honour the pixel cap (e.g. 1440p / 4K screens)
+  if (ratio > ceiling() + 0.01) apply(ceiling());
+  window.addEventListener('resize', () => { if (ratio > ceiling() + 0.01) apply(ceiling()); });
+  const target = isTouch ? 40 : 50;
   return {
     get ratio() { return ratio; },
     update(dt) {
-      const maxRatio = Math.max(minRatio, baseMax * (quality.govScale ?? 1)); // the performance governor lowers the ceiling
-      if (!quality.auto) return;
       acc += dt; frames++;
-      if (acc < 2) return;
+      if (acc < 1) return;
       const fps = frames / acc;
       acc = 0; frames = 0;
+      const maxRatio = Math.max(minRatio(), ceiling() * (quality.govScale ?? 1)); // the governor lowers the ceiling
+      if (fps < target) { bad++; good = 0; } else if (fps > 58) { good++; bad = 0; } else { bad = 0; good = 0; }
       let next = Math.min(ratio, maxRatio);
-      if (fps < 40) next = Math.max(minRatio, ratio * 0.85);
-      else if (fps > 57) next = Math.min(maxRatio, ratio * 1.08);
-      if (Math.abs(next - ratio) > 0.02) {
-        ratio = next;
-        renderer.setPixelRatio(ratio);
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      }
+      if (bad >= 2) { next = Math.max(minRatio(), ratio * (fps < target * 0.6 ? 0.78 : 0.88)); bad = 1; }
+      else if (good >= 4) { next = Math.min(maxRatio, ratio * 1.06); good = 2; }
+      if (Math.abs(next - ratio) > 0.02) apply(next);
     },
   };
 }
@@ -51,7 +83,7 @@ export function createGovernor(ctx, hooks) {
   const perf = ctx.perf = { fps: 60, level: 0, max: MAX };
   let t = 0, frames = 0, win = 0, low = 0, high = 0, cool = 3, tileT = 0;
   const base = {
-    ratio: Math.min(window.devicePixelRatio || 1, q.pixelRatio),
+    ratio: pixelCeiling(q),
     sunShadow: ctx.render.sun.castShadow,
     grassCount: hooks.grass?.mesh.geometry.instanceCount ?? 0,
     grassR: hooks.grass?.uniforms.uR.value ?? 0,
@@ -76,7 +108,7 @@ export function createGovernor(ctx, hooks) {
     if (shadows !== applied.shadows) {
       applied.shadows = shadows;
       ctx.render.sun.castShadow = shadows && base.sunShadow;
-      renderer.shadowMap.autoUpdate = shadows;
+      // (render wrapper in initFillRate owns shadowMap.autoUpdate / needsUpdate)
     }
     // 3: grass / undergrowth distance
     const grass = level >= 3;
@@ -90,7 +122,6 @@ export function createGovernor(ctx, hooks) {
     if (tiles !== applied.tiles) {
       applied.tiles = tiles;
       hooks.atmo?.setViewScale(tiles ? 0.8 : 1);
-      if (!tiles) for (const m of hooks.vegGroup?.children || []) m.visible = true;
     }
     // 5: particles
     const fx = level >= 5;
@@ -126,23 +157,12 @@ export function createGovernor(ctx, hooks) {
         perf.fps = frames / win;
         frames = 0; win = 0;
         if (cool > 0) { cool -= 1; return; }
-        if (perf.fps < 28) { low++; high = 0; } else if (perf.fps > 50) { high++; low = 0; } else { low = 0; high = 0; }
+        const lowT = ctx.isTouch ? 28 : 45, highT = ctx.isTouch ? 50 : 57; // phones keep 28, desktop targets 60
+        if (perf.fps < lowT) { low++; high = 0; } else if (perf.fps > highT) { high++; low = 0; } else { low = 0; high = 0; }
         if (low >= 4) setLevel(perf.level + 1);
         else if (high >= 10 && perf.level > 0) setLevel(perf.level - 1);
       }
-      // level 4: hide far vegetation tiles
-      if (applied.tiles && hooks.vegGroup) {
-        tileT += dt;
-        if (tileT > 0.5) {
-          tileT = 0;
-          const far = q.viewDist * 0.75, cp = ctx.camera.position;
-          for (const m of hooks.vegGroup.children) {
-            const s = m.geometry.boundingSphere;
-            if (!s) continue;
-            m.visible = Math.hypot(s.center.x - cp.x, s.center.z - cp.z) - s.radius < far;
-          }
-        }
-      }
+      // level 4: the tile culler (world/cull.js) reads ctx.perf.level and tightens its distance limit
     },
     setLevel,
   };

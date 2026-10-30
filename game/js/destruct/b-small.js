@@ -60,7 +60,7 @@ export function buildBarrel(S, p, rnd) {
       h.hp -= amount;
       if (point && !blast) S.fx.sparks(point.x, point.y, point.z, 4);
       if (!blast) S.sound('metal_hit', point);
-      if (part.idx >= 0) S.pools.barrel.setColor(part.idx, part.tint, Math.max(0.45, 0.55 + 0.45 * (h.hp / 45)));
+      if (part.idx >= 0) S.pools[part.poolName].setColor(part.idx, part.tint, Math.max(0.45, 0.55 + 0.45 * (h.hp / 45)));
       if (h.hp <= 0 && h.state === 0) h.ignite(attacker, blast ? 0.12 + rnd() * 0.3 : 0.3 + rnd() * 0.2);
     },
     ignite(attacker, delay) {

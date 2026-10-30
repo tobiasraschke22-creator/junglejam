@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { buildAtmosphere } from '../render/atmosphere.js';
 import { createPostFx } from '../render/postfx.js';
 import { createLightFx } from '../render/lightfx.js';
-import { createGovernor } from '../render/quality.js';
+import { createGovernor, initFillRate } from '../render/quality.js';
 import { createDustFx } from '../render/dustfx.js';
 import { buildTerrain } from './terrain.js';
 import { buildWater } from './water.js';
@@ -18,6 +18,7 @@ import { createTerrainFx } from './terrainfx.js';
 import { createLeafParticles, createPlantFx } from './plantfx.js';
 import { createTreeFx } from './treefx.js';
 import { createWaterFx } from './waterfx.js';
+import { createTileCuller } from './cull.js';
 import { buildFlags } from './flags.js';
 import { createWeather } from './weather.js';
 
@@ -47,6 +48,7 @@ export async function buildWorld(ctx) {
     ctx.scene.add(grass.mesh);
   }
   const lightfx = q.key !== 'low' ? createLightFx(ctx, atmo.sunDir, uTime) : null;
+  initFillRate(ctx);
   if (q.postfx) ctx.render.composer = createPostFx(ctx);
 
   const terrainFx = createTerrainFx(ctx, terrain);
@@ -56,6 +58,7 @@ export async function buildWorld(ctx) {
   const waterFx = createWaterFx(ctx, uTime);
   const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
+  const culler = createTileCuller(ctx, veg.group);
   const governor = createGovernor(ctx, { atmo, grass, vegGroup: veg.group, weather, dust: dustFx });
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
   const ms = Math.round(performance.now() - t0);
@@ -69,6 +72,7 @@ export async function buildWorld(ctx) {
     /** Hide a breakable's mesh + remove its colliders; returns its description or null. */
     hideGroup: (id) => temple.hideGroup(id) ?? walks.hideGroup(id),
     stats: veg.stats,
+    cullStats: culler.stats,
     /** 'clear' | 'rain' (random per match unless ctx.settings.weather forces it) */
     weather: weather.kind,
     update(dt) {
@@ -83,6 +87,7 @@ export async function buildWorld(ctx) {
       dustFx.update(dt);
       weather.update(dt);
       governor.update(dt);
+      culler.update(dt);
       flagFx?.update(dt);
     },
   };

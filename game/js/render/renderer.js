@@ -29,7 +29,7 @@ export function createRenderer(container, quality) {
   sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 260;
-  const S = 45;
+  const S = quality.key === 'high' ? 38 : 45; // half-size of the shadow box (m): tighter = sharper + cheaper
   sun.shadow.camera.left = -S; sun.shadow.camera.right = S;
   sun.shadow.camera.top = S; sun.shadow.camera.bottom = -S;
   sun.shadow.bias = -0.0004;

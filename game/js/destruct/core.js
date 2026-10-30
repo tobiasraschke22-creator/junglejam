@@ -13,7 +13,9 @@ export const MATS = {
   thatch:  { snd: 'wood_break',  dust: [0.64, 0.54, 0.32], frag: 2 },
 };
 
-export const REGION_POOLS = ['wood', 'stone', 'sandbag', 'bamboo'];
+export const REGION_POOLS = ['wood', 'stone', 'sandbag', 'bamboo', 'crate', 'thatch', 'barrel', 'trunk', 'foliage', 'tank'];
+export const REGION_N = 3;                       // 3 x 3 map regions for the heavy pools (culling + near-only shadows)
+export const regionIndex = (x, z) => Math.max(0, Math.min(REGION_N - 1, Math.floor((x + 120) / (240 / REGION_N)))) + REGION_N * Math.max(0, Math.min(REGION_N - 1, Math.floor((z + 120) / (240 / REGION_N))));
 const MIN_HALF = 0.07;
 const rnd = Math.random;
 const _e = new THREE.Euler();
@@ -36,7 +38,7 @@ export function createCore(ctx, pools, fx, debris) {
     ctx.audio?.play?.(name, pos);
   };
   /** Heavy pools are split into 4 map quadrants so frustum culling works. */
-  S.poolKey = (name, obj) => (REGION_POOLS.includes(name) ? `${name}@${(obj.x >= 0 ? 1 : 0) + (obj.z >= 0 ? 2 : 0)}` : name);
+  S.poolKey = (name, obj) => (REGION_POOLS.includes(name) ? `${name}@${regionIndex(obj.x, obj.z)}` : name);
   S.after = (sec, fn) => S.timers.push({ t: S.time + sec, fn });
 
   // ------------------------------------------------------------ objects & parts

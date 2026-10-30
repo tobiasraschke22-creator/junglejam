@@ -2,6 +2,7 @@
 // HP per group; at 0 the world hides the group (hideGroup) and the pieces tumble as rigid bodies.
 import * as THREE from 'three';
 import { tint } from './util.js';
+import { regionIndex } from './core.js';
 
 const rnd = Math.random;
 const CAP = 26;
@@ -13,7 +14,7 @@ export function createBreakables(S) {
   const groups = new Map();
   const col = () => tint(rnd, [1.05, 1.05, 1.0], 0.15);
 
-  const regionOf = (x, z) => (x >= 0 ? 1 : 0) + (z >= 0 ? 2 : 0);
+  const regionOf = regionIndex;
 
   function volume(shapes) {
     let v = 0;

@@ -94,7 +94,7 @@ export function buildGasTank(S, p, rnd2) {
         pp.set(pos.x + (rnd() - 0.5) * 0.3, pos.y + (rnd() - 0.2) * 0.4, pos.z + (rnd() - 0.5) * 0.3);
         v.set((rnd() - 0.5) * 14, 5 + rnd() * 9, (rnd() - 0.5) * 14);
         a.set((rnd() - 0.5) * 20, (rnd() - 0.5) * 20, (rnd() - 0.5) * 20);
-        S.debris.spawn('tank', pp, q, sz, v.clone(), a.clone(), tint(rnd2, [0.9, 0.85, 0.8], 0.2), { force: true, mat: 'metal', life: 7 + rnd() * 4, attacker: attacker || h.attacker });
+        S.debris.spawn(S.poolKey('tank', obj), pp, q, sz, v.clone(), a.clone(), tint(rnd2, [0.9, 0.85, 0.8], 0.2), { force: true, mat: 'metal', life: 7 + rnd() * 4, attacker: attacker || h.attacker });
       }
       S.fx.flame(pos.x, pos.y, pos.z, 22);
       S.fx.smoke(pos.x, pos.y + 0.5, pos.z, 12, 1.3);

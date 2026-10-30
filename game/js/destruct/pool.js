@@ -18,6 +18,9 @@ export class Pool {
     this.mesh = null;
     this.free = [];
     this.dMin = Infinity; this.dMax = -1; this.colDirty = false;
+    this.bb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];  // bounds of every position written (grows with debris)
+    this.bbDirty = false;
+    this.sphere = new THREE.Sphere(new THREE.Vector3(), 0);
   }
 
   alloc() {
@@ -41,6 +44,10 @@ export class Pool {
 
   set(i, pos, quat, size) {
     _m.compose(pos, quat, size).toArray(this.mat, i * 16);
+    const b = this.bb;
+    if (pos.x < b[0]) { b[0] = pos.x; this.bbDirty = true; } if (pos.x > b[3]) { b[3] = pos.x; this.bbDirty = true; }
+    if (pos.y < b[1]) { b[1] = pos.y; this.bbDirty = true; } if (pos.y > b[4]) { b[4] = pos.y; this.bbDirty = true; }
+    if (pos.z < b[2]) { b[2] = pos.z; this.bbDirty = true; } if (pos.z > b[5]) { b[5] = pos.z; this.bbDirty = true; }
     if (i < this.dMin) this.dMin = i;
     if (i > this.dMax) this.dMax = i;
   }
@@ -74,15 +81,8 @@ export class Pool {
     mesh.instanceMatrix = new THREE.InstancedBufferAttribute(mat, 16).setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
     mesh.count = this.n;
-    // fixed culling sphere around the static instances (+ margin for flying debris)
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-    for (let i = 0; i < this.n; i++) {
-      const x = mat[i * 16 + 12], y = mat[i * 16 + 13], z = mat[i * 16 + 14];
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
-    }
-    mesh.boundingSphere = this.n
-      ? new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 32)
-      : new THREE.Sphere(new THREE.Vector3(), 400);
+    mesh.boundingSphere = this.sphere;
+    this._updateSphere();
     mesh.frustumCulled = true;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -93,10 +93,21 @@ export class Pool {
     this.dMin = Infinity; this.dMax = -1; this.colDirty = false;
   }
 
+  _updateSphere() {
+    const b = this.bb;
+    if (b[0] === Infinity) { this.sphere.center.set(0, -1000, 0); this.sphere.radius = 0; }
+    else {
+      this.sphere.center.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+      this.sphere.radius = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 2.5;
+    }
+    this.bbDirty = false;
+  }
+
   /** Upload changed instance data (once per frame). */
   flush() {
     const mesh = this.mesh;
     if (!mesh) return;
+    if (this.bbDirty) this._updateSphere();
     if (this.dMax >= 0) {
       const a = mesh.instanceMatrix;
       a.clearUpdateRanges();

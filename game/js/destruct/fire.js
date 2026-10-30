@@ -18,6 +18,7 @@ export function createFire(S) {
   const cap = CAP[qk];
   const rateK = qk === 'low' ? 0.6 : 1;
   const burning = [];
+  const camP = ctx.camera.position;
   let tick = 0, crackleT = 0, time = 0;
   const lights = qk !== 'high' ? [] : [0, 1].map(() => {
     const l = new THREE.PointLight(0xff8a30, 0, 11, 2);
@@ -129,7 +130,10 @@ export function createFire(S) {
             p.hp -= fl.drain * dt;
             if (p.hp <= 0) { const att = f.attacker; p.fire = null; burning.splice(i, 1); S.destroyPart(p, { power: 0.4, attacker: att }); continue; }
           }
+          const dxc = p.pos.x - camP.x, dzc = p.pos.z - camP.z;
+          const near = dxc * dxc + dzc * dzc < 90 * 90;      // far fires keep burning but emit no particles
           f.acc += dt * fl.rate * rateK;
+          if (!near) f.acc = 0;
           while (f.acc > 1) {
             f.acc -= 1;
             const x = p.pos.x + (rnd() - 0.5) * p.ext.x * 1.4, z = p.pos.z + (rnd() - 0.5) * p.ext.z * 1.4, y = p.pos.y + p.ext.y * 0.6;

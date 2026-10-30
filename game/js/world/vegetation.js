@@ -18,6 +18,10 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const half = MAP.size / 2, n = ctx.grid.n, NT = MAP.size / TILE;
   const phys = ctx.physics;
   const low = new Array(NT * NT), bark = new Array(NT * NT);
+  // undergrowth gets its own 60 m tiles (medium/high) so it can be dropped beyond ~100 m without extra cost up close
+  const UT = 60, NU = MAP.size / UT, split = q.key !== 'low';
+  const under = split ? new Array(NU * NU) : low;
+  const U = (x, z) => split ? (under[clamp(Math.floor((z + half) / UT), 0, NU - 1) * NU + clamp(Math.floor((x + half) / UT), 0, NU - 1)] ||= new MeshBuilder()) : B(low, x, z);
   const NB = MAP.size / BARK_TILE;
   const bIdx = (x, z) => clamp(Math.floor((z + half) / BARK_TILE), 0, NB - 1) * NB + clamp(Math.floor((x + half) / BARK_TILE), 0, NB - 1);
   const BB = (x, z) => (bark[bIdx(x, z)] ||= new MeshBuilder());
@@ -170,7 +174,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (!clear(x, z, { pd: 2.8, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.75, water: 0.3 })) return;
     if (hNear(treeH, x, z, 1.4)) return;
     const y = hAt(x, z), s = 0.8 + rng() * 0.7;
-    const lb = B(low, x, z);
+    const lb = U(x, z);
     const { parts } = track([lb], () => (q.key === 'low' ? P.bushLite : P.bush)(lb, x, y, z, rng, s));
     const blob = { x, z, r: 1.0 * s, h: 1.5 * s, y };
     blobs.push(blob); stats.bush++;
@@ -181,21 +185,21 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (rng() > 0.62 * underN(x, z) * ramp(pd, 1.6, 6)) return;
     if (!clear(x, z, { pd: 1.8, base: 10, temple: 13.5, ruins: 7, prop: 3.0, ny: 0.7, water: 0.15 })) return;
     if (hNear(treeH, x, z, 0.9)) return;
-    const lb = B(low, x, z), y = hAt(x, z);
+    const lb = U(x, z), y = hAt(x, z);
     const { parts } = track([lb], () => P.fern(lb, x, y, z, rng, 0.8 + rng() * 0.6, detail)); stats.fern++;
     plants.push({ type: 'fern', x, y, z, r: 0.9, parts, alive: true });
   });
   scatter(9, (x, z) => { // broad-leaf plants
     if (rng() > 0.55 * V * underN(x, z)) return;
     if (!clear(x, z, { pd: 3, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.78, water: 0.3 })) return;
-    const lb = B(low, x, z), y = hAt(x, z);
+    const lb = U(x, z), y = hAt(x, z);
     const { parts } = track([lb], () => P.broadleaf(lb, x, y, z, rng));
     plants.push({ type: 'broad', x, y, z, r: 0.8, parts, alive: true });
   });
   scatter(16, (x, z) => { // flowers (colour accent)
     if (rng() > 0.45) return;
     if (!clear(x, z, { pd: 2.4, base: 12, temple: 15, ruins: 8, prop: 3.1, ny: 0.8, water: 0.3 })) return;
-    const lb = B(low, x, z), y = hAt(x, z);
+    const lb = U(x, z), y = hAt(x, z);
     const { parts } = track([lb], () => P.flowerPlant(lb, x, y, z, rng));
     plants.push({ type: 'flower', x, y, z, r: 0.6, parts, alive: true });
   });
@@ -204,7 +208,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     const pd = pdAt(x, z);
     if (rng() > tuftP * (0.35 + 0.65 * V) * ramp(pd, 0.8, 4)) return;
     if (!clear(x, z, { pd: 0.8, base: 5, temple: 12, ruins: 5, prop: 2.6, ny: 0.7, water: 0.2, solid: 1.0 })) return;
-    const lb = B(low, x, z), y = hAt(x, z);
+    const lb = U(x, z), y = hAt(x, z);
     const { parts } = track([lb], () => P.tuft(lb, x, y, z, rng, 0.9 + rng() * 0.5)); stats.tuft++;
     plants.push({ type: 'tuft', x, y, z, r: 0.5, parts, alive: true });
   });
@@ -214,9 +218,10 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   group.name = 'vegetation';
   let tris = 0;
   const meshOf = new Map();
-  const lists = [[bark, true, barkMat, false], [low, false, material, true]];
-  if (tall !== low) lists.unshift([tall, true, material, true]);
-  for (const [list, casts, mat, sw] of lists) {
+  const lists = [[bark, true, barkMat, false, 'bark'], [low, false, material, true, 'low']];
+  if (split) lists.push([under, false, material, true, 'under']);
+  if (tall !== low) lists.unshift([tall, true, material, true, 'tall']);
+  for (const [list, casts, mat, sw, kind] of lists) {
     for (const b of list) {
       if (!b) continue;
       const geo = b.toGeometry(sw);
@@ -224,6 +229,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
       tris += b.triCount;
       const m = new THREE.Mesh(geo, mat);
       meshOf.set(b, m);
+      m.userData.kind = kind;
       m.castShadow = casts && q.shadows;
       m.receiveShadow = q.shadows;
       group.add(m);

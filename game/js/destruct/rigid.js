@@ -187,7 +187,19 @@ export function createRigid(ctx, pools) {
     void dt;
   }
 
+  let farT = 0;
   rb.onStep((dt) => {
+    farT -= dt;
+    if (farT <= 0) {            // pieces far from the camera fade out sooner (nobody sees them)
+      farT = 0.5;
+      const cam = ctx.camera.position;
+      for (const rec of recs) {
+        const e = rec.body.userData.entry;
+        if (!e || e.persistent || rec.far) continue;
+        const dx = rec.body.position.x - cam.x, dz = rec.body.position.z - cam.z;
+        if (dx * dx + dz * dz > 80 * 80) { rec.far = true; e.life = Math.min(e.life, e.age + 2.5); }
+      }
+    }
     for (const rec of recs) {
       const e = rec.body.userData.entry;
       const sleeping = rec.body.sleepState === CANNON.Body.SLEEPING;
