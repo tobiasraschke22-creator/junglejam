@@ -168,6 +168,17 @@ export function createWeapons(ctx) {
     if (!pl || !inp) return;
     const cam = ctx.camera;
 
+    if (pl.vehicle && pl.alive) {
+      // driving: no weapon, no scope, normal field of view; the vehicle system owns the camera
+      if (st.driving !== true) {
+        st.driving = true; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.aimT = 0; st.swPhase = 0; st.lower = 0;
+        pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true);
+        if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
+        st.fov = BASE_FOV; st.prevFire = false;
+      }
+      return;
+    }
+    if (st.driving) { st.driving = false; vm.setHidden(false); startRaise(); }
     if (!pl.alive) {
       if (st.lastAlive) {
         st.lastAlive = false; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeReq = false; st.aimT = 0; st.swPhase = 0; st.lower = 0;
@@ -327,6 +338,7 @@ export function createWeapons(ctx) {
     fireBullet: ballistics.fireBullet,
     throwGrenade: gren.throwGrenade,
     /** Launch the same rocket as the player's RPG for any shooter; the caller handles ammo. */
+    get fx() { return fx; },
     fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },
     explode: gren.explode,
     hudInfo() {

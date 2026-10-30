@@ -130,6 +130,18 @@ export function createEffects(ctx) {
         add.emit(x, y, z, 0, 0, 0, 0.12, 0.45, 0.12, C.fireA, C.fireB, 0.9, 0, 0);
       }
     },
+    /** Wheel dust kicked up by a vehicle (velocity in m/s). */
+    dust(p, vx, vz, size = 0.5) {
+      normal.emit(p.x, p.y + 0.1, p.z, vx * 0.2 + r(-0.6, 0.6), r(0.4, 1.4), vz * 0.2 + r(-0.6, 0.6), r(0.7, 1.3), size * 0.5, size * r(1.8, 3), C.dust, C.dustDark, 0.32, -0.05, 1.6);
+    },
+    /** Dark smoke column puff (burning vehicles). */
+    smoke(p, size = 1, up = 3) {
+      normal.emit(p.x + r(-0.2, 0.2), p.y, p.z + r(-0.2, 0.2), r(-0.4, 0.4), up * r(0.7, 1.2), r(-0.4, 0.4), r(1.8, 3), size * 0.5, size * r(2.4, 3.6), C.smokeDark, C.smokeLight, 0.7, -0.15, 0.7);
+    },
+    /** Flame lick (additive). */
+    flame(p, size = 0.8) {
+      add.emit(p.x + r(-0.25, 0.25), p.y, p.z + r(-0.25, 0.25), r(-0.3, 0.3), r(1.2, 2.8), r(-0.3, 0.3), r(0.3, 0.6), size * 0.8, size * 0.2, C.fireA, C.fireB, 0.9, -1, 1.5);
+    },
     /** Backblast puff behind the launcher / muzzle smoke. */
     puff(p, dir, count = 6, size = 0.6) {
       for (let i = 0; i < count; i++) {

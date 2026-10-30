@@ -3,6 +3,7 @@
 import { Engine } from './engine.js';
 import { getRecipe } from './recipes.js';
 import { createAmbient } from './ambient.js';
+import { createEngineVoices } from './vehicle-sound.js';
 
 const MAX_VOICES = 24;
 
@@ -150,9 +151,21 @@ export function createAudio(ctx, acOverride) {
   // Prepare the engine as soon as a context exists (cheap), without starting sound.
   ensure();
 
+  let engines = null;
+  function engineVoices() {
+    if (engines) return engines;
+    const e = engine || ensure();
+    if (!e || e.ac.state !== 'running') return null;
+    try { engines = createEngineVoices(e); } catch (err) { engines = null; }
+    return engines;
+  }
+
   return {
     unlock,
     play,
+    /** Continuous engine tone for a vehicle: rpm/load/vol in 0..1. Silent if audio is not running. */
+    engine(key, rpm, load, vol) { try { const v = engineVoices(); if (v) v.set(key, rpm, load, vol); } catch (err) { /* ignore */ } },
+    engineStop(key) { try { if (engines) engines.stop(key); } catch (err) { /* ignore */ } },
     update(dt) {
       if (!engine || engine.ac.state !== 'running') return;
       if (!ambient) startAmbient();
