@@ -25,7 +25,7 @@ export function createCore(ctx, pools, fx, debris) {
   const physics = ctx.physics;
   const S = {
     ctx, pools, fx, debris, physics,
-    time: 0, budget: { dust: 24, frag: 48 }, objs: [], dirty: [], timers: [], collapseQ: [], anims: [], exploding: 0, explodeCalls: 0,
+    flyers: [], time: 0, budget: { dust: 24, frag: 48 }, objs: [], dirty: [], timers: [], collapseQ: [], anims: [], exploding: 0, explodeCalls: 0,
   };
   const lastSnd = {};
 
@@ -319,6 +319,7 @@ export function createCore(ctx, pools, fx, debris) {
     S.explodeCalls++;
     ctx.rb?.explosion(position, radius * 1.2, Math.min(16, 3 + damage * 0.035));
     S.breakables?.explode(position, radius, damage, attacker);
+    for (const f of S.flyers.slice()) { const fp = f.pos(); if (Math.hypot(fp.x - position.x, fp.y - position.y, fp.z - position.z) < radius) S.after(0.05 + rnd() * 0.2, () => f.explode(attacker)); }
     S.fire?.igniteArea(position, radius * 0.6, attacker, damage > 60 ? 0.9 : 0.4);
     try {
     const list = physics.overlapSphere(position.x, position.y, position.z, radius);

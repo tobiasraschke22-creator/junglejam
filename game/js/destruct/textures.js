@@ -161,6 +161,38 @@ export function barrelArc() {
   }
   return a.map((x) => x / a[a.length - 1]);
 }
+export const TANK_PROFILE = [
+  [0.0, -0.5], [0.38, -0.5], [0.46, -0.48], [0.5, -0.42], [0.5, 0.28], [0.47, 0.36], [0.40, 0.41], [0.30, 0.43], [0.28, 0.45], [0.28, 0.5], [0.0, 0.5],
+];
+export function tankArc() {
+  const a = [0];
+  for (let i = 1; i < TANK_PROFILE.length; i++) a.push(a[i - 1] + Math.hypot(TANK_PROFILE[i][0] - TANK_PROFILE[i - 1][0], TANK_PROFILE[i][1] - TANK_PROFILE[i - 1][1]));
+  return a.map((x) => x / a[a.length - 1]);
+}
+
+function tankTex(aniso) {
+  return canvasTex(256, 256, (g, w, h) => {
+    paint(g, w, h, (u, v, o) => {
+      const n = fbm(u, v, 5, 5, 4, 151), grime = fbm(u, v, 8, 3, 3, 153), rustN = fbm(u, v, 9, 9, 4, 157), drip = fbm(u, v, 36, 3, 2, 159);
+      let r = 224 * (0.86 + 0.2 * n), gg = 224 * (0.86 + 0.2 * n), b = 214 * (0.86 + 0.2 * n);
+      const low = clamp01(1 - v * 2.6), rust = clamp01((rustN - 0.52) * 4 + low * 0.7 + (drip - 0.6) * 1.3);
+      r = mix(r, 150, rust * 0.75); gg = mix(gg, 78, rust * 0.75); b = mix(b, 36, rust * 0.75);
+      const dirt = clamp01((grime - 0.5) * 1.6);
+      r *= 1 - dirt * 0.25; gg *= 1 - dirt * 0.25; b *= 1 - dirt * 0.3;
+      o[0] = r; o[1] = gg; o[2] = b;
+    });
+    // blue shoulder band + label
+    g.fillStyle = 'rgba(40,90,160,0.85)'; g.fillRect(0, h * 0.06, w, h * 0.07);
+    const x0 = w * 0.08, x1 = w * 0.46, y0 = h * 0.4, y1 = h * 0.72;
+    g.fillStyle = 'rgba(235,235,225,0.95)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.fillStyle = '#c8281e'; g.fillRect(x0, y0, x1 - x0, 22);
+    g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText('PROPAN', (x0 + x1) / 2, y0 + 16);
+    g.fillStyle = '#c8281e'; g.beginPath(); g.moveTo((x0 + x1) / 2, y0 + 30); g.lineTo(x1 - 22, y1 - 12); g.lineTo(x0 + 22, y1 - 12); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc((x0 + x1) / 2, y1 - 28, 8, 0, TAU); g.fill();
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${100 + Math.random() * 60},${50 + Math.random() * 30},20,${Math.random() * 0.3})`; g.fillRect(x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0), 2 + Math.random() * 4, 2 + Math.random() * 3); }
+  }, aniso, false);
+}
+
 function barrelV(y) { // map a height (-0.5..0.5) on the side wall to the V coordinate
   const arc = barrelArc();
   for (let i = 1; i < BARREL_PROFILE.length; i++) {
@@ -208,6 +240,6 @@ function paint2(g, x, y, w, h) {
 export function createTextures(aniso = 4) {
   return {
     wood: woodTex(aniso), concrete: concreteTex(aniso), crate: crateTex(aniso), stone: stoneTex(aniso), sandbag: sandbagTex(aniso),
-    thatch: thatchTex(aniso), bamboo: bambooTex(aniso), barrel: barrelTex(aniso),
+    thatch: thatchTex(aniso), bamboo: bambooTex(aniso), barrel: barrelTex(aniso), tank: tankTex(aniso),
   };
 }

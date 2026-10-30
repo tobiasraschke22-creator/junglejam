@@ -213,6 +213,16 @@ export function createRigid(ctx, pools) {
       return r;
     },
 
+    /** Like launch() but creates the body right away and returns the record (rec.body). o.mass overrides the mass. */
+    launchNow(part, vel, ang, o = {}) {
+      if (part.idx < 0) return null;
+      const rec = build([{ pool: part.poolName, idx: part.idx, pos: part.pos.clone(), quat: part.quat.clone(), size: part.size.clone(), mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life, chunk: false });
+      part.idx = -1;
+      part.alive = false;
+      if (o.mass) { rec.body.mass = o.mass; rec.body.updateMassProperties(); rec.mass = o.mass; }
+      return rec;
+    },
+
     /** Extra splinter/chunk from a free slot of the same pool. */
     spawn(poolName, pos, quat, size, vel, ang, tint, o = {}) {
       if (!o.force && rb.count > rb.max * 0.85) return null;

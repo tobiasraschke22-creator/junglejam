@@ -103,6 +103,14 @@ export function createFx(ctx) {
           0.4 + rnd() * 0.35, 1.0, 0.3, [1, 0.45 + rnd() * 0.3, 0.1], -1.2, 1, 0.9, 0);
       }
     },
+    /** Gas jet: white vapour streaming along dir (unit vector). */
+    gas(x, y, z, dir, n) {
+      for (let i = 0; i < n; i++) {
+        const sp = 5 + rnd() * 5;
+        emit(x, y, z, dir.x * sp + (rnd() - 0.5) * 1.2, dir.y * sp + (rnd() - 0.5) * 1.2, dir.z * sp + (rnd() - 0.5) * 1.2,
+          0.35 + rnd() * 0.35, 0.12, 0.7 + rnd() * 0.4, [0.93, 0.96, 1], -0.4, 2.4, 0.55, 0);
+      }
+    },
     ember(x, y, z, n) {
       for (let i = 0; i < n; i++) {
         emit(x, y, z, (rnd() - 0.5) * 1.6, 1.5 + rnd() * 2.5, (rnd() - 0.5) * 1.6, 0.8 + rnd() * 1.2, 0.07, 0.03, [1, 0.55 + rnd() * 0.3, 0.15], -1.5, 0.4, 1, 1);

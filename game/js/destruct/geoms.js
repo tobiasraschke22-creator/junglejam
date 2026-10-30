@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MeshBuilder } from '../world/meshbuild.js';
 import { frond } from '../world/plants.js';
-import { BARREL_PROFILE, barrelArc } from './textures.js';
+import { BARREL_PROFILE, barrelArc, TANK_PROFILE, tankArc } from './textures.js';
 import { mulberry32 } from '../core/noise.js';
 
 /** Unit cube (1 m) – scale per instance. */
@@ -60,4 +60,14 @@ export function palmCrown(seed = 3) {
       0.55 + rnd() * 0.6, 1.6 + rnd() * 0.7, 4, [gr * 0.95, gr, gr * 0.85], 0.35, 0.8);
   }
   return b.toGeometry(true);
+}
+
+/** Propane cylinder: diameter 1 / height 1 (scale to 0.32 x 1.3 x 0.32), domed ends and a valve collar. */
+export function tankGeometry(seg = 14) {
+  const pts = TANK_PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(pts, seg);
+  const arc = tankArc(), uv = g.attributes.uv, n = pts.length;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, arc[i % n]);
+  g.computeVertexNormals();
+  return g;
 }

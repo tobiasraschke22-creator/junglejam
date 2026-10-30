@@ -41,6 +41,8 @@ export function createRigidWorld(ctx) {
   const maxInit = BUDGET[ctx.quality?.key] || BUDGET.medium;
   const list = [];          // entries, oldest first
   const stepHooks = [];
+  const preHooks = [];
+  world.addEventListener('preStep', () => { for (let i = preHooks.length - 1; i >= 0; i--) { if (preHooks[i]() === false) preHooks.splice(i, 1); } });
   const prof = { mirror: 0, step: 0, age: 0, actors: 0, hooks: 0, total: 0 };
   const woke = [];
   const seen = new Set();
@@ -116,6 +118,8 @@ export function createRigidWorld(ctx) {
     },
     entryOf(body) { return body.userData?.entry || null; },
     onStep(fn) { stepHooks.push(fn); },
+    /** fn() runs before every internal physics step (apply forces here); return false to unregister. */
+    onPreStep(fn) { preHooks.push(fn); },
     /** Radial velocity kick (m/s at the centre, mass-scaled, linear falloff). */
     explosion(position, radius, impulse) {
       for (const e of list) {

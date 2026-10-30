@@ -103,6 +103,7 @@ export function createMaterials(ctx) {
     trunk: patch(new THREE.MeshLambertMaterial({ map: barkTex, emissive: 0x2a2118 }), BARK_UV, 1.0),
     crate: std({ map: t.crate, roughness: 0.88, ...withBump(t.crate, 1.4) }),
     sandbag: std({ map: t.sandbag, roughness: 1.0, ...withBump(t.sandbag, 1.2) }),
+    tank: std({ map: t.tank, roughness: 0.45, metalness: 0.3, ...withBump(t.tank, 0.8) }),
     barrel: std({ map: t.barrel, roughness: 0.5, metalness: 0.45, ...withBump(t.barrel, 1.0) }),
     foliage: foliageMaterial(ctx, aniso, uTime),
   };
