@@ -59,7 +59,7 @@ export function createWaterFx(ctx, uTimeShared) {
   const isWater = (x, z) => Math.abs(x - riverX(z)) < RIVER.halfWidth + RIVER.bankWidth + 1 && ctx.physics.heightAt(x, z) < MAP.waterLevel - 0.02;
 
   // ---------------- ripple rings (one instanced draw call)
-  const NR = q.key === 'low' ? 14 : 24;
+  const NR = q.key === 'low' ? 24 : q.key === 'medium' ? 36 : 52; // incl. rain drops
   const rg = new THREE.InstancedBufferGeometry();
   rg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
   rg.setAttribute('aCorner', new THREE.Float32BufferAttribute([-1, -1, 1, -1, 1, 1, -1, 1], 2));
@@ -147,6 +147,10 @@ export function createWaterFx(ctx, uTimeShared) {
   ctx.events.on('shot', onShot);
 
   return {
+    ripple, splash,
+    /** A rain drop landing on the river (cheap tiny ring). */
+    drop(x, z) { if (isWater(x, z)) ripple(x, z, 0.45 + Math.random() * 0.35); },
+    isWater,
     update(dt) {
       clock += dt;
       rippleMat.uniforms.uTime.value = clock;

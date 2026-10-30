@@ -17,6 +17,7 @@ import { createTerrainFx } from './terrainfx.js';
 import { createLeafParticles, createPlantFx } from './plantfx.js';
 import { createTreeFx } from './treefx.js';
 import { createWaterFx } from './waterfx.js';
+import { createWeather } from './weather.js';
 
 export async function buildWorld(ctx) {
   const t0 = performance.now();
@@ -32,7 +33,8 @@ export async function buildWorld(ctx) {
   const barkMat = new THREE.MeshLambertMaterial({ map: buildBarkTexture(q.key === 'low' ? 256 : 512, aniso), vertexColors: true, emissive: 0x2a2118 });
   const stoneMat = makeStoneMaterial(ctx);
   const temple = buildTemple(ctx, stoneMat, vegMat);
-  const walks = buildBoardwalks(ctx, makeWoodMaterial(ctx));
+  const woodMat = makeWoodMaterial(ctx);
+  const walks = buildBoardwalks(ctx, woodMat);
   const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut]);
 
   let grass = null;
@@ -48,6 +50,7 @@ export async function buildWorld(ctx) {
   const plantFx = createPlantFx(ctx, veg, particles);
   const treeFx = createTreeFx(ctx, veg, null, particles);
   const waterFx = createWaterFx(ctx, uTime);
+  const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
   const ms = Math.round(performance.now() - t0);
@@ -61,6 +64,8 @@ export async function buildWorld(ctx) {
     /** Hide a breakable's mesh + remove its colliders; returns its description or null. */
     hideGroup: (id) => temple.hideGroup(id) ?? walks.hideGroup(id),
     stats: veg.stats,
+    /** 'clear' | 'rain' (random per match unless ctx.settings.weather forces it) */
+    weather: weather.kind,
     update(dt) {
       uTime.value += dt;
       atmo.update(dt);
@@ -71,6 +76,7 @@ export async function buildWorld(ctx) {
       treeFx.update(dt);
       waterFx.update(dt);
       dustFx.update(dt);
+      weather.update(dt);
     },
   };
 }

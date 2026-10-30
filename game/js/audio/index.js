@@ -4,6 +4,7 @@ import { Engine } from './engine.js';
 import { getRecipe } from './recipes.js';
 import { createAmbient } from './ambient.js';
 import { createEngineVoices } from './vehicle-sound.js';
+import { createRainBed } from './rain.js';
 
 const MAX_VOICES = 24;
 
@@ -54,8 +55,21 @@ export function createAudio(ctx, acOverride) {
     try { e.ac.resume().catch(() => {}); } catch (err) { /* ignore */ }
   }
 
+  const loops = new Map();     // name -> { want: true, handle|null }
+  function startLoops() {
+    if (!engine || engine.ac.state !== 'running') return;
+    for (const [name, l] of loops) {
+      if (l.handle || !l.want) continue;
+      try { if (name === 'rain_loop') l.handle = createRainBed(engine); } catch (err) { l.handle = null; l.want = false; }
+    }
+  }
+
   function play(name, position, opts) {
     try {
+      if (name === 'rain_loop') {            // persistent, started once
+        if (!loops.has(name)) { ensure(); loops.set(name, { want: true, handle: null }); startLoops(); }
+        return;
+      }
       const e = engine || ensure();
       if (!e) return;
       const ac = e.ac;
@@ -165,9 +179,12 @@ export function createAudio(ctx, acOverride) {
     play,
     /** Continuous engine tone for a vehicle: rpm/load/vol in 0..1. Silent if audio is not running. */
     engine(key, rpm, load, vol) { try { const v = engineVoices(); if (v) v.set(key, rpm, load, vol); } catch (err) { /* ignore */ } },
+    /** Stop a persistent loop started with play(name) (e.g. 'rain_loop'). */
+    stopLoop(name) { const l = loops.get(name); if (!l) return; l.want = false; try { l.handle && l.handle.stop(); } catch (err) { /* ignore */ } loops.delete(name); },
     engineStop(key) { try { if (engines) engines.stop(key); } catch (err) { /* ignore */ } },
     update(dt) {
       if (!engine || engine.ac.state !== 'running') return;
+      startLoops();
       if (!ambient) startAmbient();
       if (ambient) ambient.update(dt);
     },

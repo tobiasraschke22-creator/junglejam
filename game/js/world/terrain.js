@@ -53,6 +53,7 @@ vSplat = aSplat; vDirt = aDirt; vScorch = aScorch; vWPos = position; vWN = norma
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
+uniform float uWet;
 varying float vScorch;
 varying vec4 vSplat; varying float vDirt; varying vec3 vWPos; varying vec3 vWN;
 float gH;
@@ -93,6 +94,9 @@ float tot = bw4.x + bw4.y + bw4.z + bw4.w + bd + 1e-4;
 vec3 albedo = (cg.rgb * bw4.x + cs.rgb * bw4.y + cm.rgb * bw4.z + cr.rgb * bw4.w + cd.rgb * bd) / tot;
 gH = (cg.a * bw4.x + cs.a * bw4.y + cm.a * bw4.z + cr.a * bw4.w + cd.a * bd) / tot;
 albedo *= 0.72 + 0.56 * macro;
+albedo *= 1.0 - 0.32 * uWet; // rain-wet ground is darker
+float pud = smoothstep(0.5, 0.62, macro + 0.12 * (cs.a - 0.5)) * smoothstep(0.9, 0.97, wn.y) * uWet;
+albedo *= 1.0 - 0.4 * pud;
 if (vScorch > 0.003) { // blast craters: scorched, dark soil
   float sc = clamp(vScorch * (0.75 + 0.5 * macro) * 1.15, 0.0, 1.0);
   albedo = mix(albedo, vec3(0.045, 0.036, 0.03) + albedo * 0.1, sc * 0.92);
@@ -101,7 +105,8 @@ diffuseColor.rgb *= albedo * 1.35;
 float wet = clamp(W.z + 0.0, 0.0, 1.0);
 `)
       .replace('#include <roughnessmap_fragment>', `
-float roughnessFactor = mix(0.97, 0.42, wet * 0.85);
+float roughnessFactor = mix(0.97, 0.42, clamp(wet * 0.85 + uWet * 0.55, 0.0, 1.0));
+roughnessFactor = mix(roughnessFactor, 0.06, pud);
 `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
@@ -142,7 +147,7 @@ export function buildTerrain(ctx) {
 
   const uniforms = {
     tGrass: { value: T.grass }, tSoil: { value: T.soil }, tMud: { value: T.mud },
-    tRock: { value: T.rock }, tDirt: { value: T.dirt }, tMacro: { value: T.macro },
+    tRock: { value: T.rock }, tDirt: { value: T.dirt }, tMacro: { value: T.macro }, uWet: { value: 0 },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   patchMaterial(mat, T, q, uniforms);

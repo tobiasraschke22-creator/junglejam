@@ -1,12 +1,193 @@
-// Drivable vehicles (placeholder – built by a helper). Contract:
-//   createVehicles(ctx) -> { list, update(dt), nearest(actor, maxDist), hudInfo() }
+// Drivable vehicles (military jeeps). Contract:
+//   createVehicles(ctx) -> { list, update(dt), nearest(actor, maxDist), hudInfo(), eject(actor) }
 // While the player drives, ctx.player.vehicle is set; player.update() then returns early and this
-// module moves the player with the vehicle and sets the camera.
+// module moves the player with the vehicle and sets the camera (third-person chase).
+import * as THREE from 'three';
+import { PLAYER } from '../config.js';
+import { Jeep, MAX_HP } from './jeep.js';
+import { createChaseCam } from './chase-cam.js';
+
+const RESPAWN = 45;
+const YAW = { A: Math.PI, B: 0 };
+
+const _q = new THREE.Quaternion();
+const _v = new THREE.Vector3();
+const _a = new THREE.Vector3();
+
 export function createVehicles(ctx) {
+  const list = [];
+  const chase = createChaseCam(ctx);
+  const hitCd = new Map();        // actor id -> time of last run-over
+  let handT = 0, wasDriving = false;
+  const low = ctx.quality.key === 'low';
+
+  /** Flat, prop-free ground near the team's base, away from the spawn rings and other jeeps. */
+  function findSpot(team, taken) {
+    const sg = team === 'A' ? -1 : 1;
+    const P = ctx.physics, cands = [];
+    for (let x = -30; x <= 30; x += 2) {
+      for (let k = 70; k <= 104; k += 2) {
+        const z = sg * k;
+        let mn = 1e9, mx = -1e9;
+        for (const [dx, dz] of FOOT) { const h = P.heightAt(x + dx, z + dz); if (h < mn) mn = h; if (h > mx) mx = h; }
+        if (mx - mn > 0.45 || mn < -0.5) continue;
+        const dsp = Math.hypot(x, z - sg * 98);
+        if (dsp < 9) continue;
+        if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 6)) continue;
+        const gy = P.heightAt(x, z);
+        const cs = P.query(x - 2.5, z - 3.5, x + 2.5, z + 3.5, []);
+        if (cs.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.45)) continue;
+        cands.push([x, z, Math.hypot(x, z - sg * 96)]);
+      }
+    }
+    cands.sort((p, q) => p[2] - q[2]);
+    return cands.length ? cands[0] : [(taken.length ? 6 : -6) + 0, sg * 76, 0];
+  }
+  const FOOT = [[-1, -2], [1, -2], [-1, 2], [1, 2], [0, 0], [-1, 0], [1, 0], [0, -2], [0, 2]];
+
+  let nextId = 1;
+  function spawn(sp) { return new Jeep(ctx, sp.team, sp.x, sp.z, YAW[sp.team], nextId++); }
+  const spots = [];
+  const takenBy = { A: [], B: [] };
+  for (const team of ['A', 'B']) {
+    for (let i = 0; i < (low ? 1 : 2); i++) {
+      const s = findSpot(team, takenBy[team]);
+      takenBy[team].push(s);
+      const sp = { team, x: s[0], z: s[1] };
+      spots.push(sp); list.push(spawn(sp));
+    }
+  }
+
+  function nearest(actor, maxDist = 3) {
+    let best = null, bd = maxDist;
+    for (const v of list) {
+      if (v.dead || v.wreck || v.driver) continue;
+      const d = Math.hypot(v.body.position.x - actor.position.x, v.body.position.z - actor.position.z);
+      if (d < bd && Math.abs(v.body.position.y - actor.position.y) < 3) { bd = d; best = v; }
+    }
+    return best;
+  }
+
+  function enter(v) {
+    const pl = ctx.player;
+    v.setDriver(pl);
+    pl.vehicle = v;
+    pl.crouching = true; pl.height = 1.3;
+    pl.sprinting = false; pl.moving = false;
+    chase.reset(v);
+    ctx.audio && ctx.audio.play('vehicle_door', null);
+    ctx.events.emit('vehicleEnter', { vehicle: v, actor: pl });
+  }
+
+  /** Put the occupant next to the jeep. silent = no door sound (vehicle is exploding). */
+  function eject(actor, silent) {
+    const v = actor.vehicle;
+    if (!v) return;
+    const b = v.body.position;
+    const sides = [[-1.7, 0.1], [1.7, 0.1], [0, 2.6], [0, -2.8], [-2.4, 1.2], [2.4, 1.2]];
+    let px = b.x, pz = b.z;
+    _q.set(v.body.quaternion.x, v.body.quaternion.y, v.body.quaternion.z, v.body.quaternion.w);
+    for (const s of sides) {
+      _v.set(s[0], 0, s[1]).applyQuaternion(_q);
+      const x = b.x + _v.x, z = b.z + _v.z;
+      const y = ctx.physics.heightAt(x, z) + 1.0;
+      if (ctx.physics.lineOfSight(_a.set(b.x, b.y + 0.9, b.z), _v.set(x, y, z))) { px = x; pz = z; break; }
+    }
+    actor.position.set(px, ctx.physics.heightAt(px, pz) + 0.05, pz);
+    actor.velocity.set(v.body.velocity.x * 0.4, 0, v.body.velocity.z * 0.4);
+    actor.vehicle = null;
+    actor.height = PLAYER.height; actor.crouching = false;
+    actor.pitch = 0; actor.yaw = v.yaw;
+    v.setDriver(null);
+    if (ctx.audio) { ctx.audio.engineStop('jeep' + v.id); if (!silent) ctx.audio.play('vehicle_door', null); }
+    ctx.events.emit('vehicleExit', { vehicle: v, actor });
+  }
+
+  // explosions hurt jeeps a lot
+  ctx.events.on('explosion', ({ position, radius, owner }) => {
+    for (const v of list) {
+      if (v.dead) continue;
+      const p = v.body.position;
+      const d = Math.hypot(p.x - position.x, p.y - position.y, p.z - position.z);
+      if (d < radius + 2) v.takeDamage(radius * 55 * (1 - d / (radius + 2)), owner);
+    }
+  });
+  // driving is a bit protective: 30 % of damage is given back
+  ctx.events.on('damage', ({ target, amount }) => {
+    if (target && target.vehicle && target.alive && amount > 0 && target.isPlayer) target.health = Math.min(target.maxHealth, target.health + amount * 0.3);
+  });
+
+  function runOver(v, dt) {
+    const speed = v.speed;
+    if (speed < 3.5 || !v.driver) return;
+    const b = v.body.position, c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+    for (const a of ctx.match.actors) {
+      if (!a.alive || a === v.driver) continue;
+      const dx = a.position.x - b.x, dz = a.position.z - b.z;
+      if (Math.abs(dx) > 3.2 || Math.abs(dz) > 3.2) continue;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      if (Math.abs(lx) > 1.5 || Math.abs(lz) > 2.5 || Math.abs(a.position.y - (b.y - 0.7)) > 2.2) continue;
+      if ((hitCd.get(a.id) || -9) > ctx.time - 0.5) continue;
+      hitCd.set(a.id, ctx.time);
+      _v.set(v.body.velocity.x, 0, v.body.velocity.z).normalize();
+      const dmg = Math.min(160, (speed - 2.5) * 10);
+      const done = ctx.match.applyDamage(a, dmg, v.driver, { weapon: 'vehicle', dir: _v.clone() });
+      if (done > 0) {
+        a.velocity.x += _v.x * speed * 0.7; a.velocity.z += _v.z * speed * 0.7; a.velocity.y += 4; a.onGround = false;
+        ctx.audio && ctx.audio.play('impact_flesh', a.position);
+        v.body.velocity.x *= 0.93; v.body.velocity.z *= 0.93;
+      }
+    }
+    void dt;
+  }
+
+  function drive(dt, v, pl, inp) {
+    if (inp.jump) handT = 0.7;
+    handT = Math.max(0, handT - dt);
+    v.input.throttle = inp.moveY;
+    v.input.steer = inp.moveX;
+    v.input.hand = (inp.crouch || handT > 0) ? 1 : 0;
+    // actor follows the seat (so bots can shoot the driver)
+    _q.set(v.body.quaternion.x, v.body.quaternion.y, v.body.quaternion.z, v.body.quaternion.w);
+    _v.set(-0.4, 0.05, 0.3).applyQuaternion(_q);
+    pl.position.set(v.body.position.x + _v.x, v.body.position.y + _v.y - 0.35, v.body.position.z + _v.z);
+    pl.velocity.set(v.body.velocity.x, v.body.velocity.y, v.body.velocity.z);
+    pl.yaw = v.yaw; pl.pitch = 0; pl.onGround = true; pl.inWater = false;
+    pl.height = 1.3; pl.crouching = true;
+    chase.update(dt, v, inp);
+    if (ctx.audio) ctx.audio.engine('jeep' + v.id, v.rpm, v.load || 0, 0.9);
+  }
+
   return {
-    list: [],
-    update(dt) {},
-    nearest(actor, maxDist) { return null; },
-    hudInfo() { return null; },
+    list,
+    nearest,
+    eject,
+    update(dt) {
+      const pl = ctx.player, inp = ctx.input.state;
+      if (!pl) return;
+      for (let i = 0; i < list.length; i++) {
+        const v = list[i];
+        v.update(dt);
+        if (v.wreck && v.deadT > RESPAWN) {
+          const sp = spots[i];
+          v.dispose();
+          list[i] = spawn(sp);
+        }
+      }
+      // drivers who died / match over
+      if (pl.vehicle && (!pl.alive || pl.vehicle.wreck || pl.vehicle.dead && pl.vehicle.wreck)) eject(pl, true);
+      if (inp.use && pl.alive && !ctx.match.over) {
+        if (pl.vehicle) eject(pl);
+        else { const v = nearest(pl, 3); if (v) enter(v); }
+      }
+      if (pl.vehicle) { drive(dt, pl.vehicle, pl, inp); runOver(pl.vehicle, dt); wasDriving = true; }
+      else if (wasDriving) { wasDriving = false; }
+    },
+    hudInfo() {
+      const pl = ctx.player;
+      const v = pl && pl.vehicle;
+      if (!v) return null;
+      return { name: 'Jeep', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: MAX_HP };
+    },
   };
 }

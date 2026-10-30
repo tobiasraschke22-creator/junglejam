@@ -190,6 +190,9 @@ export function createTreeFx(ctx, veg, materials, particles) {
   ctx.events.on('explosion', onExplosion);
 
   return {
+    /** Damage a tree/palm directly (lightning etc.); fells it when its HP runs out. */
+    hit(tree, dmg, from) { if (!tree.alive) return false; tree.hp -= dmg; if (tree.hp <= 0) { fell(tree, from); return true; } return false; },
+    trees,
     update(dt) {
       for (const rec of bodies) if (!rec.dead && rec.body.sleepState !== CANNON.Body.SLEEPING) sync(rec);
       for (let k = falling.length - 1; k >= 0; k--) {

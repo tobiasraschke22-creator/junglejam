@@ -138,6 +138,12 @@ export const RECIPES = {
     { t: 'sine', f: 900, f2: 700, a: 0.001, d: 0.06, v: 0.1, at: 0.02 },
   ] },
 
+  gas_hiss: { ...MID, vol: 0.9, ref: 6, roll: 1.0, max: 100, pri: 1, layers: [
+    { n: 'w', ft: 'hp', f: 2600, f2: 4200, a: 0.03, d: 0.62, v: 0.55 },
+    { n: 'w', ft: 'bp', f: 6200, f2: 5000, q: 1.4, a: 0.02, d: 0.6, v: 0.4 },
+    { n: 'b', ft: 'lp', f: 600, f2: 250, a: 0.01, d: 0.3, v: 0.5 },
+  ] },
+
   // ------------------------------------------------------------ impacts
   impact_dirt: { ...MID, vol: 0.8, ref: 5, layers: dirtLayers() },
   impact_wood: { ...MID, ref: 5, layers: [
@@ -263,6 +269,22 @@ export const BUILDERS = {
     }
     return { vol: 1.5, ref: 4, roll: 1.2, max: 80, lp: true, pri: 0, layers: L };
   },
+  thunder: () => {
+    // sharp crack, then 3-5 rolling swells of different length / depth (3-5 s in total)
+    const L = [
+      { n: 'w', ft: 'bp', f: 1400, f2: 300, q: 0.6, a: 0.002, d: 0.35, v: 0.8 },
+      { n: 'b', ft: 'lp', f: 900, f2: 200, a: 0.004, d: 0.8, v: 1.0 },
+    ];
+    const swells = 3 + Math.floor(Math.random() * 3);
+    let t = 0.15;
+    for (let i = 0; i < swells; i++) {
+      const d = rnd(0.9, 2.0), f = rnd(260, 520);
+      L.push({ n: 'b', ft: 'lp', f, f2: f * 0.3, a: rnd(0.1, 0.4), d, v: rnd(0.5, 1.0) * (1 - i * 0.12), at: t });
+      L.push({ t: 'sine', f: rnd(45, 70), f2: rnd(28, 40), a: 0.2, d: d * 0.9, v: rnd(0.3, 0.6), at: t });
+      t += rnd(0.3, 0.9);
+    }
+    return { vol: 1, ref: 1, roll: 0, max: 1e9, lp: false, pri: 3, layers: L };
+  },
   debris: () => {
     const L = [];
     const n = 4 + Math.floor(Math.random() * 4);
@@ -279,7 +301,7 @@ const NORM = {
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
-  rpg: 1.8, tire_skid: 3, vehicle_crash: 2.2, vehicle_door: 3, debris_impact_heavy: 2.4, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+  rpg: 1.8, gas_hiss: 2.2, thunder: 1.6, tire_skid: 3, vehicle_crash: 2.2, vehicle_door: 3, debris_impact_heavy: 2.4, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
 };
 
 export function getRecipe(name) {
