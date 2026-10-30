@@ -50,6 +50,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-29 22:20 UTC: Ausbaustufe 2 weitgehend fertig: Messer, Raketenwerfer (auch Bots auf Schwer/Elite), Durchschuss, Krater, Pflanzen/Bäume zerstörbar + fallen physikalisch, cannon-es-Trümmer mit Einstürzen, zerstörbare Tempelsäulen/Brücken, Feuer, Ragdolls, Staub/Rauch, Wasserspritzer. In Arbeit: zweistöckige Häuser + Bunker. Prüfer-Runde 3 läuft.
 - 2026-10-29 ~22:25 UTC: Nutzungslimit (Reset 02:30 UTC). Ausbaustufe-2-Budget: 47 min verbraucht. 02:46 UTC weiter, Rest 4 h 13 min → Ziel-Ende ca. 07:00 UTC (plus weitere Pausen).
 - 2026-10-30 02:52 UTC: Stelzenhäuser + Bunker fertig (stürzen stockwerkweise physikalisch ein). Link aktualisiert (Version 3 „Zerstörung 2.0“). Prüfer-Runde 3 läuft.
+- 2026-10-30 03:25 UTC: Prüfer 3 ohne Absturz (Ruckler nach Explosionen behoben). Neu: fahrbare Jeeps (Physik, Rammen, Überfahren, Explosion), Bots reagieren auf Jeeps, Wetter (Menü: Zufall/Sonne/Gewitter, Blitze fällen Bäume), Gasflaschen fliegen umher, Wassertürme, Sound-Balance. Prüfer-Runde 4 läuft. Arbeitszeit Ausbaustufe 2: ca. 1 h 25 min verbraucht.
 
 ## Sicherheits-Stände
 
