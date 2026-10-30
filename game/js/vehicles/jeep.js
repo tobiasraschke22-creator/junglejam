@@ -15,6 +15,8 @@ export const MAX_HP = 400;
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _up = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _P = new THREE.Vector3();
+const _off = new THREE.Vector3(), _dirT = new THREE.Vector3(), _wp = new THREE.Vector3();
+const _ql1 = [], _ql2 = [];
 
 export class Jeep {
   constructor(ctx, team, x, z, yaw, id) {
@@ -38,6 +40,8 @@ export class Jeep {
     b.userData = { jeep: this, material: 'metal' };
     this.body = b;
     rb.addBody(b, { persistent: true });
+    this._cF = new C.Vec3(0, 0, -1); this._cU = new C.Vec3(0, 1, 0);
+    this._fw = new THREE.Vector3(); this._upw = new THREE.Vector3(); this.lastHull = -9; this.hitAt = new Map();
     this._tmpV = new C.Vec3(); this._tmpW = new C.Vec3(); this._tmpF = new C.Vec3(); this._tmpR = new C.Vec3(); this._tmpQ = new C.Vec3();
     this.w = MOUNTS.map(() => ({ s: REST * 0.5, grounded: false, vf: 0, vl: 0, spin: 0, nrm: new THREE.Vector3(0, 1, 0), pt: new THREE.Vector3() }));
 
@@ -59,12 +63,10 @@ export class Jeep {
     if (this.wreck) return;
     const b = this.body, q = b.quaternion, C = this.C;
     const ctx = this.ctx, phys = ctx.physics;
-    const f0 = q.vmult(new C.Vec3(0, 0, -1), this._tmpV);
-    const fwd = _d.set(f0.x, f0.y, f0.z).clone();
-    const r0 = q.vmult(new C.Vec3(1, 0, 0), this._tmpV);
-    const right = new THREE.Vector3(r0.x, r0.y, r0.z);
-    const u0 = q.vmult(new C.Vec3(0, 1, 0), this._tmpV);
-    const upv = new THREE.Vector3(u0.x, u0.y, u0.z);
+    const f0 = q.vmult(this._cF, this._tmpV);
+    const fwd = this._fw.set(f0.x, f0.y, f0.z);
+    const u0 = q.vmult(this._cU, this._tmpV);
+    const upv = this._upw.set(u0.x, u0.y, u0.z);
     const inp = this.input;
     const occupied = !!this.driver;
     const hand = occupied ? inp.hand : 1;
@@ -158,27 +160,40 @@ export class Jeep {
     const wx = cp.x + pt.x, wy = cp.y + pt.y, wz = cp.z + pt.z;
     if (other.mass === 0) {
       const mirror = ctx.rb.mirror;
-      const list = ctx.physics.query(wx - 1.5, wz - 1.5, wx + 1.5, wz + 1.5, []);
+      const list = ctx.physics.query(wx - 1.5, wz - 1.5, wx + 1.5, wz + 1.5, _ql1);
       let broke = false;
       for (const c of list) {
         if (!c.active || !mirror.bodyOf(c) || mirror.bodyOf(c) !== other) continue;
         if (c.data && c.data.destructible && sp > 6) {
-          const dir = new THREE.Vector3(this.body.velocity.x, 0, this.body.velocity.z).normalize();
-          ctx.destruct.damage(c, (sp - 3) * 75, new THREE.Vector3(wx, wy, wz), dir, this.driver);
+          _dirT.set(this.body.velocity.x, 0, this.body.velocity.z).normalize();
+          ctx.destruct.damage(c, (sp - 3) * 75, _wp.set(wx, wy, wz), _dirT, this.driver);
           broke = true;
         }
       }
       if (broke) { this.body.velocity.x *= 0.85; this.body.velocity.z *= 0.85; this.ramT = 0.6; this.ramSp = sp; this.ramHit = new Set(); }
-      else if (sp > 10 && !(this.ramT > 0)) this.takeDamage((sp - 10) * 9, null);
-    } else if (sp > 10) this.takeDamage((sp - 10) * 6, null);
+      else this.hullHit(other, sp);
+    } else this.hullHit(other, sp * 0.6);
     if (this.driver && sp > 7) this.ctx.events.emit('vehicleCrash', { vehicle: this, speed: sp });
+  }
+
+  /** Hull damage from one impact: once per collider (0.3 s) and at most once per 0.25 s overall, capped. */
+  hullHit(other, sp) {
+    if (sp <= 10 || this.ramT > 0) return;
+    const t = this.ctx.time;
+    const last = this.hitAt.get(other.id);
+    if (last !== undefined && t - last < 0.3) return;
+    this.hitAt.set(other.id, t);
+    if (this.hitAt.size > 40) this.hitAt.clear();
+    if (t - this.lastHull < 0.25) return;
+    this.lastHull = t;
+    this.takeDamage(Math.min(55, (sp - 10) * 6), null);
   }
 
   /** After smashing a prop, keep plowing through whatever destructible stuff is right in front of the nose. */
   ram(dt) {
     this.ramT -= dt;
     const ctx = this.ctx, b = this.body.position, f = this._fwdV;
-    const list = ctx.physics.query(b.x + f.x * 2.2 - 1.6, b.z + f.z * 2.2 - 1.6, b.x + f.x * 2.2 + 1.6, b.z + f.z * 2.2 + 1.6, []);
+    const list = ctx.physics.query(b.x + f.x * 2.2 - 1.6, b.z + f.z * 2.2 - 1.6, b.x + f.x * 2.2 + 1.6, b.z + f.z * 2.2 + 1.6, _ql2);
     for (const c of list) {
       if (!c.active || !(c.data && c.data.destructible) || this.ramHit.has(c)) continue;
       this.ramHit.add(c);
@@ -286,7 +301,7 @@ export class Jeep {
     }
     const c = this.collider;
     if (c && !this.wreck || (c && this.wreck && b.sleepState !== 2)) {
-      const off = new THREE.Vector3(0, HULL.oy, 0).applyQuaternion(_q);
+      const off = _off.set(0, HULL.oy, 0).applyQuaternion(_q);
       c.cx = b.position.x + off.x; c.cy = b.position.y + off.y; c.cz = b.position.z + off.z;
       c.yaw = this.yaw;
       this.ctx.physics.update(c);

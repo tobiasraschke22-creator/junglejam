@@ -3,7 +3,7 @@
 // While the player drives, ctx.player.vehicle is set; player.update() then returns early and this
 // module moves the player with the vehicle and sets the camera (third-person chase).
 import * as THREE from 'three';
-import { PLAYER } from '../config.js';
+import { PLAYER, MAP } from '../config.js';
 import { Jeep, MAX_HP } from './jeep.js';
 import { createChaseCam } from './chase-cam.js';
 
@@ -12,7 +12,10 @@ const YAW = { A: Math.PI, B: 0 };
 
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
-const _a = new THREE.Vector3();
+const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
+const _ov = [];
+const SIDES = [[-1.7, 0.1], [1.7, 0.1], [-2.4, 1.2], [2.4, 1.2], [0, 2.7], [0, -2.9], [-2.2, -1.6], [2.2, -1.6], [-3.2, 0.3], [3.2, 0.3]];
+const noVeh = (c) => !(c.data && c.data.vehicle);
 
 export function createVehicles(ctx) {
   const list = [];
@@ -83,21 +86,37 @@ export function createVehicles(ctx) {
     ctx.events.emit('vehicleEnter', { vehicle: v, actor: pl });
   }
 
+  /** Would a standing capsule at (x, gy, z) overlap a collider (other than the ground under it)? */
+  function blocked(x, gy, z) {
+    for (const yy of [gy + 0.55, gy + 1.3]) {
+      ctx.physics.overlapSphere(x, yy, z, 0.4, _ov);
+      for (const c of _ov) if (c.active && !(c.data && c.data.vehicle)) return true;
+    }
+    return false;
+  }
+
   /** Put the occupant next to the jeep. silent = no door sound (vehicle is exploding). */
   function eject(actor, silent) {
     const v = actor.vehicle;
     if (!v) return;
     const b = v.body.position;
-    const sides = [[-1.7, 0.1], [1.7, 0.1], [0, 2.6], [0, -2.8], [-2.4, 1.2], [2.4, 1.2]];
-    let px = b.x, pz = b.z;
     _q.set(v.body.quaternion.x, v.body.quaternion.y, v.body.quaternion.z, v.body.quaternion.w);
-    for (const s of sides) {
+    let px = b.x, py = b.y + 1.7, pz = b.z, found = false;       // last resort: on the roof
+    for (const s of SIDES) {
       _v.set(s[0], 0, s[1]).applyQuaternion(_q);
       const x = b.x + _v.x, z = b.z + _v.z;
-      const y = ctx.physics.heightAt(x, z) + 1.0;
-      if (ctx.physics.lineOfSight(_a.set(b.x, b.y + 0.9, b.z), _v.set(x, y, z))) { px = x; pz = z; break; }
+      // ground under the exit point: terrain, bridge decks, piers (not the river below them)
+      const hit = ctx.physics.raycast(_a.set(x, b.y + 1.2, z), _down, 6, { actors: false, filter: noVeh });
+      if (!hit) continue;
+      const gy = hit.point.y;
+      if (Math.abs(gy - b.y) > 2.6 || gy < MAP.waterLevel + 0.3) continue;
+      if (!ctx.physics.lineOfSight(_c.set(b.x, b.y + 0.9, b.z), _v.set(x, gy + 1.0, z), noVeh)) continue;
+      if (blocked(x, gy, z)) continue;
+      px = x; py = gy + 0.05; pz = z; found = true;
+      break;
     }
-    actor.position.set(px, ctx.physics.heightAt(px, pz) + 0.05, pz);
+    void found;
+    actor.position.set(px, py, pz);
     actor.velocity.set(v.body.velocity.x * 0.4, 0, v.body.velocity.z * 0.4);
     actor.vehicle = null;
     actor.height = PLAYER.height; actor.crouching = false;
@@ -106,6 +125,9 @@ export function createVehicles(ctx) {
     if (ctx.audio) { ctx.audio.engineStop('jeep' + v.id); if (!silent) ctx.audio.play('vehicle_door', null); }
     ctx.events.emit('vehicleExit', { vehicle: v, actor });
   }
+
+  // round over: leave the vehicle so the normal player camera takes over again
+  ctx.events.on('matchEnd', () => { const pl = ctx.player; if (pl && pl.vehicle) eject(pl, true); });
 
   // explosions hurt jeeps a lot
   ctx.events.on('explosion', ({ position, radius, owner }) => {
@@ -179,6 +201,7 @@ export function createVehicles(ctx) {
         }
       }
       // drivers who died / match over
+      if (pl.vehicle && ctx.match.over) eject(pl, true);
       if (pl.vehicle && (!pl.alive || pl.vehicle.wreck || pl.vehicle.dead && pl.vehicle.wreck)) eject(pl, true);
       if (inp.use && pl.alive && !ctx.match.over) {
         if (pl.vehicle) eject(pl);
