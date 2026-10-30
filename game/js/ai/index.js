@@ -9,6 +9,7 @@ import { hearShot, onDamaged } from './perception.js';
 import { computeSniperSpots } from './tactics.js';
 import { createRagdolls } from './ragdoll.js';
 import { createHazards } from './hazards.js';
+import { createObjective } from './objective.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -69,6 +70,7 @@ export function createAI(ctx) {
     bot.aggr = Math.random();
     bot.lastWp = null;
     bot.spotIdx = Math.floor(Math.random() * 3);
+    if (S.objective) S.objective.onSpawn(bot);
   };
 
   const _n = { x: 0, z: 0, y: 0 };
@@ -88,6 +90,7 @@ export function createAI(ctx) {
   S.think = (bot, dt) => think(bot, dt, S);
   S.ragdolls = createRagdolls(S);
   S.hazards = createHazards(S);
+  S.objective = ctx.match.conquest ? createObjective(S) : null;
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;
@@ -147,6 +150,7 @@ export function createAI(ctx) {
       paths.update();
       S.ragdolls.update(dt);
       S.hazards.update();
+      if (S.objective) S.objective.update();
       for (let i = 0; i < bots.length; i++) bots[i].update(dt);
     },
   };

@@ -18,6 +18,7 @@ import { createTerrainFx } from './terrainfx.js';
 import { createLeafParticles, createPlantFx } from './plantfx.js';
 import { createTreeFx } from './treefx.js';
 import { createWaterFx } from './waterfx.js';
+import { buildFlags } from './flags.js';
 import { createWeather } from './weather.js';
 
 export async function buildWorld(ctx) {
@@ -36,7 +37,9 @@ export async function buildWorld(ctx) {
   const temple = buildTemple(ctx, stoneMat, vegMat);
   const woodMat = makeWoodMaterial(ctx);
   const walks = buildBoardwalks(ctx, woodMat);
-  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut]);
+  const flagFx = buildFlags(ctx); // Conquest only (null otherwise)
+  const flagKeep = (flagFx?.spots || []).map((s) => ({ x: s.x, z: s.z, r: 2.5 }));
+  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut, ...flagKeep]);
 
   let grass = null;
   if (q.grassBlades > 0) {
@@ -80,6 +83,7 @@ export async function buildWorld(ctx) {
       dustFx.update(dt);
       weather.update(dt);
       governor.update(dt);
+      flagFx?.update(dt);
     },
   };
 }

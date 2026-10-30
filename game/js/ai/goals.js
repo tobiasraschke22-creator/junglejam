@@ -12,7 +12,7 @@ function laneDist(lane, x, z) {
   return best;
 }
 
-function setGoal(bot, x, z, mode, S, y) {
+export function setGoal(bot, x, z, mode, S, y) {
   if (S.nav.built) {
     if (y !== undefined && S.nav.nearestFree(x, z, _free, 6, y, true)) { x = _free.x; z = _free.z; y = _free.y; }
     else { y = undefined; if (S.nav.nearestFree(x, z, _free, 6)) { x = _free.x; z = _free.z; } }
@@ -29,6 +29,7 @@ export function pickGoal(bot, S) {
   const D = bot.diff, now = S.time;
   const px = bot.position.x, pz = bot.position.z;
   const sgn = bot.team === 'A' ? 1 : -1;               // +1: enemy lies toward +z
+  if (S.objective && bot.role === 'rifle' && S.objective.pickGoal(bot)) return;         // conquest: play the objective
   // sniper: go to a nest
   if (bot.role === 'sniper') {
     const spots = S.sniperSpots[bot.team];
@@ -103,7 +104,7 @@ export function patrol(bot, dt, S) {
   if (arrived) {
     bot.goalActive = false;
     const nest = bot.goalMode === 'nest';
-    bot.holdT = nest ? 18 + Math.random() * 22 : (1.5 + Math.random() * 6) * (1.2 - D.accuracy * 0.5);
+    bot.holdT = nest ? 18 + Math.random() * 22 : bot.goalMode === 'objective' ? (bot.objRole === 'defend' ? 3 + Math.random() * 5 : 1 + Math.random() * 2.5) : (1.5 + Math.random() * 6) * (1.2 - D.accuracy * 0.5);
     bot.holdYaw = ENEMY_YAW[bot.team] + (Math.random() - 0.5) * 1.0;
     bot.holdCrouch = nest || (Math.random() < 0.15 + D.accuracy * 0.35);
     if (bot.goalMode === 'flank') { bot.flanker = false; bot.holdT = 0.5; }

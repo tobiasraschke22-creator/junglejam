@@ -65,6 +65,7 @@ export class Bot extends Actor {
     this.holdCrouch = false; this.retreatCd = 0; this.strafeFlipT = 0; this.noSeeT = 0;
     this.firePosX = 0; this.firePosZ = 0; this.tgx = 0; this.tgy = 0; this.tgz = 0;
     this.grenadeCheckT = 0; this.climbCd = 0; this.barrelC = null; this.barrelUntil = 0; this.barrelCheckT = 0;
+    this.objRole = 'roam'; this.objFlag = null;
     this.dodgeT = 0; this.dodgeX = 0; this.dodgeZ = 0; this.dodgeCheckT = 0; this.dodgeDecideT = 0; this.jeepGrenCheckT = 0;
     this.rpgRole = false; this.rockets = 0; this.rpgT = 0; this.rpgCd = 0; this.rpgCheckT = 0; this.rpgDeadline = 0; this.rpgAtPlayer = false; this.rpgPoint = new THREE.Vector3(); this.losCheckT = 0; this.losOk = true; this.sigma = 0.03; this.seePoint = 0; this.turnErr = 0; this.pathFailT = 0;
   }

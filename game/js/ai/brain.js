@@ -46,7 +46,7 @@ export function think(bot, dt, S) {
     if (e) { bot.target = null; bot.cs = 0; }
     if (bot.reloadT <= 0 && bot.mags[bot.weapon] < WEAPONS[bot.weapon].mag * 0.6) bot.startReload();
     if (bot.role === 'sniper' && bot.weapon === 'pistol') bot.switchWeapon('sniper');
-    if (now - bot.alertT < 7 && bot.holdT <= 0) investigate(bot, dt, S);
+    if (now - bot.alertT < 7 && bot.holdT <= 0 && !(S.objective && bot.objRole !== 'roam' && S.objective.dist(bot) > 30)) investigate(bot, dt, S);
     else patrol(bot, dt, S);
   }
 
@@ -263,6 +263,7 @@ function retreat(bot, e, seen, dt, S) {
 function hunt(bot, dt, S) {
   const D = bot.diff, now = S.time;
   bot.aimRaised = 1;
+  if (S.objective && bot.objRole !== 'roam' && S.objective.dist(bot) > 38) { bot.huntUntil = 0; bot.target = null; return; }   // stay near the objective
   const lk = bot.lastKnown;
   const dist = Math.hypot(lk.x - bot.position.x, lk.z - bot.position.z);
   const ey = elevatedY(S, lk.x, lk.y, lk.z);
