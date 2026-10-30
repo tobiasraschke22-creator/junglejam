@@ -9,6 +9,8 @@ import { createActorContacts } from './actors.js';
 
 const BUDGET = { low: 50, medium: 150, high: 250 };
 const SOLVER = { low: 5, medium: 7, high: 10 };
+const MIRROR_BUDGET = { low: 18, medium: 30, high: 48 };
+const SLEEP = { low: [0.6, 0.3], medium: [0.45, 0.45], high: [0.4, 0.5] };
 const STEP = { low: [1 / 40, 2], medium: [1 / 60, 3], high: [1 / 60, 3] };
 const PERSISTENT_MAX = 40;
 
@@ -39,10 +41,11 @@ export function createRigidWorld(ctx) {
   const maxInit = BUDGET[ctx.quality?.key] || BUDGET.medium;
   const list = [];          // entries, oldest first
   const stepHooks = [];
+  const prof = { mirror: 0, step: 0, age: 0, actors: 0, hooks: 0, total: 0 };
   const woke = [];
   const seen = new Set();
   const actorContacts = createActorContacts(ctx, () => list);
-  let now = 0, refreshT = 0;
+  let now = 0, refreshT = 0, mirrorPending = false;
   const _from = new CANNON.Vec3(), _to = new CANNON.Vec3(), _imp = new CANNON.Vec3(), _rel = new CANNON.Vec3();
   const _res = new CANNON.RaycastResult();
 
@@ -66,7 +69,7 @@ export function createRigidWorld(ctx) {
   }
 
   const api = {
-    world, materials, GROUP, CANNON, max: maxInit,
+    world, materials, GROUP, CANNON, max: maxInit, sleep: SLEEP[qk],
     get count() { return list.length; },
     get mirrorCount() { return mirror.count; },
     get terrainContacts() { return terrain.lastContacts; },
@@ -75,7 +78,6 @@ export function createRigidWorld(ctx) {
       const e = { body, age: 0, life: opts.life ?? (10 + Math.random() * 4), persistent: !!opts.persistent, onDispose: opts.onDispose, onSleep: opts.onSleep, onWake: opts.onWake, fade: 1 };
       body.userData = body.userData || {};
       body.userData.entry = e;
-      mirror.ensure(body.position.x, body.position.z, now);
       world.addBody(body);
       body.addEventListener('sleep', () => e.onSleep?.(body, e));
       body.addEventListener('wakeup', () => e.onWake?.(body, e));
@@ -132,11 +134,14 @@ export function createRigidWorld(ctx) {
     },
     update(dt) {
       if (!list.length) return;
+      const T0 = performance.now();
       dt = Math.min(dt, 0.05);
       now += dt;
       refreshT += dt;
-      if (refreshT > 0.15) {
+      if (refreshT > 0.15 || (mirrorPending && refreshT > 0.05)) {
         refreshT = 0;
+        mirror.resetBudget(MIRROR_BUDGET[qk]);
+        mirrorPending = false;
         seen.clear();
         for (const e of list) {
           if (e.body.sleepState === CANNON.Body.SLEEPING) continue;
@@ -144,13 +149,15 @@ export function createRigidWorld(ctx) {
           const key = Math.floor(p.x / 6) * 4096 + Math.floor(p.z / 6);
           if (seen.has(key)) continue;
           seen.add(key);
-          mirror.ensure(p.x, p.z, now);
+          if (!mirror.ensure(p.x, p.z, now)) mirrorPending = true;
         }
         woke.length = 0;
         mirror.validate(now, woke);
         for (const w of woke) wakeNear(w[0], w[1], w[2]);
       }
+      const T1 = performance.now();
       world.step(fixedDt, dt, maxSub);
+      const T2 = performance.now();
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         e.age += dt;
@@ -159,9 +166,14 @@ export function createRigidWorld(ctx) {
           if (e.age >= e.life || e.body.position.y < -40) { dispose(e); continue; }
         }
       }
+      const T3 = performance.now();
       actorContacts(dt);
+      const T4 = performance.now();
       for (const fn of stepHooks) fn(dt, list);
+      const T5 = performance.now();
+      prof.mirror = T1 - T0; prof.step = T2 - T1; prof.age = T3 - T2; prof.actors = T4 - T3; prof.hooks = T5 - T4; prof.total = T5 - T0;
     },
+    prof, mirror,
     _list: list,
   };
   prewarm();

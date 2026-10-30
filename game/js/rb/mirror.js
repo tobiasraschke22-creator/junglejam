@@ -9,16 +9,15 @@ export function createMirror(ctx, world, mats) {
   const physics = ctx.physics;
   const mirrors = new Map(); // collider -> { body, snap, used }
   const tmp = [];
+  let budget = 1e9;
 
   function snapOf(c) {
     return c.kind === 'box' ? [c.cx, c.cy, c.cz, c.hx, c.hy, c.hz, c.yaw] : [c.cx, c.cz, c.y0, c.y1, c.r];
   }
   function differs(c, a) {
-    if (c.kind === 'box') {
-      return Math.abs(c.cx - a[0]) > 1e-4 || Math.abs(c.cy - a[1]) > 1e-4 || Math.abs(c.cz - a[2]) > 1e-4 ||
-        Math.abs(c.hx - a[3]) > 1e-4 || Math.abs(c.hy - a[4]) > 1e-4 || Math.abs(c.hz - a[5]) > 1e-4;
-    }
-    return Math.abs(c.cx - a[0]) > 1e-4 || Math.abs(c.cz - a[1]) > 1e-4 || Math.abs(c.y0 - a[2]) > 1e-4 || Math.abs(c.y1 - a[3]) > 1e-4;
+    const d = (x, y) => Math.abs(x - y) > 1e-4;
+    if (c.kind === 'box') return d(c.cx, a[0]) || d(c.cy, a[1]) || d(c.cz, a[2]) || d(c.hx, a[3]) || d(c.hy, a[4]) || d(c.hz, a[5]) || d(c.yaw, a[6]);
+    return d(c.cx, a[0]) || d(c.cz, a[1]) || d(c.y0, a[2]) || d(c.y1, a[3]) || d(c.r, a[4]);
   }
 
   function make(c) {
@@ -45,16 +44,23 @@ export function createMirror(ctx, world, mats) {
 
   return {
     get count() { return mirrors.size; },
+    bodyOf(c) { return mirrors.get(c)?.body || null; },
     /** Mirror everything around world position (x,z). */
+    /** New mirror bodies allowed until the next resetBudget() (spreads rebuild cost over frames). */
+    resetBudget(n) { budget = n; },
     ensure(x, z, now) {
+      if (budget <= 0) return false;
       const r = REGION * 0.75;
       physics.query(x - r, z - r, x + r, z + r, tmp);
       for (const c of tmp) {
         if (!c.active || c.data?.rbBody) continue;
         const m = mirrors.get(c);
         if (m) { m.used = now; continue; }
+        if (budget <= 0) return false;
+        budget--;
         mirrors.set(c, { body: make(c), snap: snapOf(c), used: now });
       }
+      return true;
     },
     /** Remove stale mirrors, refresh changed ones. Returns bounds of changed/removed colliders (for waking bodies). */
     validate(now, changedOut) {

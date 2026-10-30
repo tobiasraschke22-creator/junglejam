@@ -14,7 +14,7 @@ export function createRigid(ctx, pools) {
   const rb = ctx.rb;
   const recs = [];
   const queue = [];     // pending bodies (spread over frames)
-  const PER_FRAME = { low: 8, medium: 14, high: 20 }[ctx.quality?.key] || 12;
+  const PER_FRAME = { low: 6, medium: 14, high: 20 }[ctx.quality?.key] || 12;
   const QUEUE_MAX = 160;
   const statics = [];   // adopted visual-only pieces (fallen tree trunks)
   let dmgT = 0;
@@ -44,7 +44,7 @@ export function createRigid(ctx, pools) {
     mass = Math.min(mass, 4000);
     const body = new CANNON.Body({
       mass, material: rb.materials[surfKey(mat)], linearDamping: 0.03, angularDamping: 0.12,
-      allowSleep: true, sleepSpeedLimit: 0.4, sleepTimeLimit: 0.5,
+      allowSleep: true, sleepSpeedLimit: rb.sleep[0], sleepTimeLimit: rb.sleep[1],
     });
     let radius = 0.1, shapes = 0;
     const parts = [];
