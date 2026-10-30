@@ -71,6 +71,16 @@
             <option value="high">Hoch</option>
           </select>
         </div>
+        <div class="field"><span class="fl">Wetter</span>
+          <div class="seg" data-for="opt-weather">
+            <button type="button" data-v="random">Zufall</button><button type="button" data-v="clear">Sonne</button><button type="button" data-v="rain">Gewitter</button>
+          </div>
+          <select id="opt-weather">
+            <option value="random" selected>Zufall</option>
+            <option value="clear">Sonne</option>
+            <option value="rain">Gewitter</option>
+          </select>
+        </div>
         <label class="field sens">Empfindlichkeit
           <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1">
         </label>

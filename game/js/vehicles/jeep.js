@@ -8,7 +8,7 @@ const MASS = 900;
 const SPRING = (MASS * 18 / 4) / (REST * 0.5);
 const DAMP = 1500;
 const MAX_SPEED = 24, REV_SPEED = 8;
-const ENGINE = 5600, BRAKE = 7500;
+const ENGINE = 8200, BRAKE = 7500;
 const HULL = { hx: 0.85, hy: 0.3, hz: 1.75, oy: -0.05 };
 export const MAX_HP = 400;
 
@@ -23,7 +23,7 @@ export class Jeep {
     this.hp = MAX_HP; this.dead = false; this.burn = 0; this.deadT = 0; this.wreck = false;
     this.driver = null; this.lastAttacker = null;
     this.input = { throttle: 0, steer: 0, hand: 0 };
-    this.steer = 0; this.crashCd = 0; this.skidCd = 0; this.dustT = 0; this.flipT = 0;
+    this.steer = 0; this.ramT = 0; this.ramSp = 0; this.ramHit = new Set(); this.crashCd = 0; this.skidCd = 0; this.dustT = 0; this.flipT = 0; this.ramT = 0;
     this.speed = 0; this.fwdSpeed = 0; this.rpm = 0;
     const rb = ctx.rb, C = rb.CANNON;
     this.C = C;
@@ -71,7 +71,7 @@ export class Jeep {
     const speed = Math.hypot(b.velocity.x, b.velocity.z);
     const vf = b.velocity.x * fwd.x + b.velocity.z * fwd.z;
     this.fwdSpeed = vf; this.speed = speed;
-    const steerTarget = inp.steer * 0.55 / (1 + speed * 0.075);
+    const steerTarget = inp.steer * 0.55 / (1 + speed * 0.12);
     this.steer += (steerTarget - this.steer) * Math.min(1, dt * 7);
     let thr = this.dead ? 0 : inp.throttle;
     let brake = 0;
@@ -168,10 +168,24 @@ export class Jeep {
           broke = true;
         }
       }
-      if (broke) { this.body.velocity.x *= 0.82; this.body.velocity.z *= 0.82; }
-      else if (sp > 9) this.takeDamage((sp - 9) * 14, null);
+      if (broke) { this.body.velocity.x *= 0.85; this.body.velocity.z *= 0.85; this.ramT = 0.6; this.ramSp = sp; this.ramHit = new Set(); }
+      else if (sp > 10 && !(this.ramT > 0)) this.takeDamage((sp - 10) * 9, null);
     } else if (sp > 10) this.takeDamage((sp - 10) * 6, null);
     if (this.driver && sp > 7) this.ctx.events.emit('vehicleCrash', { vehicle: this, speed: sp });
+  }
+
+  /** After smashing a prop, keep plowing through whatever destructible stuff is right in front of the nose. */
+  ram(dt) {
+    this.ramT -= dt;
+    const ctx = this.ctx, b = this.body.position, f = this._fwdV;
+    const list = ctx.physics.query(b.x + f.x * 2.2 - 1.6, b.z + f.z * 2.2 - 1.6, b.x + f.x * 2.2 + 1.6, b.z + f.z * 2.2 + 1.6, []);
+    for (const c of list) {
+      if (!c.active || !(c.data && c.data.destructible) || this.ramHit.has(c)) continue;
+      this.ramHit.add(c);
+      _P.set(c.cx, c.cy || b.y, c.cz);
+      ctx.destruct.damage(c, (this.ramSp - 3) * 75, _P, f, this.driver);
+    }
+    this.body.velocity.x += f.x * 7 * dt; this.body.velocity.z += f.z * 7 * dt;   // plowing momentum
   }
 
   // ------------------------------------------------------------------ damage
@@ -203,6 +217,7 @@ export class Jeep {
   update(dt) {
     const ctx = this.ctx, b = this.body, fx = ctx.weapons.fx;
     this.crashCd -= dt; this.skidCd -= dt;
+    if (this.ramT > 0) this.ram(dt);
     if (this.dead && !this.wreck) {
       this.burn -= dt;
       if (this.burn <= 0) this.explodeNow();
