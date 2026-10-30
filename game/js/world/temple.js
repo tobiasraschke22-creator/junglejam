@@ -2,7 +2,7 @@
 // Everything static: visual stone mesh (one draw call) + colliders registered with ctx.physics.
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise.js';
-import { TEMPLE, WEST_RUINS, PROPS, pathDist } from './layout.js';
+import { TEMPLE, WEST_RUINS, PROPS, LANES, BASES, pathDist, riverDist } from './layout.js';
 import { MeshBuilder, addBox, addCylinder } from './meshbuild.js';
 import { buildStoneTexture } from './texgen.js';
 import * as P from './plants.js';
@@ -95,22 +95,46 @@ export function buildTemple(ctx, stoneMat, vegMat) {
   // --- shrine on top ------------------------------------------------------------------------
   const yt = y, sy = 2.8;
   const wall = [0.8, 0.8, 0.76];
-  solid(ctx, sb, T.x - 1.75, yt + sy / 2, T.z, 0.25, sy / 2, 2.0, 0, { tint: wall });
-  solid(ctx, sb, T.x + 1.75, yt + sy / 2, T.z, 0.25, sy / 2, 2.0, 0, { tint: wall });
-  solid(ctx, sb, T.x, yt + sy / 2, T.z + 1.75, 2.0, sy / 2, 0.25, 0, { tint: wall });
-  solid(ctx, sb, T.x - 1.35, yt + sy / 2, T.z - 1.75, 0.65, sy / 2, 0.25, 0, { tint: wall });
-  solid(ctx, sb, T.x + 1.35, yt + sy / 2, T.z - 1.75, 0.65, sy / 2, 0.25, 0, { tint: wall });
-  solid(ctx, sb, T.x, yt + sy + 0.3, T.z, 2.7, 0.3, 2.7, 0, { tint: [0.85, 0.85, 0.8] });                    // roof
-  solid(ctx, sb, T.x, yt + sy + 0.9, T.z, 1.6, 0.35, 1.6, 0, { tint: [0.9, 0.9, 0.85] });                    // roof comb
-  solid(ctx, sb, T.x, yt + sy + 1.5, T.z, 0.8, 0.3, 0.8, 0, { tint: [0.9, 0.9, 0.85] });
-  addBox(sb, T.x, yt + sy - 0.15, T.z - 1.75, 0.75, 0.15, 0.3, 0, { uvScale: 2.4, tint: [0.7, 0.7, 0.66] });   // lintel
-  solid(ctx, sb, T.x, yt + 0.35, T.z + 0.6, 0.55, 0.35, 0.4, 0, { tint: [0.95, 0.95, 0.9] });                  // altar
+  // every part of the shrine is its own breakable group (tiers + stairs stay static)
+  brk('shrine', T.x - 1.75, T.z, () => solid(ctx, sb, T.x - 1.75, yt + sy / 2, T.z, 0.25, sy / 2, 2.0, 0, { tint: wall }));
+  brk('shrine', T.x + 1.75, T.z, () => solid(ctx, sb, T.x + 1.75, yt + sy / 2, T.z, 0.25, sy / 2, 2.0, 0, { tint: wall }));
+  brk('shrine', T.x, T.z + 1.75, () => solid(ctx, sb, T.x, yt + sy / 2, T.z + 1.75, 2.0, sy / 2, 0.25, 0, { tint: wall }));
+  brk('shrine', T.x - 1.35, T.z - 1.75, () => solid(ctx, sb, T.x - 1.35, yt + sy / 2, T.z - 1.75, 0.65, sy / 2, 0.25, 0, { tint: wall }));
+  brk('shrine', T.x + 1.35, T.z - 1.75, () => solid(ctx, sb, T.x + 1.35, yt + sy / 2, T.z - 1.75, 0.65, sy / 2, 0.25, 0, { tint: wall }));
+  brk('roof', T.x, T.z, () => solid(ctx, sb, T.x, yt + sy + 0.3, T.z, 2.7, 0.3, 2.7, 0, { tint: [0.85, 0.85, 0.8] }));
+  brk('roofcomb', T.x, T.z, () => {
+    solid(ctx, sb, T.x, yt + sy + 0.9, T.z, 1.6, 0.35, 1.6, 0, { tint: [0.9, 0.9, 0.85] });
+    solid(ctx, sb, T.x, yt + sy + 1.5, T.z, 0.8, 0.3, 0.8, 0, { tint: [0.9, 0.9, 0.85] });
+  });
+  brk('lintel', T.x, T.z - 1.75, () => solid(ctx, sb, T.x, yt + sy - 0.15, T.z - 1.75, 0.75, 0.15, 0.3, 0, { tint: [0.7, 0.7, 0.66] }));
+  brk('altar', T.x, T.z + 0.6, () => solid(ctx, sb, T.x, yt + 0.35, T.z + 0.6, 0.55, 0.35, 0.4, 0, { tint: [0.95, 0.95, 0.9] }));
+  // low parapet around the top platform (gap at the stairs): breakable blocks, 2 per group
+  {
+    const e = tops[2].hh - 0.45, py = yt + 0.3;
+    const blocks = [];
+    for (let i = -3; i <= 3; i++) {
+      const u = i * 1.2;
+      blocks.push([T.x + u, T.z + e, 0.55, 0.3, 0.35, 0]);          // north edge
+      if (Math.abs(u) > 2.4) blocks.push([T.x + u, T.z - e, 0.55, 0.3, 0.35, 0]); // south edge (stairs gap)
+      blocks.push([T.x + e, T.z + u, 0.35, 0.3, 0.55, 0]);          // east
+      blocks.push([T.x - e, T.z + u, 0.35, 0.3, 0.55, 0]);          // west
+    }
+    for (let i = 0; i < blocks.length; i += 2) {
+      const pair = blocks.slice(i, i + 2);
+      brk('parapet', pair[0][0], pair[0][1], () => {
+        for (const [bx, bz, hx, hy, hz] of pair) solid(ctx, sb, bx, py, bz, hx, hy, hz, 0, { tint: [0.88, 0.88, 0.84] });
+      });
+    }
+  }
   // corner pylons on the lower tiers
   for (const k of [0, 1]) {
     const t = tops[k], ph = 2.0 - k * 0.4;
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      solid(ctx, sb, T.x + sx * (t.hh - 0.9), t.y + ph / 2, T.z + sz * (t.hh - 0.9), 0.5, ph / 2, 0.5, 0, { tint: [0.92, 0.92, 0.88] });
-      addBox(sb, T.x + sx * (t.hh - 0.9), t.y + ph + 0.1, T.z + sz * (t.hh - 0.9), 0.62, 0.1, 0.62, 0, { uvScale: 2.4, tint: [0.85, 0.85, 0.8] });
+      const px = T.x + sx * (t.hh - 0.9), pz = T.z + sz * (t.hh - 0.9);
+      brk('pylon', px, pz, () => {
+        solid(ctx, sb, px, t.y + ph / 2, pz, 0.5, ph / 2, 0.5, 0, { tint: [0.92, 0.92, 0.88] });
+        addBox(sb, px, t.y + ph + 0.1, pz, 0.62, 0.1, 0.62, 0, { uvScale: 2.4, tint: [0.85, 0.85, 0.8] });
+      });
     }
   }
 
@@ -185,16 +209,18 @@ export function buildTemple(ctx, stoneMat, vegMat) {
       keepOut.push({ x, z, r: 3.4 });
       return true;
     },
-    wall(x, z, yaw, len, h) {
-      if (!ok(x, z, len / 2)) return false;
+    wall(x, z, yaw, len, h) { // ~2 m breakable segments, each checked on its own (partial walls are fine)
       const segs = Math.max(2, Math.round(len / 1.8)), c = Math.cos(yaw), s = Math.sin(yaw), sl = len / segs;
+      let any = false;
       for (let i = 0; i < segs; i++) {
         const o = (i - (segs - 1) / 2) * sl, px = x + o * c, pz = z - o * s;
-        const hh = h * (0.35 + rng() * 0.65), gy = phys.heightAt(px, pz);
-        solid(ctx, sb, px, gy + hh / 2 - 0.3, pz, sl / 2 - 0.02, hh / 2 + 0.3, 0.38, yaw, { tint: [0.85 + rng() * 0.12, 0.85 + rng() * 0.1, 0.8] });
+        if (!ok(px, pz, 0.9)) continue;
+        const hh = h * (0.35 + rng() * 0.65), gy = phys.heightAt(px, pz), tn = [0.85 + rng() * 0.12, 0.85 + rng() * 0.1, 0.8];
+        brk('wall', px, pz, () => solid(ctx, sb, px, gy + hh / 2 - 0.3, pz, sl / 2 - 0.02, hh / 2 + 0.3, 0.38, yaw, { tint: tn }));
+        keepOut.push({ x: px, z: pz, r: sl / 2 + 0.6 });
+        any = true;
       }
-      keepOut.push({ x, z, r: len / 2 + 0.5 });
-      return true;
+      return any;
     },
     pillar(x, z) {
       if (!ok(x, z, 1)) return false;
@@ -212,7 +238,7 @@ export function buildTemple(ctx, stoneMat, vegMat) {
       return true;
     },
   };
-  for (const k of ['arch', 'wall', 'pillar', 'stele']) { // each ruin piece becomes a breakable group
+  for (const k of ['arch', 'pillar', 'stele']) { // each ruin piece becomes a breakable group
     const f = piece[k];
     piece[k] = (x, z, ...a) => { let r = false; brk(k, x, z, () => { r = f(x, z, ...a); }); return r; };
   }
@@ -230,6 +256,44 @@ export function buildTemple(ctx, stoneMat, vegMat) {
   piece.stele(cx + 5, cz + 3.8, -0.8);
   piece.stele(cx - 10, cz + 3.5, 0.6);
   for (const [dx, dz] of [[-4, -8], [-5.5, -8.6], [4, -9], [-6, 9], [-4.5, 9.8], [7, 3.5], [10, -2.5], [-11, -7], [-9, 7.5]]) piece.pillar(cx + dx, cz + dz);
+  // large statues and monoliths standing beside the lanes (breakable)
+  {
+    const picks = [];
+    let n = 0;
+    for (const poly of Object.values(LANES)) {
+      for (let i = 0; i < poly.length - 1; i++) {
+        const [ax, az] = poly[i], [bx, bz] = poly[i + 1], L = Math.hypot(bx - ax, bz - az);
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        for (const f of [0.35, 0.7]) {
+          for (const side of [1, -1]) {
+            const x = ax + (bx - ax) * f - uz * side * 4.4, z = az + (bz - az) * f + ux * side * 4.4;
+            if (n >= 7 || L < 20) continue;
+            const pd = pathDist(x, z);
+            if (pd < 3.2 || pd > 6.8 || propsNear(x, z, 4.2)) continue;
+            if (Math.hypot(x - T.x, z - T.z) < 17 || Math.hypot(x - BASES.A.x, z - BASES.A.z) < 22 || Math.hypot(x - BASES.B.x, z - BASES.B.z) < 22) continue;
+            if (riverDist(x, z) < 13 || phys.heightAt(x, z) < 0.2) continue;
+            if (picks.some((p) => Math.hypot(p.x - x, p.z - z) < 28)) continue;
+            picks.push({ x, z, yaw: Math.atan2(-ux * side, -uz * side) });
+            n++;
+          }
+        }
+      }
+    }
+    picks.forEach((p, i) => {
+      const gy = phys.heightAt(p.x, p.z), tn = [0.86, 0.86, 0.8];
+      if (i % 2 === 0) { // statue: plinth, body, head, crown
+        brk('statue', p.x, p.z, () => {
+          solid(ctx, sb, p.x, gy + 0.3, p.z, 0.85, 0.5, 0.85, p.yaw, { tint: tn });
+          solid(ctx, sb, p.x, gy + 1.8, p.z, 0.45, 1.0, 0.32, p.yaw, { tint: tn });
+          solid(ctx, sb, p.x, gy + 3.05, p.z, 0.3, 0.28, 0.28, p.yaw, { tint: tn });
+          solid(ctx, sb, p.x, gy + 3.45, p.z, 0.42, 0.12, 0.42, p.yaw, { tint: [0.8, 0.82, 0.74] });
+        });
+      } else { // tall monolith
+        brk('monolith', p.x, p.z, () => solid(ctx, sb, p.x, gy + 2.1, p.z, 0.48, 2.2, 0.3, p.yaw, { tint: tn }));
+      }
+      keepOut.push({ x: p.x, z: p.z, r: 1.8 });
+    });
+  }
   // rubble (visual only)
   for (let i = 0; i < 40; i++) {
     const a = rng() * 6.28, r = 3 + rng() * 11, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
