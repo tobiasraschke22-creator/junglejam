@@ -36,11 +36,11 @@ export function createVehicles(ctx) {
         if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 6)) continue;
         const gy = P.heightAt(x, z);
         const cs = P.query(x - 2.5, z - 3.5, x + 2.5, z + 3.5, []);
-        if (cs.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.45)) continue;
+        if (cs.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.25)) continue;
         // the way out (towards the map centre) must be clear for ~10 m
         const z2 = z - sg * 10;
         const ahead = P.query(x - 1.6, Math.min(z, z2), x + 1.6, Math.max(z, z2), []);
-        if (ahead.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.5)) continue;
+        if (ahead.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.25)) continue;
         cands.push([x, z, Math.hypot(x, z - sg * 96)]);
       }
     }
