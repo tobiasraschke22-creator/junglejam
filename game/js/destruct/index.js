@@ -27,7 +27,7 @@ export function createDestruct(ctx) {
   const pools = {
     crate: new Pool('crate', G.unitBox(), m.crate, 20),
     thatch: new Pool('thatch', G.unitBox(), m.thatch, 80),
-    tank: new Pool('tank', G.tankGeometry(low ? 10 : 14), m.tank, 16),
+    tank: new Pool('tank', G.tankGeometry(low ? 10 : 14), m.tank, 48),
     barrel: new Pool('barrel', G.barrelGeometry(low ? 8 : 14), m.barrel, 20),
     trunk: new Pool('trunk', G.unitTrunk(low ? 8 : 12), m.trunk, 20),
     foliage: new Pool('foliage', G.palmCrown(5), m.foliage, 10),
