@@ -152,6 +152,17 @@ export const RECIPES = {
     { n: 'w', ft: 'bp', f: 1500, f2: 600, q: 0.8, a: 0.05, d: 0.8, v: 0.4, at: 0.25 },
   ] },
 
+  artillery_whistle: { vol: 1, ref: 30, roll: 0.3, max: 500, lp: true, pri: 2, layers: [
+    { t: 'sine', f: 2700, f2: 750, a: 0.2, d: 0.95, v: 0.22 },
+    { t: 'sine', f: 2760, f2: 790, a: 0.2, d: 0.95, v: 0.14 },
+    { n: 'w', ft: 'bp', f: 3400, f2: 1000, q: 4, a: 0.15, d: 0.95, v: 0.3 },
+  ] },
+  artillery_boom: { vol: 1, ref: 60, roll: 0.22, max: 700, lp: true, pri: 1, layers: [
+    { t: 'sine', f: 70, f2: 24, a: 0.01, d: 1.6, v: 1.0 },
+    { n: 'b', ft: 'lp', f: 260, f2: 55, a: 0.02, d: 2.0, v: 1.0 },
+    { n: 'b', ft: 'lp', f: 160, f2: 45, a: 0.3, d: 2.2, v: 0.5, at: 0.3 },
+  ] },
+
   // ------------------------------------------------------------ impacts
   impact_dirt: { ...MID, vol: 0.8, ref: 5, layers: dirtLayers() },
   impact_wood: { ...MID, ref: 5, layers: [
@@ -309,7 +320,7 @@ const NORM = {
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
-  rpg: 1.8, water_burst: 1.8, gas_hiss: 1.6, thunder: 1.0, tire_skid: 3, vehicle_crash: 3.1, vehicle_door: 3, debris_impact_heavy: 1.6, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+  rpg: 1.8, artillery_whistle: 2.2, artillery_boom: 1.4, water_burst: 1.8, gas_hiss: 1.6, thunder: 1.0, tire_skid: 3, vehicle_crash: 3.1, vehicle_door: 3, debris_impact_heavy: 1.6, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
 };
 
 export function getRecipe(name) {

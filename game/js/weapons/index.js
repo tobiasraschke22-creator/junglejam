@@ -9,6 +9,7 @@ import { createViewmodel } from './viewmodel.js';
 import { createScope } from './scope.js';
 import { createMelee } from './melee.js';
 import { createRockets } from './rocket.js';
+import { createArtillery } from './artillery.js';
 
 const ORDER = Object.keys(WEAPONS).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
 const BASE_FOV = 75;
@@ -41,6 +42,7 @@ export function createWeapons(ctx) {
   const melee = createMelee(ctx, fx);
   const rockets = createRockets(ctx, fx, vm.materials, gren.explode);
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
+  const art = createArtillery(ctx, fx, gren.explode, play);
 
   const ammo = {};
   const refill = () => { for (const id of ORDER) ammo[id] = { mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve }; };
@@ -164,6 +166,7 @@ export function createWeapons(ctx) {
     // world effects always run
     gren.update(dt);
     rockets.update(dt);
+    art.update(dt);
     fx.update(dt);
     if (!pl || !inp) return;
     const cam = ctx.camera;
@@ -227,9 +230,10 @@ export function createWeapons(ctx) {
       if (!st.meleeDone && st.meleeT >= MELEE_HIT) { st.meleeDone = true; melee.strike(pl); }
       if (st.meleeT >= MELEE_TIME) st.meleeT = -1;
     }
+    const artBusy = art.handleInput(pl, inp);
     // fire held with an enemy still in reach: wait for the next slash instead of point-blank shooting
     const meleeWait = inp.fire && st.meleeCd > 0 && st.meleeT < 0 && !!melee.find(pl);
-    const busy = st.swPhase !== 0 || st.throwT >= 0 || st.meleeT >= 0 || meleeWait;
+    const busy = st.swPhase !== 0 || st.throwT >= 0 || st.meleeT >= 0 || meleeWait || artBusy;
 
     // --- grenade
     if (inp.grenade && pl.grenades > 0 && !busy) {
@@ -339,6 +343,8 @@ export function createWeapons(ctx) {
     throwGrenade: gren.throwGrenade,
     /** Launch the same rocket as the player's RPG for any shooter; the caller handles ammo. */
     get fx() { return fx; },
+    /** Earned artillery strike state for the HUD / touch button. */
+    special() { return art.info(); },
     fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },
     explode: gren.explode,
     hudInfo() {

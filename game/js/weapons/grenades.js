@@ -150,7 +150,7 @@ export function createGrenades(ctx, fx, materials) {
         if (_push.lengthSq() < 1e-4) _push.set(0, 1, 0);
         _push.normalize();
         const dmg = damage * f;
-        if (dmg >= 1) ctx.match.applyDamage(a, dmg, owner, { weapon: 'grenade', explosive: true, dir: _push.clone() });
+        if (dmg >= 1) ctx.match.applyDamage(a, dmg, owner, { weapon: (opts && opts.weapon) || 'grenade', explosive: true, dir: _push.clone() });
         if (a.alive && a.velocity) {
           a.velocity.x += _push.x * 7 * f; a.velocity.z += _push.z * 7 * f;
           a.velocity.y += (2 + Math.max(0, _push.y) * 4) * f;
