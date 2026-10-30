@@ -111,8 +111,10 @@ export function buildWaterTower(S, p, rnd) {
       if (done || !rec.body.world) return true;
       age += dt;
       const v = rec.body.velocity, sp = Math.hypot(v.x, v.y, v.z);
-      if (age > 0.3 && prev > 6 && sp < prev * 0.5) { burst(); return true; }
-      if (age > 7) { burst(); return true; }
+      const hAbove = rec.body.position.y - S.physics.heightAt(rec.body.position.x, rec.body.position.z);
+      // crash: it came down to (near) the ground, or it was slowed hard by something
+      if (age > 0.4 && (hAbove < 2.9 || (prev > 4 && sp < prev * 0.55))) { burst(); return true; }
+      if (age > 6) { burst(); return true; }
       prev = sp;
       return false;
     });
