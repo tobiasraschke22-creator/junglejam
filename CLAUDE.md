@@ -53,10 +53,11 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 03:25 UTC: Prüfer 3 ohne Absturz (Ruckler nach Explosionen behoben). Neu: fahrbare Jeeps (Physik, Rammen, Überfahren, Explosion), Bots reagieren auf Jeeps, Wetter (Menü: Zufall/Sonne/Gewitter, Blitze fällen Bäume), Gasflaschen fliegen umher, Wassertürme, Sound-Balance. Prüfer-Runde 4 läuft. Arbeitszeit Ausbaustufe 2: ca. 1 h 25 min verbraucht.
 - 2026-10-30 ~03:27 UTC: Nutzungslimit (Reset 07:40 UTC). Verbraucht: 1 h 28 min. 07:42 UTC weiter, Rest 3 h 32 min → Ziel-Ende ca. 11:14 UTC (plus Pausen).
 - 2026-10-30 08:20 UTC: Prüfer 4 ohne Absturz, Jeep-Mängel behoben. Neu: Artillerieschlag (Serie von 5 Abschüssen, Bots auf Schwer/Elite), Sandkasten-Modus (Menü „Modus“), Leistungs-Automatik (regelt Grafik nach FPS), sprengbarer Tempelschrein/Statuen/Ruinenmauern. Link Version 4 veröffentlicht. Prüfer-Runde 5 läuft.
+- 2026-10-30 08:30 UTC: Prüfer 5: ein Absturz (Körper während Physikschritt entfernt) behoben, Kleinigkeiten behoben. Version 5 veröffentlicht, Sicherheits-Stand gespeichert. Nächstes: Modus „Eroberung“ (Flaggen wie Battlefield).
 
 ## Sicherheits-Stände
 
-- (noch keine)
+- 2026-10-30 08:30 UTC – Commit `1ef0acf` auf `claude/autopilot-frage-loop-modell-sbte64`: stabiler Stand nach Prüfer-Runde 5 (Gefecht + Sandkasten, Jeeps, Artillerie, Wetter, Physik-Zerstörung). Veröffentlicht als Version 5 des Links.
 
 ## Bauplan: Browser-Egoshooter „Jungle Strike“ (Demo)
 
