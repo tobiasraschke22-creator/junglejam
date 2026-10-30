@@ -54,6 +54,8 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 ~03:27 UTC: Nutzungslimit (Reset 07:40 UTC). Verbraucht: 1 h 28 min. 07:42 UTC weiter, Rest 3 h 32 min → Ziel-Ende ca. 11:14 UTC (plus Pausen).
 - 2026-10-30 08:20 UTC: Prüfer 4 ohne Absturz, Jeep-Mängel behoben. Neu: Artillerieschlag (Serie von 5 Abschüssen, Bots auf Schwer/Elite), Sandkasten-Modus (Menü „Modus“), Leistungs-Automatik (regelt Grafik nach FPS), sprengbarer Tempelschrein/Statuen/Ruinenmauern. Link Version 4 veröffentlicht. Prüfer-Runde 5 läuft.
 - 2026-10-30 08:30 UTC: Prüfer 5: ein Absturz (Körper während Physikschritt entfernt) behoben, Kleinigkeiten behoben. Version 5 veröffentlicht, Sicherheits-Stand gespeichert. Nächstes: Modus „Eroberung“ (Flaggen wie Battlefield).
+- 2026-10-30 09:10 UTC: Eroberungs-Modus fertig (Flaggen, Tickets, Bots, HUD, Fahnenmasten), Version 6 veröffentlicht. Menü: Tageszeit-Option angelegt (Umsetzung offen). ~09:15 Nutzungslimit; 12:42 UTC weiter. Verbraucht ca. 2 h 56 min, Rest ca. 2 h 04 min → Ziel-Ende ca. 14:46 UTC.
+- 2026-10-30 12:42 UTC: Auftraggeber: Spiel auf PC/Chrome bei „Hoch“ sehr schwerfällig → Leistungsoptimierung (Frustum Culling, Occlusion, Streaming prüfen/umsetzen). Wunsch: PC-Version als .exe/Setup.
 
 ## Sicherheits-Stände
 
