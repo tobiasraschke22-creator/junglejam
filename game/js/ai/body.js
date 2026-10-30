@@ -30,6 +30,7 @@ function tagSprite(name, css) {
   sp.scale.set(1.1, 0.275, 1);
   sp.position.y = 2.2;
   sp.renderOrder = 20;
+  sp.visible = false;
   return sp;
 }
 

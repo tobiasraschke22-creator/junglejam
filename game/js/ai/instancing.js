@@ -1,0 +1,92 @@
+// Draws every bot through a handful of shared InstancedMeshes (one per part type + one far silhouette).
+// The bots' pivot hierarchies (BotBody) are never added to the scene; their world matrices are copied here.
+import * as THREE from 'three';
+import { TEAMS } from '../config.js';
+import { getTemplates } from './body-geo.js';
+
+const CAP = 24;                 // bots
+const DETAIL = 55;              // m: full model (casts shadows) up to here, silhouette beyond
+const NEAR_ALWAYS = 40;         // m: kept even when off screen (their shadows may be visible)
+const TYPES = [
+  ['pelvis', 1], ['torso', 1], ['upper', 2], ['fore', 2], ['thigh', 2], ['shin', 2],
+  ['rifle', 1], ['sniper', 1], ['pistol', 1], ['rpg', 1], ['far', 1],
+];
+
+export function createBotRenderer(S, material) {
+  const ctx = S.ctx;
+  const T = getTemplates();
+  const meshes = {}, counts = {};
+  for (const [key, per] of TYPES) {
+    const cap = CAP * per;
+    const geo = T[key].clone();
+    const accent = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+    accent.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aAccent', accent);
+    const m = new THREE.InstancedMesh(geo, material, cap);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0; m.visible = false; m.frustumCulled = false;
+    m.castShadow = key !== 'far'; m.receiveShadow = false;
+    m.name = 'bots-' + key;
+    ctx.scene.add(m);
+    meshes[key] = m; counts[key] = 0;
+  }
+  const accentRGB = {};
+  for (const t of ['A', 'B']) { const c = new THREE.Color(TEAMS[t].color); accentRGB[t] = [c.r, c.g, c.b]; }
+
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere();
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
+
+  function put(key, matrix, rgb) {
+    const m = meshes[key], i = counts[key]++;
+    matrix.toArray(m.instanceMatrix.array, i * 16);
+    const a = m.geometry.attributes.aAccent.array;
+    a[i * 3] = rgb[0]; a[i * 3 + 1] = rgb[1]; a[i * 3 + 2] = rgb[2];
+  }
+
+  return {
+    meshes,
+    update() {
+      const cam = ctx.camera;
+      cam.updateMatrixWorld();
+      pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(pv);
+      const cp = cam.position, far = Math.min(cam.far, (ctx.quality && ctx.quality.viewDist ? ctx.quality.viewDist : 200) + 40);
+      const far2 = far * far, near2 = NEAR_ALWAYS * NEAR_ALWAYS, det2 = DETAIL * DETAIL;
+      for (const k in counts) counts[k] = 0;
+      const bots = S.bots;
+      for (let bi = 0; bi < bots.length; bi++) {
+        const bot = bots[bi], body = bot.body;
+        if (!body.root.visible) continue;
+        const dx = bot.position.x - cp.x, dz = bot.position.z - cp.z, dy = bot.position.y - cp.y;
+        const d2 = dx * dx + dz * dz + dy * dy;
+        if (d2 > far2) continue;
+        if (d2 > near2) { sph.center.set(bot.position.x, bot.position.y + 1, bot.position.z); sph.radius = 2.4; if (!frustum.intersectsSphere(sph)) continue; }
+        const rgb = accentRGB[bot.team];
+        if (d2 <= det2) {
+          body.root.updateMatrixWorld(true);
+          put('pelvis', body.hips.matrixWorld, rgb);
+          put('torso', body.spine.matrixWorld, rgb);
+          for (let s = 0; s < 2; s++) {
+            put('upper', body.shoulder[s].matrixWorld, rgb);
+            put('fore', body.elbow[s].matrixWorld, rgb);
+            put('thigh', body.thigh[s].matrixWorld, rgb);
+            put('shin', body.shin[s].matrixWorld, rgb);
+          }
+          if (!body.dead || body.ragdollMode) put(body.weaponId, body.weaponPivot.matrixWorld, rgb);
+          if (body.rpgMesh && body.rpgMesh.visible) put('rpg', body.rpgMesh.matrixWorld, rgb);
+        } else if (bot.alive) {
+          _p.set(bot.position.x, bot.position.y, bot.position.z);
+          _q.setFromEuler(_e.set(0, bot.yaw, 0));
+          _s.set(1, bot.crouching ? 0.65 : 1, 1);
+          _m.compose(_p, _q, _s);
+          put('far', _m, rgb);
+        }
+      }
+      for (const [key] of TYPES) {
+        const m = meshes[key], n = counts[key];
+        m.count = n; m.visible = n > 0;
+        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; }
+      }
+    },
+  };
+}

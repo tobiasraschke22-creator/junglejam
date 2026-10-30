@@ -71,7 +71,14 @@ export function makeCamoTexture() {
 }
 
 export function makeBotMaterial() {
-  return new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
+  // team colour: vertices with aMask = 1 take the per-instance aAccent colour
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aMask;\nattribute vec3 aAccent;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, aAccent, aMask);\n#endif');
+  };
+  return m;
 }
 
 // One neutral jungle palette for both teams; the accent parts (mask 1) take the team colour per instance.

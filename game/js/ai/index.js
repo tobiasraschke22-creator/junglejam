@@ -10,6 +10,7 @@ import { computeSniperSpots } from './tactics.js';
 import { createRagdolls } from './ragdoll.js';
 import { createHazards } from './hazards.js';
 import { createObjective } from './objective.js';
+import { createBotRenderer } from './instancing.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -93,6 +94,7 @@ export function createAI(ctx) {
   S.think = (bot, dt) => think(bot, dt, S);
   S.ragdolls = createRagdolls(S);
   S.hazards = createHazards(S);
+  S.botRender = createBotRenderer(S, material);
   S.objective = ctx.match.conquest ? createObjective(S) : null;
 
   // ------------------------------------------------------------------ events
@@ -155,6 +157,7 @@ export function createAI(ctx) {
       S.hazards.update();
       if (S.objective) S.objective.update();
       for (let i = 0; i < bots.length; i++) bots[i].update(dt);
+      S.botRender.update();
     },
   };
 }
