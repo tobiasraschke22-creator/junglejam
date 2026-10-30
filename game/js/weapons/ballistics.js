@@ -73,12 +73,23 @@ export function createBallistics(ctx, fx) {
     ctx.events.emit('shot', { shooter, weapon: weaponId, origin, dir });
 
     // --- trace (possibly through thin soft props)
-    let o = origin, rem = w.range, traveled = 0, mul = 1, pens = 0, skip = null, first = null, hit = null;
+    let o = origin, rem = w.range, traveled = 0, mul = 1, pens = 0, skip = null, first = null, hit = null, skippedRagdoll = 0;
     for (let step = 0; step <= maxPen; step++) {
       const filter = skip ? (c) => !skip.has(c) : undefined;
       hit = ctx.physics.raycast(o, dir, rem, { ignore: shooter, filter });
       // loose debris (rigid bodies) in front of the static hit stops the bullet and gets shoved
       const rbHit = rbRay(o, dir, hit ? hit.distance : rem);
+      if (rbHit && rbHit.body && rbHit.body.userData && rbHit.body.userData.ragdoll && skippedRagdoll < 4) {
+        // ragdolls get shoved but do not stop the bullet: continue beyond the body (up to 4 parts)
+        hitDebris(shooter, rbHit, weaponId, dir, mul, traveled);
+        skippedRagdoll++;
+        traveled += rbHit.distance + 0.25;
+        rem = w.range - traveled;
+        o = _pen.copy(rbHit.point).addScaledVector(dir, 0.25).clone();
+        if (rem <= 1) break;
+        step--;
+        continue;
+      }
       if (rbHit) {
         hit = hitDebris(shooter, rbHit, weaponId, dir, mul, traveled);
         if (!first) first = hit;

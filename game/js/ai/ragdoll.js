@@ -103,6 +103,7 @@ export function createRagdolls(S) {
       const scaleY = Math.max(0.7, bot.height / 1.8);
       for (const [name, d] of Object.entries(PARTS)) {
         const body = new CANNON.Body({ mass: d.m, material: mat });
+        body.userData = { ...(body.userData || {}), ragdoll: true };
         body.addShape(new CANNON.Box(new CANNON.Vec3(d.h[0], d.h[1], d.h[2])));
         for (const ex of d.extra || []) body.addShape(new CANNON.Box(new CANNON.Vec3(ex.h[0], ex.h[1], ex.h[2])), new CANNON.Vec3(ex.o[0], ex.o[1], ex.o[2]));
         const o = loc(d.c);
