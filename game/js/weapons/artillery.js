@@ -6,7 +6,7 @@ const NEED = 5, RANGE = 150, ZONE = 12, DELAY = 2.5, SPREAD = 4.0, FALL = 1.1, B
 const _fwd = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 export function createArtillery(ctx, fx, explode, play) {
-  let streak = 0, stored = false, aiming = false, hintT = 0, warnT = 0;
+  let streak = 0, stored = false, aiming = false;
   const strikes = [];
   const fires = [];
   const botStreak = new Map();
@@ -65,8 +65,6 @@ export function createArtillery(ctx, fx, explode, play) {
     strikes.push(s);
     ctx.events.emit('artilleryIncoming', { team: caller.team, position: pos.clone(), radius: ZONE + 2 });
     play('artillery_whistle', pos);
-    const pl = ctx.player;
-    if (pl && pl.alive && caller.team !== pl.team && Math.hypot(pl.position.x - pos.x, pl.position.z - pos.z) < ZONE + 14) warnT = 4;
   }
 
   function botCall(bot) {
@@ -142,8 +140,7 @@ export function createArtillery(ctx, fx, explode, play) {
         setHint(ctx.isTouch ? 'ARTILLERIE: Ziel anvisieren, Knopf nochmal = Feuer' : 'ARTILLERIE: Ziel anvisieren – B / Feuer = bestätigen');
       } else {
         reticle.visible = false;
-        if (warnT > 0) { warnT -= dt; setHint('ARTILLERIE-ANGRIFF! DECKUNG!'); }
-        else setHint('');
+        setHint('');
       }
       // strikes
       for (let i = strikes.length - 1; i >= 0; i--) {
