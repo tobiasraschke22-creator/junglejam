@@ -1,6 +1,7 @@
-// Team deathmatch rules: damage, kills, score, respawns, timer.
+// Match rules: damage, kills, score, respawns, timer (team deathmatch; conquest via conquest.js).
 import { MATCH } from '../config.js';
 import { SPAWNS, SPAWN_YAW } from '../world/layout.js';
+import { Conquest, CONQUEST } from './conquest.js';
 
 export class Match {
   constructor(ctx) {
@@ -12,6 +13,14 @@ export class Match {
     this.over = false;
     this.winner = null;
     this.time = 0;
+    this.mode = ctx.settings.mode || 'tdm';
+    // Conquest: flags + tickets decide the match instead of the kill score
+    this.conquest = null;
+    if (this.mode === 'conquest') {
+      this.conquest = new Conquest(this);
+      this.scoreLimit = Infinity;
+      this.timeLeft = CONQUEST.timeLimit;
+    }
   }
 
   add(actor) {
@@ -46,7 +55,7 @@ export class Match {
   }
 
   respawn(actor) {
-    const p = this.pickSpawn(actor.team);
+    const p = this.conquest?.pickFlagSpawn(actor.team) || this.pickSpawn(actor.team);
     const y = this.ctx.physics.heightAt(p.x, p.z) + 0.05;
     actor.spawn(p.x, y, p.z, SPAWN_YAW[actor.team] + (Math.random() - 0.5) * 0.4);
     actor.protectTimer = MATCH.spawnProtection;
@@ -86,6 +95,7 @@ export class Match {
       // suicide: point for the other team (not in the sandbox, which keeps no score)
       this.score[victim.team === 'A' ? 'B' : 'A']++;
     }
+    this.conquest?.onDeath(victim);
     this.ctx.events.emit('kill', { killer: killer || victim, victim, weapon: info?.weapon || null, headshot: !!info?.headshot });
     if (this.score.A >= this.scoreLimit || this.score.B >= this.scoreLimit) this.end();
   }
@@ -93,8 +103,9 @@ export class Match {
   end() {
     if (this.over) return;
     this.over = true;
-    this.winner = this.score.A > this.score.B ? 'A' : this.score.B > this.score.A ? 'B' : null;
-    this.ctx.events.emit('matchEnd', { winner: this.winner, score: { ...this.score } });
+    if (this.conquest) this.winner = this.conquest.winner();
+    else this.winner = this.score.A > this.score.B ? 'A' : this.score.B > this.score.A ? 'B' : null;
+    this.ctx.events.emit('matchEnd', { winner: this.winner, score: { ...this.score }, tickets: this.conquest ? { ...this.conquest.tickets } : null });
   }
 
   update(dt) {
@@ -102,6 +113,8 @@ export class Match {
     this.time += dt;
     this.timeLeft -= dt;
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
+    this.conquest?.update(dt);
+    if (this.over) return;
     for (const a of this.actors) {
       if (a.protectTimer > 0) a.protectTimer -= dt;
       if (!a.alive) {

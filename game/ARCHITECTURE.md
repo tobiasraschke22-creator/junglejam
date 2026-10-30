@@ -27,6 +27,7 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 | `hud` | `createHUD(ctx)` → `{ show(), hide(), update(dt) }` |
 | `rb` | `js/rb/index.js` `createRigidWorld(ctx)` – cannon-es Starrkörper-Welt (Trümmer, Einstürze, Ragdolls). Import: `import * as CANNON from 'cannon-es'` (lokal `vendor/cannon-es`). Wird vor `destruct` erzeugt, `rb.update(dt)` läuft nach `destruct.update` |
 | `vehicles` | `js/vehicles/index.js` `createVehicles(ctx)` → `{ list, update(dt), nearest(actor, maxDist), hudInfo() }`. Fährt der Spieler, ist `ctx.player.vehicle` gesetzt; `player.update` kehrt dann sofort zurück, das Fahrzeug bewegt Spieler + Kamera. Ein-/Aussteigen: `input.state.use` (Taste E/F, Touch-Knopf) |
+| Modi | `ctx.settings.mode`: `'tdm'` (Gefecht), `'conquest'` (Eroberung), `'sandbox'` (Sandkasten). Eroberung: `ctx.match.conquest` (`js/core/conquest.js`) mit `flags[] {id, name, x, y, z, owner: 'A'|'B'|null, progress −1..1 (+ = Team A), contested, count {A,B}}`, `tickets {A,B}`, `inside(flag, actor)`. Events: `'flagCaptured' {flag, team}`, `'flagNeutral' {flag, lostBy}`. Spieler spawnen teils an eigenen Flaggen. |
 | `audio` | `createAudio(ctx)` → `{ unlock(), play(name, position?, opts?), update(dt) }` |
 | `time`, `paused`, `isTouch` | |
 

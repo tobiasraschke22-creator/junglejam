@@ -247,7 +247,8 @@ function resume() {
   ctx.events.emit('resume', {});
 }
 
-function showEnd({ winner, score }) {
+function showEnd({ winner, score, tickets }) {
+  if (tickets) score = tickets; // conquest: show remaining tickets
   ctx.input.setActive(false);
   Object.assign(ctx.input.state, { moveX: 0, moveY: 0, fire: false, aim: false, sprint: false, crouch: false });
   const mine = ctx.player.team;
