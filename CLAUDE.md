@@ -58,6 +58,18 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 09:10 UTC: Eroberungs-Modus fertig (Flaggen, Tickets, Bots, HUD, Fahnenmasten), Version 6 veröffentlicht. Menü: Tageszeit-Option angelegt (Umsetzung offen). ~09:15 Nutzungslimit; 12:42 UTC weiter. Verbraucht ca. 2 h 56 min, Rest ca. 2 h 04 min → Ziel-Ende ca. 14:46 UTC.
 - 2026-10-30 12:42 UTC: Auftraggeber: Spiel auf PC/Chrome bei „Hoch“ sehr schwerfällig → Leistungsoptimierung (Frustum Culling, Occlusion, Streaming prüfen/umsetzen). Wunsch: PC-Version als .exe/Setup.
 - 2026-10-30 13:00 UTC: Windows-Installer + Portable-.exe gebaut und im GitHub-Release veröffentlicht (erster Build erfolgreich). Bots gebündelt gezeichnet (Bots ~176 → 19 Zeichenaufrufe), Objekte: Schatten nur in der Nähe, feinere Regionen. Grafik-Optimierung (Auflösungsdeckel, MSAA, Occlusion, Baum-LOD) läuft.
+- 2026-10-30 13:10 UTC: Grafik-Optimierung fertig („Hoch“ ~390 → ~220 Zeichenaufrufe, −30 % Dreiecke, Auflösungsdeckel, 2× MSAA, Occlusion hinter Hügeln, Unterholz-Distanzstufen, PC-Automatik ab <45 FPS). Version 7 veröffentlicht, neue .exe gebaut. Tageszeit (Abend/Nacht, Taschenlampe, Bots nachts) begonnen – **halb fertig** (Helfer stoppten am Wochenlimit, Reset 3. Nov 16:00 UTC).
+- 2026-11-02: Auftraggeber: **pausieren, bis er den Startschuss gibt.** Keine automatischen Fortsetzungen mehr einplanen.
+
+### Wunschliste des Auftraggebers (2026-11-02, noch nicht begonnen – vor dem Bauen Frage-Loop + Bauplan)
+- Lichtstrahlen (Godrays) gefallen, aber durchsichtiger machen.
+- Regen dünner, Umgebung bei Regen etwas heller.
+- Waffen-Hände: Hände haben keine sichtbare Verbindung zu den Armen → reparieren.
+- Neue Karte im **Berlin-Setting**: 2 große Plätze, Häuserkampf, Nahkampf (CQC).
+- Neuer **Realismus-Modus**: langsameres Spieltempo, um Ecken lehnen (Lean) usw.
+- **Klassensystem** (z. B. Sturm, Sanitäter, Pionier, Aufklärer).
+- **Panzer**.
+- Noch mehr Zerstörung – aber **keine weiteren Explosivfässer**.
 
 ## Sicherheits-Stände
 
