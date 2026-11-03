@@ -91,7 +91,7 @@ export class Tank {
     const dx = position.x - p.x, dy = position.y - p.y, dz = position.z - p.z;
     const d = Math.max(0, Math.hypot(dx, dy, dz) - 2.6);
     if (d >= radius) return;
-    this.takeDamage(radius * radius * 5 * (1 - d / radius), owner, _v.set(dx, dy, dz));
+    this.takeDamage(radius * radius * 8 * (1 - d / radius), owner, _v.set(dx, dy, dz));
   }
 
   repair(amount) {
