@@ -1,6 +1,6 @@
 // Soldier rig + procedural animation (walk/run, crouch, aim, recoil, flinch, reload, throw, death).
 import * as THREE from 'three';
-import { PLAYER } from '../config.js';
+import { PLAYER, WEAPON_MODEL } from '../config.js';
 import { DIM, WEAPON_MUZZLE_Z, WEAPON_GRIP, RPG_MUZZLE_Z } from './body-geo.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -115,6 +115,7 @@ export class BotBody {
   }
 
   setWeapon(id) {
+    id = WEAPON_MODEL[id] || id;
     if (id === this.weaponId || !this.muzzles[id]) return;
     this.weaponId = id;
   }

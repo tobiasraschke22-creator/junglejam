@@ -211,6 +211,16 @@ export class Jeep {
     if (this.hp <= 0) { this.hp = 0; this.dead = true; this.burn = 2.6; this.input.throttle = 0; this.input.steer = 0; }
   }
 
+  /** Engineers (js/classes): restore hit points of an intact vehicle. */
+  repair(amount) {
+    if (this.dead || this.wreck || amount <= 0) return 0;
+    const before = this.hp;
+    this.hp = Math.min(MAX_HP, this.hp + amount);
+    return this.hp - before;
+  }
+
+  get maxHp() { return MAX_HP; }
+
   explodeNow() {
     const ctx = this.ctx, p = this.body.position;
     this.burn = 0; this.wreck = true; this.deadT = 0;

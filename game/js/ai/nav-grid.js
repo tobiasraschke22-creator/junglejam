@@ -2,10 +2,11 @@
 // stand on: temple tiers / stairs, boardwalks, hut floors...). Edges are verified by simulating a walk (step <= 0.45 m,
 // headroom 1.8 m). A* over (cell, layer) nodes with a binary heap, string pulling on ground runs, queued path service.
 import { MAP, PLAYER } from '../config.js';
-import { pathDist } from '../world/layout.js';
+import { pathDist, MAP_ID } from '../world/layout.js';
 
 const CELL = 2;
-const K = 4;                       // surfaces per cell
+const CITY = MAP_ID === 'berlin';
+const K = CITY ? 32 : 4;           // surfaces per cell (the city has storeys + stair flights stacked in one column)
 const STEP = 0.47;                 // max step up while walking (physics stepHeight 0.45)
 const LOW = 0.45;                  // colliders lower than this above a surface are walked over
 const HEAD = PLAYER.height;        // needed headroom
@@ -153,7 +154,7 @@ export class NavGrid {
       if (tp <= g + LOW) continue;
       const d = footDist(c, cx, cz);
       if (d <= 0.3) cand.push({ h: tp, x: cx, z: cz, t: 0 });
-      else if (d <= 1.3 && c.kind === 'box' && Math.min(c.hx, c.hz) <= 1.3) {
+      else if (d <= 1.3 && c.kind === 'box' && Math.min(c.hx, c.hz) <= 1.3 && (!CITY || Math.max(c.hx, c.hz) > 1.05)) {   // city: stair treads / furniture are no "narrow decks"
         // narrow deck near the cell centre: put the node on its axis
         const dx = cx - c.cx, dz = cz - c.cz;
         let lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;

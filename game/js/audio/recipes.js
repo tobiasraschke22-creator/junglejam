@@ -132,6 +132,25 @@ export const RECIPES = {
     { t: 'sine', f: 1010, a: 0.001, d: 0.3, v: 0.12, r: 0.1, hi: true },
     { n: 'w', ft: 'hp', f: 3000, a: 0.001, d: 0.05, v: 0.3, at: 0.04, hi: true },
   ] },
+  tank_fire: { ...LOUD, vol: 1.6, ref: 36, roll: 0.3, max: 520, layers: [
+    { n: 'w', ft: 'hp', f: 2200, a: 0.001, d: 0.07, v: 0.7, hi: true },
+    { n: 'w', ft: 'bp', f: 900, f2: 240, q: 0.5, a: 0.001, d: 0.35, v: 1.0 },
+    { t: 'sine', f: 70, f2: 20, a: 0.002, d: 0.9, v: 1.5 },
+    { n: 'b', ft: 'lp', f: 1500, f2: 100, a: 0.003, d: 1.6, v: 1.3 },
+    { n: 'b', ft: 'lp', f: 500, f2: 90, a: 0.05, d: 2.4, v: 0.45, at: 0.3, hi: true },
+  ] },
+  tank_mg: { ...GUN, vol: 0.85, ref: 14, roll: 0.5, max: 300, layers: [
+    { n: 'w', ft: 'hp', f: 2600, a: 0.001, d: 0.04, v: 0.5, hi: true },
+    { n: 'w', ft: 'bp', f: 1100, f2: 420, q: 0.6, a: 0.001, d: 0.13, v: 0.85, r: 0.1 },
+    { t: 'sine', f: 140, f2: 50, a: 0.001, d: 0.12, v: 0.9 },
+    { n: 'b', ft: 'lp', f: 800, f2: 180, a: 0.004, d: 0.4, v: 0.4, at: 0.03 },
+  ] },
+  tank_tracks: { ...MID, vol: 0.8, ref: 14, roll: 0.7, max: 160, pri: 0, layers: [
+    { n: 'b', ft: 'lp', f: 260, f2: 110, a: 0.01, d: 0.2, v: 0.9 },
+    { n: 'w', ft: 'bp', f: 1100, f2: 500, q: 2.5, a: 0.001, d: 0.05, v: 0.55, r: 0.2 },
+    { n: 'w', ft: 'bp', f: 2300, f2: 1400, q: 3, a: 0.001, d: 0.03, v: 0.3, at: 0.06, r: 0.2, hi: true },
+    { t: 'sine', f: 55, f2: 40, a: 0.01, d: 0.25, v: 0.6 },
+  ] },
   vehicle_door: { ...NEAR, vol: 0.9, ref: 8, max: 60, layers: [
     { n: 'b', ft: 'lp', f: 400, a: 0.001, d: 0.1, v: 0.9 },
     { n: 'w', ft: 'bp', f: 2000, q: 3, a: 0.001, d: 0.03, v: 0.4, at: 0.01 },
@@ -320,7 +339,7 @@ const NORM = {
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
-  rpg: 1.8, artillery_whistle: 1.2, artillery_boom: 0.9, water_burst: 1.8, gas_hiss: 1.6, thunder: 1.0, tire_skid: 3, vehicle_crash: 3.1, vehicle_door: 3, debris_impact_heavy: 1.6, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+  tank_fire: 1.3, tank_mg: 2, tank_tracks: 2.2, rpg: 1.8, artillery_whistle: 1.2, artillery_boom: 0.9, water_burst: 1.8, gas_hiss: 1.6, thunder: 1.0, tire_skid: 3, vehicle_crash: 3.1, vehicle_door: 3, debris_impact_heavy: 1.6, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
 };
 
 export function getRecipe(name) {

@@ -12,7 +12,8 @@ import { createRockets } from './rocket.js';
 import { createArtillery } from './artillery.js';
 import { createFlashlight } from './flashlight.js';
 
-const ORDER = Object.keys(WEAPONS).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
+const ORDER = Object.keys(WEAPONS).filter((k) => !WEAPONS[k].vehicleOnly).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
+const DEFAULT_LOADOUT = ['rifle', 'sniper', 'pistol', 'rpg'];   // without the class system: keys 1-4
 const BASE_FOV = 75;
 const TAN_BASE = Math.tan((BASE_FOV * Math.PI) / 360);
 const THROW_TIME = 0.75, THROW_RELEASE = 0.34;
@@ -50,6 +51,7 @@ export function createWeapons(ctx) {
   const refill = () => { for (const id of ORDER) ammo[id] = { mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve }; };
   refill();
 
+  let loadout = DEFAULT_LOADOUT.slice();   // weapon ids of the player's class, index = slot - 1
   const st = {
     id: 'rifle', cd: 0, prevFire: false, queuedT: 0, emptyClicked: false, autoReload: 0,
     reloading: false, rt: 0,
@@ -64,8 +66,10 @@ export function createWeapons(ctx) {
 
   function onSpawn(pl) {
     refill();
-    st.id = 'rifle'; vm.setWeapon('rifle');
-    pl.weapon = 'rifle';
+    const lo = ctx.classes && ctx.classes.loadout && ctx.classes.loadout();
+    loadout = lo && lo.length ? lo.filter((id) => WEAPONS[id]) : DEFAULT_LOADOUT.slice();
+    st.id = loadout[0]; vm.setWeapon(st.id);
+    pl.weapon = st.id;
     st.cd = 0.25; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeCd = 0; st.aimT = 0; st.pending = 0; st.debt = 0;
     startRaise();
   }
@@ -216,8 +220,8 @@ export function createWeapons(ctx) {
     }
 
     // --- weapon switching
-    if (inp.slot > 0) { const id = ORDER.find((k) => WEAPONS[k].slot === inp.slot); if (id) startSwitch(id); }
-    if (inp.nextWeapon) startSwitch(ORDER[(ORDER.indexOf(st.id) + 1) % ORDER.length]);
+    if (inp.slot > 0) { const id = loadout[inp.slot - 1]; if (id) startSwitch(id); }
+    if (inp.nextWeapon) startSwitch(loadout[(loadout.indexOf(st.id) + 1) % loadout.length]);
     if (st.swPhase === 1) {
       st.sw += dt / 0.13; st.lower = ease(Math.min(1, st.sw));
       if (st.sw >= 1) { st.id = st.swTo; vm.setWeapon(st.id); pl.weapon = st.id; st.swPhase = 2; st.sw = 0; st.cd = Math.max(st.cd, 0.1); }
@@ -354,6 +358,10 @@ export function createWeapons(ctx) {
     throwGrenade: gren.throwGrenade,
     /** Launch the same rocket as the player's RPG for any shooter; the caller handles ammo. */
     get fx() { return fx; },
+    /** Weapon ids the player can currently carry (class loadout). */
+    get loadout() { return loadout; },
+    /** Ammo state of the player's weapons ({ id: { mag, reserve } }) for class abilities / HUD. */
+    ammo,
     /** Earned artillery strike state for the HUD / touch button. */
     special() { return art.info(); },
     fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },

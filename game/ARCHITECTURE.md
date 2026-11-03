@@ -55,6 +55,13 @@ Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon,
 - `js/rb/` gehört dem Zerstörungs-Helfer. `js/vehicles/` gehört dem Waffen-Helfer.
 - Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. ~400 Zeilen je Datei).
 
+## Klassen (`js/classes/`)
+`createClasses(ctx)` → `ctx.classes` (wird in `main.js` vor `weapons`/`ai` erzeugt, `update(dt)` läuft nach `weapons.update`). Klassen: `assault` (Sturm), `medic`, `engineer`, `recon` – Daten in `defs.js`. Spieler wählt vor dem ersten Spawn (`chooseFirst`, Test: `?cls=medic`) und in der Todes-Leiste (Tasten 1-4 / Tippen); gilt ab dem nächsten Spawn. Bots wählen bei jedem Spawn (`ai/index.js onBotSpawn → classes.assignBot`: `bot.classId/primary/weapon/role/rpgRole`).
+- `actor.classId`; `ctx.weapons.loadout` = Waffen-IDs der Klasse (Slot = Index+1); neue Waffen `smg`, `carbine` (Modelle = Gewehr, `WEAPON_MODEL` in config.js); Munition `ctx.weapons.ammo`.
+- Eingabe: `input.state.ability` (Kante, Taste Z / Touch-Knopf FÄHIGKEIT), `input.state.useHeld` (E halten / Touch-Nutzen-Knopf).
+- Wiederbeleben: `classes.revive` (`downed` Map, `nearest`, `revive(medic, target)`, Event `'revive' {medic, target}`); jeder Tod ist 10 s „niedergestreckt“ (außer `weapon:'fall'`, Sandkasten); ist ein eigener Sanitäter < 50 m, wartet der Respawn 10 s. Heilpakete `classes.heal`, Minen/Reparatur `classes.eng` (`mines`, `damagedVehicleNear`; Fahrzeuge brauchen `team, hp, maxHp, repair(amount), takeDamage, body.position`), Markieren `recon.js` (`actor.spottedUntil/spottedBy`, Minikarte + HUD-Rauten).
+- Bot-Hooks: `classes.botStep(bot, dt, S)` (Brain, Sanitäter läuft zu Gefallenen), `rpgVehOnly` (Pionier-Bots auf Leicht/Mittel schießen Raketen nur auf Fahrzeuge).
+
 ## Prüfen
 `NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds 6] [--shot /pfad.png] [--eval "js"] [--query "d=hard&t=5&q=high"]`
 startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS, Zustand und speichert einen Screenshot. `window.__game` = `ctx` im Testmodus. Muss ohne Fehler durchlaufen.

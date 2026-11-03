@@ -28,6 +28,7 @@ const HTML = `
   <div class="v-name">FAHRZEUG</div>
   <div class="v-speed"><b>0</b><small>km/h</small></div>
   <div class="v-bar"><i></i></div>
+  <div class="v-bar v-rel"><i></i></div>
   <div class="v-hint"></div>
 </div>
 <div class="h-usehint"></div>
@@ -56,7 +57,7 @@ export function createHUD(ctx) {
     wName: q('.w-name'), aMag: q('.a-mag'), aRes: q('.a-res'), ammo: q('.w-ammo'),
     reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
     cross: q('.h-cross'), protect: q('.h-protect'),
-    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'), flags: q('.h-flags'), cap: q('.h-cap'), capT: q('.cap-t'), capBar: q('.cap-bar i'), toast2: q('.h-toast2'),
+    unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vRelBar: q('.v-rel'), vRel: q('.v-rel i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'), flags: q('.h-flags'), cap: q('.h-cap'), capT: q('.cap-t'), capBar: q('.cap-bar i'), toast2: q('.h-toast2'),
     death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = Number.isFinite(ctx.match.scoreLimit) ? '/ ' + ctx.match.scoreLimit : ''; });
@@ -198,6 +199,7 @@ export function createHUD(ctx) {
     const driving = !!p.vehicle;
     flag(E.veh, 'on', driving);
     flag(E.weapon, 'off', driving);
+    let vehCross = false;
     if (driving) {
       let vi = {};
       try { vi = ctx.vehicles?.hudInfo?.() || {}; } catch (e) { vi = {}; }
@@ -205,7 +207,11 @@ export function createHUD(ctx) {
       text(E.vSpeed, String(Math.round(Math.abs(vi.speed || 0))));
       E.vBar.style.width = (Math.max(0, Math.min(1, (vi.hp ?? 0) / (vi.maxHp || 1))) * 100).toFixed(0) + '%';
       flag(E.vBar, 'low', (vi.hp ?? 1) / (vi.maxHp || 1) < 0.3);
-      text(E.vHint, ctx.isTouch ? '' : 'E – Aussteigen');
+      const hasRel = vi.reload != null;
+      flag(E.vRelBar, 'on', hasRel);
+      if (hasRel) { E.vRel.style.width = (Math.max(0, Math.min(1, vi.reload)) * 100).toFixed(0) + '%'; flag(E.vRel, 'rdy', vi.reload >= 1); }
+      vehCross = !!vi.crosshair;
+      text(E.vHint, ctx.isTouch ? '' : (hasRel ? 'E – Aussteigen · LMB Kanone · RMB MG' : 'E – Aussteigen'));
     }
     let near = false;
     if (!ctx.isTouch && !driving && p.alive) { try { near = !!ctx.vehicles?.nearest?.(p, 3); } catch (e) { near = false; } }
@@ -214,7 +220,7 @@ export function createHUD(ctx) {
 
     // crosshair
     const scoped = !!info.scoped;
-    flag(E.cross, 'off', scoped || !p.alive || driving);
+    flag(E.cross, 'off', scoped || !p.alive || (driving && !vehCross));
     if (!scoped) {
       const target = Math.max(5, Math.min(90, (info.spread || 0.01) * pxPerRad() * 1.0 + 4));
       gap += (target - gap) * Math.min(1, dt * 18);

@@ -28,7 +28,10 @@ export class Bot extends Actor {
     this.flanker = false;
     this.lane = 'center';
     // ammo bookkeeping
-    this.mags = { rifle: WEAPONS.rifle.mag, sniper: WEAPONS.sniper.mag, pistol: WEAPONS.pistol.mag };
+    this.mags = {};
+    for (const id of Object.keys(WEAPONS)) this.mags[id] = WEAPONS[id].mag;
+    this.classId = 'assault';            // js/classes (assigned on every spawn)
+    this.primary = this.weapon;          // main weapon of the class
     this.reloadT = 0; this.reloadDur = 1;
     this.fireCd = 0; this.burstLeft = 0; this.burstPause = 0;
     this.switchT = 0;
@@ -75,7 +78,7 @@ export class Bot extends Actor {
     if (this.S.ragdolls) this.S.ragdolls.stop(this);
     this.body.reset();
     this.mesh.visible = true;
-    this.mags.rifle = WEAPONS.rifle.mag; this.mags.sniper = WEAPONS.sniper.mag; this.mags.pistol = WEAPONS.pistol.mag;
+    for (const id of Object.keys(WEAPONS)) this.mags[id] = WEAPONS[id].mag;
     this.weapon = this.role === 'sniper' ? 'sniper' : 'rifle';
     this.body.setWeapon(this.weapon);
     this.reloadT = 0; this.fireCd = 0.3; this.burstLeft = 0; this.burstPause = 0; this.switchT = 0;

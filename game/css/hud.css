@@ -211,6 +211,10 @@
 .v-bar { height: 8px; margin-top: 3px; background: rgba(255, 255, 255, 0.15); border-radius: 4px; overflow: hidden; }
 .v-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #6fd35a, #a6ec66); }
 .v-bar i.low { background: #ff5a4a; }
+.v-rel { display: none; height: 5px; }
+.v-rel.on { display: block; }
+.v-rel i { background: linear-gradient(90deg, #d79a3a, #f3c25a); }
+.v-rel i.rdy { background: linear-gradient(90deg, #6fd35a, #a6ec66); }
 .v-hint { font-size: 10px; letter-spacing: 1.2px; opacity: 0.7; margin-top: 3px; }
 .v-hint:empty { display: none; }
 .a-unit { font-size: 10px; font-weight: 800; letter-spacing: 1.2px; color: #f4c95d; }

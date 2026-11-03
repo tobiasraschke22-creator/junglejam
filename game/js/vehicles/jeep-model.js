@@ -18,7 +18,7 @@ function noiseTex() {
 }
 
 let shared = null;
-function materials(env) {
+export function materials(env) {
   if (shared) return shared;
   const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
   const tex = noiseTex();

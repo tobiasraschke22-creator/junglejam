@@ -1,0 +1,102 @@
+// Berlin ground: tiling detail textures (asphalt, cobbles, footway slabs, dirt) + two painted control maps
+// (surface weights, road markings) covering the whole 240 m map. All procedural canvases.
+import * as THREE from 'three';
+import { fbm, clamp01, mix, hash2 } from '../destruct/noise.js';
+import { ROADS, SQUARES, LIMIT } from '../maps/berlin/geo.js';
+
+function tile(size, fn, aniso) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d'), img = g.createImageData(size, size), d = img.data, px = [0, 0, 0];
+  let i = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { fn(x / size, y / size, px); d[i++] = px[0]; d[i++] = px[1]; d[i++] = px[2]; d[i++] = 255; }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+  return t;
+}
+
+export function buildCityTiles(size, aniso) {
+  const asphalt = tile(size, (u, v, o) => {
+    const n = fbm(u, v, 6, 6, 4, 3), f = fbm(u, v, 64, 64, 2, 8), sp = hash2(Math.floor(u * size), Math.floor(v * size), 4);
+    let t = 0.3 + (n - 0.5) * 0.22 + (f - 0.5) * 0.16;
+    if (sp > 0.965) t += 0.22;
+    const crack = Math.abs(fbm(u, v, 5, 5, 3, 51) - 0.5);
+    if (crack < 0.012) t *= 0.55;
+    t = clamp01(t) * 255; o[0] = t; o[1] = t * 0.99; o[2] = t * 0.97;
+  }, aniso);
+  const cobble = tile(size, (u, v, o) => {
+    const N = 9, row = Math.floor(v * N), off = row % 2 ? 0.5 : 0;
+    const su = (u * N + off) % 1, sv = (v * N) % 1;
+    const id = hash2(Math.floor(u * N + off) % N, row, 9);
+    const dx = Math.abs(su - 0.5) * 2, dz = Math.abs(sv - 0.5) * 2;
+    const edge = Math.max(dx, dz) ** 3.0;                     // rounded stone, dark joints
+    const n = fbm(u, v, 24, 24, 2, 11);
+    let k = (0.62 + id * 0.5 + (n - 0.5) * 0.25) * (1 - 0.7 * smooth(0.82, 1.0, edge)) * (1 - 0.18 * edge);
+    k = clamp01(k * 0.62);
+    o[0] = k * 255 * (1 + (id - 0.5) * 0.12); o[1] = k * 250; o[2] = k * 240 * (1 - (id - 0.5) * 0.12);
+  }, aniso);
+  const paver = tile(size, (u, v, o) => {
+    const su = (u * 2) % 1, sv = (v * 4) % 1, row = Math.floor(v * 4), id = hash2(Math.floor(u * 2), row, 17);
+    const joint = su < 0.02 || sv < 0.04 ? 0.55 : 1;
+    const n = fbm(u, v, 12, 12, 3, 23), f = fbm(u, v, 80, 80, 2, 29);
+    const k = clamp01((0.62 + id * 0.16 + (n - 0.5) * 0.18 + (f - 0.5) * 0.12) * joint);
+    o[0] = k * 205; o[1] = k * 203; o[2] = k * 198;
+  }, aniso);
+  const dirt = tile(size, (u, v, o) => {
+    const n = fbm(u, v, 7, 7, 4, 41), f = fbm(u, v, 48, 48, 2, 43);
+    const g = clamp01(0.5 + (n - 0.5) * 0.9);
+    o[0] = mix(78, 62, g) * (0.8 + f * 0.4); o[1] = mix(64, 82, g) * (0.8 + f * 0.4); o[2] = mix(44, 40, g) * (0.8 + f * 0.4);
+  }, aniso);
+  return { asphalt, cobble, paver, dirt };
+}
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+function dataTex(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
+/** Control maps (px x px over the 240 m map): ctrl = (asphalt, cobble, paver) weights, mark = (white paint, yellow paint, dirt). */
+export function paintCityMaps(px, aniso = 4) {
+  const SZ = 240, half = SZ / 2, k = px / SZ;
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
+  const cc = mk(), mc = mk(), g = cc.getContext('2d'), m = mc.getContext('2d');
+  const R = (ctx, col, x0, x1, z0, z1) => { ctx.fillStyle = col; ctx.fillRect((x0 + half) * k, (z0 + half) * k, (x1 - x0) * k, (z1 - z0) * k); };
+  R(g, '#0000ff', -half, half, -half, half);                      // footway slabs everywhere ...
+  for (const s of SQUARES) R(g, '#00ff00', s.x0, s.x1, s.z0, s.z1);   // ... cobbles on squares and yards
+  for (const r of ROADS) R(g, '#ff0000', r.x0, r.x1, r.z0, r.z1);    // ... asphalt on the roadways
+  R(m, '#000000', -half, half, -half, half);
+  // rim outside the playable area: earth
+  R(m, '#0000ff', -half, -LIMIT - 1, -half, half); R(m, '#0000ff', LIMIT + 1, half, -half, half);
+  R(m, '#0000ff', -half, half, -half, -LIMIT - 1); R(m, '#0000ff', -half, half, LIMIT + 1, half);
+  // lane markings
+  const W = '#ff0000', Y = '#00ff00', cross = (z) => Math.abs(Math.abs(z) - 30) < 8;
+  for (const r of ROADS) {
+    if (r.ax === 'z') {
+      const cx = (r.x0 + r.x1) / 2;
+      for (let z = -120; z < 120; z += 6) if (!cross(z) && !cross(z + 3)) R(m, W, cx - 0.08, cx + 0.08, z, z + 3);
+      for (const e of [r.x0 + 0.6, r.x1 - 0.6]) for (const [a, b] of [[-124, -38], [-22, 22], [38, 124]]) R(m, W, e - 0.06, e + 0.06, a, b);
+    } else {
+      const cz = (r.z0 + r.z1) / 2;
+      for (let x = -48; x < 48; x += 6) R(m, W, x, x + 3, cz - 0.08, cz + 0.08);
+      for (const e of [r.z0 + 0.6, r.z1 - 0.6]) R(m, W, -50, 50, e - 0.06, e + 0.06);
+    }
+  }
+  // zebra crossings on every arm of the four big junctions
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const jx = sx * 60, jz = sz * 30;
+    for (let i = 0; i < 8; i++) {
+      const o = -3.5 + i;
+      R(m, W, jx + o - 0.25, jx + o + 0.25, jz - 7.4, jz - 4.6); R(m, W, jx + o - 0.25, jx + o + 0.25, jz + 4.6, jz + 7.4);   // across the avenue
+      if (sx > 0) R(m, W, jx - 7.4, jx - 4.6, jz + o - 0.25, jz + o + 0.25);                                                  // across the cross street (inner side)
+      else R(m, W, jx + 4.6, jx + 7.4, jz + o - 0.25, jz + o + 0.25);
+    }
+    R(m, Y, jx - 4, jx + 4, jz - 0.5, jz - 0.38);
+  }
+  const mkT = (c) => { const t = dataTex(c); t.anisotropy = aniso; return t; };
+  return { ctrl: mkT(cc), mark: mkT(mc) };
+}

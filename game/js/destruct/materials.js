@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createTextures } from './textures.js';
 import { buildLeafAtlas, buildBarkTexture } from '../world/leafatlas.js';
 
-const BOX_UV = `
+export const BOX_UV = `
 #include <uv_vertex>
 {
   vec3 jsS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
@@ -48,7 +48,7 @@ const BARK_UV = `
   #endif
 }`;
 
-function patch(mat, chunk, tile) {
+export function patch(mat, chunk, tile) {
   mat.customProgramCacheKey = () => 'js-uv-' + (chunk === BOX_UV ? 'box' : chunk === BARK_UV ? 'bark' : 'cyl') + tile;
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader

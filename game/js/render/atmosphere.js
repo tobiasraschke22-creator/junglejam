@@ -2,7 +2,7 @@
 // light tuning and an underwater tint. Tropical late-morning look.
 import * as THREE from 'three';
 import { MAP } from '../config.js';
-import { RIVER, riverDist } from '../world/layout.js';
+import { RIVER, riverDist, MAP_ID } from '../world/layout.js';
 
 const VERT = /* glsl */`
 varying vec3 vDir;
@@ -72,13 +72,20 @@ const TOD = {
   },
 };
 
+/** Berlin: grey concrete bounce light and a paler, hazier horizon instead of the green jungle tones. */
+const CITY_TOD = {
+  day: { hemiGround: 0x8a8c8c, horizon: 0xc3cacf, greyH: 0x858b90, fog: 1.05 },
+  dusk: { hemiGround: 0x5a5250, horizon: 0xdca584, fog: 1.3 },
+  night: { hemiGround: 0x232a36, fog: 1.2 },
+};
+
 export function buildAtmosphere(ctx, uTime) {
   const { scene, camera, render } = ctx;
   let mat0Night = 0;
   const q = ctx.quality;
 
   const todKey = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
-  const P = TOD[todKey];
+  const P = MAP_ID === 'berlin' ? { ...TOD[todKey], ...CITY_TOD[todKey] } : TOD[todKey];
   const sunDir = new THREE.Vector3(...P.dir).normalize();
   const horizon = new THREE.Color(P.horizon);
   const zenith = new THREE.Color(P.zenith);

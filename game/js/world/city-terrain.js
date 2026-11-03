@@ -1,0 +1,121 @@
+// Berlin ground mesh: same chunk records as the jungle terrain (crater updates keep working), but shaded from the
+// painted control maps: asphalt / cobbles / footway slabs / earth + road markings, wet in rain, scorched by blasts.
+import * as THREE from 'three';
+import { MAP } from '../config.js';
+import { buildCityTiles, paintCityMaps } from './city-tex.js';
+
+export function buildCityTerrain(ctx) {
+  const q = ctx.quality;
+  const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), q.key === 'high' ? 8 : 4);
+  const T = buildCityTiles(q.key === 'low' ? 256 : 512, aniso);
+  const maps = paintCityMaps(q.key === 'low' ? 1024 : 2048, aniso);
+  const g = ctx.grid, half = g.half, n = g.n;
+  const step = q.key === 'low' ? 2 : 1;
+  const CH = q.key === 'low' ? 1 : 2, per = MAP.size / CH;
+  const uniforms = {
+    tAsph: { value: T.asphalt }, tCob: { value: T.cobble }, tPav: { value: T.paver }, tDirt: { value: T.dirt },
+    tCtrl: { value: maps.ctrl }, tMark: { value: maps.mark }, uWet: { value: 0 }, uHalf: { value: MAP.size / 2 }, uSize: { value: MAP.size },
+  };
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aScorch;\nvarying float vScorch; varying vec3 vWPos; varying vec3 vWN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvScorch = aScorch; vWPos = position; vWN = normal;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D tAsph, tCob, tPav, tDirt, tCtrl, tMark;
+uniform float uWet, uHalf, uSize;
+varying float vScorch; varying vec3 vWPos; varying vec3 vWN;
+float gH;
+vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
+  vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp));
+  vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
+  float det = dot(sx, r1);
+  vec3 gr = sign(det) * (dh.x * r1 + dh.y * r2);
+  vec3 nn = abs(det) * sn - gr;
+  float nl = length(nn);
+  return nl > 1e-5 ? nn / nl : sn;
+}`)
+      .replace('#include <map_fragment>', `
+vec2 wp = vWPos.xz;
+vec2 cuv = (wp + uHalf) / uSize;
+vec3 cw = texture2D(tCtrl, cuv).rgb, mk = texture2D(tMark, cuv).rgb;
+vec3 a0 = texture2D(tAsph, wp * 0.22).rgb, a1 = texture2D(tAsph, wp * 0.031 + 0.3).rgb;
+vec3 cb = texture2D(tCob, wp * 0.62).rgb, pv = texture2D(tPav, wp * 0.5).rgb, dt = texture2D(tDirt, wp * 0.3).rgb;
+vec3 asph = a0 * (0.75 + 0.5 * a1.r);
+float ws = cw.r + cw.g + cw.b + 1e-3;
+vec3 alb = (asph * cw.r + cb * cw.g + pv * cw.b) / ws;
+alb = mix(alb, dt, mk.b);
+float lumH = dot(alb, vec3(0.33));
+gH = lumH;
+alb = mix(alb, vec3(0.78, 0.78, 0.74), mk.r * 0.85);
+alb = mix(alb, vec3(0.82, 0.66, 0.1), mk.g * 0.9);
+float macro = texture2D(tAsph, wp * 0.0071).r;
+alb *= 0.8 + 0.5 * macro;
+alb *= 1.0 - 0.3 * uWet;
+if (vScorch > 0.003) {
+  float sc = clamp(vScorch * 1.15, 0.0, 1.0);
+  alb = mix(alb, vec3(0.03) + alb * 0.12, sc * 0.9);
+}
+diffuseColor.rgb *= alb * 1.5;
+`)
+      .replace('#include <roughnessmap_fragment>', `
+float roughnessFactor = mix(0.95, 0.38, clamp(uWet * 0.8 + cw.r * uWet * 0.2, 0.0, 1.0));
+`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  float fade = 1.0 - smoothstep(14.0, 55.0, length(vViewPosition));
+  normal = bumpN(-vViewPosition, normal, clamp(vec2(dFdx(gH), dFdy(gH)), vec2(-0.1), vec2(0.1)) * (6.0 * fade));
+}
+`);
+  };
+
+  const group = new THREE.Group();
+  group.name = 'terrain';
+  const chunks = [];
+  const normal = new THREE.Vector3();
+  for (let cz = 0; cz < CH; cz++) {
+    for (let cx = 0; cx < CH; cx++) {
+      const x0 = -half + cx * per, z0 = -half + cz * per;
+      const m = Math.round(per / step) + 1;
+      const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), scorch = new Float32Array(m * m);
+      let v = 0;
+      for (let j = 0; j < m; j++) {
+        for (let i = 0; i < m; i++, v++) {
+          const x = x0 + i * step, z = z0 + j * step;
+          const ix = Math.round(x + half), iz = Math.round(z + half);
+          pos[v * 3] = x; pos[v * 3 + 1] = g.data[iz * n + ix]; pos[v * 3 + 2] = z;
+          const hl = g.data[iz * n + Math.max(0, ix - 1)], hr = g.data[iz * n + Math.min(n - 1, ix + 1)];
+          const hd = g.data[Math.max(0, iz - 1) * n + ix], hu = g.data[Math.min(n - 1, iz + 1) * n + ix];
+          normal.set(hl - hr, 2, hd - hu).normalize();
+          nor[v * 3] = normal.x; nor[v * 3 + 1] = normal.y; nor[v * 3 + 2] = normal.z;
+        }
+      }
+      const idx = new (m * m > 65535 ? Uint32Array : Uint16Array)((m - 1) * (m - 1) * 6);
+      let t = 0;
+      for (let j = 0; j < m - 1; j++) {
+        for (let i = 0; i < m - 1; i++) {
+          const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
+          if ((i + j) % 2) { idx[t++] = a; idx[t++] = c; idx[t++] = b; idx[t++] = b; idx[t++] = c; idx[t++] = d; }
+          else { idx[t++] = a; idx[t++] = c; idx[t++] = d; idx[t++] = a; idx[t++] = d; idx[t++] = b; }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('aScorch', new THREE.BufferAttribute(scorch, 1));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      chunks.push({ geo, x0, z0, m, step, per, pos, nor, scorch, base: new Float32Array(m * m), born: new Float32Array(m * m), active: new Set() });
+    }
+  }
+  ctx.scene.add(group);
+  // terrainFx writes a grass mask: keep a harmless dummy
+  const mask = new Float32Array(n * n * 2);
+  const dataTex = new THREE.DataTexture(new Float32Array(2), 1, 1, THREE.RGFormat, THREE.FloatType);
+  return { group, material: mat, uniforms, chunks, mask, dataTex, textures: T };
+}

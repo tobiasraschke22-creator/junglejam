@@ -8,6 +8,7 @@ export function attachDesktop(state, canvas, getSensitivity) {
     state.moveX = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
     state.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
     state.crouch = keys.has('KeyC') || keys.has('ControlLeft');
+    state.useHeld = keys.has('KeyE') || keys.has('KeyF');
   };
 
   const onKeyDown = (e) => {
@@ -19,6 +20,7 @@ export function attachDesktop(state, canvas, getSensitivity) {
       case 'KeyG': state.grenade = true; break;
       case 'KeyE': case 'KeyF': state.use = true; break;
       case 'KeyB': case 'KeyX': state.special = true; break;
+      case 'KeyZ': state.ability = true; break;
       case 'KeyQ': state.nextWeapon = true; break;
       case 'Digit1': state.slot = 1; break;
       case 'Digit2': state.slot = 2; break;

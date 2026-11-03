@@ -26,6 +26,7 @@ export function jeepDodge(bot, S, dt) {
   for (const v of list) {
     if (v.dead || v.wreck || !v.driver || v.driver.team === bot.team) continue;
     const p = v.body.position, vel = v.body.velocity;
+    if (v.isTank && tankLineSide(bot, v, S)) return true;            // standing in the barrel's line of fire: step aside
     const sp2 = vel.x * vel.x + vel.z * vel.z;
     if (sp2 < 16) continue;                                           // slower than 4 m/s cannot run anybody over
     const rx = bot.position.x - p.x, rz = bot.position.z - p.z;
@@ -34,7 +35,7 @@ export function jeepDodge(bot, S, dt) {
     if (t < 0 || t > 1.5) continue;
     const cx = rx - vel.x * t, cz = rz - vel.z * t;
     const d = Math.hypot(cx, cz);
-    if (d > 3.4 || Math.abs(bot.position.y - p.y) > 3) continue;
+    if (d > (v.dodgeR || 3.4) || Math.abs(bot.position.y - p.y) > 3) continue;
     if (S.time < bot.dodgeDecideT) continue;                           // decide once per approach, not every check
     bot.dodgeDecideT = S.time + 1.2;
     if (Math.random() > DODGE_CHANCE(bot.diff)) continue;
@@ -48,6 +49,21 @@ export function jeepDodge(bot, S, dt) {
     return true;
   }
   return false;
+}
+
+/** Enemy tank whose gun points at the bot (driver present, 70 m, lane ~6 m): sidestep out of the line. */
+function tankLineSide(bot, v, S) {
+  const g = v.gunDir, m = v.muzzlePos, gl = Math.hypot(g.x, g.z) || 1;
+  const gx = g.x / gl, gz = g.z / gl;
+  const rx = bot.position.x - m.x, rz = bot.position.z - m.z;
+  const along = rx * gx + rz * gz, perp = -rx * gz + rz * gx;
+  if (along < 4 || along > 70 || Math.abs(perp) > 6 || S.time < bot.dodgeDecideT) return false;
+  bot.dodgeDecideT = S.time + 1.0;
+  if (Math.random() > DODGE_CHANCE(bot.diff)) return false;
+  const sgn = perp >= 0 ? 1 : -1;
+  bot.dodgeX = -gz * sgn; bot.dodgeZ = gx * sgn;
+  bot.dodgeT = 0.9; bot.jumpT = 0;
+  return true;
 }
 
 export function dodgeStep(bot) {

@@ -144,6 +144,7 @@ export function createMinimap(ctx, root) {
       g.arc(a.position.x, a.position.z, rr, 0, Math.PI * 2);
       g.fill(); g.stroke();
     }
+    if (ctx.classes) ctx.classes.drawMinimap(g, p, sc, rr);      // spotted enemies, downed team mates
     g.restore();
 
     // rim

@@ -68,6 +68,7 @@ export function createAI(ctx) {
 
   const _n = { x: 0, z: 0, y: 0 };
   S.onBotSpawn = (bot) => {
+    if (ctx.classes) ctx.classes.assignBot(bot);       // class: weapon, role, grenades, rockets
     const r = Math.random();
     bot.lane = r < 0.4 ? 'center' : r < 0.7 ? 'west' : 'east';
     bot.flanker = bot.role === 'rifle' && S.diff.flank && Math.random() < 0.35;

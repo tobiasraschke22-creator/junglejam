@@ -36,7 +36,7 @@ export function rpgPick(bot, S) {
   }
   // 1) clustered enemies in the open
   let bestN = 0;
-  for (const e of found ? [] : enemies) {
+  for (const e of found || bot.rpgVehOnly ? [] : enemies) {
     if (!e.alive) continue;
     const d = Math.hypot(e.position.x - bot.position.x, e.position.z - bot.position.z);
     if (d < 15 || d > 70) continue;
@@ -50,7 +50,7 @@ export function rpgPick(bot, S) {
   }
   // 2) enemy hiding behind destructible cover
   const t = bot.target;
-  if (!found && t && t.alive && now - bot.targetSeenT > 0.6 && now - bot.targetSeenT < 6) {
+  if (!found && !bot.rpgVehOnly && t && t.alive && now - bot.targetSeenT > 0.6 && now - bot.targetSeenT < 6) {
     const lk = bot.lastKnown, d = Math.hypot(lk.x - bot.position.x, lk.z - bot.position.z);
     if (d >= 15 && d <= 70) {
       _b.set(lk.x, lk.y + 1, lk.z);

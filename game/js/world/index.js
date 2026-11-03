@@ -21,8 +21,11 @@ import { createWaterFx } from './waterfx.js';
 import { createTileCuller } from './cull.js';
 import { buildFlags } from './flags.js';
 import { createWeather } from './weather.js';
+import { MAP_ID } from './layout.js';
+import { buildCityWorld } from './city-world.js';
 
 export async function buildWorld(ctx) {
+  if (MAP_ID === 'berlin') return buildCityWorld(ctx);
   const t0 = performance.now();
   const q = ctx.quality;
   const uTime = { value: 0 };

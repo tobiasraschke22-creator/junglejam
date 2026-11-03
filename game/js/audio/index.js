@@ -178,7 +178,7 @@ export function createAudio(ctx, acOverride) {
     unlock,
     play,
     /** Continuous engine tone for a vehicle: rpm/load/vol in 0..1. Silent if audio is not running. */
-    engine(key, rpm, load, vol) { try { const v = engineVoices(); if (v) v.set(key, rpm, load, vol); } catch (err) { /* ignore */ } },
+    engine(key, rpm, load, vol, pitch) { try { const v = engineVoices(); if (v) v.set(key, rpm, load, vol, pitch); } catch (err) { /* ignore */ } },
     /** Stop a persistent loop started with play(name) (e.g. 'rain_loop'). */
     stopLoop(name) { const l = loops.get(name); if (!l) return; l.want = false; try { l.handle && l.handle.stop(); } catch (err) { /* ignore */ } loops.delete(name); },
     engineStop(key) { try { if (engines) engines.stop(key); } catch (err) { /* ignore */ } },

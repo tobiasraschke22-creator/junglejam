@@ -139,6 +139,7 @@ export function createBallistics(ctx, fx) {
       if (dist < 90) play('impact_flesh', hit.point);
     } else if (hit.type === 'collider') {
       const c = hit.collider;
+      if (c && c.data && c.data.vehicle && c.data.vehicle.onBullet) c.data.vehicle.onBullet(w.damage * fall * mul, shooter, dir, hit.point, weaponId);   // armoured hull (tank)
       const destructible = c && c.data && (c.data.destructible || c.data.breakable);
       if (destructible && ctx.destruct) ctx.destruct.damage(c, w.damage * fall * mul, hit.point, dir, shooter);
       const mat = materialOf(c);

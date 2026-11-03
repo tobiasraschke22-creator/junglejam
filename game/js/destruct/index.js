@@ -21,6 +21,10 @@ import { buildGasTank } from './b-gas.js';
 import { buildWaterTower } from './b-wtower.js';
 import { buildTree } from './b-tree.js';
 import { buildTower } from './b-tower.js';
+import { MAP_ID } from '../world/layout.js';
+import { createCity } from './city-mat.js';
+import { buildApartment } from './b-city-building.js';
+import { buildCityProp } from './b-city-street.js';
 
 export function createDestruct(ctx) {
   const VIS_DIST = Math.min(ctx.quality?.viewDist || 160, 165);
@@ -43,6 +47,7 @@ export function createDestruct(ctx) {
     pools[`foliage@${r}`] = new Pool(`foliage@${r}`, G.palmCrown(5), m.foliage, 4);
     pools[`tank@${r}`] = new Pool(`tank@${r}`, G.tankGeometry(low ? 10 : 14), m.tank, 14);
   }
+  if (MAP_ID === 'berlin') Object.assign(pools, createCity(ctx, m).pools);   // city pools (Berlin map only)
   const fx = createFx(ctx);
   const debris = createRigid(ctx, pools);
   const S = createCore(ctx, pools, fx, debris);
@@ -72,7 +77,8 @@ export function createDestruct(ctx) {
             case 'bunker': buildBunker(S, p, rnd); break;
             case 'gastank': buildGasTank(S, p, rnd); break;
             case 'watertower': buildWaterTower(S, p, rnd); break;
-            default: console.warn('[destruct] unknown prop type', p.type);
+            case 'apt': buildApartment(S, p, rnd); break;
+            default: if (!buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
           }
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
@@ -94,7 +100,7 @@ export function createDestruct(ctx) {
           if (!P.mesh) continue;
           const s = P.sphere;
           const d = cam.distanceTo(s.center) - s.radius;
-          P.mesh.castShadow = s.radius > 0 && d < 55;
+          P.mesh.castShadow = !P.noShadow && s.radius > 0 && d < 55;
           P.mesh.visible = d < VIS_DIST;                    // beyond the fog nobody sees props
         }
       }

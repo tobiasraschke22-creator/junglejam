@@ -19,6 +19,9 @@ const SET = {
   sniper: { hip: [0.26, -0.315, -0.78], ads: [0, -0.095, -0.5], ry: 0.06, kz: 1.4, kr: 2.6, bobAds: 0.15 },
   rpg:    { hip: [0.24, -0.24, -0.7], ads: [0, -0.19, -0.52], ry: 0.05, kz: 1.6, kr: 2.2, bobAds: 0.2 },
   pistol: { hip: [0.17, -0.19, -0.6], ads: [0, -0.056, -0.5], ry: 0.05, kz: 0.7, kr: 1.7, bobAds: 0.3 },
+  // class weapons borrow the rifle model, shortened (SMG, carbine)
+  smg:     { hip: [0.25, -0.29, -0.7], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.3, kr: 0.8, bobAds: 0.25 },
+  carbine: { hip: [0.26, -0.3, -0.74], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.4, kr: 0.95, bobAds: 0.25 },
 };
 
 export function createViewmodel(ctx) {
@@ -31,7 +34,9 @@ export function createViewmodel(ctx) {
   scaleGroup.scale.setScalar(S);
   ctx.camera.add(scaleGroup);
 
-  const models = { rifle: buildRifle(M), sniper: buildSniper(M), pistol: buildPistol(M), rpg: buildRpg(M) };
+  const models = { rifle: buildRifle(M), sniper: buildSniper(M), pistol: buildPistol(M), rpg: buildRpg(M), smg: buildRifle(M), carbine: buildRifle(M) };
+  models.smg.root.scale.set(1, 1, 0.78);
+  models.carbine.root.scale.set(1, 1, 0.9);
   const rig = new THREE.Group();            // pose root
   scaleGroup.add(rig);
   for (const m of Object.values(models)) { m.root.visible = false; rig.add(m.root); }
@@ -106,7 +111,7 @@ export function createViewmodel(ctx) {
       st.krzv += (Math.random() - 0.5) * c.kr * 0.8;
       st.flashT = 0.055;
       star.rotation.z = Math.random() * 6.28;
-      const k = st.id === 'rpg' ? 2.2 : st.id === 'sniper' ? 1.5 : st.id === 'pistol' ? 0.75 : 1;
+      const k = st.id === 'rpg' ? 2.2 : st.id === 'sniper' ? 1.5 : st.id === 'pistol' ? 0.75 : st.id === 'smg' ? 0.8 : 1;
       flash.scale.setScalar(k * (0.75 + Math.random() * 0.5));
       flash.visible = !st.hidden;
       if (cur.slide) cur.slide.userData.kick = 1;
@@ -134,7 +139,7 @@ export function createViewmodel(ctx) {
       const aim = s.aimT * s.aimT * (3 - 2 * s.aimT);
       reset(A);
       if (s.reloadP >= 0) {
-        (st.id === 'rifle' ? rifleReload : st.id === 'sniper' ? sniperReload : st.id === 'rpg' ? rpgReload : pistolReload)(A, s.reloadP);
+        (st.id === 'sniper' ? sniperReload : st.id === 'rpg' ? rpgReload : st.id === 'pistol' ? pistolReload : rifleReload)(A, s.reloadP);
       }
       // camera fov compensation + aspect adaption
       scaleGroup.scale.setScalar(S * Math.tan((s.fov * Math.PI) / 360) / TAN_BASE);

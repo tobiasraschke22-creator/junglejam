@@ -30,17 +30,17 @@ export function createEngineVoices(e) {
 
   return {
     /** rpm 0..1, load 0..1, vol 0..1 */
-    set(key, rpm, load, vol) {
+    set(key, rpm, load, vol, pitch = 1) {
       let v = voices.get(key);
       if (!v) { v = make(); voices.set(key, v); }
       const t = ac.currentTime, tc = 0.06;
-      const f = 38 + rpm * 70;
+      const f = (38 + rpm * 70) * pitch;
       v.saw.frequency.setTargetAtTime(f, t, tc);
       v.sq.frequency.setTargetAtTime(f * 0.5, t, tc);
       v.sub.frequency.setTargetAtTime(f * 0.5, t, tc);
-      v.lp.frequency.setTargetAtTime(260 + rpm * 900 + load * 700, t, tc);
+      v.lp.frequency.setTargetAtTime((260 + rpm * 900 + load * 700) * (0.5 + 0.5 * pitch), t, tc);
       v.lfo.frequency.setTargetAtTime(6 + rpm * 20, t, 0.1);
-      v.out.gain.setTargetAtTime(Math.min(1, vol) * 0.2 * (0.28 + 0.22 * load + 0.12 * rpm), t, 0.08);
+      v.out.gain.setTargetAtTime(Math.min(1, vol) * 0.2 * (0.28 + 0.22 * load + 0.12 * rpm) * (pitch < 1 ? 1.5 : 1), t, 0.08);
     },
     stop(key) {
       const v = voices.get(key);

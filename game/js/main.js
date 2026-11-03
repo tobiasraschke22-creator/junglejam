@@ -13,7 +13,7 @@ import { createDestruct } from './destruct/index.js';
 import { createRigidWorld } from './rb/index.js';
 import { createVehicles } from './vehicles/index.js';
 import { createWeapons } from './weapons/index.js';
-import { createAI } from './ai/index.js';
+import { createClasses } from './classes/index.js';
 import { createInput, isTouchDevice } from './input/index.js';
 import { createHUD } from './ui/hud.js';
 import { createPerfmon } from './ui/perfmon.js';
@@ -151,6 +151,7 @@ async function start(settings) {
         ctx.player.update(step, ctx);
         ctx.ai.update(step);
         ctx.weapons.update(step);
+        ctx.classes.update(step);
         ctx.destruct.update(step);
         ctx.rb.update(step);
         ctx.vehicles.update(step);
@@ -168,7 +169,9 @@ async function start(settings) {
   ctx.rb = createRigidWorld(ctx);
   ctx.destruct = createDestruct(ctx);
   ctx.destruct.build(PROPS);
+  ctx.classes = createClasses(ctx);       // before weapons / bots: it applies the class at every spawn
   ctx.weapons = createWeapons(ctx);
+  const { createAI } = await import('./ai/index.js');   // lazy: the nav grid sizes itself for the chosen map
   ctx.ai = createAI(ctx);
 
   ctx.player = new Player({ name: 'Du', team: 'A' });
@@ -184,6 +187,9 @@ async function start(settings) {
 
   events.on('matchEnd', (e) => showEnd(e));
 
+  // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
+  $('loading').classList.add('hidden');
+  await ctx.classes.chooseFirst(TEST);
   ctx.match.start();
   ctx.audio.unlock();
 
@@ -228,6 +234,7 @@ function tick(dt) {
     c.player.update(dt, c); pm.t();
     c.ai.update(dt); pm.t();
     c.weapons.update(dt); pm.t();
+    c.classes.update(dt);
     c.destruct.update(dt); pm.t();
     c.rb.update(dt); pm.t();
     c.vehicles.update(dt); pm.t();

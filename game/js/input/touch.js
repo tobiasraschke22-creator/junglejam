@@ -16,6 +16,7 @@ const ICONS = {
   weapon: '<svg viewBox="0 0 24 24"><path d="M3 9h13l3-3M21 15H8l-3 3"/><path d="M16 4l3 2-3 3M8 13l-3 2 3 3"/></svg>',
   grenade: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M10 7V4h4v3M14 4l4-1"/></svg>',
   use: '<svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6M3 15v4h18v-4M3 15h18"/><circle cx="7.5" cy="19" r="1.6" class="f"/><circle cx="16.5" cy="19" r="1.6" class="f"/></svg>',
+  ability: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8"/></svg>',
   special: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" class="b"/></svg>',
 };
@@ -24,6 +25,7 @@ const ICONS = {
 const BUTTONS = [
   ['fire', 'FEUER', 'b-fire'],
   ['fire2', '', 'b-fire2'],
+  ['mg', 'MG', 'b-mg'],
   ['aim', 'ZIELEN', 'b-aim'],
   ['jump', 'SPRUNG', 'b-jump'],
   ['crouch', 'DUCKEN', 'b-crouch'],
@@ -32,6 +34,7 @@ const BUTTONS = [
   ['grenade', 'GRANATE', 'b-grenade'],
   ['use', 'EINSTEIGEN', 'b-use hidden'],
   ['special', 'ARTILLERIE', 'b-special hidden'],
+  ['ability', 'FÄHIGKEIT', 'b-ability hidden'],
   ['pause', '', 'b-pause'],
 ];
 
@@ -55,7 +58,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
     const b = mk(`t-btn ${cls}`);
     b.dataset.btn = id;
     if (id === 'jump') b.dataset.label = 'SPRUNG';
-    const icon = ICONS[id === 'fire2' ? 'fire' : id];
+    const icon = ICONS[id === 'fire2' ? 'fire' : id === 'mg' ? 'aim' : id];
     b.innerHTML = icon + (label ? `<span>${label}</span>` : '');
     el[id] = b;
   }
@@ -91,12 +94,14 @@ export function attachTouch(state, root, getSensitivity, ctx) {
     switch (id) {
       case 'fire': case 'fire2': setFire(); break;
       case 'aim': state.aim = !state.aim; toggled('aim', state.aim); break;
+      case 'mg': state.aim = true; break;
       case 'crouch': state.crouch = !state.crouch; toggled('crouch', state.crouch); break;
       case 'jump': state.jump = true; break;
       case 'reload': state.reload = true; break;
       case 'weapon': state.nextWeapon = true; break;
       case 'grenade': state.grenade = true; break;
-      case 'use': state.use = true; break;
+      case 'use': state.use = true; state.useHeld = true; break;
+      case 'ability': state.ability = true; break;
       case 'special': state.special = true; break;
       case 'pause': state.pause = true; break;
     }
@@ -171,7 +176,9 @@ export function attachTouch(state, root, getSensitivity, ctx) {
     try { root.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     if (p.kind === 'btn') {
       pressed(p.id, false);
+      if (p.id === 'use') state.useHeld = false;
       if (p.id === 'fire' || p.id === 'fire2') setFire();
+      if (p.id === 'mg') state.aim = false;
     } else if (p.kind === 'stick') {
       resetStick();
     }
@@ -190,7 +197,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
     for (const id of pointers.keys()) { try { root.releasePointerCapture(id); } catch (err) { /* ignore */ } }
     pointers.clear();
     resetStick();
-    state.fire = false; state.aim = false; state.crouch = false;
+    state.fire = false; state.aim = false; state.crouch = false; state.useHeld = false;
     for (const b of Object.values(el)) b.classList.remove('down', 'on');
   }
 
@@ -211,14 +218,28 @@ export function attachTouch(state, root, getSensitivity, ctx) {
       el.special.classList.toggle('aim', spAim);
       el.special.querySelector('span').textContent = spAim ? 'BESTÄTIGEN' : 'ARTILLERIE';
     }
+    // class ability button (js/classes) + contextual use label (revive / repair)
+    let ab = null, uc = null;
+    try { ab = ctx.classes?.abilityInfo?.() || null; uc = ctx.classes?.useContext?.() || null; } catch (e) { ab = null; uc = null; }
+    const abShow = !!(ab && ab.show) && !pl.vehicle;
+    const abKey = abShow ? ab.label + (ab.ready ? '+' : '-') : '';
+    if (abKey !== el.ability.__k) {
+      el.ability.__k = abKey;
+      el.ability.classList.toggle('hidden', !abShow);
+      el.ability.classList.toggle('cool', abShow && !ab.ready);
+      if (abShow) el.ability.querySelector('span').textContent = ab.label;
+    }
     const d = !!pl.vehicle;
     let near = false;
     if (!d) { try { near = !!ctx.vehicles?.nearest?.(pl, 3); } catch (e) { near = false; } }
+    near = near || !!uc;
+    const ulabel = d ? 'AUSSTEIGEN' : uc ? uc.label : 'EINSTEIGEN';
+    if (useLabel.textContent !== ulabel) useLabel.textContent = ulabel;
     if (d !== driving) {
       driving = d;
       root.classList.toggle('driving', d);
+      root.classList.toggle('tank', d && !!pl.vehicle.isTank);
       jumpLabel.textContent = d ? 'BREMSE' : 'SPRUNG';
-      useLabel.textContent = d ? 'AUSSTEIGEN' : 'EINSTEIGEN';
       if (d) { state.fire = false; state.aim = false; state.crouch = false; toggled('aim', false); toggled('crouch', false); }
     }
     if (near !== nearV || d !== el.use.__d) {

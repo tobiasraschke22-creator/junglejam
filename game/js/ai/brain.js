@@ -38,6 +38,8 @@ export function think(bot, dt, S) {
     coverStep(bot, e, seen, dt, S);
   } else if (bot.retreatUntil > now && !(seen && distTo(bot, e) < 13)) {
     retreat(bot, e, seen, dt, S);
+  } else if (!seen && S.ctx.classes && S.ctx.classes.botStep(bot, dt, S)) {
+    // class duty: medic walking to / reviving a downed team mate
   } else if (seen) {
     combat(bot, e, dt, S);
   } else if (e && now < bot.huntUntil) {
@@ -103,7 +105,7 @@ function shoot(bot, e, seen, dt, S) {
     if (dist < 13 && bot.weapon === 'sniper') { bot.switchWeapon('pistol'); return; }
     if (dist > 22 && bot.weapon === 'pistol') { bot.switchWeapon('sniper'); return; }
   }
-  const range = bot.weapon === 'sniper' ? D.viewDist * 1.5 : bot.weapon === 'pistol' ? 40 : Math.min(D.viewDist * 1.1, 95);
+  const range = bot.weapon === 'sniper' ? D.viewDist * 1.5 : bot.weapon === 'pistol' ? 40 : Math.min(D.viewDist * 1.1, 95, WEAPONS[bot.weapon].range * 0.9);
   if (dist > range) return;
   if (!bot.canFire()) return;
   const thresh = bot.weapon === 'sniper' ? 0.02 : 0.015 + 1.0 / Math.max(dist, 5) + 0.4 * (bot.sigma || 0.03);
@@ -121,7 +123,7 @@ function shoot(bot, e, seen, dt, S) {
   if (bot.weapon === 'sniper' && bot.trackT < 0.3 + D.reaction * 0.8) return;
   if (bot.burstPause > 0) { bot.burstPause -= dt; return; }
   if (bot.burstLeft <= 0) {
-    bot.burstLeft = bot.weapon === 'rifle' ? Math.max(2, Math.round(D.burst * (0.6 + Math.random() * 0.8))) : bot.weapon === 'pistol' ? 2 : 1;
+    bot.burstLeft = WEAPONS[bot.weapon].auto ? Math.max(2, Math.round(D.burst * (0.6 + Math.random() * 0.8))) : bot.weapon === 'pistol' ? 2 : 1;
   }
   bot.fire(bot.sigma || 0.03);
   bot.burstLeft--;

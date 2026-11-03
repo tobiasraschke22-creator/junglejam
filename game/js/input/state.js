@@ -19,6 +19,8 @@ export function createInputState() {
     pause: false,      // edge
     use: false,        // edge: enter/leave vehicle (E key / touch button)
     special: false,    // edge: call in the earned special (artillery strike; B key / touch button)
+    ability: false,    // edge: class ability (Z key / touch button FÄHIGKEIT) – js/classes
+    useHeld: false,    // held: E/F key or touch use button (revive / repair)
   };
 }
 
@@ -33,4 +35,5 @@ export function endFrame(s) {
   s.pause = false;
   s.use = false;
   s.special = false;
+  s.ability = false;
 }

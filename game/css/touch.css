@@ -137,8 +137,21 @@
 #touch.driving .b-jump { --d: 80; --x: 30; --y: 40; border-color: #ff8a6a; }
 #touch.driving .b-use { --x: 140; --y: 40; }
 
+/* tank: cannon = FEUER (big), coax MG = MG button; look by dragging on the fire button or the right half */
+.b-mg { display: none; --d: 62; --x: 138; --y: 120; background: rgba(230, 170, 60, 0.4); border-color: #ffd45e; }
+#touch.tank .b-fire { display: flex; }
+#touch.tank .b-mg { display: flex; }
+#touch.tank .b-jump { --d: 64; --x: 30; --y: 150; }
+#touch.tank .b-use { --x: 140; --y: 40; }
+
 /* artillery */
 .b-special { --d: 60; --x: 276; --y: 176; background: rgba(210, 60, 30, 0.45); border-color: #ff9d2e; animation: spPulse 1s ease-in-out infinite; }
 .b-special span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
 .b-special.aim { background: rgba(255, 157, 46, 0.6); }
 @keyframes spPulse { 50% { box-shadow: 0 0 16px rgba(255, 157, 46, 0.9); } }
+
+/* class ability (js/classes) */
+.b-ability { --d: 60; --x: 276; --y: 26; background: rgba(60, 150, 90, 0.42); border-color: #7be39b; }
+.b-ability span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
+.b-ability.cool { opacity: 0.55; }
+#touch.driving .b-ability { display: none; }

@@ -1,0 +1,119 @@
+// Tank running gear: a textured belt (stadium-shaped ribbon whose texture scrolls), dark side plates and
+// spinning road wheels. Track-local coordinates: -Z is forward, origin = track centre.
+import * as THREE from 'three';
+import { ModelBuilder } from '../weapons/modelkit.js';
+
+export const TRACK = { x: 1.5, w: 0.7, zc: 2.9, R: 0.5, yc: -0.325, link: 0.36 };
+export const WHEEL_ZS = [-2.4, -1.2, 0, 1.2, 2.4];
+export const WHEEL_R = 0.4;
+
+let treadCanvas = null;
+function treadCanvasOnce() {
+  if (treadCanvas) return treadCanvas;
+  const c = document.createElement('canvas'); c.width = 32; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#26272a'; g.fillRect(0, 0, 32, 64);
+  g.fillStyle = '#4a4a46'; g.fillRect(0, 4, 32, 26);                       // link plate
+  g.fillStyle = '#34352f'; g.fillRect(0, 34, 32, 26);
+  g.fillStyle = '#6a6a62'; g.fillRect(0, 4, 32, 3); g.fillRect(0, 34, 32, 3);   // bright leading edges
+  g.fillStyle = '#15161a'; g.fillRect(14, 8, 4, 18);                         // guide-horn hole
+  treadCanvas = c;
+  return c;
+}
+
+/** Loop outline in (z, y): bottom run (front->rear), rear arc, top run (rear->front), front arc. */
+function loop(R, zc, yc) {
+  const pts = [];
+  const add = (z, y, nz, ny) => pts.push({ z, y, nz, ny });
+  for (let i = 0; i < 12; i++) add(-zc + (2 * zc * i) / 12, yc - R, 0, -1);
+  for (let i = 0; i < 8; i++) { const a = (Math.PI * i) / 8; add(zc + R * Math.sin(a), yc - R * Math.cos(a), Math.sin(a), -Math.cos(a)); }
+  for (let i = 0; i < 12; i++) add(zc - (2 * zc * i) / 12, yc + R, 0, 1);
+  for (let i = 0; i < 8; i++) { const a = (Math.PI * i) / 8; add(-zc - R * Math.sin(a), yc + R * Math.cos(a), -Math.sin(a), Math.cos(a)); }
+  return pts;
+}
+
+function beltGeometry(pts, w) {
+  const n = pts.length;
+  let P = 0;
+  const s = [0];
+  for (let i = 1; i <= n; i++) { const a = pts[i - 1], b = pts[i % n]; P += Math.hypot(b.z - a.z, b.y - a.y); s.push(P); }
+  const links = Math.round(P / TRACK.link);
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const p = pts[i % n];
+    for (const x of [-w / 2, w / 2]) { pos.push(x, p.y, p.z); nor.push(0, p.ny, p.nz); }
+    uv.push((s[i] / P) * links, 0, (s[i] / P) * links, 1);
+    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Shared materials of the running gear (per model: textures are per-track so they can scroll apart). */
+export function trackMaterials(M, env) {
+  const mk = () => {
+    const t = new THREE.CanvasTexture(treadCanvasOnce());
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    return { tex: t, mat: new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0.4, envMap: env, envMapIntensity: 0.3, side: THREE.DoubleSide }) };
+  };
+  void M;
+  return [mk(), mk()];
+}
+
+let wheelGeo = null;
+function wheelGeometry(M) {
+  if (wheelGeo) return wheelGeo;
+  const b = new ModelBuilder();
+  b.cylX(M.dark, WHEEL_R, 0.16, 0, 0, 0, 14);
+  b.cylX(M.dark, 0.2, 0.26, 0, 0, 0, 10);
+  for (let i = 0; i < 5; i++) {                       // spokes / bolts so the rotation is visible
+    const a = (i / 5) * Math.PI * 2;
+    b.box(M.dark, 0.3, 0.07, 0.07, 0.16, Math.cos(a) * 0.3, Math.sin(a) * 0.3, a);
+  }
+  const grp = b.build();
+  wheelGeo = grp.children[0].geometry;
+  return wheelGeo;
+}
+
+/**
+ * Returns { group, tex, wheels[], sprocket, spin(dist) }. side = -1 (left) / +1 (right).
+ * low = fewer wheels (cheaper).
+ */
+export function buildTrack(M, trackMat, side, low) {
+  const group = new THREE.Group();
+  const { zc, R, yc, w } = TRACK;
+  const pts = loop(R, zc, yc);
+  const belt = new THREE.Mesh(beltGeometry(pts, w), trackMat.mat);
+  group.add(belt);
+  // inner plate (hull-side): hides the inside of the belt, carries the wheels visually
+  const pb = new ModelBuilder();
+  const inner = loop(R - 0.04, zc, yc).map((p) => [p.z, p.y]);
+  pb.profile(M.dark, inner, 0.5, 0.01, 0, 0, 0);
+  pb.build(group);
+  const wheels = [];
+  const geo = wheelGeometry(M);
+  const zs = low ? [-2.2, 0, 2.2] : WHEEL_ZS;
+  for (const z of zs) {
+    const m = new THREE.Mesh(geo, M.dark); m.userData.shared = true;
+    m.position.set(side * (w / 2 + 0.07), yc + 0.02, z);
+    group.add(m); wheels.push(m);
+  }
+  for (const z of [-zc, zc]) {            // idler + drive sprocket (smaller)
+    const m = new THREE.Mesh(geo, M.dark); m.userData.shared = true;
+    m.position.set(side * (w / 2 + 0.07), yc + 0.02, z); m.scale.setScalar(0.9);
+    group.add(m); wheels.push(m);
+  }
+  group.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });
+  return {
+    group, tex: trackMat.tex, wheels,
+    /** advance the belt and wheels by `dist` metres of ground travel (+ = forward). */
+    spin(dist) {
+      trackMat.tex.offset.x = (trackMat.tex.offset.x - dist / TRACK.link) % 1;
+      for (const m of wheels) m.rotation.x -= dist / (WHEEL_R * m.scale.x);
+    },
+  };
+}
