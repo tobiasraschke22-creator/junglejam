@@ -5,7 +5,7 @@ import { Events } from './core/events.js';
 import { Physics } from './core/physics.js';
 import { Match } from './core/match.js';
 import { buildHeightGrid } from './world/terrain-height.js';
-import { PROPS } from './world/layout.js';
+import { PROPS, applyMap } from './world/layout.js';
 import { createRenderer } from './render/renderer.js';
 import { pickQuality, createAdaptiveResolution } from './render/quality.js';
 import { buildWorld } from './world/index.js';
@@ -16,6 +16,7 @@ import { createWeapons } from './weapons/index.js';
 import { createAI } from './ai/index.js';
 import { createInput, isTouchDevice } from './input/index.js';
 import { createHUD } from './ui/hud.js';
+import { createPerfmon } from './ui/perfmon.js';
 import { createAudio } from './audio/index.js';
 import { Player } from './player/player.js';
 
@@ -48,11 +49,12 @@ function readSettings() {
     weather: $('opt-weather').value === 'random' ? undefined : $('opt-weather').value,
     mode: $('opt-mode').value,
     timeOfDay: $('opt-time').value,
+    map: $('opt-map').value,
   };
 }
 
 function applyParamsToMenu() {
-  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode', tod: 'opt-time' };
+  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode', tod: 'opt-time', map: 'opt-map' };
   for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
   try {
     const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
@@ -64,6 +66,7 @@ function applyParamsToMenu() {
       $('opt-weather').value = saved.weather || 'random';
       $('opt-mode').value = saved.mode || 'tdm';
       $('opt-time').value = saved.timeOfDay || 'day';
+      $('opt-map').value = saved.map || 'jungle';
     }
   } catch (e) { /* storage unavailable */ }
 }
@@ -73,6 +76,7 @@ function settingsQuery(s, autostart) {
   if (s.weather) q.set('w', s.weather);
   if (s.mode) q.set('m', s.mode);
   if (s.timeOfDay) q.set('tod', s.timeOfDay);
+  if (s.map) q.set('map', s.map);
   if (autostart) q.set('autostart', '1');
   if (TEST) q.set('test', '1');
   return '?' + q.toString();
@@ -126,6 +130,8 @@ async function start(settings) {
 
   const quality = pickQuality(settings.quality, touch);
   const events = new Events();
+  // map choice: swap the layout data before the height grid and the world are built
+  if (settings.map === 'berlin') applyMap((await import('./maps/berlin/layout.js')).BERLIN);
   const grid = buildHeightGrid();
   const physics = new Physics(grid);
   const r = createRenderer($('app'), quality);
@@ -174,6 +180,7 @@ async function start(settings) {
   ctx.vehicles = createVehicles(ctx);
   ctx.hud = createHUD(ctx);
   ctx.adaptive = createAdaptiveResolution(ctx.renderer, quality);
+  ctx.perfmon = createPerfmon(ctx);
 
   events.on('matchEnd', (e) => showEnd(e));
 
@@ -213,24 +220,27 @@ async function start(settings) {
 }
 
 function tick(dt) {
-  const c = ctx;
+  const c = ctx, pm = c.perfmon;
+  pm.begin(dt);
   if (c.input.state.pause && !c.match.over) { c.input.endFrame(); if (!c.paused) pause(); }
   if (!c.paused) {
     c.time += dt;
-    c.player.update(dt, c);
-    c.ai.update(dt);
-    c.weapons.update(dt);
-    c.destruct.update(dt);
-    c.rb.update(dt);
-    c.vehicles.update(dt);
-    c.match.update(dt);
-    c.world.update(dt);
+    c.player.update(dt, c); pm.t();
+    c.ai.update(dt); pm.t();
+    c.weapons.update(dt); pm.t();
+    c.destruct.update(dt); pm.t();
+    c.rb.update(dt); pm.t();
+    c.vehicles.update(dt); pm.t();
+    c.match.update(dt); pm.t();
+    c.world.update(dt); pm.t();
     c.audio.update(dt);
     c.render.followShadow(c.player.position);
   }
   c.hud.update(dt);
   c.adaptive.update(dt);
+  pm.t();
   c.render.render();
+  pm.t();
   c.input.endFrame();
 }
 

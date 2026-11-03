@@ -1,6 +1,6 @@
 // Conquest rules (Battlefield-style): three flags, capture by standing near them, tickets.
 // Used by Match when ctx.settings.mode === 'conquest'.
-import { riverX } from '../world/layout.js';
+import { FLAGS } from '../world/layout.js';
 
 export const CONQUEST = {
   tickets: 200,
@@ -18,11 +18,7 @@ export class Conquest {
     this.match = match;
     this.ctx = match.ctx;
     const y = (x, z) => this.ctx.physics.heightAt(x, z);
-    this.flags = [
-      { id: 'A', name: 'Ruinen', x: -55, z: 0 },
-      { id: 'B', name: 'Tempel', x: 0, z: 0 },
-      { id: 'C', name: 'Fluss', x: riverX(0) + 10, z: 0 },
-    ].map((f) => ({ ...f, y: y(f.x, f.z), owner: null, progress: 0, contested: false, count: { A: 0, B: 0 } }));
+    this.flags = FLAGS.map((f) => ({ ...f, y: y(f.x, f.z), owner: null, progress: 0, contested: false, count: { A: 0, B: 0 } }));
     this.tickets = { A: CONQUEST.tickets, B: CONQUEST.tickets };
     this.bleed = { A: 0, B: 0 };
   }

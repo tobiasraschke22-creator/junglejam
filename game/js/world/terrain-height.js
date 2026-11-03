@@ -1,7 +1,7 @@
 // Terrain height function and the baked height grid used by physics and rendering.
 import { MAP } from '../config.js';
 import { fbm2, smoothstep, lerp } from '../core/noise.js';
-import { BASES, TEMPLE, WEST_RUINS, RIVER, riverDist, pathDist } from './layout.js';
+import { BASES, TEMPLE, WEST_RUINS, RIVER, riverDist, pathDist, MAP_HEIGHT } from './layout.js';
 
 function plateau(h, x, z, p) {
   const d = Math.hypot(x - p.x, z - p.z);
@@ -11,6 +11,7 @@ function plateau(h, x, z, p) {
 
 /** Analytic terrain height (slow-ish). Use the grid via physics.heightAt for gameplay. */
 export function rawHeight(x, z) {
+  if (MAP_HEIGHT) return MAP_HEIGHT(x, z);
   const half = MAP.size / 2;
   // Rolling jungle hills
   let h = fbm2(x * 0.018, z * 0.018, 4, 7) * 7 + fbm2(x * 0.07, z * 0.07, 2, 3) * 0.8 + 2.2;

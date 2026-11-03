@@ -42,7 +42,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
   if (!rain) return out;
 
   // ---------------- rain streaks
-  const N = q.key === 'low' ? 520 : q.key === 'medium' ? 900 : 1600;
+  const N = q.key === 'low' ? 310 : q.key === 'medium' ? 540 : 960;
   const R = 17, H = 15;
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
@@ -57,7 +57,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
   const wind = new THREE.Vector2(2.2, 1.0);
   const mat = new THREE.ShaderMaterial({
     vertexShader: STREAK_V, fragmentShader: STREAK_F, side: THREE.DoubleSide,
-    uniforms: { uCam: { value: new THREE.Vector3() }, uTime, uR: { value: R }, uH: { value: H }, uSpeed: { value: 17 }, uLen: { value: 0.75 }, uW: { value: 0.012 }, uWind: { value: wind }, uAlpha: { value: 0 } },
+    uniforms: { uCam: { value: new THREE.Vector3() }, uTime, uR: { value: R }, uH: { value: H }, uSpeed: { value: 17 }, uLen: { value: 0.75 }, uW: { value: 0.007 }, uWind: { value: wind }, uAlpha: { value: 0 } },
     transparent: true, depthWrite: false,
   });
   out.setDensity = (f) => { g.instanceCount = Math.max(40, Math.floor(N * f)); }; // governor hook
@@ -143,7 +143,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
     }
     atmo.setWeather(w, flash);
     terrain.uniforms.uWet.value = Math.min(1, w * 1.2);
-    for (const m of materials) m.color.setScalar(1 - 0.2 * w);
+    for (const m of materials) m.color.setScalar(1 - 0.1 * w);
     if (lightfxGroup) lightfxGroup.visible = false;
     if (sunGlint) waterMat.uniforms.uSunCol.value.copy(sunGlint).multiplyScalar(1 - 0.92 * w);
     if (boltT > 0) { boltT -= dt; bmat.uniforms.uI.value = 0.6 + Math.random() * 0.4; if (boltT <= 0) bolt.visible = false; }

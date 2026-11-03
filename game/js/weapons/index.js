@@ -10,6 +10,7 @@ import { createScope } from './scope.js';
 import { createMelee } from './melee.js';
 import { createRockets } from './rocket.js';
 import { createArtillery } from './artillery.js';
+import { createFlashlight } from './flashlight.js';
 
 const ORDER = Object.keys(WEAPONS).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
 const BASE_FOV = 75;
@@ -42,6 +43,7 @@ export function createWeapons(ctx) {
   const melee = createMelee(ctx, fx);
   const rockets = createRockets(ctx, fx, vm.materials, gren.explode);
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
+  const flash = createFlashlight(ctx);
   const art = createArtillery(ctx, fx, gren.explode, play);
 
   const ammo = {};
@@ -330,6 +332,7 @@ export function createWeapons(ctx) {
     // --- viewmodel
     st.sprintT += ((pl.sprinting && pl.moving && st.sinceShot > 0.3 ? 1 : 0) - st.sprintT) * Math.min(1, dt * 7);
     vm.setHidden(scoped);
+    flash.update(dt, scoped);
     scope.set(scoped ? 1 : 0);
     shadeUpdate(dt, pl);
     vm.update(dt, {
@@ -346,6 +349,7 @@ export function createWeapons(ctx) {
 
   return {
     update,
+    get flashlightOn() { return flash.on; },
     fireBullet: ballistics.fireBullet,
     throwGrenade: gren.throwGrenade,
     /** Launch the same rocket as the player's RPG for any shooter; the caller handles ammo. */

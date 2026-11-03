@@ -126,7 +126,7 @@ export function buildAtmosphere(ctx, uTime) {
   const SUN0 = P.sun, HEMI0 = P.hemi;
   const hemiSky0 = render.hemi.color.clone(), hemiSkyGrey = new THREE.Color(P.greySky);
   let over = 0, flash = 0;
-  const fogFromSky = () => { scene.fog.color.copy(horizon).multiplyScalar(0.98); scene.fog.density = baseDens * (1 + 1.2 * over) * (1 + flash * 0.1); };
+  const fogFromSky = () => { scene.fog.color.copy(horizon).multiplyScalar(0.98); scene.fog.density = baseDens * (1 + 0.7 * over) * (1 + flash * 0.1); };
   /** Governor: shorten the view (camera far + denser fog so the cut-off is hidden). */
   function setViewScale(s) {
     viewScale = s;
@@ -138,13 +138,13 @@ export function buildAtmosphere(ctx, uTime) {
   /** over: 0 clear .. 1 overcast storm; flash: lightning 0..1. */
   function setWeather(o, f = 0) {
     over = o; flash = f;
-    horizon.copy(hBase).lerp(hGrey, over);
-    zenith.copy(zBase).lerp(zGrey, over);
+    horizon.copy(hBase).lerp(hGrey, over * 0.8);
+    zenith.copy(zBase).lerp(zGrey, over * 0.8);
     if (flash > 0) { horizon.r += flash * 0.35; horizon.g += flash * 0.38; horizon.b += flash * 0.42; zenith.r += flash * 0.3; zenith.g += flash * 0.33; zenith.b += flash * 0.4; }
     mat.uniforms.uOver.value = over; mat.uniforms.uFlash.value = flash;
     if (!under) fogFromSky();
-    render.sun.intensity = SUN0 * (1 - 0.82 * over) + flash * 5;
-    render.hemi.intensity = HEMI0 * (1 - 0.18 * over) + flash * 2.4;
+    render.sun.intensity = SUN0 * (1 - 0.68 * over) + flash * 5;
+    render.hemi.intensity = HEMI0 * (1 + 0.1 * over) + flash * 2.4;
     render.hemi.color.copy(hemiSky0).lerp(hemiSkyGrey, over);
   }
 

@@ -30,9 +30,9 @@ uniform vec3 uColor; varying vec2 vUv; varying float vI;
 #include <fog_pars_fragment>
 void main() {
   float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
-  across = smoothstep(0.0, 0.8, across);
+  across = smoothstep(0.0, 1.0, across); across *= across;
   float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-  float a = across * along * vI * 0.55;
+  float a = across * along * vI * 0.26;
   gl_FragColor = vec4(uColor, a);
   #include <fog_fragment>
 }`;
@@ -81,7 +81,7 @@ export function createLightFx(ctx, sunDir, uTime) {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     const mat = new THREE.ShaderMaterial({
       vertexShader: SHAFT_V, fragmentShader: SHAFT_F,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCam: { value: new THREE.Vector3() }, uR: { value: R }, uTime: { value: 0 }, uColor: { value: new THREE.Color(1.0, 0.85, 0.55) }, uSunDir: { value: new THREE.Vector3() } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCam: { value: new THREE.Vector3() }, uR: { value: R }, uTime: { value: 0 }, uColor: { value: ({ dusk: new THREE.Color(1.0, 0.6, 0.3), night: new THREE.Color(0.1, 0.14, 0.26) })[ctx.settings?.timeOfDay] || new THREE.Color(1.0, 0.85, 0.55) }, uSunDir: { value: new THREE.Vector3() } }]),
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
     });
     mat.uniforms.uTime = uTime; mat.uniforms.uSunDir = { value: sunDir };

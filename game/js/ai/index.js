@@ -11,6 +11,7 @@ import { createRagdolls } from './ragdoll.js';
 import { createHazards } from './hazards.js';
 import { createObjective } from './objective.js';
 import { createBotRenderer } from './instancing.js';
+import { createBotLights } from './botlights.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -18,6 +19,7 @@ export function createAI(ctx) {
   const paths = new PathService(nav, 2);
   const material = makeBotMaterial();
   const bots = [];
+  const botLights = createBotLights(ctx, bots);
   const pendingNav = [];
 
   const S = {
@@ -158,6 +160,7 @@ export function createAI(ctx) {
       if (S.objective) S.objective.update();
       for (let i = 0; i < bots.length; i++) bots[i].update(dt);
       S.botRender.update();
+      botLights.update();
     },
   };
 }

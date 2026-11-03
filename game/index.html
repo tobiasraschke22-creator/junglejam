@@ -39,6 +39,15 @@
         <p class="sub">Team gegen Team &middot; zerst&ouml;rbare Umgebung</p>
       </div>
       <div class="opts">
+        <div class="field"><span class="fl">Karte</span>
+          <div class="seg" data-for="opt-map">
+            <button type="button" data-v="jungle">Dschungel</button><button type="button" data-v="berlin">Berlin</button>
+          </div>
+          <select id="opt-map">
+            <option value="jungle" selected>Dschungel</option>
+            <option value="berlin">Berlin</option>
+          </select>
+        </div>
         <div class="field"><span class="fl">Modus</span>
           <div class="seg" data-for="opt-mode">
             <button type="button" data-v="tdm">Gefecht</button><button type="button" data-v="conquest">Eroberung</button><button type="button" data-v="sandbox">Sandkasten</button>
@@ -117,9 +126,21 @@
     <div class="panel">
       <h2>Pause</h2>
       <button id="btn-resume" class="big">WEITER</button>
+      <button id="btn-perf">LEISTUNGSBERICHT</button>
       <button id="btn-quit">Hauptmenü</button>
     </div>
   </div>
+
+  <div id="perf-panel" class="overlay hidden" style="z-index:60">
+    <div class="panel">
+      <h2>Leistungsbericht</h2>
+      <textarea id="perf-text" readonly rows="12" style="width:100%;font:11px monospace;background:#111;color:#cfc"></textarea>
+      <button id="btn-perf-copy" class="big">BERICHT KOPIEREN</button>
+      <button id="btn-perf-fps">FPS-Anzeige (F3)</button>
+      <button id="btn-perf-close">Schließen</button>
+    </div>
+  </div>
+  <div id="fps-counter" class="hidden" style="position:fixed;top:4px;right:6px;z-index:55;font:12px monospace;color:#9f9;pointer-events:none">0 FPS</div>
 
   <div id="end" class="overlay hidden">
     <div class="panel">

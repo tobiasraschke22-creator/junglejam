@@ -2,32 +2,32 @@
 // Pure data + small geometry helpers. Shared by terrain, world, destruct and ai.
 // Team A (blue) lives at negative z, team B (red) at positive z.
 
-export const BASES = {
+export let BASES = {
   A: { x: 0, z: -96, radius: 16, height: 3.0 },
   B: { x: 0, z: 96, radius: 16, height: 3.0 },
 };
 
-export const TEMPLE = { x: 0, z: 0, radius: 14, height: 4.5, rampRadius: 26 };
-export const WEST_RUINS = { x: -55, z: 0, radius: 10, height: 2.5, rampRadius: 18 };
+export let TEMPLE = { x: 0, z: 0, radius: 14, height: 4.5, rampRadius: 26 };
+export let WEST_RUINS = { x: -55, z: 0, radius: 10, height: 2.5, rampRadius: 18 };
 
 // River runs north-south along the east side. Centre line x(z):
-export const RIVER = { baseX: 50, amp: 9, period: 22, halfWidth: 4.5, bankWidth: 6, bedY: -2.6 };
+export let RIVER = { baseX: 50, amp: 9, period: 22, halfWidth: 4.5, bankWidth: 6, bedY: -2.6 };
 export function riverX(z) { return RIVER.baseX + RIVER.amp * Math.sin(z / RIVER.period); }
 export function riverDist(x, z) { return Math.abs(x - riverX(z)); }
 
 // Walkable lanes (polylines). Vegetation keeps them mostly clear, bots use them for routing.
-export const LANES = {
+export let LANES = {
   center: [[0, -88], [0, -60], [4, -40], [0, -26], [0, 0], [0, 26], [-4, 40], [0, 60], [0, 88]],
   west:   [[-8, -86], [-38, -64], [-55, -30], [-55, 0], [-55, 30], [-38, 64], [-8, 86]],
   east:   [[8, -86], [32, -62], [47, -40], [62, -16], [62, 16], [47, 40], [32, 62], [8, 86]],
 };
-export const CROSS_PATHS = [
+export let CROSS_PATHS = [
   [[-55, 0], [-14, 0]],
   [[14, 0], [62, 0]],
   [[-38, -64], [0, -60], [32, -62]],
   [[-38, 64], [0, 60], [32, 62]],
 ];
-export const ALL_PATHS = [...Object.values(LANES), ...CROSS_PATHS];
+export let ALL_PATHS = [...Object.values(LANES), ...CROSS_PATHS];
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;
@@ -49,7 +49,7 @@ export function pathDist(x, z) {
 }
 
 // Strategic points for AI (patrol goals / cover areas).
-export const WAYPOINTS = [
+export let WAYPOINTS = [
   { id: 'temple', x: 0, z: 0, weight: 3 },
   { id: 'templeS', x: 0, z: -20, weight: 1 },
   { id: 'templeN', x: 0, z: 20, weight: 1 },
@@ -75,12 +75,12 @@ function ring(cx, cz, r, n, startAngle = 0) {
   }
   return pts;
 }
-export const SPAWNS = {
+export let SPAWNS = {
   A: [...ring(0, -98, 5, 5, 0.3), ...ring(0, -98, 10, 7, 0.1)],
   B: [...ring(0, 98, 5, 5, 0.3), ...ring(0, 98, 10, 7, 0.1)],
 };
 /** Spawn yaw so a team faces the map centre (yaw 0 looks toward -z). */
-export const SPAWN_YAW = { A: Math.PI, B: 0 };
+export let SPAWN_YAW = { A: Math.PI, B: 0 };
 
 // ---------------------------------------------------------------------------
 // Props. Built by js/destruct (all of these are destructible).
@@ -175,4 +175,36 @@ function mirror(p) {
   return { ...p, z: -p.z, rot: Math.PI - p.rot };
 }
 
-export const PROPS = [...HALF, ...HALF.map(mirror), ...CENTER];
+export let PROPS = [...HALF, ...HALF.map(mirror), ...CENTER];
+
+// ---------------------------------------------------------------------------
+// Map switching. The jungle data above is the default; another map replaces these live
+// bindings via applyMap(def) BEFORE the height grid and the world are built (main.js).
+// def may contain any of the exported names above plus:
+//   id, height(x, z) (custom terrain height), FLAGS (conquest flags [{id, name, x, z}]).
+// ---------------------------------------------------------------------------
+export let MAP_ID = 'jungle';
+export let MAP_HEIGHT = null;
+export let FLAGS = [
+  { id: 'A', name: 'Ruinen', x: -55, z: 0 },
+  { id: 'B', name: 'Tempel', x: 0, z: 0 },
+  { id: 'C', name: 'Fluss', x: riverX(0) + 10, z: 0 },
+];
+
+export function applyMap(def) {
+  if (!def) return;
+  MAP_ID = def.id || MAP_ID;
+  if (def.height) MAP_HEIGHT = def.height;
+  if (def.BASES) BASES = def.BASES;
+  if (def.TEMPLE) TEMPLE = def.TEMPLE;
+  if (def.WEST_RUINS) WEST_RUINS = def.WEST_RUINS;
+  if (def.RIVER) RIVER = def.RIVER;
+  if (def.LANES) LANES = def.LANES;
+  if (def.CROSS_PATHS) CROSS_PATHS = def.CROSS_PATHS;
+  if (def.LANES || def.CROSS_PATHS) ALL_PATHS = [...Object.values(LANES), ...CROSS_PATHS];
+  if (def.WAYPOINTS) WAYPOINTS = def.WAYPOINTS;
+  if (def.SPAWNS) SPAWNS = def.SPAWNS;
+  if (def.SPAWN_YAW) SPAWN_YAW = def.SPAWN_YAW;
+  if (def.PROPS) PROPS = def.PROPS;
+  if (def.FLAGS) FLAGS = def.FLAGS;
+}
