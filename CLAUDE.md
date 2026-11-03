@@ -61,6 +61,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 13:10 UTC: Grafik-Optimierung fertig („Hoch“ ~390 → ~220 Zeichenaufrufe, −30 % Dreiecke, Auflösungsdeckel, 2× MSAA, Occlusion hinter Hügeln, Unterholz-Distanzstufen, PC-Automatik ab <45 FPS). Version 7 veröffentlicht, neue .exe gebaut. Tageszeit (Abend/Nacht, Taschenlampe, Bots nachts) begonnen – **halb fertig** (Helfer stoppten am Wochenlimit, Reset 3. Nov 16:00 UTC).
 - 2026-11-02: Auftraggeber: **pausieren, bis er den Startschuss gibt.** Keine automatischen Fortsetzungen mehr einplanen.
 - 2026-11-03 22:26 UTC: Helfer Berlin/Panzer/Realismus waren um 22:01 gestoppt worden, neu gestartet. Nutzungslimit-Reset laut Auftraggeber ca. **02:23 UTC (4. Nov)** – bei Limit danach automatisch fortsetzen. Nach Ausbaustufe 3 **ohne Rückfrage** mit dem Umzug beginnen.
+- 2026-11-03 ~22:50 UTC: Realismus + Berlin fertig, Panzer läuft. Danach: Umzug → Bauplan Ausbaustufe 4 (unten) direkt ausführen.
 - 2026-11-03: **Offener Auftrag nach Ausbaustufe 3:** Projekt komplett ins neue Repository `junglejam` umziehen (leer, Zweig `main`). Dabei die Grundgesetze in der CLAUDE.md durch den vollen Text aus `.claude/grundgesetze-neu.md` ersetzen (Version mit 5 Helpern, Hauptsitzung Opus, KEIN Pflicht-Report). Links (Release, Pages, Arbeitszweig) anpassen.
 - 2026-11-03: Pause beendet. Fragen geklärt, Bauplan „Ausbaustufe 3“ erstellt (unten). Wartet auf „Führe den Bauplan aus“.
 
@@ -166,3 +167,14 @@ Reihenfolge parallel: (1+2) sofort, (3→4) Welt-Helfer, (5) Bots+HUD, (6) Waffe
 - Nach jedem Schritt läuft der `pruefer`; Funde werden sofort repariert.
 - Liegt ein Schritt vor dem Zeitplan, wird die gewonnene Zeit für mehr Grafikqualität, mehr Map-Details und klügere Bots genutzt – nicht früher aufhören.
 - Liegt ein Schritt hinter dem Zeitplan, wird vereinfacht statt gestrichen, damit am Ende sicher eine spielbare Demo steht.
+
+### Bauplan Ausbaustufe 4 (erstellt 2026-11-03 ~22:50 UTC, Freigabe liegt vor – nach dem Umzug direkt ausführen)
+Auftrag: weitere **5 h echte Arbeitszeit** (Limit-Pausen zählen nicht; nach Limit selbstständig weitermachen) für Animation + Grafik, **ohne Leistungsverlust** (Zeichenaufrufe/Dreiecke je Stufe nicht erhöhen, FPS-Tracker vorher/nachher vergleichen), plus Levolution-Event Berlin. Kein Frage-Loop (Auftraggeber schläft, OK gegeben). Grundgesetze nach neuer Fassung (5 Helfer). Probleme beim Umzug → Umzug pausieren, mit diesem Plan weitermachen.
+1. **Messbasis (haiku-schnell)** – Zeichenaufrufe/Dreiecke/FPS je Karte+Stufe festhalten (Smoke + perfmon).
+2. **Figuren-Animation (sonnet-gruendlich)** – Bots: weichere Lauf-/Sprint-/Duck-Zyklen, Zielhaltung, Übergänge, Kopf schaut zum Ziel, Treffer-Zucken, Nachlade-Geste, sichtbares Lehnen im Realismus. Nur Knochen-/Transform-Animation, keine neuen Meshes.
+3. **Waffen-Animation (sonnet-standard)** – Ego-Waffe: Ziehen/Wegstecken, Nachladen mit Magazinwechsel (Magazin fällt, neues rein, Ladehebel), leer vs. halbvoll, Schwanken beim Laufen/Sprinten, Inspect, Messer-Schwung; eigene Modelle für MP + Karabiner (wenig Dreiecke).
+4. **Welt-Animation (sonnet-standard)** – Wind in Bäumen/Gras (Shader, kostenlos), Wasser-Wellen, Vögel/Insekten-Partikel (Dschungel), Tauben, Ampeln schalten, flackernde Laternen, Fahnen wehen, Rauch aus Schornsteinen (Berlin).
+5. **Grafik (sonnet-gruendlich)** – Bessere Materialien (Detail-/Normalmaps prozedural), Farbabstimmung/Tonemapping, Umgebungslicht, kontaktnahe Schatten (billig), Partikel-Look Explosion/Feuer/Rauch, Einschlags-Decals; alles mit Stufenschaltern, „Niedrig“ bleibt gleich teuer.
+6. **Levolution Berlin (sonnet-gruendlich → opus-experte falls nötig)** – Fernsehturm zerstörbar (Schadenspunkte am Schaft, z. B. Panzer/Raketen/Artillerie): Kugel bricht ab, Turm knickt mit Staubwolke, Sound, Kamerabeben; Trümmer zerstören Teile angrenzender Gebäude; Einschlagskrater reißt Platz auf und legt U-Bahn-Tunnel/Bahnsteig frei (neuer Spielbereich, Bot-Navigation aktualisiert). Einmal pro Runde, HUD-Meldung „Fernsehturm stürzt ein!“. Begrenzte Physik-Teile (Leistung).
+7. **Prüfer nach jedem Schritt** + Leistungsvergleich mit Messbasis; Funde reparieren.
+8. **Abschluss** – Link + .exe aktualisieren, Sicherheits-Stand, Projektstand, kurze Meldung.
