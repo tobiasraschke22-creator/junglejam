@@ -10,7 +10,7 @@ function arm(M, watch = false, thick = 1) {
   b.lathe(M.strap, [[0.0345 * k, 0.034], [0.0345 * k, 0.05]], 14);               // velcro strap
   // uniform sleeve: slightly flared cuff, gathered folds, tapering up the arm
   b.lathe(M.sleeve, [[0.036 * k, 0.058], [0.039 * k, 0.07], [0.0375 * k, 0.095], [0.04 * k, 0.12], [0.039 * k, 0.15],
-    [0.0415 * k, 0.19], [0.041 * k, 0.26], [0.044 * k, 0.4], [0.046 * k, 0.55]], 16);
+    [0.0415 * k, 0.19], [0.041 * k, 0.26], [0.044 * k, 0.4], [0.047 * k, 0.55], [0.052 * k, 0.8], [0.058 * k, 1.1]], 16);
   b.lathe(M.pad, [[0.0405 * k, 0.17], [0.0425 * k, 0.178], [0.0425 * k, 0.186], [0.0405 * k, 0.194]], 14);   // fold seam
   if (watch) {
     b.lathe(M.strap, [[0.0375 * k, 0.082], [0.0375 * k, 0.105]], 14);
