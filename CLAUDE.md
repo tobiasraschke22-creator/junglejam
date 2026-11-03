@@ -70,6 +70,8 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - **Klassensystem** (z. B. Sturm, Sanitäter, Pionier, Aufklärer).
 - **Panzer**.
 - Noch mehr Zerstörung – aber **keine weiteren Explosivfässer**.
+- **FPS-Tracker**: zeichnet bei starken Bildrate-Einbrüchen auf, was sie verursacht hat (z. B. welches System wie viele ms, Zeichenaufrufe, Trümmer, Explosionen), und stellt den Bericht kopierfähig bereit (Knopf „Bericht kopieren“), damit der Auftraggeber ihn in den Chat einfügen kann.
+- Ablauf: Pause gilt weiter. **Erst nach dem Startschuss** einen Bauplan für die ganze Wunschliste erstellen (mit Frage-Loop), dann bauen.
 
 ## Sicherheits-Stände
 
