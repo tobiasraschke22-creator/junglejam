@@ -36,6 +36,7 @@ export function think(bot, dt, S) {
     rpgStep(bot, S, dt);                                          // raising / aiming the launcher
   } else if (e && bot.cs > 0 && now < bot.huntUntil + 2) {
     coverStep(bot, e, seen, dt, S);
+  } else if (leanBot(bot, null, dt, S), false) {
   } else if (bot.retreatUntil > now && !(seen && distTo(bot, e) < 13)) {
     retreat(bot, e, seen, dt, S);
   } else if (!seen && S.ctx.classes && S.ctx.classes.botStep(bot, dt, S)) {
@@ -192,8 +193,19 @@ function combat(bot, e, dt, S) {
 }
 
 // ------------------------------------------------------------------ cover
+/** Realism: bots lean out toward the enemy while peeking from cover, back in otherwise. */
+function leanBot(bot, e, dt, S) {
+  if (S.ctx.settings.realism !== 'tactical') return;
+  const lo = bot.leanOffset, rx = Math.cos(bot.yaw), rz = -Math.sin(bot.yaw);
+  let k = 0;
+  if (e) k = Math.sign((e.position.x - bot.position.x) * rx + (e.position.z - bot.position.z) * rz) * 0.4;
+  const a = Math.min(1, dt * 6);
+  lo.x += (rx * k - lo.x) * a; lo.z += (rz * k - lo.z) * a;
+}
+
 function coverStep(bot, e, seen, dt, S) {
   const D = bot.diff, now = S.time;
+  leanBot(bot, bot.cs === 3 ? e : null, dt, S);
   bot.csT += dt;
   bot.aimRaised = 1;
   if (bot.cs === 1) {                                       // run to cover

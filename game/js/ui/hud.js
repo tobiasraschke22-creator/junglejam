@@ -37,6 +37,7 @@ const HTML = `
 <div class="h-toast2"></div>
 <div class="h-incoming">ARTILLERIE! IN DECKUNG!</div>
 <div class="h-cross"><i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-d"></i></div>
+<div class="h-stam"><i></i></div>
 <div class="h-protect">SPAWN-SCHUTZ AKTIV</div>
 <div class="h-death">
   <div class="d-title">ELIMINIERT</div>
@@ -56,7 +57,7 @@ export function createHUD(ctx) {
     hpNum: q('.hp-num b'), hpBar: q('.hp-bar i'), health: q('.h-health'),
     wName: q('.w-name'), aMag: q('.a-mag'), aRes: q('.a-res'), ammo: q('.w-ammo'),
     reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
-    cross: q('.h-cross'), protect: q('.h-protect'),
+    cross: q('.h-cross'), stam: q('.h-stam'), stamI: q('.h-stam i'), protect: q('.h-protect'),
     unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vRelBar: q('.v-rel'), vRel: q('.v-rel i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'), flags: q('.h-flags'), cap: q('.h-cap'), capT: q('.cap-t'), capBar: q('.cap-bar i'), toast2: q('.h-toast2'),
     death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
@@ -220,7 +221,11 @@ export function createHUD(ctx) {
 
     // crosshair
     const scoped = !!info.scoped;
-    flag(E.cross, 'off', scoped || !p.alive || (driving && !vehCross));
+    const real = ctx.settings.realism === 'tactical';
+    flag(E.cross, 'real', real);
+    flag(E.cross, 'off', scoped || !p.alive || (driving && !vehCross) || (real && !info.aiming));
+    flag(E.stam, 'on', real && p.alive && !driving && (p.stamina < 0.995 || p.staminaLock));
+    if (real) { E.stamI.style.width = (p.stamina * 100).toFixed(0) + '%'; flag(E.stam, 'lock', p.staminaLock); }
     if (!scoped) {
       const target = Math.max(5, Math.min(90, (info.spread || 0.01) * pxPerRad() * 1.0 + 4));
       gap += (target - gap) * Math.min(1, dt * 18);

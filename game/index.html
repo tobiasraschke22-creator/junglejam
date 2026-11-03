@@ -39,6 +39,7 @@
         <p class="sub">Team gegen Team &middot; zerst&ouml;rbare Umgebung</p>
       </div>
       <div class="opts">
+        <div class="pair">
         <div class="field"><span class="fl">Karte</span>
           <div class="seg" data-for="opt-map">
             <button type="button" data-v="jungle">Dschungel</button><button type="button" data-v="berlin">Berlin</button>
@@ -47,6 +48,16 @@
             <option value="jungle" selected>Dschungel</option>
             <option value="berlin">Berlin</option>
           </select>
+        </div>
+        <div class="field"><span class="fl">Realismus</span>
+          <div class="seg" data-for="opt-realism">
+            <button type="button" data-v="off">Aus</button><button type="button" data-v="tactical">Taktisch</button>
+          </div>
+          <select id="opt-realism">
+            <option value="off" selected>Aus</option>
+            <option value="tactical">Taktisch</option>
+          </select>
+        </div>
         </div>
         <div class="field"><span class="fl">Modus</span>
           <div class="seg" data-for="opt-mode">

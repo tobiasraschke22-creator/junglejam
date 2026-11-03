@@ -474,7 +474,8 @@ const BODY_R = 0.34;
 
 /** Actor hitbox: head sphere + body cylinder. */
 export function actorHeadCenter(a, out = new THREE.Vector3()) {
-  return out.set(a.position.x, a.position.y + a.height - HEAD_R - 0.02, a.position.z);
+  const l = a.leanOffset;
+  return out.set(a.position.x + (l ? l.x : 0), a.position.y + a.height - HEAD_R - 0.02, a.position.z + (l ? l.z : 0));
 }
 
 function rayActor(ox, oy, oz, dx, dy, dz, a, maxT) {
@@ -489,7 +490,8 @@ function rayActor(ox, oy, oz, dx, dy, dz, a, maxT) {
   let best = null;
   // head
   const hy = p.y + a.height - HEAD_R - 0.02;
-  const hx0 = ox - p.x, hy0 = oy - hy, hz0 = oz - p.z;
+  const ln = a.leanOffset;
+  const hx0 = ox - p.x - (ln ? ln.x : 0), hy0 = oy - hy, hz0 = oz - p.z - (ln ? ln.z : 0);
   const b = hx0 * dx + hy0 * dy + hz0 * dz;
   const c = hx0 * hx0 + hy0 * hy0 + hz0 * hz0 - HEAD_R * HEAD_R;
   const disc = b * b - c;

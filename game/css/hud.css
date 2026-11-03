@@ -109,6 +109,13 @@
 .c-r { left: var(--g); }
 .c-d { width: 2px; height: 2px; left: -1px; top: -1px; background: #ff4a3a !important; }
 
+.h-cross.real i:not(.c-d) { display: none; }
+.h-stam { left: calc(var(--sl) + 24px); bottom: calc(var(--sb) + 78px); width: 120px; height: 5px; background: rgba(0, 0, 0, 0.45); border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity 0.25s; }
+.h-stam.on { opacity: 1; }
+.h-stam i { display: block; height: 100%; background: #e9eef2; }
+.h-stam.lock i { background: #ff6a5a; }
+#hud.touch .h-stam { left: calc(var(--sl) + 14px); bottom: calc(var(--sb) + 52px); width: 90px; }
+
 /* hitmarker */
 .h-hit { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; --hc: #fff; --hs: 1; }
 .h-hit i { position: absolute; width: 3px; height: 9px; left: -1.5px; top: -17px; background: var(--hc); box-shadow: 0 0 3px #000; transform-origin: 1.5px 17px; }

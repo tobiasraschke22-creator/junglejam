@@ -8,7 +8,8 @@ export function attachDesktop(state, canvas, getSensitivity) {
     state.moveX = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
     state.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
     state.crouch = keys.has('KeyC') || keys.has('ControlLeft');
-    state.useHeld = keys.has('KeyE') || keys.has('KeyF');
+    state.useHeld = keys.has('KeyF') || (!state.realism && keys.has('KeyE'));
+    if (state.realism) state.lean = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0);
   };
 
   const onKeyDown = (e) => {
@@ -18,10 +19,12 @@ export function attachDesktop(state, canvas, getSensitivity) {
       case 'Space': state.jump = true; e.preventDefault(); break;
       case 'KeyR': state.reload = true; break;
       case 'KeyG': state.grenade = true; break;
-      case 'KeyE': case 'KeyF': state.use = true; break;
+      case 'KeyE': if (!state.realism) state.use = true; break;
+      case 'KeyF': state.use = true; break;
       case 'KeyB': case 'KeyX': state.special = true; break;
       case 'KeyZ': state.ability = true; break;
-      case 'KeyQ': state.nextWeapon = true; break;
+      case 'KeyQ': if (!state.realism) state.nextWeapon = true; break;
+      case 'Tab': if (state.realism) state.nextWeapon = true; e.preventDefault(); break;
       case 'Digit1': state.slot = 1; break;
       case 'Digit2': state.slot = 2; break;
       case 'Digit3': state.slot = 3; break;

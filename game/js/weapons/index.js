@@ -48,7 +48,10 @@ export function createWeapons(ctx) {
   const art = createArtillery(ctx, fx, gren.explode, play);
 
   const ammo = {};
-  const refill = () => { for (const id of ORDER) ammo[id] = { mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve }; };
+  const refill = () => {
+    const rk = ctx.settings.realism === 'tactical' ? 0.6 : 1;
+    for (const id of ORDER) ammo[id] = { mag: WEAPONS[id].mag, reserve: Math.round(WEAPONS[id].reserve * rk) };
+  };
   refill();
 
   let loadout = DEFAULT_LOADOUT.slice();   // weapon ids of the player's class, index = slot - 1
@@ -125,7 +128,7 @@ export function createWeapons(ctx) {
     fx.muzzleLight(_probe.copy(_origin).addScaledVector(_fwd, 1.1));
     // recoil: view kick (applied smoothly) + spread bloom
     const touchK = ctx.input && ctx.input.isTouch ? 0.7 : 1;   // touch players cannot pull recoil down as precisely
-    const kick = w.recoil * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase) * touchK;
+    const kick = w.recoil * (ctx.settings.realism === 'tactical' ? 1.4 : 1) * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase) * touchK;
     st.pending += kick;
     pl.yaw += (Math.random() - 0.5) * w.recoil * 0.55 * touchK;
     st.heat = Math.min(w.spread * 2.5, st.heat + w.spread * 0.4);
@@ -216,7 +219,7 @@ export function createWeapons(ctx) {
     if (Math.abs(ls - 1) > 0.001 && (inp.lookX || inp.lookY)) {
       pl.yaw += inp.lookX * (1 - ls);
       pl.pitch = clamp(pl.pitch - inp.lookY * (1 - ls), -1.45, 1.45);
-      cam.rotation.set(pl.pitch, pl.yaw, 0, 'YXZ');
+      cam.rotation.set(pl.pitch, pl.yaw, pl.leanRoll || 0, 'YXZ');
     }
 
     // --- weapon switching
@@ -272,7 +275,8 @@ export function createWeapons(ctx) {
 
     // --- aim
     const canAim = !st.reloading && st.swPhase === 0 && st.throwT < 0 && st.meleeT < 0 && !pl.sprinting;
-    const aimTime = w.scope ? 0.22 : 0.15;
+    const real = ctx.settings.realism === 'tactical';
+    const aimTime = (w.scope ? 0.22 : 0.15) * (real ? 1.6 : 1);
     st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
     pl.moveSpeedMul = 1 - 0.45 * aimEase;
@@ -307,7 +311,7 @@ export function createWeapons(ctx) {
     const speed = Math.hypot(pl.velocity.x, pl.velocity.z);
     const moveF = pl.onGround ? Math.min(1, speed / PLAYER.walkSpeed) : 1;
     const base = w.spread + (w.spreadAim - w.spread) * aimEase;
-    const mov = moveF * (w.spreadMove - w.spread) * (1 - 0.7 * aimEase);
+    const mov = moveF * (w.spreadMove - w.spread) * (1 - 0.7 * aimEase) * (real ? 1.6 : 1);
     const target = (base + mov) * (pl.crouching ? 0.7 : 1) + st.heat;
     st.spread += (target - st.spread) * Math.min(1, dt * 14);
     st.heat *= Math.exp(-dt * 7);

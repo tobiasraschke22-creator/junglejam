@@ -136,7 +136,7 @@ export function createMinimap(ctx, root) {
     for (const a of ctx.match.actors) {
       if (a === p || !a.alive) continue;
       const mine = a.team === p.team;
-      if (!mine && !enemyVisible(p, a, fx, fz, cosHalf)) continue;
+      if (!mine && (ctx.settings.realism === 'tactical' || !enemyVisible(p, a, fx, fz, cosHalf))) continue;
       g.fillStyle = mine ? TEAMS[a.team].css : '#ff3b2f';
       g.strokeStyle = 'rgba(0,0,0,0.7)';
       g.lineWidth = 1 / sc;

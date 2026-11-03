@@ -31,11 +31,12 @@ export class Actor {
     this.lastAttacker = null;
     this.grenades = GRENADE.count;
     this.weapon = null;             // weapon id currently held, e.g. 'rifle' (set by weapons system)
+    this.leanOffset = { x: 0, z: 0 };   // realism: sideways head offset while leaning (metres)
     this.mesh = null;               // THREE.Object3D for bots (null for the player)
   }
 
   eyePosition(out = new THREE.Vector3()) {
-    return out.set(this.position.x, this.position.y + this.height - PLAYER.eyeOffset, this.position.z);
+    return out.set(this.position.x + this.leanOffset.x, this.position.y + this.height - PLAYER.eyeOffset, this.position.z + this.leanOffset.z);
   }
 
   headCenter(out = new THREE.Vector3()) { return actorHeadCenter(this, out); }
@@ -62,6 +63,7 @@ export class Actor {
     this.height = PLAYER.height;
     this.grenades = GRENADE.count;
     this.lastAttacker = null;
+    this.leanOffset.x = 0; this.leanOffset.z = 0;
   }
 
   /** Called by match when health reaches 0. Subclasses extend (ragdoll, camera...). */

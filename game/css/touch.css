@@ -121,6 +121,8 @@
 .b-crouch  { --d: 54; --x: 198; --y: 40; }
 .b-weapon  { --d: 50; --x: 206; --y: 108; }
 .b-grenade { --d: 56; --x: 50;  --y: 200; }
+.b-leanl   { --d: 46; --x: 322; --y: 40; }
+.b-leanr   { --d: 46; --x: 268; --y: 40; }
 .b-pause   { --d: 38; --x: 8;   --y: 0; right: calc(var(--sr) + 8px); bottom: auto; top: calc(var(--st) + 8px); opacity: 0.8; }
 .b-pause span { display: none; }
 

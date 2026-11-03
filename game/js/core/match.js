@@ -70,6 +70,7 @@ export class Match {
     if (this.over || !target || !target.alive) return 0;
     if (attacker && attacker !== target && attacker.team === target.team) return 0;
     if (target.protectTimer > 0) return 0;
+    if (this.ctx.settings.realism === 'tactical' && info.weapon !== 'fall') amount = info.headshot ? Math.max(amount * 1.5, target.maxHealth) : amount * 1.5;
     const dmg = Math.min(target.health, amount);
     target.health -= dmg;
     target.lastDamageTime = this.time;
@@ -87,7 +88,7 @@ export class Match {
     victim.health = 0;
     victim.deaths++;
     victim.die(info);
-    victim.respawnTimer = MATCH.respawnDelay;
+    victim.respawnTimer = MATCH.respawnDelay + (this.ctx.settings.realism === 'tactical' ? 4 : 0);
     if (killer && killer !== victim) {
       killer.kills++;
       this.score[killer.team]++;

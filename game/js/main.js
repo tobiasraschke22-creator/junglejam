@@ -50,11 +50,12 @@ function readSettings() {
     mode: $('opt-mode').value,
     timeOfDay: $('opt-time').value,
     map: $('opt-map').value,
+    realism: $('opt-realism').value,
   };
 }
 
 function applyParamsToMenu() {
-  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode', tod: 'opt-time', map: 'opt-map' };
+  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode', tod: 'opt-time', map: 'opt-map', real: 'opt-realism' };
   for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
   try {
     const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
@@ -67,6 +68,7 @@ function applyParamsToMenu() {
       $('opt-mode').value = saved.mode || 'tdm';
       $('opt-time').value = saved.timeOfDay || 'day';
       $('opt-map').value = saved.map || 'jungle';
+      if (!params.has('real')) $('opt-realism').value = saved.realism || 'off';
     }
   } catch (e) { /* storage unavailable */ }
 }
@@ -77,6 +79,7 @@ function settingsQuery(s, autostart) {
   if (s.mode) q.set('m', s.mode);
   if (s.timeOfDay) q.set('tod', s.timeOfDay);
   if (s.map) q.set('map', s.map);
+  if (s.realism && s.realism !== 'off') q.set('real', s.realism);
   if (autostart) q.set('autostart', '1');
   if (TEST) q.set('test', '1');
   return '?' + q.toString();
@@ -85,7 +88,7 @@ function settingsQuery(s, autostart) {
 const touch = isTouchDevice();
 $('controls-hint').innerHTML = touch
   ? 'Linker Daumen: laufen · rechts wischen: umsehen · Knöpfe: schießen, zielen, springen, Granate'
-  : 'WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · Shift sprinten · C ducken · Leertaste springen · R nachladen · 1-3/Q Waffe · G Granate · Esc Pause';
+  : 'WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · Shift sprinten · C ducken · Leertaste springen · R nachladen · 1-3/Q Waffe · G Granate · Esc Pause · Realismus: Q/E lehnen, Tab Waffe, F nutzen';
 
 applyParamsToMenu();
 
@@ -164,6 +167,7 @@ async function start(settings) {
 
   ctx.match = new Match(ctx);
   ctx.input = createInput(ctx);
+  ctx.input.state.realism = settings.realism === 'tactical';
   ctx.audio = createAudio(ctx);
   ctx.world = await buildWorld(ctx);
   ctx.rb = createRigidWorld(ctx);

@@ -98,11 +98,10 @@ export function chassisStep(t, dt) {
     }
     if (inp.hand > 0.1 && occupied) Fx += Math.max(-BRAKE / N, Math.min(BRAKE / N, -vF * KP_IDLE)) * inp.hand;
     loadSum += Math.abs(Fx);
-    // lateral grip, friction circle
+    // lateral grip
     const maxF = (1.25 - 0.85 * pivot) * Fs;        // skid-steer: less side grip while turning
     let Fl = -vL * mpt / dt * 0.6;
     Fl = Math.max(-maxF, Math.min(maxF, Fl)); Fx = Math.max(-1.1 * Fs, Math.min(1.1 * Fs, Fx));      // separate long. / lateral limits (tracks)
-    if (i === 0 || i === 5) (t._dbg || (t._dbg = []))[i ? 1 : 0] = [Fx, Fl, Fs, maxF, cmd, vF, pivot, dt];
     tmp.f.set(fx * Fx + rx * Fl, fy * Fx + ry * Fl, fz * Fx + rz * Fl);
     b.applyForce(tmp.f, tmp.w.set(relC.x, relC.y, relC.z));
   }

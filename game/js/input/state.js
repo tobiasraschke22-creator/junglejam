@@ -20,6 +20,8 @@ export function createInputState() {
     use: false,        // edge: enter/leave vehicle (E key / touch button)
     special: false,    // edge: call in the earned special (artillery strike; B key / touch button)
     ability: false,    // edge: class ability (Z key / touch button FÄHIGKEIT) – js/classes
+    lean: 0,           // realism: -1 lean left, +1 lean right (held; Q/E or touch buttons)
+    realism: false,    // set by main.js (settings.realism === 'tactical'): Q/E lean, Tab = next weapon, F = use
     useHeld: false,    // held: E/F key or touch use button (revive / repair)
   };
 }

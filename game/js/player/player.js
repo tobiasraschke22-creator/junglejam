@@ -25,12 +25,18 @@ export class Player extends Actor {
     this.deathTime = 0;
     this.killer = null;
     this.stepTimer = 0;
+    this.stamina = 1;        // realism: sprint stamina 0..1
+    this.staminaLock = false;
+    this.lean = 0;           // realism: current lean -1..1 (smoothed)
+    this.leanRoll = 0;       // camera roll in radians
+    this._lookPend = 0;
   }
 
   spawn(x, y, z, yaw) {
     super.spawn(x, y, z, yaw);
     this.deathTime = 0;
     this.killer = null;
+    this.stamina = 1; this.staminaLock = false; this.lean = 0; this.leanRoll = 0; this._lookPend = 0;
   }
 
   die(info) {
@@ -47,7 +53,14 @@ export class Player extends Actor {
     if (this.vehicle) return;
 
     // --- look
-    this.yaw -= input.lookX;
+    const real = ctx.settings.realism === 'tactical';
+    let lookX = input.lookX;
+    if (real) {                       // turn smoothing: the body has weight
+      this._lookPend += lookX;
+      lookX = this._lookPend * (1 - Math.exp(-dt * 20));
+      this._lookPend -= lookX;
+    }
+    this.yaw -= lookX;
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch + input.lookY));
 
     // --- crouch (stand up only if there is room)
@@ -66,9 +79,18 @@ export class Player extends Actor {
     const mx = input.moveX, my = input.moveY;
     const mlen = Math.min(1, Math.hypot(mx, my));
     this.sprinting = input.sprint && my > 0.3 && !this.crouching && !input.aim;
+    if (real) {
+      if (this.staminaLock && this.stamina > 0.25) this.staminaLock = false;
+      if (this.staminaLock) this.sprinting = false;
+      if (this.sprinting && this.moving) {
+        this.stamina = Math.max(0, this.stamina - dt / 6);
+        if (this.stamina <= 0) { this.staminaLock = true; this.sprinting = false; }
+      } else this.stamina = Math.min(1, this.stamina + dt / (this.moving ? 9 : 5));
+    }
     let speed = this.crouching ? PLAYER.crouchSpeed : this.sprinting ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
     if (this.inWater) speed *= 0.6;
     speed *= this.moveSpeedMul;
+    if (real) speed *= 0.7;
 
     this.flatForward(_f);
     this.flatRight(_r);
@@ -96,7 +118,7 @@ export class Player extends Actor {
     }
 
     if (input.jump && this.onGround && !this.crouching) {
-      v.y = this.inWater ? PLAYER.jumpSpeed * 0.7 : PLAYER.jumpSpeed;
+      v.y = (this.inWater ? PLAYER.jumpSpeed * 0.7 : PLAYER.jumpSpeed) * (real ? 0.8 : 1);
       this.onGround = false;
     }
     v.y -= PLAYER.gravity * dt;
@@ -104,6 +126,7 @@ export class Player extends Actor {
     const wasGround = this.onGround;
     const fallSpeed = v.y;
     ctx.physics.moveBody(this, dt);
+    this.updateLean(dt, ctx, real ? input.lean : 0);
     if (!wasGround && this.onGround && fallSpeed < -4) {
       this.landKick = Math.min(0.12, -fallSpeed * 0.012);
       // fall damage for big drops
@@ -140,7 +163,27 @@ export class Player extends Actor {
     cam.position.set(_eye.x, _eye.y + bobY, _eye.z);
     this.flatRight(_r);
     cam.position.addScaledVector(_r, bobX);
-    cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    cam.rotation.set(this.pitch, this.yaw, this.leanRoll, 'YXZ');
+  }
+
+  /** Realism: lean around corners (camera roll + sideways head offset, blocked by walls). */
+  updateLean(dt, ctx, want) {
+    if (this.sprinting) want = 0;
+    let target = want;
+    if (target !== 0) {
+      this.flatRight(_r);
+      const ey = this.position.y + this.height - PLAYER.eyeOffset;
+      _eye.set(this.position.x, ey, this.position.z);
+      _wish.set(_r.x * target, 0, _r.z * target);
+      const h = ctx.physics.raycast(_eye, _wish, 0.75, { terrain: false, actors: false });
+      target *= h ? Math.max(0, Math.min(1, (h.t - 0.3) / 0.45)) : 1;
+    }
+    this.lean += (target - this.lean) * Math.min(1, dt * 9);
+    if (Math.abs(this.lean) < 0.002 && target === 0) this.lean = 0;
+    this.flatRight(_r);
+    this.leanOffset.x = _r.x * this.lean * 0.45;
+    this.leanOffset.z = _r.z * this.lean * 0.45;
+    this.leanRoll = -this.lean * 0.26;
   }
 
   updateDeathCam(dt, ctx) {
