@@ -65,3 +65,6 @@ Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon,
 ## Prüfen
 `NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds 6] [--shot /pfad.png] [--eval "js"] [--query "d=hard&t=5&q=high"]`
 startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS, Zustand und speichert einen Screenshot. `window.__game` = `ctx` im Testmodus. Muss ohne Fehler durchlaufen.
+
+## Karte Berlin heute (`js/maps/berlin/`, `?map=berlin`)
+`main.js` ruft vor dem Höhenraster `applyMap(BERLIN)` (`maps/berlin/layout.js`). `geo.js` = Grundriss (Straßen, Plätze, U-Bahn-Rampen, `cityHeight`), `plan.js` = Gebäude (`apt`, Altbau/Plattenbau), Straßenmöbel, Wegpunkte, Flaggen (Alexanderplatz, Hinterhof, Brunnenplatz), Spawns. Welt: `world/city-world.js` (+ `city-terrain.js`, `city-tex.js`, `city-backdrop.js` = Skyline + Fernsehturm), Zerstörbares: `destruct/b-city-*.js` + `city-mat.js` (begehbare Wohnblöcke mit Treppenhaus, Autos, Laternen, Haltestellen, Gerüste, U-Bahn-Halle, Brunnen). Keine Fässer, kein Dschungel/Fluss. Test: `--query "map=berlin&m=conquest"`.
