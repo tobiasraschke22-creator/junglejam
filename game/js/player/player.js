@@ -176,7 +176,7 @@ export class Player extends Actor {
       _eye.set(this.position.x, ey, this.position.z);
       _wish.set(_r.x * target, 0, _r.z * target);
       const h = ctx.physics.raycast(_eye, _wish, 0.75, { terrain: false, actors: false });
-      target *= h ? Math.max(0, Math.min(1, (h.t - 0.3) / 0.45)) : 1;
+      target *= h ? Math.max(0, Math.min(1, (h.distance - 0.3) / 0.45)) : 1;
     }
     this.lean += (target - this.lean) * Math.min(1, dt * 9);
     if (Math.abs(this.lean) < 0.002 && target === 0) this.lean = 0;
