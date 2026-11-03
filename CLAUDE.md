@@ -60,6 +60,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 13:00 UTC: Windows-Installer + Portable-.exe gebaut und im GitHub-Release veröffentlicht (erster Build erfolgreich). Bots gebündelt gezeichnet (Bots ~176 → 19 Zeichenaufrufe), Objekte: Schatten nur in der Nähe, feinere Regionen. Grafik-Optimierung (Auflösungsdeckel, MSAA, Occlusion, Baum-LOD) läuft.
 - 2026-10-30 13:10 UTC: Grafik-Optimierung fertig („Hoch“ ~390 → ~220 Zeichenaufrufe, −30 % Dreiecke, Auflösungsdeckel, 2× MSAA, Occlusion hinter Hügeln, Unterholz-Distanzstufen, PC-Automatik ab <45 FPS). Version 7 veröffentlicht, neue .exe gebaut. Tageszeit (Abend/Nacht, Taschenlampe, Bots nachts) begonnen – **halb fertig** (Helfer stoppten am Wochenlimit, Reset 3. Nov 16:00 UTC).
 - 2026-11-02: Auftraggeber: **pausieren, bis er den Startschuss gibt.** Keine automatischen Fortsetzungen mehr einplanen.
+- 2026-11-03: Pause beendet. Fragen geklärt, Bauplan „Ausbaustufe 3“ erstellt (unten). Wartet auf „Führe den Bauplan aus“.
 
 ### Wunschliste des Auftraggebers (2026-11-02, noch nicht begonnen – vor dem Bauen Frage-Loop + Bauplan)
 - Lichtstrahlen (Godrays) gefallen, aber durchsichtiger machen.
@@ -142,6 +143,21 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 6. **Leistung & Prüfung (ca. 40 min)** – Obergrenzen für Trümmer je Grafikstufe, Prüfer-Runde, Fehler beheben.
 7. **Abschluss (ca. 20 min)** – Link aktualisieren, Sicherheits-Stand, Projektstand, kurze Meldung.
 Zeit übrig → mehr Zerstörbares (Bäume der Welt, Brücken, Stege), bessere Effekte.
+
+### Bauplan Ausbaustufe 3 (erstellt 2026-11-03, wartet auf „Führe den Bauplan aus“)
+Geklärt: Berlin **heute** (Plattenbauten, Altbauten, Autos, U-Bahn-Eingänge, große Plätze), **4 Klassen** (Sturm, Sanitäter, Pionier, Aufklärer), Realismus-Modus **taktisch** (langsamer, Lehnen, wenig Anzeigen, weniger Munition, tödlichere Treffer, Ausdauer beim Sprinten).
+
+1. **Schnelle Verbesserungen (Welt + Waffen)** – Lichtstrahlen durchsichtiger; Regen dünner, Umgebung im Regen heller; Hände sichtbar mit den Armen verbinden (Unterarme/Ärmel bis ins Bild). Halbfertige Tageszeit (Abend/Nacht, Taschenlampe, Bots nachts) fertigstellen.
+2. **FPS-Tracker** – Läuft immer leise mit. Bei starkem Einbruch (z. B. Bild > 50 ms oder FPS unter der Hälfte des Durchschnitts) speichert er: Zeit, FPS, ms pro System (Bots, Physik, Waffen, Zerstörung, Welt, Zeichnen), Zeichenaufrufe/Dreiecke, aktive Trümmer, letzte Ereignisse (Explosion, Einsturz, Krater …), Grafikstufe, Gerät. Im Pausemenü „Leistungsbericht“ mit Knopf **„Bericht kopieren“** (Text zum Einfügen in den Chat). Kleiner FPS-Zähler optional einblendbar.
+3. **Karten-System** – Menüpunkt „Karte: Dschungel / Berlin“. Kartenspezifisches (Gelände, Layout, Deko, Spawns, Flaggen) wird austauschbar; Dschungel bleibt unverändert.
+4. **Berlin-Karte (heute)** – Zwei große Plätze (angelehnt an Alexanderplatz mit Fernsehturm-Silhouette und einen Platz mit Brunnen), verbunden durch Straßenschluchten, Hinterhöfe, U-Bahn-Eingang/-Tunnelstück. Häuser **begehbar** (Treppenhäuser, mehrere Stockwerke, Fenster) für Häuserkampf und Nahkampf. Zerstörung: Fassaden, Wände und Decken brechen physikalisch ein, Autos (ausbrennbar, wegschiebbar), Bushaltestellen, Ampeln, Laternen, Zäune, Baugerüste, Glas splittert. Asphalt, Pflaster, Graffiti, Straßenschilder – alles prozedural. Gefecht + Eroberung (Flaggen auf beiden Plätzen + Mitte).
+5. **Klassensystem** – Auswahl beim Start und bei jeder Wiederbelebung. Sturm (Sturmgewehr, Granaten), Sanitäter (Maschinenpistole, Heilpaket, Wiederbeleben gefallener Kameraden), Pionier (Karabiner, Raketenwerfer, Reparieren von Fahrzeugen, Panzerabwehrmine), Aufklärer (Scharfschützengewehr, Späh-Markierung von Gegnern). Bots wählen Klassen sinnvoll und nutzen ihre Fähigkeiten. Handy: großer Klassen-Knopf, Fähigkeits-Knopf.
+6. **Panzer** – 1 pro Team (Dschungel und Berlin): fahrbar mit Physik, drehbarer Turm mit Kanone + MG, zerstört Wände/Häuser/Bäume beim Rammen und Schießen, Treffer-Zonen (vorne stark, hinten schwach), Pioniere reparieren, Raketen/Minen zerstören ihn, brennendes Wrack. Bots können als Fahrer einsteigen (einfache Fahr-KI auf Straßen) – falls zu riskant: nur Spieler fährt, Bots bekämpfen ihn.
+7. **Realismus-Modus (taktisch)** – Neue Modus-Option: Laufen ~30 % langsamer, Ausdauer beim Sprinten, Lehnen links/rechts (Tasten Q/E bzw. Touch-Knöpfe, Bots lehnen auch), stärkerer Rückstoß, weniger Munition, Treffer tödlicher, kein Trefferkreuz, Minikarte nur eigene Leute, längere Wiederbelebungszeit.
+8. **Mehr Zerstörung (ohne Fässer)** – Berlin: Gebäude-Teileinstürze über mehrere Stockwerke, Glas, Autos, Gerüste; Dschungel: Hütten/Bunker bereits – zusätzlich Mauern durch Panzer einreißbar.
+9. **Leistung & Prüfung** – FPS-Tracker auswerten, Handy- und PC-Leistung auf beiden Karten prüfen, Prüfer-Runde je Schritt, Fehler beheben.
+10. **Abschluss** – Link + .exe aktualisieren, Sicherheits-Stand, Projektstand, kurze Meldung.
+Reihenfolge parallel: (1+2) sofort, (3→4) Welt-Helfer, (5) Bots+HUD, (6) Waffen/Fahrzeug-Helfer, (7) Kern + Waffen, (8) Zerstörungs-Helfer. Hinweis: Wochenlimit der Helfer endet am 3. Nov 16:00 UTC.
 
 ### Regeln während der Ausführung
 - Nach jedem Schritt: Git-Commit + Push, kurzer Vermerk im Projektstand.
