@@ -42,6 +42,7 @@ export async function buildCityWorld(ctx) {
 
   return {
     foliage: [],
+    cones,
     foliageBetween: () => 0,
     breakables: [],
     hideGroup: () => null,

@@ -41,9 +41,29 @@ export function warmEffects(ctx) {
   fx.worldFlash(P, 1);
 }
 
+/**
+ * Draw EVERYTHING once (loading screen still covers the canvas). renderer.compile only submits the shader links; the driver
+ * finishes them (and creates the pipeline / uploads buffers) at the FIRST DRAW, so every hidden / empty / off-screen object
+ * (dust sprites, rain, light cones, flags, bots, vehicles, tower parts, particle pools ...) used to stall 30-90 ms the first time
+ * it was seen. Visibility, culling and empty instance counts are lifted for this one frame and restored afterwards.
+ */
+export function drawAll(ctx) {
+  const undo = [];
+  ctx.scene.traverse((o) => {
+    if (o.isLight || o === ctx.scene) return;
+    if (!o.visible) { o.visible = true; undo.push(() => { o.visible = false; }); }
+    if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); }
+    if (o.isInstancedMesh && o.count === 0) { o.count = 1; undo.push(() => { o.count = 0; }); }
+  });
+  ctx.renderer.shadowMap.needsUpdate = true;     // shadows update on request only (quality.js): include the depth-material programs
+  try { ctx.render.render(); } finally { for (const u of undo) u(); }
+}
+
 export function warmUp(ctx) {
   const t0 = performance.now();
+  try { ctx.world?.cones?.prime?.(); } catch (e) { console.warn('[warmup] cones', e); }
   try { compileAll(ctx); } catch (e) { console.warn('[warmup] compile', e); }
   try { warmEffects(ctx); } catch (e) { console.warn('[warmup] effects', e); }
+  try { drawAll(ctx); } catch (e) { console.warn('[warmup] draw', e); }
   if (new URLSearchParams(location.search).has('test')) console.log(`[warmup] ${Math.round(performance.now() - t0)} ms`);
 }

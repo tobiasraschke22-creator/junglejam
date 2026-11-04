@@ -43,6 +43,12 @@ export function createLightCones(ctx, atmo) {
   }
 
   return {
+    /** Build the cones right away (match-start warm-up draws them once, so the first dusk frame does not compile their material). */
+    prime() {
+      if (built) return;
+      const glow = ctx.scene.getObjectByName('destruct-cglow');
+      if (glow && glow.count > 0) { built = true; build(glow); }
+    },
     update(dt) {
       if (!built) {
         warm += dt;

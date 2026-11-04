@@ -3,6 +3,7 @@ import { TEAMS } from '../config.js';
 import { codeLabel } from '../input/bindings.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
+import { createConquestHud } from './hud-conquest.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -74,40 +75,18 @@ export function createHUD(ctx) {
   q('.sc-B').style.setProperty('--tc', TEAMS.B.css);
   q('.sc-' + (ctx.player?.team || 'A')).classList.add('mine');
 
-  // ---- conquest (flags + tickets); inactive when ctx.match.conquest is missing
-  const cq = ctx.match.conquest || null;
-  const flagEls = [];
-  let ticketWarned = false;
-  if (cq) {
-    root.classList.add('conquest');
-    root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = 'Tickets'; });
-    for (const f of cq.flags) {
-      const d = document.createElement('div');
-      d.className = 'fb';
-      d.innerHTML = `<div class="fb-ring"><div class="fb-core">${f.id}</div></div>`;
-      E.flags.appendChild(d);
-      flagEls.push(d);
-    }
-    const toast2 = (msg, col) => {
-      E.toast2.textContent = msg; E.toast2.style.color = col;
-      E.toast2.classList.remove('go'); void E.toast2.offsetWidth; E.toast2.classList.add('go');
-    };
-    ctx.events.on('flagCaptured', ({ flag, team }) => {
-      const mine = team === ctx.player?.team;
-      toast2(mine ? `Flagge ${flag.id} eingenommen!` : `Flagge ${flag.id} verloren!`, TEAMS[team].css);
-    });
-    E.toast2.__fn = toast2;
-  }
-
-  const fx = createFx(ctx, root);
-  const map = createMinimap(ctx, q('.h-map'));
-
   // write only on change (cheap DOM)
   const cache = new Map();
   const text = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
   const flag = (el, cls, on) => { const f = el.__f || (el.__f = {}); if (f[cls] !== on) { f[cls] = on; el.classList.toggle(cls, on); } };
 
-  let gap = 8, wasReady = false, incT = 0;
+  const cq = ctx.match.conquest || null;       // conquest (flags + tickets, hud-conquest.js); null in the other modes
+  const conquest = cq ? createConquestHud(ctx, root, E, text, flag) : null;
+
+  const fx = createFx(ctx, root);
+  const map = createMinimap(ctx, q('.h-map'));
+
+  let gap = 8, gapStr = '', wasReady = false, incT = 0;
   ctx.events.on('artilleryIncoming', (e) => {
     const p = ctx.player;
     if (!p || !p.alive || !e?.position || e.team === p.team) return;
@@ -115,40 +94,12 @@ export function createHUD(ctx) {
   });
   const pips = [...E.streak.children];
 
+  // window.innerHeight can force a layout flush: read it on resize only, not every frame
+  let viewH = window.innerHeight;
+  window.addEventListener('resize', () => { viewH = window.innerHeight; });
   function pxPerRad() {
     const fov = (ctx.camera.fov || 75) * Math.PI / 180;
-    return window.innerHeight / (2 * Math.tan(fov / 2));
-  }
-
-  function updateConquest(p) {
-    cq.flags.forEach((f, i) => {
-      const el = flagEls[i], ring = el.firstChild;
-      const col = f.owner ? TEAMS[f.owner].css : '#8a948a';
-      const pc = f.progress > 0 ? TEAMS.A.css : f.progress < 0 ? TEAMS.B.css : 'transparent';
-      const key = col + pc + Math.round(Math.abs(f.progress) * 100);
-      if (el.__k !== key) {
-        el.__k = key;
-        el.style.setProperty('--fc', col);
-        ring.style.background = `conic-gradient(${pc} ${Math.abs(f.progress) * 360}deg, rgba(255,255,255,0.18) 0)`;
-      }
-      flag(el, 'contested', !!f.contested);
-    });
-    const mine = cq.tickets[p.team];
-    flag(p.team === 'A' ? E.nA : E.nB, 'warn', mine < 30);
-    if (mine < 30 && !ticketWarned) { ticketWarned = true; E.toast2.__fn?.(`Nur noch ${Math.ceil(mine)} Tickets!`, '#ff6a5a'); }
-    const f = p.alive ? cq.flags.find((x) => cq.inside(x, p)) : null;
-    flag(E.cap, 'on', !!f);
-    if (f) {
-      const sign = p.team === 'A' ? 1 : -1, me = f.progress * sign;
-      const en = p.team === 'A' ? 'B' : 'A';
-      let st = 'wird eingenommen';
-      if (f.contested) st = 'umkämpft';
-      else if (f.owner === p.team && me >= 0.999) st = 'verteidigt';
-      else if (f.owner === p.team) st = 'wird gehalten';
-      text(E.capT, `FLAGGE ${f.id} – ${f.name.toUpperCase()} ${st} (${f.count[p.team]} : ${f.count[en]})`);
-      E.capBar.style.width = (Math.abs(f.progress) * 100).toFixed(0) + '%';
-      E.capBar.style.background = f.progress >= 0 ? TEAMS.A.css : TEAMS.B.css;
-    }
+    return viewH / (2 * Math.tan(fov / 2));
   }
 
   function update(dt) {
@@ -158,7 +109,7 @@ export function createHUD(ctx) {
     // scores (or conquest tickets) + timer
     text(E.nA, String(cq ? Math.ceil(cq.tickets.A) : m.score.A));
     text(E.nB, String(cq ? Math.ceil(cq.tickets.B) : m.score.B));
-    if (cq) updateConquest(p);
+    if (conquest) conquest.update(p);
     const t = Math.max(0, Math.ceil(m.timeLeft));
     text(E.timer, Number.isFinite(t) ? String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : '∞');
     flag(E.timer, 'warn', t <= 30);
@@ -236,7 +187,8 @@ export function createHUD(ctx) {
     if (!scoped) {
       const target = Math.max(5, Math.min(90, (info.spread || 0.01) * pxPerRad() * 1.0 + 4));
       gap += (target - gap) * Math.min(1, dt * 18);
-      E.cross.style.setProperty('--g', gap.toFixed(1) + 'px');
+      const gs = gap.toFixed(1) + 'px';
+      if (gs !== gapStr) { gapStr = gs; E.cross.style.setProperty('--g', gs); }     // no style invalidation while the spread is steady
     }
 
     // death screen / spawn protection

@@ -5,10 +5,19 @@ const DMG_LIFE = 2.2;
 const WEAPON_TAG = { rifle: 'STG', sniper: 'SSG', pistol: 'PIS', smg: 'MP', carbine: 'KAR', mine: 'MINE', heal: 'HEILUNG', grenade: 'GRANATE', knife: 'MESSER', rpg: 'RAKETE', fire: 'FEUER', debris: 'TRÜMMER', vehicle: 'ÜBERFAHREN', tank: 'PANZER', tank_mg: 'PANZER-MG', artillery: 'ARTILLERIE' };
 const HEAD_ICON = '<svg viewBox="0 0 16 16" class="hs-ico"><circle cx="8" cy="8" r="5.5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg>';
 
+// Restarting a CSS animation needs a reflow between removing and re-adding the class. Doing that inside every event handler
+// forced a full layout per hit / damage / kill (bursts: several per frame); now the classes are removed at once and
+// re-added after ONE reflow per frame (flushRestarts, called from update).
+const pending = new Map();
 function restart(el, cls) {
   el.classList.remove(cls);
-  void el.offsetWidth;
-  el.classList.add(cls);
+  pending.set(el, cls);
+}
+function flushRestarts() {
+  if (!pending.size) return;
+  void document.body.offsetWidth;
+  for (const [el, cls] of pending) el.classList.add(cls);
+  pending.clear();
 }
 
 function span(cls, text) {
@@ -111,7 +120,7 @@ export function createFx(ctx, root) {
   ];
 
   return {
-    update(dt) { updateIndicators(dt); },
+    update(dt) { updateIndicators(dt); flushRestarts(); },
     dispose() { offs.forEach((o) => o()); },
   };
 }

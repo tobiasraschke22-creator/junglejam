@@ -68,9 +68,12 @@ export function createMinimap(ctx, root) {
   root.appendChild(canvas);
   const g = canvas.getContext('2d');
   const staticMap = renderStatic();
-  let acc = INTERVAL, size = 0;
+  let acc = INTERVAL, size = 0, sizeAge = 99;
 
+  /** clientWidth forces a synchronous layout of everything the HUD wrote this frame: re-measure about once a second, not at 15 Hz. */
   function resize() {
+    if (size && ++sizeAge < 15) return;
+    sizeAge = 0;
     const css = canvas.clientWidth || 120;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     size = Math.round(css * dpr);

@@ -91,7 +91,7 @@ export class NavGrid extends GridBase {
       const r = this._search(starts[si], goal, goalX, goalZ, goalY);
       if (!r) continue;
       if (r.found || !best || r.cnt > best.cnt) best = r;
-      if (r.found || r.expanded > 80) break;                 // a real component: do not try other start nodes
+      if (r.found || r.expanded > 80 || r.timedOut) break;   // a real component (or out of time): do not try other start nodes
     }
     if (!best || best.cnt === 0) return null;
     return this._finish(best, sx, sz, gx, gz, goalY);
@@ -111,7 +111,7 @@ export class NavGrid extends GridBase {
       this.closed[cur] = stamp;
       if (cur === goal) { found = true; break; }
       if (++expanded > 7000) break;
-      if ((expanded & 127) === 0 && performance.now() > this._deadline) { timedOut = true; break; }   // never stall a frame
+      if ((expanded & 31) === 0 && performance.now() > this._deadline) { timedOut = true; break; }   // never stall a frame
       const hh = Math.hypot(nx_[cur] - goalX, nz_[cur] - goalZ) + Math.abs(sh[cur] - goalY) * 1.5;
       if (hh < bestH) { bestH = hh; bestNode = cur; }
       const c = (cur / K) | 0, cz = (c / n) | 0, cx = c - cz * n;

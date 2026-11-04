@@ -2,25 +2,10 @@
 // stand on: temple tiers / stairs, boardwalks, hut floors...). Edges are verified by simulating a walk (step <= 0.45 m,
 // headroom 1.8 m). A* over (cell, layer) nodes with a binary heap, string pulling on ground runs, queued path service.
 import { MAP, PLAYER } from '../config.js';
-import { pathDist, MAP_ID } from '../world/layout.js';
-
-const CELL = 2;
-const CITY = MAP_ID === 'berlin';
-const K = CITY ? 32 : 4;           // surfaces per cell (the city has storeys + stair flights stacked in one column)
-const STEP = 0.47;                 // max step up while walking (physics stepHeight 0.45)
-const LOW = 0.45;                  // colliders lower than this above a surface are walked over
-const HEAD = PLAYER.height;        // needed headroom
-const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [-1, 1], [1, -1]];   // d ^ 1 is the opposite
-const SQRT2 = Math.SQRT2;
-
-const cTop = (c) => (c.kind === 'box' ? c.cy + c.hy : c.y1);
-const cBot = (c) => (c.kind === 'box' ? c.cy - c.hy : c.y0);
-function footDist(c, x, z) {
-  if (c.kind === 'cyl') return Math.max(0, Math.hypot(x - c.cx, z - c.cz) - c.r);
-  const dx = x - c.cx, dz = z - c.cz;
-  const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
-  return Math.hypot(Math.max(0, Math.abs(lx) - c.hx), Math.max(0, Math.abs(lz) - c.hz));
-}
+import { pathDist } from '../world/layout.js';
+import { CELL, CITY, K, LOW, HEAD, NB, SQRT2, cTop, cBot, footDist } from './nav-base.js';
+import { pairs } from './nav-edges.js';
+import { queries } from './nav-queries.js';
 
 export class NavGrid {
   constructor(physics) {
@@ -45,7 +30,7 @@ export class NavGrid {
     this._tmp = { x: 0, z: 0, y: 0 };
     this.floodDirty = false;
     this.dirtyFlag = new Uint8Array(N); this.dq = []; this.dqHead = 0;       // cells waiting for a surface rebuild
-    this.pairFlag = new Uint8Array(N); this.pq = []; this.pqHead = 0;        // cells waiting for an edge rebuild
+    this.pairFlag = new Uint8Array(N); this.pq = []; this.pqHead = 0;        // edge rebuilds waiting: unit = cell * 4 + direction (flag bits per cell)
     this._near = [];
     this.lastFlood = -9;
   }
@@ -95,7 +80,7 @@ export class NavGrid {
   process(budgetMs) {
     if (!this.pending && !this.floodDirty) return;
     const t0 = performance.now(), n = this.n;
-    let k = 0;
+    this._plc = -1;                             // collider list cache of nav-edges.js is stale after the last frame
     while (this.dqHead < this.dq.length) {
       const c = this.dq[this.dqHead++];
       this.dirtyFlag[c] = 0;
@@ -106,17 +91,17 @@ export class NavGrid {
         const jx = cx + dx, jz = cz + dz;
         if (jx < 0 || jz < 0 || jx >= n || jz >= n) continue;
         const j = jz * n + jx;
-        if (!this.pairFlag[j]) { this.pairFlag[j] = 1; this.pq.push(j); }
+        for (let d = 0; d < 4; d++) if (!(this.pairFlag[j] & (1 << d))) { this.pairFlag[j] |= 1 << d; this.pq.push(j * 4 + d); }
       }
       this.floodDirty = true; this.floodRestart = true;
       if (performance.now() - t0 > budgetMs) return;
     }
     this.dq.length = 0; this.dqHead = 0;
     while (this.pqHead < this.pq.length) {
-      const c = this.pq[this.pqHead++];
-      this.pairFlag[c] = 0;
+      const u = this.pq[this.pqHead++], c = u >> 2;
+      this.pairFlag[c] &= ~(1 << (u & 3));
       const cz = (c / n) | 0, cx = c - cz * n;
-      this._pairs(cx, cz);
+      this._pairs(cx, cz, (u & 3) * 2);
       if (performance.now() - t0 > budgetMs) return;
     }
     this.pq.length = 0; this.pqHead = 0;
@@ -192,85 +177,9 @@ export class NavGrid {
     this.sn[i] = cnt;
   }
 
-  // ----------------------------------------------------------- edges
-  /** Simulated walk from (x0,z0,h0) to (x1,z1,h1): step limits + clearance. */
-  _walk(x0, z0, h0, x1, z1, h1, all) {
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, reachR = len / 2 + 0.9;
-    const list = this._rel || (this._rel = []);
-    list.length = 0;
-    for (let q = 0; q < all.length; q++) {
-      const c = all[q];
-      if (!c.active) continue;
-      const R = c.kind === 'box' ? Math.hypot(c.hx, c.hz) : c.r;
-      if (Math.abs(c.cx - mx) <= reachR + R && Math.abs(c.cz - mz) <= reachR + R) list.push(c);
-    }
-    const steps = Math.max(2, Math.ceil(len / 0.5));
-    let cur = h0;
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-      let sup = this.ph.heightAt(x, z);
-      if (sup > cur + STEP) return false;
-      for (let q = 0; q < list.length; q++) {
-        const c = list[q];
-        if (!c.active) continue;
-        const tp = cTop(c);
-        if (tp > sup && tp <= cur + STEP && footDist(c, x, z) <= 0.3) sup = tp;
-      }
-      if (cur - sup > 0.7) return false;                     // would drop off a ledge
-      if (sup - this.ph.heightAt(x, z) > 1.0 && len > 0.01) {   // elevated: no ledge within one body radius beside the line
-        const nx = -(z1 - z0) / len * 0.42, nz = (x1 - x0) / len * 0.42;
-        for (let sd = -1; sd <= 1; sd += 2) {
-          const sx2 = x + nx * sd, sz2 = z + nz * sd;
-          let ss = this.ph.heightAt(sx2, sz2);
-          for (let q = 0; q < list.length; q++) { const c = list[q]; const tp = cTop(c); if (c.active && tp > ss && tp <= cur + STEP && footDist(c, sx2, sz2) <= 0.3) ss = tp; }
-          if (sup - ss > 0.9) return false;
-        }
-      }
-      for (let q = 0; q < list.length; q++) {
-        const c = list[q];
-        if (!c.active || cTop(c) <= sup + LOW || cBot(c) >= sup + HEAD) continue;
-        if (footDist(c, x, z) < 0.42) return false;
-      }
-      cur = sup;
-    }
-    return Math.abs(cur - h1) < 0.3;
-  }
-
-  /** Edges between cell A and its neighbours E, S, SE, NE (the opposite directions are mirrored). */
-  _pairs(ix, iz) {
-    const n = this.n, a = iz * n + ix, na = this.sn[a];
-    const ph = this.ph;
-    let list = null;
-    for (let dI = 0; dI < 8; dI += 2) {
-      const jx = ix + NB[dI][0], jz = iz + NB[dI][1];
-      if (jx < 0 || jz < 0 || jx >= n || jz >= n) continue;
-      const b = jz * n + jx, nb = this.sn[b];
-      const e = this.edge;
-      for (let k = 0; k < K; k++) e[(a * K + k) * 8 + dI] = 255;
-      for (let m = 0; m < K; m++) e[(b * K + m) * 8 + (dI ^ 1)] = 255;
-      if (!nb) continue;
-      if (!list) list = this._nearList(this.centerX(ix), this.centerX(iz), 3.8);
-      let bestAB = null, bestBA = null;
-      for (let k = 0; k < na; k++) {
-        const A = a * K + k;
-        for (let m = 0; m < nb; m++) {
-          const B = b * K + m;
-          const dh = this.sh[B] - this.sh[A];
-          if (Math.abs(dh) > 2.2) continue;
-          const lo = dh >= 0 ? A : B, hi = dh >= 0 ? B : A;       // walk from the lower to the higher node (symmetric rule)
-          if (!this._walk(this.sx[lo], this.sz[lo], this.sh[lo], this.sx[hi], this.sz[hi], this.sh[hi], list)) continue;
-          const ad = Math.abs(dh);
-          if (!bestAB) bestAB = [];
-          if (!bestAB[k] || ad < bestAB[k].d) bestAB[k] = { m, d: ad };
-          if (!bestBA) bestBA = [];
-          if (!bestBA[m] || ad < bestBA[m].d) bestBA[m] = { k, d: ad };
-        }
-      }
-      if (bestAB) for (let k = 0; k < K; k++) if (bestAB[k]) e[(a * K + k) * 8 + dI] = bestAB[k].m;
-      if (bestBA) for (let m = 0; m < K; m++) if (bestBA[m]) e[(b * K + m) * 8 + (dI ^ 1)] = bestBA[m].k;
-    }
-  }
+  // ----------------------------------------------------------- edges (nav-edges.js)
+  /** Edges between cell A and its neighbours E, S, SE, NE; only = direction index (0, 2, 4, 6) for a single neighbour. */
+  _pairs(ix, iz, only = -1) { pairs(this, ix, iz, only); }
 
   /** Mark every node connected to a terrain node (budgetMs <= 0: run to completion). Resumable. */
   _flood(budgetMs = 0) {
@@ -297,82 +206,8 @@ export class NavGrid {
     if (head >= tail) { this.floodRun = false; return true; }
     return false;
   }
-
-  // ---------------------------------------------------------- queries
-  /** Is there no terrain-level surface in this cell? */
-  isBlockedAt(x, z) {
-    if (x < -this.half || x > this.half || z < -this.half || z > this.half) return true;
-    const c = this.cellZ(z) * this.n + this.cellX(x);
-    for (let k = 0; k < this.sn[c]; k++) if (this.sg[c * K + k]) return false;
-    return true;
-  }
-
-  /**
-   * Nearest node to (x,z). y undefined: terrain nodes only; else the layer closest to y (within 1.6 m).
-   * Writes {x,z,y,node} into out. Returns false if none within maxR cells.
-   */
-  nearestFree(x, z, out, maxR = 6, y, needReach = false) {
-    const n = this.n, cx = this.cellX(x), cz = this.cellZ(z);
-    let best = Infinity, found = false;
-    for (let r = 0; r <= maxR; r++) {
-      for (let dz = -r; dz <= r; dz++) {
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          const ix = cx + dx, iz = cz + dz;
-          if (ix < 0 || iz < 0 || ix >= n || iz >= n) continue;
-          const c = iz * n + ix;
-          for (let k = 0; k < this.sn[c]; k++) {
-            const nd = c * K + k;
-            if (needReach && !this.reach[nd]) continue;
-            let pen = 0;
-            if (y === undefined) { if (!this.sg[nd]) continue; }
-            else { const dy = Math.abs(this.sh[nd] - y); if (dy > 1.6) continue; pen = dy * dy * 4; }
-            const d = (this.sx[nd] - x) ** 2 + (this.sz[nd] - z) ** 2 + pen;
-            if (d < best) { best = d; out.x = this.sx[nd]; out.z = this.sz[nd]; out.y = this.sh[nd]; out.node = nd; found = true; }
-          }
-        }
-      }
-      if (found) return true;
-    }
-    return false;
-  }
-
-  /** Highest ground-reachable surface within r metres of (x,z) -> out {x,z,y}. */
-  highestNear(x, z, r, out) {
-    const n = this.n;
-    let best = -1e9;
-    const x0 = this.cellX(x - r), x1 = this.cellX(x + r), z0 = this.cellZ(z - r), z1 = this.cellZ(z + r);
-    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
-      const c = iz * n + ix;
-      for (let k = 0; k < this.sn[c]; k++) {
-        const nd = c * K + k;
-        if (!this.reach[nd] || this.sh[nd] <= best) continue;
-        if (Math.hypot(this.sx[nd] - x, this.sz[nd] - z) > r) continue;
-        best = this.sh[nd]; out.x = this.sx[nd]; out.z = this.sz[nd]; out.y = best;
-      }
-    }
-    return best > -1e8;
-  }
-
-  /** Straight walk on terrain-level cells only (used for string pulling). */
-  walkable(x0, z0, x1, z1) {
-    const dx = x1 - x0, dz = z1 - z0;
-    const len = Math.hypot(dx, dz);
-    if (len < 0.01) return !this.isBlockedAt(x0, z0);
-    const ux = dx / len, uz = dz / len, px = -uz * 0.5, pz = ux * 0.5;
-    const steps = Math.ceil(len / 0.8);
-    for (let s = 0; s <= steps; s++) {
-      const t = Math.min(len, s * 0.8);
-      const x = x0 + ux * t, z = z0 + uz * t;
-      if (this.isBlockedAt(x, z) || this.isBlockedAt(x + px, z + pz) || this.isBlockedAt(x - px, z - pz)) return false;
-      if (s > 0) {
-        const hPrev = this.gh[this.cellZ(z - uz * 0.8) * this.n + this.cellX(x - ux * 0.8)];
-        const hNow = this.gh[this.cellZ(z) * this.n + this.cellX(x)];
-        if (Math.abs(hNow - hPrev) > 1.1) return false;
-      }
-    }
-    return true;
-  }
 }
+
+Object.assign(NavGrid.prototype, queries);
 
 export { CELL, K, NB, SQRT2 };
