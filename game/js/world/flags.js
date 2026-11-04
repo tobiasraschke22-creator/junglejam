@@ -108,7 +108,8 @@ export function buildFlags(ctx) {
   const cg = cb.toGeometry(false);
   cg.setAttribute('aFlag', new THREE.Float32BufferAttribute(flagIdx, 1));
   cg.setAttribute('aW', new THREE.Float32BufferAttribute(clothW, 1));
-  const uCol = flags.map(() => new THREE.Color(0xc8c8c0)), uLift = flags.map(() => 0);
+  const pad = (f) => Array.from({ length: Math.max(3, flags.length) }, f);   // shader arrays hold 3 entries (maps with fewer flags)
+  const uCol = pad(() => new THREE.Color(0xc8c8c0)), uLift = pad(() => 0);
   const uTime = { value: 0 };
   const clothMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffffff, emissive: 0x151515 });
   clothMat.onBeforeCompile = (sh) => {
@@ -144,7 +145,7 @@ transformed.x -= (1.0 - cos(sin(ph) * 0.2)) * aW * 0.5;`);
   });
   rg.setIndex(idx);
   rg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-  const rCol = flags.map(() => new THREE.Color(0xc8c8c0)), rA = flags.map(() => 0.25);
+  const rCol = pad(() => new THREE.Color(0xc8c8c0)), rA = pad(() => 0.25);
   const ringMat = new THREE.ShaderMaterial({
     vertexShader: RING_V, fragmentShader: RING_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uCol: { value: rCol }, uA: { value: rA }, uTime, uCam: { value: new THREE.Vector3() } },

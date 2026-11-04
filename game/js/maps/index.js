@@ -4,7 +4,17 @@ import { JUNGLE } from './jungle/index.js';
 
 const LOADERS = {
   jungle: async () => JUNGLE,
+  'jungle-falls': async () => (await import('./jungle-falls/index.js')).JUNGLE_FALLS,
+  'jungle-village': async () => (await import('./jungle-village/index.js')).JUNGLE_VILLAGE,
+  'jungle-swamp': async () => (await import('./jungle-swamp/index.js')).JUNGLE_SWAMP,
+  'jungle-caves': async () => (await import('./jungle-caves/index.js')).JUNGLE_CAVES,
+  quick: async () => (await import('./quick/index.js')).QUICK,
   berlin: async () => (await import('./berlin/layout.js')).BERLIN,
+  'berlin-hof': async () => (await import('./berlin-hof/layout.js')).BERLIN_HOF,
+  'berlin-park': async () => (await import('./berlin-park/layout.js')).BERLIN_PARK,
+  'berlin-site': async () => (await import('./berlin-site/layout.js')).BERLIN_SITE,
+  'berlin-winter': async () => (await import('./berlin-winter/layout.js')).BERLIN_WINTER,
+  'berlin-spree': async () => (await import('./berlin-spree/layout.js')).BERLIN_SPREE,
 };
 
 /** Map definition for a settings.map value (unknown ids fall back to the jungle). */

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { fbm2, smoothstep, clamp } from '../core/noise.js';
-import { BASES, TEMPLE, WEST_RUINS, RIVER, riverDist, pathDist } from './layout.js';
+import { BASES, TEMPLE, WEST_RUINS, RIVER, FEATURES, riverDist, pathDist } from './layout.js';
 import { buildGroundTextures } from './texgen.js';
 
 /** Per-grid-point surface classification, shared with vegetation + grass. */
@@ -19,7 +19,10 @@ export function classify(x, z, h, ny, rd, pd) {
   rock = Math.max(rock, (1 - smoothstep(TEMPLE.radius - 3, TEMPLE.radius + 3, Math.hypot(x - TEMPLE.x, z - TEMPLE.z))) * 0.7);
   rock = Math.max(rock, (1 - smoothstep(WEST_RUINS.radius - 4, WEST_RUINS.radius + 2, Math.hypot(x - WEST_RUINS.x, z - WEST_RUINS.z))) * 0.5);
 
-  const mud = clamp((1 - smoothstep(RIVER.halfWidth + 0.5, RIVER.halfWidth + RIVER.bankWidth + 1.5, rd + (n2 - 0.5) * 3)) * 1.2, 0, 1);
+  const sf = FEATURES.surface ? FEATURES.surface(x, z, h) : null; // map hook: { rock, mud, dirt } (rock/dirt raise, mud replaces)
+  if (sf && sf.rock) rock = Math.max(rock, sf.rock);
+  let mud = clamp((1 - smoothstep(RIVER.halfWidth + 0.5, RIVER.halfWidth + RIVER.bankWidth + 1.5, rd + (n2 - 0.5) * 3)) * 1.2, 0, 1);
+  if (sf && sf.mud !== undefined) mud = clamp(sf.mud, 0, 1);
 
   let grass = smoothstep(0.38, 0.62, n1 + (n2 - 0.5) * 0.25);
   let soil = 1 - grass;
@@ -31,6 +34,7 @@ export function classify(x, z, h, ny, rd, pd) {
   for (const B of [BASES.A, BASES.B]) {
     dirt = Math.max(dirt, (1 - smoothstep(B.radius - 8, B.radius + 3, Math.hypot(x - B.x, z - B.z))) * (0.55 + n2 * 0.4));
   }
+  if (sf && sf.dirt) dirt = Math.max(dirt, sf.dirt);
   dirt *= 1 - rock * 0.6;
 
   // normalise main layers

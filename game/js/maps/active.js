@@ -4,7 +4,14 @@
 import { riverXOf, pathDistIn } from './paths.js';
 import { JUNGLE } from './jungle/index.js';
 
+/** Map FAMILY used by system checks ('jungle' | 'berlin'): all Berlin variants (maps/berlin-*) report 'berlin'. */
 export let MAP_ID = JUNGLE.id;
+/** The chosen map itself (e.g. 'berlin-park'). */
+export let MAP_VARIANT = JUNGLE.id;
+/** City plan of the active Berlin-family map ({ ROADS, SQUARES, UBAHN, LIMIT, ... }, see maps/citykit.js); null on the jungle. */
+export let CITY = null;
+/** Map features: { tower: true } = Fernsehturm event (levolution); jungle variants: { temple, water, bridges, piers, swamp (false = off), surface(x,z,h), noVeg(x,z), extras: () => import(...) }. */
+export let FEATURES = {};
 export let MAP_HEIGHT = JUNGLE.height;
 export let BASES = JUNGLE.BASES;
 export let TEMPLE = JUNGLE.TEMPLE;
@@ -21,6 +28,8 @@ export let SPAWN_YAW = JUNGLE.SPAWN_YAW;
 export let PROPS = JUNGLE.PROPS;
 /** Conquest flags [{id, name, x, z}]. */
 export let FLAGS = JUNGLE.FLAGS;
+/** Extra boardwalks [{pts: [[x,z],...], width, lift, rails}] built by world/boardwalks.js (swamp walkways). */
+export let WALKWAYS = JUNGLE.WALKWAYS || [];
 
 export function riverX(z) { return riverXOf(RIVER, z); }
 export function riverDist(x, z) { return Math.abs(x - riverX(z)); }
@@ -29,7 +38,10 @@ export function pathDist(x, z) { return pathDistIn(ALL_PATHS, x, z); }
 
 export function applyMap(def) {
   if (!def) return;
-  MAP_ID = def.id || MAP_ID;
+  MAP_VARIANT = def.id || MAP_VARIANT;
+  MAP_ID = def.family || def.id || MAP_ID;
+  CITY = def.CITY || null;
+  FEATURES = def.FEATURES || {};
   if (def.height) MAP_HEIGHT = def.height;
   if (def.BASES) BASES = def.BASES;
   if (def.TEMPLE) TEMPLE = def.TEMPLE;
@@ -43,4 +55,5 @@ export function applyMap(def) {
   if (def.SPAWN_YAW) SPAWN_YAW = def.SPAWN_YAW;
   if (def.PROPS) PROPS = def.PROPS;
   if (def.FLAGS) FLAGS = def.FLAGS;
+  WALKWAYS = def.WALKWAYS || [];
 }

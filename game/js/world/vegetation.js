@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { mulberry32, fbm2, smoothstep, clamp } from '../core/noise.js';
-import { PROPS, BASES, TEMPLE, WEST_RUINS, RIVER, riverDist } from './layout.js';
+import { PROPS, BASES, TEMPLE, WEST_RUINS, RIVER, FEATURES, riverDist } from './layout.js';
 import { MeshBuilder } from './meshbuild.js';
 import * as P from './plants.js';
 
@@ -70,6 +70,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   function clear(x, z, o) {
     if (Math.abs(x) > half - 3 || Math.abs(z) > half - 3) return false;
     if (pdAt(x, z) < o.pd) return false;
+    if (FEATURES.noVeg && FEATURES.noVeg(x, z)) return false;
     if (baseD(x, z) < o.base) return false;
     if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < o.temple) return false;
     if (Math.hypot(x - WEST_RUINS.x, z - WEST_RUINS.z) < o.ruins) return false;

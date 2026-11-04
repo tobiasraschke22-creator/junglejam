@@ -2,7 +2,7 @@
 // Everything static: visual stone mesh (one draw call) + colliders registered with ctx.physics.
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise.js';
-import { TEMPLE, PROPS, pathDist } from './layout.js';
+import { TEMPLE, PROPS, FEATURES, pathDist } from './layout.js';
 import { MeshBuilder, addBox, addCylinder } from './meshbuild.js';
 import * as P from './plants.js';
 import { cellUV } from './leafatlas.js';
@@ -154,7 +154,7 @@ export function buildTemple(ctx, stoneMat, vegMat) {
     }
   }
 
-  buildRuins({ ctx, phys, rng, sb, keepOut, brk, propsNear, T });   // west ruins, statues, rubble (ruins.js)
+  if (FEATURES.ruins !== false) buildRuins({ ctx, phys, rng, sb, keepOut, brk, propsNear, T });   // west ruins, statues, rubble (ruins.js); maps can switch them off
 
 
   const group = new THREE.Group();

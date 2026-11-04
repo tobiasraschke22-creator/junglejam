@@ -21,7 +21,7 @@ import { createWaterFx } from './waterfx.js';
 import { createTileCuller } from './cull.js';
 import { buildFlags } from './flags.js';
 import { createWeather } from './weather.js';
-import { MAP_ID } from './layout.js';
+import { MAP_ID, FEATURES } from './layout.js';
 import { buildCityWorld } from './city-world.js';
 import { createAmbientFx } from './ambient-fx.js';
 import { createDustVeil } from '../render/dustveil.js';
@@ -36,18 +36,19 @@ export async function buildWorld(ctx) {
 
   const atmo = buildAtmosphere(ctx, uTime);
   const terrain = buildTerrain(ctx);
-  const water = buildWater(ctx, atmo, uTime);
+  const water = FEATURES.water === false ? null : buildWater(ctx, atmo, uTime);
   const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
   const vegMat = makeVegMaterial(atlas, q, uTime);
   const barkTex = buildBarkTexture(q.key === 'low' ? 256 : 512, aniso);
   const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, vertexColors: true, emissive: 0x2a2118, ...(q.key !== 'low' ? { bumpMap: barkTex, bumpScale: 1.4 } : {}) });
   const stoneMat = makeStoneMaterial(ctx);
-  const temple = buildTemple(ctx, stoneMat, vegMat);
+  const temple = FEATURES.temple === false ? { keepOut: [], breakables: [], hideGroup: () => null } : buildTemple(ctx, stoneMat, vegMat);
   const woodMat = makeWoodMaterial(ctx);
   const walks = buildBoardwalks(ctx, woodMat);
   const flagFx = buildFlags(ctx); // Conquest only (null otherwise)
+  const extras = FEATURES.extras ? await (await FEATURES.extras()).buildExtras(ctx, { stoneMat, woodMat, vegMat, uTime }) : null; // map-specific structures (maps/<id>/extras.js)
   const flagKeep = (flagFx?.spots || []).map((s) => ({ x: s.x, z: s.z, r: 2.5 }));
-  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut, ...flagKeep]);
+  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut, ...flagKeep, ...(extras?.keepOut || [])]);
 
   let grass = null;
   if (q.grassBlades > 0) {
@@ -102,6 +103,7 @@ export async function buildWorld(ctx) {
       culler.update(dt);
       flagFx?.update(dt);
       ambient?.update(dt);
+      extras?.update?.(dt);
     },
   };
 }

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { mulberry32, clamp } from '../core/noise.js';
-import { ALL_PATHS, PROPS, RIVER, riverX, pathDist } from './layout.js';
+import { ALL_PATHS, PROPS, RIVER, FEATURES, WALKWAYS, riverX, pathDist } from './layout.js';
 import { MeshBuilder, addBox } from './meshbuild.js';
 import { buildWoodTexture } from './texgen.js';
 
@@ -108,7 +108,7 @@ export function buildBoardwalks(ctx, material) {
   }
 
   // ---- 1. bridges where lanes run through the river ---------------------------------------------
-  for (const p of ALL_PATHS) {
+  for (const p of FEATURES.bridges === false ? [] : ALL_PATHS) {
     const pts = [];
     for (let i = 0; i < p.length - 1; i++) {
       const [ax, az] = p[i], [bx, bz] = p[i + 1], L = Math.hypot(bx - ax, bz - az);
@@ -138,7 +138,7 @@ export function buildBoardwalks(ctx, material) {
   // ---- 2. fishing piers on the river banks ------------------------------------------------------
   const free = (x, z, d = 4) => pathDist(x, z) > d && !propNear(x, z, 3.5);
   const sites = [[-14, -1], [-72, 1], [66, -1], [22, 1]];
-  for (const [zt, side] of sites) {
+  for (const [zt, side] of FEATURES.piers === false ? [] : sites) {
     for (const dz of [0, 4, -4, 8, -8, 12, -12]) {
       const z = zt + dz, cx = riverX(z);
       const sx = cx + side * 8.8;               // start on the bank top
@@ -162,7 +162,7 @@ export function buildBoardwalks(ctx, material) {
   }
 
   // ---- 3. raised walkway along the swampy bank ---------------------------------------------------
-  for (const [zt, side] of [[-30, -1], [34, 1], [-58, 1], [54, -1]]) {
+  for (const [zt, side] of FEATURES.swamp === false ? [] : [[-30, -1], [34, 1], [-58, 1], [54, -1]]) {
     let done = false;
     for (const dz of [0, 5, -5, 10, -10, 15, -15]) {
       const z0 = zt + dz;
@@ -180,6 +180,20 @@ export function buildBoardwalks(ctx, material) {
       break;
     }
     if (done) break;
+  }
+
+  // ---- 4. map-defined walkways (maps/<id>/layout.js WALKWAYS: swamp boardwalks) -------------------
+  for (const w of WALKWAYS) {
+    const pts = [];
+    for (let i = 0; i < w.pts.length - 1; i++) {
+      const [ax, az] = w.pts[i], [bx, bz] = w.pts[i + 1], L = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t < L; t += STEP) pts.push([ax + (bx - ax) * t / L, az + (bz - az) * t / L]);
+    }
+    pts.push(w.pts[w.pts.length - 1]);
+    const seg = resample(pts);
+    const ys = limitSteps(seg.map(([x, z]) => Math.max(hAt(x, z) + (w.lift ?? 0.32), MAP.waterLevel + 0.45)), 0.28);
+    walk(seg, ys, w.width ?? 1.6, w.rails === false ? { noRails: true } : w.rails ? { railSides: w.rails } : {});
+    info.swamp++;
   }
 
   const geo = b.toGeometry(false);
