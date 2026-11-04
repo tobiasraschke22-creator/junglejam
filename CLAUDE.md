@@ -38,6 +38,7 @@
 | opus-impuls | Opus low (max. 30 %) | Lösungsweg in 5 Stichpunkten, Schreibverbot |
 | opus-architekt | Opus medium (max. 30 %) | Architektur-Engpass, nur kritische Zeilen |
 | opus-notfall | Opus high (max. 15 %) | Letzter Joker nach zwei gescheiterten Versuchen |
+- Ab 2026-11-04: Der Dispatcher schreibt keine Texte, Pläne oder Code selbst. Alles geht an Helfer (haiku-scout für Pläne und Texte in CLAUDE.md).
 
 ## 3. Landkarte (Datei-Übersicht, Stand 2026-11-04)
 Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). Zeilen sind gezählt, nicht geschätzt.
