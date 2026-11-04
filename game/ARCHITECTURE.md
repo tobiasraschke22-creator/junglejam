@@ -77,3 +77,4 @@ startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS,
 - `render/blobshadow.js`: Kontaktschatten (1 InstancedMesh, 1 Zeichenaufruf, 30 Hz) unter Bots + Fahrzeugen, nur Niedrig/Mittel (Hoch hat Sonnenschatten). Wird aus `atmosphere.update` getrieben.
 - `destruct/rough.js` `lumaRough(mat)`: Rauheit aus der Albedo-Helligkeit (kein zusätzlicher Texturzugriff), nur Mittel/Hoch.
 - Partikel: `weapons/particles.js` + `destruct/fx.js` haben ab Mittel einen „reichen“ Fragment-Shader (Rauschen, Sonnen-Seitenlicht, heißer Kern); Niedrig nutzt den alten.
+- `render/envmap.js`: kleine Reflexions-Sonde (PMREM, je Karte + Tageszeit getönt), nur Mittel/Hoch, nur per Material an Metall/Glas/Fass/Panzerlack gehängt (kein `scene.environment`, kein Zeichenaufruf, kein Pass). Aufruf in `destruct/materials.js` (`M.env`) und `city-mat.js`.

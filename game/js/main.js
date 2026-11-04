@@ -7,7 +7,7 @@ import { Match } from './core/match.js';
 import { buildHeightGrid } from './world/terrain-height.js';
 import { PROPS, applyMap } from './world/layout.js';
 import { createRenderer } from './render/renderer.js';
-import { pickQuality, createAdaptiveResolution } from './render/quality.js';
+import { pickQuality } from './render/quality.js';
 import { buildWorld } from './world/index.js';
 import { createDestruct } from './destruct/index.js';
 import { createRigidWorld } from './rb/index.js';
@@ -184,7 +184,6 @@ async function start(settings) {
   if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
   ctx.hud = createHUD(ctx);
-  ctx.adaptive = createAdaptiveResolution(ctx.renderer, quality);
   ctx.perfmon = createPerfmon(ctx);
 
   events.on('matchEnd', (e) => showEnd(e));
@@ -245,7 +244,6 @@ function tick(dt) {
     c.render.followShadow(c.player.position);
   }
   c.hud.update(dt);
-  c.adaptive.update(dt);
   pm.t();
   c.render.render();
   pm.t();

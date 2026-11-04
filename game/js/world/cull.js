@@ -42,7 +42,7 @@ export function createTileCuller(ctx, vegGroup) {
     const m = tiles[i], s = state[i], cam = ctx.camera.position;
     const bs = m.geometry.boundingSphere;
     const d = Math.hypot(bs.center.x - cam.x, bs.center.z - cam.z) - bs.radius;
-    const viewFar = ctx.camera.far * (ctx.perf?.level >= 4 ? 0.9 : 1.05);
+    const viewFar = ctx.camera.far * (ctx.perf?.level >= 5 ? 0.9 : 1.05);
     s.far = d > viewFar || (m.userData.kind === 'under' && d > UNDER_DIST);
     s.occ = s.far ? false : occluded(m);
     const vis = !(s.far || s.occ);

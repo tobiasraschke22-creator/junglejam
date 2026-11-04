@@ -1,6 +1,7 @@
 // Always-on FPS-drop tracker. Per-system timings of every frame go into a ring buffer;
 // frames that spike (>50 ms or >2.2x rolling median) are recorded with context.
 // ctx.perfmon.report() returns a plain-text report; UI wiring lives at the bottom.
+import { describeQuality } from '../render/autoquality.js';
 const SYS = ['player', 'ai', 'weapons', 'destruct', 'rb', 'vehicles', 'match', 'world', 'hud', 'render'];
 const N = 120, MAX_SPIKES = 30, EVENTS = ['explosion', 'destroyed', 'terrainChanged', 'navChanged', 'kill', 'artilleryIncoming', 'treeFelled'];
 const f1 = (v) => (Math.round(v * 10) / 10);
@@ -85,6 +86,7 @@ export function createPerfmon(ctx) {
       } catch (e) { /* ignore */ }
       L.push(`Screen ${screen.width}x${screen.height} DPR ${window.devicePixelRatio} Kerne ${navigator.hardwareConcurrency} GPU ${gl}`);
       L.push(`Qualitaet ${ctx.quality?.key} Stufe ${ctx.perf?.level} Pixelratio ${f1(ctx.renderer.getPixelRatio())} Modus ${ctx.settings?.mode}`);
+      describeQuality(ctx).forEach((l) => L.push(l));
       let topI = 0; for (let i = 1; i < SYS.length; i++) if (culprit[i] > culprit[topI]) topI = i;
       L.push(`Spielzeit ${Math.round(matchT)}s | FPS avg ${f1(avg)} min ${maxMs ? f1(1000 / maxMs) : 0} | Spikes ${spikes.length} | Haupt-Verursacher ${culprit[topI] ? SYS[topI] : '-'}`);
       const worst = [...spikes].sort((a, b) => b.ms - a.ms);
