@@ -47,7 +47,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - `game/js/classes/` – 10 Dateien, 917 Zeilen. Klassen Sturm/Sanitäter/Pionier/Aufklärer, Wiederbeleben, Heilpaket, Minen, Markieren, Klassenwahl
 - `game/js/core/` – 6 Dateien, 882 Zeilen. Kern: Akteur-Basis, Physik (Gelände, Kapseln, Raycast), Spielstand, Modi, Event-Bus
 - `game/js/destruct/` – 28 Dateien, 3824 Zeilen. Zerstörbare Objekte (Häuser, Bäume, Mauern, Stadt), Trümmer, Feuer, Materialien
-- `game/js/input/` – 4 Dateien, 417 Zeilen. Tastatur/Maus, Touch-Knöpfe, Eingabezustand (state.js)
+- `game/js/input/` – 4 Dateien, 417 Zeilen. Tastatur/Maus, Eingabezustand (state.js)
 - `game/js/levolution/` – 9 Dateien, 967 Zeilen. Berlin-Event: Fernsehturm wird beschädigt, stürzt ein, öffnet U-Bahnhof
 - `game/js/maps/berlin/` – 3 Dateien, 220 Zeilen. Berlin-Karte: Gelände, Plan, Flaggen, Spawns
 - `game/js/player/` – 1 Dateien, 208 Zeilen. Spieler: Bewegung, Kamera, Lean, Ausdauer, Todeskamera
@@ -60,7 +60,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - `game/js/main.js` – 300 Zeilen. Start, Spielschleife, Menü-Einstellungen, Karten-Umschaltung (applyMap)
 - `game/js/config.js` – 110 Zeilen. Alle Zahlenwerte: MAP, MATCH, PLAYER, DIFFICULTY, QUALITY, WEAPONS, GRENADE, TEAMS, WEAPON_MODEL
 - `game/index.html` – 171 Zeilen. Startseite, Menü-Zeilen, HUD-Gerüst, Import-Map
-- `game/css/` – 3 Dateien, 657 Zeilen. Styles: style.css (Menü), hud.css, touch.css (Handy-Knöpfe)
+- `game/css/` – 3 Dateien, 657 Zeilen. Styles: style.css (Menü), hud.css
 - `game/tools/` – 0 Dateien, 0 Zeilen. smoke.mjs (Headless-Test), build-artifact.py (Veröffentlichung)
 - `game/ARCHITECTURE.md` – 79 Zeilen. Schnittstellen und Dateibesitz – zuerst lesen, nicht suchen
 - `desktop/` – 2 Dateien, 168 Zeilen. Windows-Version (Electron), lädt game/ über app://
@@ -71,14 +71,14 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - Einstellungen (localStorage 'js-settings'): difficulty (easy/medium/hard/elite), teamSize, quality (low/medium/high/auto), sensitivity, map (jungle/berlin), mode (tdm/conquest/sandbox), weather, timeOfDay, realism (off/tactical).
 - Menü-Elemente: opt-map, opt-realism, opt-mode, opt-difficulty, opt-teamsize, opt-quality, opt-weather, opt-time, opt-sens.
 - URL-Parameter (Test): map, real=tactical, cls (Klasse), tod, m, q, d, t, w, autostart.
-- Laufzeit-Objekt ctx (main.js): settings, quality, events, physics, grid, renderer, scene, camera, render, match, player, input, world, destruct, weapons, ai, hud, rb, vehicles, classes, audio, levolution, perfmon, paused, time, isTouch. Test-Zugriff: window.__game.
+- Laufzeit-Objekt ctx (main.js): settings, quality, events, physics, grid, renderer, scene, camera, render, match, player, input, world, destruct, weapons, ai, hud, rb, vehicles, classes, audio, levolution, perfmon, paused, time. Test-Zugriff: window.__game.
 - Konfiguration (config.js): MAP, MATCH, PLAYER, DIFFICULTY, QUALITY, WEAPONS, GRENADE, TEAMS, BOT_NAMES, WEAPON_MODEL.
 - Waffen-IDs: rifle, sniper, pistol, rpg, smg, carbine, tank_mg.
 - Klassen-IDs: assault (Sturm), medic (Sanitäter), engineer (Pionier), recon (Aufklärer).
 - Teams: A = Jaguare (Blau, #3d8fe0, Spieler), B = Kobras (Rot, #d9452f).
 - Events (events.js): artilleryIncoming, damage, destroyed, explosion, flagCaptured, flagNeutral, footstep, hit, kill, levolution, matchEnd, matchStart, navChanged, pause, resume, revive, shot, spawn, terrainChanged, treeFelled, vehicleCrash, vehicleEnter, vehicleExit, weaponFired.
 - Schaden nur über ctx.match.applyDamage(target, amount, attacker, info). Gelände nur über physics.deformTerrain plus Events terrainChanged und navChanged.
-- Test: NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds N] [--query "…"] [--eval js] [--shot pfad.png]
+- Test: NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--seconds N] [--query "…"] [--eval js] [--shot pfad.png]
 
 ## 5. Status
 - Fertig: Ausbaustufen 1–3. Dschungel und Berlin, Gefecht, Eroberung, Sandkasten, Klassen, Panzer, Jeeps, Realismus-Modus, Nacht und Taschenlampe, Wetter, FPS-Tracker, Windows-Version.
@@ -95,7 +95,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 
 ## 7. Bauplan Ausbaustufe 5 (Feinschliff & Abschluss, erstellt 2026-11-04)
 Ausführung komplett, Etappe für Etappe abhaken. Nach jeder Etappe: sonnet-pruefer, dann Commit [skip ci].
-- E1 Mobilversion entfernen (sonnet-gruendlich). Läuft seit 10:00 UTC. Prüfen: keine Touch-Reste, Desktop-Test ohne Konsolenfehler. [ ]
+- E1 Mobilversion entfernen (sonnet-gruendlich). Läuft seit 10:00 UTC. Prüfen: keine Touch-Reste, Desktop-Test ohne Konsolenfehler. [x] – erledigt, geprüft.
 - E2 Grafik-Feinschliff abschließen (sonnet-gruendlich). Läuft. Low unverändert billig, Medium/High max. +2 Zeichenaufrufe. [ ]
 - E3 Gesamt-Prüfrunde (sonnet-pruefer): beide Karten × Gefecht, Eroberung, Sandkasten; alle Klassen; Panzer; Realismus; Nacht; Menü. [ ]
 - E4 Berlin-Navigation: Bots in Obergeschossen und im U-Bahnhof bestätigen, Fehler beheben (sonnet-gruendlich). [ ]
