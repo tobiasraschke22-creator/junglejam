@@ -14,6 +14,7 @@ import { createWeather } from './weather.js';
 import { buildFlags } from './flags.js';
 import { createPigeons } from './city-pigeons.js';
 import { createCityLife } from './city-life.js';
+import { createLightCones } from './city-lightcones.js';
 
 export async function buildCityWorld(ctx) {
   const t0 = performance.now();
@@ -35,6 +36,7 @@ export async function buildCityWorld(ctx) {
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
   const pigeons = createPigeons(ctx);
   const life = createCityLife(ctx, atmo);
+  const cones = createLightCones(ctx, atmo);          // dusk / night only: street-lamp cones + pavement pools (1 draw call)
   const governor = createGovernor(ctx, { atmo, grass: null, vegGroup: null, weather, dust: dustFx });
   console.log(`[world] Berlin built in ${Math.round(performance.now() - t0)} ms`);
 
@@ -58,6 +60,7 @@ export async function buildCityWorld(ctx) {
       flagFx?.update(dt);
       pigeons?.update(dt);
       life.update(dt);
+      cones?.update(dt);
     },
   };
 }

@@ -8,7 +8,7 @@ import { LV } from '../levolution/tower/layout.js';
 import { A0 } from '../levolution/tower/levels.js';
 
 const D = Math.PI / 12;                        // one stair step (15 degrees)
-const RING_R = 2.25, STAIR_R = 3.2;            // gallery ring (r 1.75..2.8) and stair centre line (r 2.8..3.6)
+const RING_R = 2.25, STAIR_R = 3.35;           // gallery ring (r 1.75..2.8); stair (r 2.8..3.6): keep the head clear of the ring slab edge above
 const IN_R = 4.5, TOP = 15.5;                  // interior: r < 4.5 m, below the roof deck of the foundation
 const FLOORS = [LV.lobby, LV.l1, LV.l2];
 
