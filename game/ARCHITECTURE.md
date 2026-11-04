@@ -46,14 +46,51 @@ Reihenfolge pro Frame (`main.js tick`): player → ai → weapons → destruct �
 `id, name, team, isPlayer, position, velocity, yaw, pitch, radius, height, crouching, onGround, inWater, health, maxHealth, alive, kills, deaths, grenades, weapon, mesh, lastAttacker` · `eyePosition()`, `headCenter()`, `forward()`, `flatForward()`, `flatRight()`, `spawn(x,y,z,yaw)`, `die(info)`.
 Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon, headshot, dir, explosive })`. Match vergibt Punkte, löst `'damage'`, `'hit'`, `'kill'` aus und belebt nach 4 s wieder (`'spawn'`).
 
-## Karte (`js/world/layout.js`)
-`BASES`, `TEMPLE`, `WEST_RUINS`, `RIVER` + `riverX(z)`, `LANES`, `pathDist(x,z)`, `WAYPOINTS`, `SPAWNS`, `PROPS` (Liste zerstörbarer Objekte, Typen: crate, crateStack, barrel, hut, wall, fence, tree, tower). Gelände: `js/world/terrain-height.js`. Wasseroberfläche bei `MAP.waterLevel` (−1.2), Flussbett −2.6.
+## Karten (`js/maps/`, aktive Karte über `js/world/layout.js`)
+- Jede Karte hat einen eigenen Ordner `js/maps/<id>/` und liefert **eine** Definition für `applyMap(def)`: `id`, `height(x,z)` (Gelände), `BASES`, `TEMPLE`, `WEST_RUINS`, `RIVER`, `LANES`, `CROSS_PATHS`, `WAYPOINTS`, `SPAWNS`, `SPAWN_YAW`, `PROPS`, `FLAGS`.
+  - `maps/jungle/` – `layout.js` (Daten: Basen, Pfade, Fluss, Tempel, Wegpunkte, Spawns, Props, Flaggen), `terrain.js` (`jungleHeight`), `index.js` (`JUNGLE`).
+  - `maps/berlin/` – `geo.js`, `plan.js`, `layout.js` (`BERLIN`).
+- `maps/index.js` `loadMap(id)` → Definition (unbekannte id = Dschungel; Berlin wird erst bei Bedarf geladen). `main.js`: `applyMap(await loadMap(settings.map))` vor dem Höhenraster.
+- `maps/active.js` = die **aktive** Karte als Live-Bindings (startet mit dem Dschungel) + `applyMap`, `riverX`, `riverDist`, `pathDist`, `MAP_ID`, `MAP_HEIGHT`, `ALL_PATHS`. `js/world/layout.js` re-exportiert sie unverändert (stabiler Importpfad für alle Systeme). `maps/paths.js` = reine Geometrie (`riverXOf`, `pathDistIn`).
+- Gelände: `js/world/terrain-height.js` backt `MAP_HEIGHT` der aktiven Karte ins Raster. Wasseroberfläche bei `MAP.waterLevel` (−1.2), Flussbett −2.6. PROPS-Typen Dschungel: crate, crateStack, barrel, hut, wall, fence, tree, tower, house2, bunker, watertower, gastank.
+- Neue Karte: Ordner `maps/<id>/` mit Definition anlegen, in `maps/index.js` eintragen, Menüeintrag in `index.html`.
+
+## Einstellungen an einer Stelle (`js/settings.js` + `js/config.js`)
+- `config.js` = alle Zahlenwerte (MAP, MATCH, PLAYER, DIFFICULTY, QUALITY, WEAPONS, GRENADE, TEAMS, BOT_NAMES, WEAPON_MODEL).
+- `settings.js` = Speicher-Schlüssel (`STORAGE_KEY` 'js-settings', `CLASS_KEY` 'js-class', `AUTOSTART_KEY` 'js-autostart'), URL-Parameter-Namen (`PARAM`: d, t, m, map, real, q, s, w, tod, cls, autostart, test, hw), Standardwerte des Einstellungs-Objekts (`DEFAULTS`), `params` (URL dieser Seite) und `TEST`. Neue Felder: Standardwert in `DEFAULTS` eintragen, damit alte Speicherstände weiter laden.
+- Nutzer: `app/menu.js` (Hauptmenü lesen/füllen, URL-Rückfall), `main.js`, `classes/index.js`, `render/hwdetect.js`. Noch mit eigenen Literalen (gesperrte Dateien, später umstellen): `ui/options-store.js` (Schlüssel, Parameter q/w/tod/s/d, Standardwerte), `ui/options.js` und `render/warmup.js` (Parameter `test`).
+
+## Start (`js/main.js` + `js/app/`)
+`main.js` baut `ctx` und die Spielschleife. `app/errors.js` (Fehler-Box), `app/menu.js` (Menü ↔ Einstellungen), `app/test-hooks.js` (`window.__game`, `ctx.simulate`), `app/end-screen.js` (Endbildschirm).
+
+## Bereichs-Schnittstellen (erlaubte Importe über Ordnergrenzen)
+Spiellogik (`core`, `ai`, `classes`, `player`, `match`/Schaden, Physik) importiert **nichts** aus `js/render/` oder `js/ui/`; Grafik erreicht sie nur über `ctx` (`ctx.render`, `ctx.hud`, `ctx.perfmon`). Außer `ctx` sind diese Modul-Importe als Schnittstelle festgelegt:
+- `world/layout.js` (aktive Karte) – für alle. `maps/berlin/geo.js`, `plan.js` – Berlin-Daten für `world/city-*`, `destruct/b-city-*`.
+- `core/actor.js` (`Actor`) – für `player`, `ai`. `core/mixin.js` – Klassen über mehrere Dateien (Physik, Jeep, Panzer, Bot).
+- `rb/groups.js` (`GROUP`, `SURF`, `surfKey`) – Kollisionsgruppen für alle rb-Nutzer.
+- `audio/recipes.js` `RECIPES` – Erweiterungspunkt: Bereiche hängen eigene Klänge an (`classes/audio-patch.js`, `levolution/sounds.js`, `levolution/tower/sound.js`).
+- `ai/move.js` (`navTo`, `lookAtPoint`, `SPRINT`) – Bot-Steuerung für Klassen-Aufgaben (`classes/botduty.js`).
+- `weapons/modelkit.js` (`ModelBuilder`) – Modellbau für `vehicles/*-model.js` (gleicher Besitzer).
+- `world/meshbuild.js`, `world/plants.js`, `world/leafatlas.js`, `destruct/noise.js` – geteilte Mesh-/Textur-Bausteine (Grafik).
+- `render/envmap.js` – nur in Material-Dateien (`destruct/materials.js`, `city-mat.js`), also Grafik, nicht Spiellogik. `world/*` (Grafik) darf `render/*` nutzen.
+- `levolution/consts.js` `TOWER`, `levolution/tower/layout.js` `LV`, `tower/levels.js` `A0` – Turm-Geometrie für `ai/nav-tower.js` (Laufgraph).
+- Fahrzeuge: Klassen lesen nur `v.maxHp`, `v.hp`, `v.team`, `repair`, `takeDamage`, `body.position` (keine Fahrzeug-Interna mehr).
+
+## Aufgeteilte Dateien (max. 250 Zeilen, Exporte unverändert)
+- `core/physics.js` + `physics-move.js` (Kapselbewegung) + `physics-ray.js` (Raycast, Sichtlinie, `actorHeadCenter`) + `physics-util.js`.
+- `destruct/core.js` + `core-mats.js` (`MATS`, Regionen) + `core-break.js` (Abbrechen, Einsturz-Schlange) + `core-damage.js` (Schaden, Explosion, Frame-Update).
+- `destruct/rigid.js` + `rigid-cover.js` (ruhende Trümmer als Deckung) + `rigid-step.js` (pro Physikschritt, Trümmer-Treffer).
+- `weapons/index.js` + `player-update.js` (Spieler-Waffe pro Frame) + `player-actions.js` (Schuss, Wurf, Schatten) + `player-consts.js`; `weapons/viewmodel.js` + `viewmodel-parts.js`.
+- `audio/recipes.js` + `recipe-kit.js` + `recipes-world.js` + `builders.js`.
+- `vehicles/jeep.js` + `jeep-drive.js` + `jeep-consts.js`; `vehicles/tank.js` + `tank-combat.js`.
+- `ai/brain.js` + `brain-cover.js` + `brain-aim.js`; `ai/bot.js` + `bot-move.js`.
+- `world/temple.js` + `temple-kit.js` + `ruins.js`; `world/texgen.js` + `texgen-kit.js`; `world/leafatlas.js` + `leaf-draw.js`; `world/plants.js` + `plants-rock.js`.
 
 ## Dateibesitz (wer was ändern darf)
-- Kern (nur Hauptsitzung): `js/main.js`, `js/config.js`, `js/core/*`, `js/player/*`, `js/world/layout.js`, `js/world/terrain-height.js`, `js/input/state.js`, `js/input/desktop.js`, `js/input/index.js`, `index.html`, `css/style.css`.
+- Kern (nur Hauptsitzung): `js/main.js`, `js/app/*`, `js/config.js`, `js/settings.js`, `js/maps/*`, `js/core/*`, `js/player/*`, `js/world/layout.js`, `js/world/terrain-height.js`, `js/input/state.js`, `js/input/desktop.js`, `js/input/index.js`, `index.html`, `css/style.css`.
 - Braucht ein Helfer eine Änderung im Kern, meldet er sie am Ende genau (Datei, was, warum) statt sie selbst zu machen. Ausnahme: neue Werte in `config.js` darf jeder **anhängen**.
 - `js/rb/` gehört dem Zerstörungs-Helfer. `js/vehicles/` gehört dem Waffen-Helfer.
-- Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. ~400 Zeilen je Datei).
+- Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. 250 Zeilen je Datei).
 
 ## Klassen (`js/classes/`)
 `createClasses(ctx)` → `ctx.classes` (wird in `main.js` vor `weapons`/`ai` erzeugt, `update(dt)` läuft nach `weapons.update`). Klassen: `assault` (Sturm), `medic`, `engineer`, `recon` – Daten in `defs.js`. Spieler wählt vor dem ersten Spawn (`chooseFirst`, Test: `?cls=medic`) und in der Todes-Leiste (Tasten 1-4 / Klick); gilt ab dem nächsten Spawn. Bots wählen bei jedem Spawn (`ai/index.js onBotSpawn → classes.assignBot`: `bot.classId/primary/weapon/role/rpgRole`).
@@ -67,7 +104,7 @@ Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon,
 startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS, Zustand und speichert einen Screenshot. `window.__game` = `ctx` im Testmodus. Muss ohne Fehler durchlaufen.
 
 ## Karte Berlin heute (`js/maps/berlin/`, `?map=berlin`)
-`main.js` ruft vor dem Höhenraster `applyMap(BERLIN)` (`maps/berlin/layout.js`). `geo.js` = Grundriss (Straßen, Plätze, U-Bahn-Rampen, `cityHeight`), `plan.js` = Gebäude (`apt`, Altbau/Plattenbau), Straßenmöbel, Wegpunkte, Flaggen (Alexanderplatz, Hinterhof, Brunnenplatz), Spawns. Welt: `world/city-world.js` (+ `city-terrain.js`, `city-tex.js`, `city-backdrop.js` = Skyline + Fernsehturm), Zerstörbares: `destruct/b-city-*.js` + `city-mat.js` (begehbare Wohnblöcke mit Treppenhaus, Autos, Laternen, Haltestellen, Gerüste, U-Bahn-Halle, Brunnen). Keine Fässer, kein Dschungel/Fluss. Test: `--query "map=berlin&m=conquest"`.
+`main.js` ruft vor dem Höhenraster `applyMap(await loadMap('berlin'))` (`maps/berlin/layout.js`). `geo.js` = Grundriss (Straßen, Plätze, U-Bahn-Rampen, `cityHeight`), `plan.js` = Gebäude (`apt`, Altbau/Plattenbau), Straßenmöbel, Wegpunkte, Flaggen (Alexanderplatz, Hinterhof, Brunnenplatz), Spawns. Welt: `world/city-world.js` (+ `city-terrain.js`, `city-tex.js`, `city-backdrop.js` = Skyline + Fernsehturm), Zerstörbares: `destruct/b-city-*.js` + `city-mat.js` (begehbare Wohnblöcke mit Treppenhaus, Autos, Laternen, Haltestellen, Gerüste, U-Bahn-Halle, Brunnen). Keine Fässer, kein Dschungel/Fluss. Test: `--query "map=berlin&m=conquest"`.
 
 ## Levolution Berlin (`js/levolution/`, nur `?map=berlin`)
 `ctx.levolution` (in `main.js` nach `createAI`, `update(dt)` nach `world.update`). Der Fernsehturm (`consts.js TOWER`, Fuß bei (−6, −66)) ist eine echte Struktur mit Schadenspool (`hp` 4500): Explosionen zählen über das Event `'explosion'` (Felder `structure`, `weapon`, `owner` – von `weapons/grenades.js`), Kugeln nur 2 % (Zell-Handler am Collider). Bei 0 (einmal pro Runde, `trigger()` zum Testen): Kugel + Antenne lösen sich (cannon-es-Körper, Kugel rollt über eigenen Bodenkontakt), Schaftteile kippen geskriptet (Gelenkkette) und werden bei 3,4 s zu 3 großen Boxkörpern; Trümmer zerstören per `destruct.explode`, verletzen Akteure (`weapon:'debris'`). Kugel-Einschlag reißt den Platz auf (`carve.js`: Höhenraster + Kollider des U-Bahnhofs, `terrainChanged` + `navChanged`); Bahnhof (`tunnel-mesh.js`, 1 Mesh + Dach-Patch) bleibt bis dahin unsichtbar. Test: `ctx.levolution.trigger()`, `.damage(n)`, `.phase`, `.L` (Interna).
