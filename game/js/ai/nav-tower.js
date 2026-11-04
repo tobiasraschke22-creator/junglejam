@@ -8,7 +8,7 @@ import { LV } from '../levolution/tower/layout.js';
 import { A0 } from '../levolution/tower/levels.js';
 
 const D = Math.PI / 12;                        // one stair step (15 degrees)
-const RING_R = 2.25, STAIR_R = 3.35;           // gallery ring (r 1.75..2.8); stair (r 2.8..3.6): keep the head clear of the ring slab edge above
+const RING_R = 2.25, STAIR_R = 3.3;            // gallery ring (r 1.75..2.8); stair (r 2.8..3.6): head room is tight beside the ring slab edge above
 const IN_R = 4.5, TOP = 15.5;                  // interior: r < 4.5 m, below the roof deck of the foundation
 const FLOORS = [LV.lobby, LV.l1, LV.l2];
 
@@ -125,9 +125,11 @@ export function createTowerNav(ctx, tower, g0) {
       const out = [], oh = [];
       const take = (p) => { if (!p) return; for (let i = 0; i < p.length; i += 2) { out.push(p[i], p[i + 1]); oh.push(p.h[i >> 1]); } };
       take(pre);
-      for (const i of list) { out.push(nodes[i].x, nodes[i].z); oh.push(nodes[i].y); }
+      const reach = new Array(out.length / 2).fill(0), vtol = new Array(out.length / 2).fill(0);
+      for (const i of list) { out.push(nodes[i].x, nodes[i].z); oh.push(nodes[i].y); reach.push(i === 0 ? 0 : 0.55); vtol.push(0.6); }
       take(post);
-      out.h = oh; out.vtol = 0.7;
+      for (let i = reach.length; i < out.length / 2; i++) { reach.push(0); vtol.push(0); }
+      out.h = oh; out.reach = reach; out.vtol = vtol;
       const last = nodes[list[list.length - 1]];
       out.partial = gIn ? Math.hypot(last.x - gx, last.z - gz) > 3 || (gy !== undefined && Math.abs(last.y - gy) > 2) : !!(post && post.partial);
       return out;

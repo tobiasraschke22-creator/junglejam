@@ -30,7 +30,9 @@ export function buildSlab(S, X, y1, thick, a0, parts, topCol, bodyCol = COL.plas
     for (let k = 0; k < 12; k++) {
       if (!keep(k)) continue;
       const a = a0 + (k + 0.5) * (TAU / 12), rc = (r0 + rOut) / 2, hz = (rOut - r0) / 2, hx = rOut * Math.tan(Math.PI / 12) + 0.03;
-      S.polar(a, rc, y0 + thick / 2, hx, thick / 2, hz, null, { vis: false });
+      // collider of the gallery ring: pulled in so that its wedge corners stay inside r1 (the head room of the spiral stairs beside it)
+      const rb = r1 <= 3 ? rOut * Math.cos(Math.PI / 12) : rOut, rcc = (r0 + rb) / 2, hzc = (rb - r0) / 2, hxc = rb * Math.tan(Math.PI / 12) + 0.03;
+      S.polar(a, rcc, y0 + thick / 2, hxc, thick / 2, hzc, null, { vis: false });
       S.polar(a, rc, y0 + (thick - 0.03) / 2, hx, (thick - 0.03) / 2, hz, bodyCol, { hit: false });
       S.polar(a, rc, y1 - 0.015, hx, 0.015, hz, topCol, { hit: false });
     }

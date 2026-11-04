@@ -10,7 +10,8 @@ export function createMirror(ctx, world, mats, lim = {}) {
   const physics = ctx.physics;
   const mirrors = new Map(); // collider -> { body, snap, used }
   const tmp = [];
-  let budget = 1e9;
+  let budget = 1e9, deadline = 1e12;
+  const MS = lim.ms || 3;     // time box per refresh: mirror work never eats a whole frame
 
   function snapOf(c) {
     return c.kind === 'box' ? [c.cx, c.cy, c.cz, c.hx, c.hy, c.hz, c.yaw] : [c.cx, c.cz, c.y0, c.y1, c.r];
@@ -57,16 +58,16 @@ export function createMirror(ctx, world, mats, lim = {}) {
     bodyOf(c) { return mirrors.get(c)?.body || null; },
     /** Mirror everything around world position (x,z). */
     /** New mirror bodies allowed until the next resetBudget() (spreads rebuild cost over frames). */
-    resetBudget(n) { budget = n; },
+    resetBudget(n) { budget = n; deadline = performance.now() + MS; },
     ensure(x, z, now) {
-      if (budget <= 0) return false;
+      if (budget <= 0 || performance.now() > deadline) return false;
       const r = REGION * 0.75;
       physics.query(x - r, z - r, x + r, z + r, tmp);
       for (const c of tmp) {
         if (!c.active || c.data?.rbBody) continue;
         const m = mirrors.get(c);
         if (m) { m.used = now; continue; }
-        if (budget <= 0) return false;
+        if (budget <= 0 || performance.now() > deadline) return false;
         if (mirrors.size >= maxCount() && !evictOne(now)) return false;
         budget--;
         mirrors.set(c, { body: make(c), snap: snapOf(c), used: now });
@@ -75,6 +76,8 @@ export function createMirror(ctx, world, mats, lim = {}) {
     },
     /** Remove stale mirrors, refresh changed ones. Returns bounds of changed/removed colliders (for waking bodies). */
     validate(now, changedOut) {
+      const vEnd = performance.now() + MS;
+      let late = false;
       while (mirrors.size > maxCount() && evictOne(now)) { /* cap lowered by the frame-time guard */ }
       for (const [c, m] of mirrors) {
         if (!c.active || c.data?.rbBody) {
@@ -84,6 +87,7 @@ export function createMirror(ctx, world, mats, lim = {}) {
           drop(c, m);
         } else {
           if (differs(c, m.snap)) {
+            if (performance.now() > vEnd) { late = true; continue; }   // rebuild next refresh
             const s = snapOf(c);
             changedOut.push([m.snap[0], m.snap[c.kind === 'box' ? 2 : 1], c.kind === 'box' ? Math.max(m.snap[3], m.snap[5]) + 0.8 : m.snap[4] + 0.8]);
             world.removeBody(m.body);
@@ -91,6 +95,7 @@ export function createMirror(ctx, world, mats, lim = {}) {
           }
         }
       }
+      return late;   // true: some rebuilds were deferred (time box), call again soon
     },
   };
 }

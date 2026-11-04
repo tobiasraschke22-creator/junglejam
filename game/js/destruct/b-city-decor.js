@@ -94,8 +94,8 @@ export function createDecor(B, seed) {
         put(o, grp, 'cplaster', 'plaster', cc, yy, w - 0.12, h - 0.1, 0.01, TO / 2 + 0.012, pick(R, TAG));
       } else if (r < 0.24 && len > 1.5) {
         const w = Math.min(len * 0.85, 1.4 + R() * 1.4);
-        const sz = o.axis === 'x' ? [w, 1.4 + R() * 1.8, 0.05] : [0.05, 1.4 + R() * 1.8, w];
-        put(o, grp, 'cgreen', 'leaf', c, y0 + 0.05, w, sz[1], 0.05, TO / 2 + 0.03, jit([0.85, 1, 0.8], 0.15), { size: sz });
+        const ih = 0.8 + R() * 0.9, sz = o.axis === 'x' ? [w, ih, 0.05] : [0.05, ih, w];
+        put(o, grp, 'cgreen', 'leaf', c, y0 + 0.05, w, sz[1], 0.05, TO / 2 + 0.03, jit([1.0, 1.12, 0.9], 0.15), { size: sz });
       }
     },
   };

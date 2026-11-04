@@ -44,7 +44,7 @@ export function createRigidWorld(ctx) {
   const maxInit = BUDGET[ctx.quality?.key] || BUDGET.medium;
   const list = [];          // entries, oldest first
   let budget = null;
-  const mirror = createMirror(ctx, world, materials, { max: () => Math.max(40, Math.round(MIRROR_MAX[qk] * (budget?.scale ?? 1))), stale: cfg.sleepLife + 1 });
+  const mirror = createMirror(ctx, world, materials, { max: () => Math.max(40, Math.round(MIRROR_MAX[qk] * (budget?.scale ?? 1))), stale: cfg.sleepLife + 1, ms: { low: 2, medium: 3, high: 4 }[qk] });
   const stepHooks = [];
   const preHooks = [];
   world.addEventListener('preStep', () => { for (let i = preHooks.length - 1; i >= 0; i--) { if (preHooks[i]() === false) preHooks.splice(i, 1); } });
@@ -174,7 +174,7 @@ export function createRigidWorld(ctx) {
           }
         }
         woke.length = 0;
-        mirror.validate(now, woke);
+        if (mirror.validate(now, woke)) mirrorPending = true;
         for (const w of woke) wakeNear(w[0], w[1], w[2]);
       }
       const T1 = performance.now();
