@@ -14,14 +14,14 @@ void main() {
     float ang = aP.w * 6.2831 + uTime * sp;
     p = vec3(aP.x + cos(ang) * aP.z, 52.0 + 22.0 * hs + sin(uTime * 0.3 + aP.w * 9.0) * 3.0, aP.y + sin(ang) * aP.z);
     vFlap = sin(uTime * (5.0 + 2.0 * hs) + aP.w * 40.0) * 0.5 + 0.1;
-    size = 1.5 * uScale; vA = uBird;
+    size = 2.4 * uScale; vA = uBird;
   } else {
     vec2 base = aP.xz * 40.0;
     vec2 off = mod(base - uCam.xz + vec2(sin(uTime * 0.21 + aP.w * 30.0), cos(uTime * 0.17 + aP.w * 20.0)) * 1.6, 40.0) - 20.0;
     p = vec3(uCam.x + off.x, uCam.y - 2.4 + aP.y * 3.4 + sin(uTime * 0.7 + aP.w * 50.0) * 0.4, uCam.z + off.y);
     float blink = smoothstep(0.35, 0.95, sin(uTime * 1.5 + aP.w * 80.0) * 0.5 + 0.5);
     vA = blink * uFly * (1.0 - smoothstep(10.0, 19.0, length(off)));
-    size = 0.13 * uScale;
+    size = 0.3 * uScale;
   }
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
@@ -38,7 +38,7 @@ void main() {
     if (a < 0.05) discard;
     gl_FragColor = vec4(0.06, 0.06, 0.07, a);
   } else {
-    float r = length(c) * 2.0, a = (1.0 - smoothstep(0.0, 1.0, r)); a = a * a * vA;
+    float r = length(c) * 2.0, a = (1.0 - smoothstep(0.0, 1.0, r)); a = min(1.0, a * 1.6) * vA;
     if (a < 0.02) discard;
     gl_FragColor = vec4(1.0, 0.95, 0.4, a);
   }
