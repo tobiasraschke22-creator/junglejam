@@ -6,13 +6,16 @@ import { GROUP, SURF } from './groups.js';
 import { installTerrainContacts } from './terrain.js';
 import { createMirror } from './mirror.js';
 import { createActorContacts } from './actors.js';
+import { createBudget } from './budget.js';
 
 const BUDGET = { low: 50, medium: 150, high: 250 };
 const SOLVER = { low: 5, medium: 7, high: 10 };
 const MIRROR_BUDGET = { low: 18, medium: 30, high: 48 };
+const MIRROR_MAX = { low: 220, medium: 400, high: 700 };          // hard cap on static copies in the cannon world
+// debris lifetime per stage: seconds a resting piece stays, distance beyond which loose pieces fade fast, life cap, settled-chunk limit
+const CFG = { low: { sleepLife: 2.5, far: 45, cap: 12, persistent: 24 }, medium: { sleepLife: 4, far: 65, cap: 20, persistent: 32 }, high: { sleepLife: 5, far: 80, cap: 40, persistent: 40 } };
 const SLEEP = { low: [0.6, 0.3], medium: [0.45, 0.45], high: [0.4, 0.5] };
 const STEP = { low: [1 / 40, 2], medium: [1 / 60, 3], high: [1 / 60, 3] };
-const PERSISTENT_MAX = 40;
 
 export function createRigidWorld(ctx) {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
@@ -37,9 +40,11 @@ export function createRigidWorld(ctx) {
   }
 
   const terrain = installTerrainContacts(ctx, world, materials.ground);
-  const mirror = createMirror(ctx, world, materials);
+  const cfg = CFG[qk];
   const maxInit = BUDGET[ctx.quality?.key] || BUDGET.medium;
   const list = [];          // entries, oldest first
+  let budget = null;
+  const mirror = createMirror(ctx, world, materials, { max: () => Math.max(40, Math.round(MIRROR_MAX[qk] * (budget?.scale ?? 1))), stale: cfg.sleepLife + 1 });
   const stepHooks = [];
   const preHooks = [];
   world.addEventListener('preStep', () => { for (let i = preHooks.length - 1; i >= 0; i--) { if (preHooks[i]() === false) preHooks.splice(i, 1); } });
@@ -81,7 +86,7 @@ export function createRigidWorld(ctx) {
   }
 
   const api = {
-    world, materials, GROUP, CANNON, max: maxInit, sleep: SLEEP[qk],
+    world, materials, GROUP, CANNON, max: maxInit, sleep: SLEEP[qk], cfg,
     get count() { return list.length; },
     get mirrorCount() { return mirror.count; },
     get terrainContacts() { return terrain.lastContacts; },
@@ -94,13 +99,9 @@ export function createRigidWorld(ctx) {
       body.addEventListener('sleep', () => e.onSleep?.(body, e));
       body.addEventListener('wakeup', () => e.onWake?.(body, e));
       list.push(e);
-      // budget: recycle oldest non-persistent, then oldest persistent
-      let over = list.filter((x) => !x.persistent).length - api.max;
-      for (let i = 0; i < list.length && over > 0;) {
-        if (!list[i].persistent && list[i] !== e) { dispose(list[i]); over--; } else i++;
-      }
+      budget.enforce(e);   // over the cap: farthest / resting / oldest pieces go first
       let pers = list.filter((x) => x.persistent);
-      while (pers.length > PERSISTENT_MAX) { dispose(pers.shift()); }
+      while (pers.length > cfg.persistent) { dispose(pers.shift()); }
       return body;
     },
     remove(body) {
@@ -147,7 +148,10 @@ export function createRigidWorld(ctx) {
       }
     },
     update(dt) {
-      if (!list.length) return;
+      if (!list.length) {      // nothing loose: still let stale static copies expire
+        if (mirror.count) { now += Math.min(dt, 0.05); woke.length = 0; mirror.validate(now, woke); }
+        return;
+      }
       const T0 = performance.now();
       dt = Math.min(dt, 0.05);
       now += dt;
@@ -157,13 +161,17 @@ export function createRigidWorld(ctx) {
         mirror.resetBudget(MIRROR_BUDGET[qk]);
         mirrorPending = false;
         seen.clear();
-        for (const e of list) {
-          if (e.body.sleepState === CANNON.Body.SLEEPING) continue;
-          const p = e.body.position;
-          const key = Math.floor(p.x / 6) * 4096 + Math.floor(p.z / 6);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          if (!mirror.ensure(p.x, p.z, now)) mirrorPending = true;
+        const cam = ctx.camera.position;
+        for (let pass = 0; pass < 2; pass++) {       // pass 0: near the player first, so the mirror budget goes where it is seen
+          for (const e of list) {
+            if (e.body.sleepState === CANNON.Body.SLEEPING) continue;
+            const p = e.body.position, dx = p.x - cam.x, dz = p.z - cam.z;
+            if ((dx * dx + dz * dz < 2500) !== (pass === 0)) continue;
+            const key = Math.floor(p.x / 6) * 4096 + Math.floor(p.z / 6);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            if (!mirror.ensure(p.x, p.z, now)) mirrorPending = true;
+          }
         }
         woke.length = 0;
         mirror.validate(now, woke);
@@ -171,7 +179,7 @@ export function createRigidWorld(ctx) {
       }
       const T1 = performance.now();
       stepping = true;
-      try { world.step(fixedDt, dt, maxSub); } finally { stepping = false; }
+      try { world.step(fixedDt, dt, budget.sub); } finally { stepping = false; }
       // bodies removed from inside step callbacks (e.g. 'sleep' events) are removed now
       while (deferredRemovals.length) rawRemoveBody(deferredRemovals.shift());
       const T2 = performance.now();
@@ -188,11 +196,15 @@ export function createRigidWorld(ctx) {
       const T4 = performance.now();
       for (const fn of stepHooks) fn(dt, list);
       const T5 = performance.now();
+      budget.observe(T5 - T0);
       prof.mirror = T1 - T0; prof.step = T2 - T1; prof.age = T3 - T2; prof.actors = T4 - T3; prof.hooks = T5 - T4; prof.total = T5 - T0;
     },
+    /** Re-apply the (possibly lowered) body cap at once, e.g. after auto quality changed rb.max. */
+    trim() { budget.trim(); },
     prof, mirror,
     _list: list,
   };
+  budget = createBudget(ctx, list, dispose, maxSub, () => api.max);
   prewarm();
   return api;
 

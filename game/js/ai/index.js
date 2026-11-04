@@ -12,6 +12,7 @@ import { createHazards } from './hazards.js';
 import { createObjective } from './objective.js';
 import { createBotRenderer } from './instancing.js';
 import { createBotLights } from './botlights.js';
+import { createNavQueue } from './nav-queue.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -20,7 +21,6 @@ export function createAI(ctx) {
   const material = makeBotMaterial();
   const bots = [];
   const botLights = createBotLights(ctx, bots);
-  const pendingNav = [];
 
   const S = {
     ctx, nav, paths, bots, diff: DIFFICULTY[diffKey], diffKey, time: 0,
@@ -104,24 +104,9 @@ export function createAI(ctx) {
   const ev = ctx.events;
   ev.on('shot', (e) => { if (e && e.shooter && e.origin) hearShot(S, e.shooter, e.origin, e.weapon); });
   ev.on('damage', (e) => onDamaged(S, e));
-  const navDirty = (r) => { if (r) pendingNav.push({ minX: r.minX, minZ: r.minZ, maxX: r.maxX, maxZ: r.maxZ }); };
-  ev.on('navChanged', navDirty);
-  ev.on('destroyed', (e) => navDirty(e && e.bounds));
-
-  const replanRects = [];
-  let replanSince = 0;
-  const lowQ = ctx.quality && ctx.quality.key === 'low';
-
-  /** Queue changed areas, rebuild a few cells per frame, re-plan affected paths once the area is up to date. */
-  function flushNav() {
-    for (const r of pendingNav) { nav.refresh(r.minX, r.minZ, r.maxX, r.maxZ); if (!replanRects.length) replanSince = S.time; replanRects.push(r); }
-    pendingNav.length = 0;
-    nav.process(lowQ ? 1.5 : 2.5);
-    if (replanRects.length && (nav.pending === 0 || S.time - replanSince > 3)) {
-      for (const r of replanRects) for (const b of bots) if (b.alive && b.pathTouches(r)) b.replan = true;
-      replanRects.length = 0;
-    }
-  }
+  const navQueue = createNavQueue(S, nav, ctx.quality && ctx.quality.key === 'low');
+  ev.on('navChanged', (r) => navQueue.add(r));
+  ev.on('destroyed', (e) => navQueue.add(e && e.bounds));
 
   return {
     bots, S,
@@ -153,7 +138,7 @@ export function createAI(ctx) {
         S.sniperSpots.A = computeSniperSpots(S, 'A');
         S.sniperSpots.B = computeSniperSpots(S, 'B');
       }
-      flushNav();
+      navQueue.flush(bots);
       if (ctx.match.over) return;
       paths.update();
       S.ragdolls.update(dt);

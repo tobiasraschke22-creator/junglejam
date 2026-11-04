@@ -9,6 +9,7 @@ const DENS = { concrete: 2400, drum: 1700, wood: 450, bamboo: 520, stone: 2200, 
 const SHRINK = { concrete: 0.98, drum: 0.8, sandbag: 0.84, stone: 0.98, wood: 0.96, bamboo: 0.9, metal: 0.95, thatch: 0.95, leaf: 0.9 };
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bp = new THREE.Vector3();
 const STATIC_MIN_MASS = 150;
+const NAV_MIN_H = 0.45;   // rubble lower than the walking step height does not change the navigation grid
 
 export function createRigid(ctx, pools) {
   const rb = ctx.rb;
@@ -68,7 +69,7 @@ export function createRigid(ctx, pools) {
     if (o.ang) body.angularVelocity.set(o.ang.x, o.ang.y, o.ang.z);
     body.userData = { rec };
     rb.addBody(body, {
-      life: o.life, onDispose: () => release(rec), onSleep: () => onSleep(rec), onWake: () => onWake(rec),
+      life: o.life == null ? undefined : Math.min(o.life, rb.cfg.cap), onDispose: () => release(rec), onSleep: () => onSleep(rec), onWake: () => onWake(rec),
     });
     recs.push(rec);
     write(rec, 1);
@@ -100,12 +101,12 @@ export function createRigid(ctx, pools) {
   function removeCollider(rec) {
     const b = ctx.physics.bounds(rec.collider);
     ctx.physics.remove(rec.collider);
-    ctx.events.emit('navChanged', { minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ });
+    if (b.maxY - b.minY > NAV_MIN_H) ctx.events.emit('navChanged', { minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ });
     rec.collider = null;
   }
   function onSleep(rec) {
     const e0 = rec.body.userData.entry;
-    if (e0 && !rec.big) e0.life = Math.min(e0.life, e0.age + 5);
+    if (e0 && !rec.big) e0.life = Math.min(e0.life, e0.age + rb.cfg.sleepLife);
     if (!rec.big || rec.collider || rec.mass < STATIC_MIN_MASS) return;
     const b = rec.body, q = b.quaternion;
     // only settled chunks: one body axis must point (almost) straight up, the yaw comes from another axis
@@ -139,7 +140,7 @@ export function createRigid(ctx, pools) {
     const e = b.userData.entry;
     if (e) e.persistent = true;
     const bb = ctx.physics.bounds(rec.collider);
-    ctx.events.emit('navChanged', { minX: bb.minX, minZ: bb.minZ, maxX: bb.maxX, maxZ: bb.maxZ });
+    if (bb.maxY - bb.minY > NAV_MIN_H) ctx.events.emit('navChanged', { minX: bb.minX, minZ: bb.minZ, maxX: bb.maxX, maxZ: bb.maxZ });
   }
   function onWake(rec) {
     if (!rec.collider) return;
@@ -197,7 +198,7 @@ export function createRigid(ctx, pools) {
         const e = rec.body.userData.entry;
         if (!e || e.persistent || rec.far) continue;
         const dx = rec.body.position.x - cam.x, dz = rec.body.position.z - cam.z;
-        if (dx * dx + dz * dz > 80 * 80) { rec.far = true; e.life = Math.min(e.life, e.age + 2.5); }
+        if (dx * dx + dz * dz > rb.cfg.far * rb.cfg.far) { rec.far = true; e.life = Math.min(e.life, e.age + 2.5); }
       }
     }
     for (const rec of recs) {

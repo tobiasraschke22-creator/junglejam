@@ -11,6 +11,7 @@ import { pickQuality } from './render/quality.js';
 import { buildWorld } from './world/index.js';
 import { createDestruct } from './destruct/index.js';
 import { createRigidWorld } from './rb/index.js';
+import { warmUp } from './render/warmup.js';
 import { createVehicles } from './vehicles/index.js';
 import { createWeapons } from './weapons/index.js';
 import { createClasses } from './classes/index.js';
@@ -185,6 +186,7 @@ async function start(settings) {
   ctx.vehicles = createVehicles(ctx);
   ctx.hud = createHUD(ctx);
   ctx.perfmon = createPerfmon(ctx);
+  warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
   events.on('matchEnd', (e) => showEnd(e));
 

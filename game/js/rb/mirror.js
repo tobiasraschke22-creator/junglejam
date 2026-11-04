@@ -5,7 +5,8 @@ import { GROUP, surfKey } from './groups.js';
 
 const REGION = 8;
 
-export function createMirror(ctx, world, mats) {
+export function createMirror(ctx, world, mats, lim = {}) {
+  const maxCount = lim.max || (() => 1e9), staleAfter = lim.stale || 5;
   const physics = ctx.physics;
   const mirrors = new Map(); // collider -> { body, snap, used }
   const tmp = [];
@@ -42,6 +43,15 @@ export function createMirror(ctx, world, mats) {
     mirrors.delete(c);
   }
 
+  /** Drop the least recently used mirror (not needed right now). False if every mirror is in use. */
+  function evictOne(now) {
+    let oc = null, om = null;
+    for (const [c, m] of mirrors) if (!om || m.used < om.used) { oc = c; om = m; }
+    if (!om || om.used >= now - 0.35) return false;
+    drop(oc, om);
+    return true;
+  }
+
   return {
     get count() { return mirrors.size; },
     bodyOf(c) { return mirrors.get(c)?.body || null; },
@@ -57,6 +67,7 @@ export function createMirror(ctx, world, mats) {
         const m = mirrors.get(c);
         if (m) { m.used = now; continue; }
         if (budget <= 0) return false;
+        if (mirrors.size >= maxCount() && !evictOne(now)) return false;
         budget--;
         mirrors.set(c, { body: make(c), snap: snapOf(c), used: now });
       }
@@ -64,11 +75,12 @@ export function createMirror(ctx, world, mats) {
     },
     /** Remove stale mirrors, refresh changed ones. Returns bounds of changed/removed colliders (for waking bodies). */
     validate(now, changedOut) {
+      while (mirrors.size > maxCount() && evictOne(now)) { /* cap lowered by the frame-time guard */ }
       for (const [c, m] of mirrors) {
         if (!c.active || c.data?.rbBody) {
           changedOut.push([m.snap[0], m.snap[c.kind === 'box' ? 2 : 1], c.kind === 'box' ? Math.max(m.snap[3], m.snap[5]) + 0.8 : m.snap[4] + 0.8]);
           drop(c, m);
-        } else if (now - m.used > 5) {
+        } else if (now - m.used > staleAfter) {
           drop(c, m);
         } else {
           if (differs(c, m.snap)) {

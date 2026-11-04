@@ -42,12 +42,13 @@ export function initFillRate(ctx) {
  * Quality levels (0 = preset as chosen). Only the auto controller (autoquality.js) moves between them; with a manual
  * preset the level stays 0. Order of the cuts: pixel ratio, shadows, vegetation, view distance, post-processing.
  *   1 pixel ratio x0.85   2 pixel ratio x0.70   3 shadows off   4 grass distance -40 %
- *   5 vegetation tiles + camera far -20 %, rain / dust / haze -50 %   6 post-processing off, rigid-body budget -40 %
+ *   5 vegetation tiles + camera far -20 %, rain / dust / haze -50 %   6 post-processing off
+ *   every stage also lowers the rigid-body (debris) budget: 100 / 90 / 80 / 70 / 60 / 50 / 40 % (physics cost falls with it)
  * hooks: { atmo, grass, vegGroup, weather, dust }. Exposes ctx.perf = { fps, level, max, auto }.
  */
 export function createGovernor(ctx, hooks) {
   const q = ctx.quality, renderer = ctx.renderer;
-  const MAX = 6, RATIO = [1, 0.85, 0.7];
+  const MAX = 6, RATIO = [1, 0.85, 0.7], RB_SCALE = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4];
   const perf = ctx.perf = { fps: 60, level: 0, max: MAX, auto: null };
   const base = {
     ratio: pixelCeiling(q),
@@ -57,7 +58,7 @@ export function createGovernor(ctx, hooks) {
     grassR: hooks.grass?.uniforms.uR.value ?? 0,
     rbMax: null,
   };
-  const applied = { ratio: 1, shadows: true, grass: false, view: false, post: false, rb: false };
+  const applied = { ratio: 1, shadows: true, grass: false, view: false, post: false };
 
   function apply(level) {
     const scale = RATIO[Math.min(level, 2)];
@@ -90,10 +91,10 @@ export function createGovernor(ctx, hooks) {
       applied.post = post;
       ctx.render.composer = post ? null : base.composer; // renderer.js then draws straight to the canvas
     }
-    if (ctx.rb && (post !== applied.rb)) {
+    if (ctx.rb) {   // debris budget follows every stage
       if (base.rbMax === null) base.rbMax = ctx.rb.max;
-      applied.rb = post;
-      ctx.rb.max = post ? Math.max(30, Math.round(base.rbMax * 0.6)) : base.rbMax;
+      ctx.rb.max = Math.max(30, Math.round(base.rbMax * RB_SCALE[Math.min(level, MAX)]));
+      ctx.rb.trim?.();
     }
   }
 
