@@ -11,10 +11,10 @@ const _z = new THREE.Vector3(0, 0, 1);
 const _c = new THREE.Color();
 
 const TINT = {
-  dirt: 0x3a2a1a, sand: 0x6b5a3c, wood: 0x40281a, stone: 0x6a6a68, metal: 0x303236, leaf: 0x2a3a1c, default: 0x333333,
+  dirt: 0x5a4430, sand: 0x9a8760, wood: 0x7a5a3c, stone: 0x9a9a96, metal: 0x686c72, leaf: 0x3a4c26, brick: 0x8a5a48, plaster: 0xb0aca4, default: 0x6a6a68,
 };
 
-export function createDecals(scene, count) {
+export function createDecals(scene, count, tod) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const alpha = new THREE.InstancedBufferAttribute(new Float32Array(count), 1);
   alpha.setUsage(THREE.DynamicDrawUsage);
@@ -30,6 +30,7 @@ export function createDecals(scene, count) {
       .replace('#include <common>', '#include <common>\nvarying float vAlphaD;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vAlphaD;');
   };
+  mat.color.setScalar(tod === 'night' ? 0.35 : tod === 'dusk' ? 0.75 : 1); // MeshBasic ignores lights: dim the pale rim after dark
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;

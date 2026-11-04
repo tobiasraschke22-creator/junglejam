@@ -36,11 +36,47 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+
+// Richer look (medium/high): rotated billow noise breaks up the round sprite, smoke gets a sun-side highlight,
+// fire gets a white-hot core and ragged flame tongues. Same sprite count, a little more ALU per fragment.
+const FRAG_RICH = /* glsl */`
+uniform vec3 uFogColor; uniform float uAdd; uniform vec3 uLd;
+varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float cs = cos(vSeed * 6.2831), sn = sin(vSeed * 6.2831);
+  vec2 q = mat2(cs, -sn, sn, cs) * p;
+  float d = length(q) * 2.0;
+  float n = vn(q * 5.5 + vSeed * 31.0) * 0.62 + vn(q * 12.0 + vSeed * 13.0) * 0.38;
+  float rag = 1.0 + (n - 0.5) * mix(0.75, 0.95, uAdd);
+  float a = smoothstep(1.0, 0.22, d * rag) * vAlpha;
+  vec3 c = vColor;
+  if (uAdd > 0.5) {
+    float core = smoothstep(0.62, 0.0, d * (1.1 + (0.5 - n) * 0.5));
+    c = mix(c, vec3(1.0, 0.9, 0.62) * 1.5, core * 0.55 * smoothstep(0.0, 0.5, vAlpha));
+    a *= 0.7 + 0.5 * n;
+    a *= 1.0 - vFog * 0.85;
+  } else {
+    float sideLit = dot(p * 2.0, uLd.xy) * uLd.z;                 // brighter towards the sun, darker away
+    c *= 1.0 + sideLit * 0.55 - (1.0 - n) * 0.18 * (1.0 - d);
+    a *= 0.62 + 0.55 * n;
+    c = mix(c, uFogColor, vFog);
+  }
+  gl_FragColor = vec4(c, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 const _c = new THREE.Color();
 export function lin(hex) { _c.set(hex); return [_c.r, _c.g, _c.b]; }
 
 export class Particles {
-  constructor(scene, cap, additive) {
+  constructor(scene, cap, additive, rich = false) {
     this.cap = cap;
     this.n = 0;
     this.additive = additive;
@@ -65,10 +101,10 @@ export class Particles {
     mk(this.seed, 1, 'aSeed');
     g.setDrawRange(0, 0);
     this.uniforms = {
-      uScale: { value: 800 }, uFogD: { value: 0 }, uFogColor: { value: new THREE.Color(0x9fbfa8) }, uAdd: { value: additive ? 1 : 0 },
+      uScale: { value: 800 }, uFogD: { value: 0 }, uFogColor: { value: new THREE.Color(0x9fbfa8) }, uAdd: { value: additive ? 1 : 0 }, uLd: { value: new THREE.Vector3(0, 0, 0) },
     };
     this.material = new THREE.ShaderMaterial({
-      uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG,
+      uniforms: this.uniforms, vertexShader: VERT, fragmentShader: rich ? FRAG_RICH : FRAG,
       transparent: true, depthWrite: false, depthTest: true,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
@@ -77,6 +113,9 @@ export class Particles {
     this.points.renderOrder = additive ? 11 : 10;
     scene.add(this.points);
   }
+
+  /** Sun direction in view space (x right, y down on screen) + strength; used by the rich shader. */
+  setLight(x, y, k) { this.uniforms.uLd.value.set(x, y, k); }
 
   /** c0/c1 are [r,g,b] linear arrays (use lin(hex)). */
   emit(x, y, z, vx, vy, vz, life, s0, s1, c0, c1, a0, grav = 0, drag = 0, flags = 0) {

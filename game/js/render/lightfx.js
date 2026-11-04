@@ -1,6 +1,7 @@
 // Atmospheric extras (medium/high): soft sun shafts slanting through the canopy and floating dust
 // motes around the player. Both wrap around the camera so they cost a single draw call each.
 import * as THREE from 'three';
+import { MAP_ID } from '../world/layout.js';
 
 const SHAFT_V = /* glsl */`
 attribute vec2 aCorner; attribute vec4 aInst;
@@ -81,7 +82,7 @@ export function createLightFx(ctx, sunDir, uTime) {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     const mat = new THREE.ShaderMaterial({
       vertexShader: SHAFT_V, fragmentShader: SHAFT_F,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCam: { value: new THREE.Vector3() }, uR: { value: R }, uTime: { value: 0 }, uColor: { value: ({ dusk: new THREE.Color(1.0, 0.6, 0.3), night: new THREE.Color(0.1, 0.14, 0.26) })[ctx.settings?.timeOfDay] || new THREE.Color(1.0, 0.85, 0.55) }, uSunDir: { value: new THREE.Vector3() } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCam: { value: new THREE.Vector3() }, uR: { value: R }, uTime: { value: 0 }, uColor: { value: ({ dusk: new THREE.Color(1.0, 0.6, 0.3), night: new THREE.Color(0.1, 0.14, 0.26) })[ctx.settings?.timeOfDay] || (MAP_ID === 'berlin' ? new THREE.Color(0.32, 0.32, 0.32) : new THREE.Color(1.0, 0.85, 0.55)) }, uSunDir: { value: new THREE.Vector3() } }]),
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
     });
     mat.uniforms.uTime = uTime; mat.uniforms.uSunDir = { value: sunDir };

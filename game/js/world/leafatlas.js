@@ -52,7 +52,13 @@ const DRAW = {
       line(rng() * S, 1 + Math.floor(rng() * 2), 0.006 + rng() * 0.012, rng() * 6.28,
         light ? `rgba(160,140,115,${0.10 + rng() * 0.16})` : `rgba(40,30,22,${0.10 + rng() * 0.2})`, (0.008 + rng() * 0.03) * S);
     }
-    for (let i = 0; i < 16; i++) line(rng() * S, 1 + Math.floor(rng() * 2), 0.01 + rng() * 0.015, rng() * 6.28, 'rgba(20,14,9,0.55)', (0.003 + rng() * 0.005) * S);
+    for (let i = 0; i < 34; i++) line(rng() * S, 1 + Math.floor(rng() * 3), 0.01 + rng() * 0.02, rng() * 6.28, 'rgba(18,12,8,0.62)', (0.003 + rng() * 0.006) * S); // deep fissures
+    for (let i = 0; i < 40; i++) line(rng() * S, 1 + Math.floor(rng() * 2), 0.008 + rng() * 0.02, rng() * 6.28, `rgba(175,150,120,${0.10 + rng() * 0.14})`, (0.003 + rng() * 0.006) * S); // lit ridge crests
+    for (let i = 0; i < 26; i++) { // short horizontal growth checks across the ridges
+      const x = rng() * S, y = rng() * S, w = (0.02 + rng() * 0.05) * S;
+      c.fillStyle = 'rgba(22,15,10,0.35)';
+      for (const ox of [-S, 0, S]) c.fillRect(x + ox, y, w, (0.002 + rng() * 0.004) * S);
+    }
     for (let i = 0; i < 90; i++) { // mottled lichen / moss, very faint
       const x = rng() * S, y = rng() * S, r = (0.02 + rng() * 0.05) * S;
       c.fillStyle = rng() < 0.6 ? 'rgba(85,110,55,0.10)' : 'rgba(170,170,150,0.09)';

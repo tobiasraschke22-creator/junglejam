@@ -8,15 +8,17 @@ attribute vec3 aCol;
 attribute float aSize;
 attribute float aAlpha;
 attribute float aHard;
+attribute float aSeed;
 uniform float uScale;
 varying vec3 vCol;
 varying float vAlpha;
 varying float vHard;
+varying float vSeed;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = clamp(aSize * uScale / max(0.1, -mv.z), 0.0, 220.0);
-  vCol = aCol; vAlpha = aAlpha; vHard = aHard;
+  vCol = aCol; vAlpha = aAlpha; vHard = aHard; vSeed = aSeed;
 }`;
 const FRAG = `
 varying vec3 vCol;
@@ -33,13 +35,44 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Richer soft sprites (medium/high): rotated noise billow + slight darkening towards the edge; hard chips unchanged.
+const FRAG_RICH = `
+varying vec3 vCol;
+varying float vAlpha;
+varying float vHard;
+varying float vSeed;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float d = length(p) * 2.0;
+  float hard = step(d, 0.95);
+  float a, k = 1.0;
+  if (vHard > 0.5) a = hard * vAlpha;
+  else {
+    float cs = cos(vSeed * 6.2831), sn = sin(vSeed * 6.2831);
+    vec2 q = mat2(cs, -sn, sn, cs) * p;
+    float n = vn(q * 6.0 + vSeed * 29.0) * 0.6 + vn(q * 13.0 + vSeed * 7.0) * 0.4;
+    a = smoothstep(1.0, 0.2, d * (1.0 + (n - 0.5) * 0.8)) * vAlpha * (0.65 + 0.5 * n);
+    k = 0.88 + 0.24 * n;
+  }
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(vCol * k, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 const _c = new THREE.Color();
 const _v2 = new THREE.Vector2();
 const rnd = Math.random;
 
 export function createFx(ctx) {
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-  const size = new Float32Array(N), alpha = new Float32Array(N), hard = new Float32Array(N);
+  const size = new Float32Array(N), alpha = new Float32Array(N), hard = new Float32Array(N), seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) seed[i] = Math.random();
   const vel = new Float32Array(N * 3), life = new Float32Array(N), maxL = new Float32Array(N);
   const s0 = new Float32Array(N), s1 = new Float32Array(N), grav = new Float32Array(N), drag = new Float32Array(N), a0 = new Float32Array(N);
   for (let i = 0; i < N; i++) pos[i * 3 + 1] = -1000;
@@ -52,8 +85,9 @@ export function createFx(ctx) {
   geo.setAttribute('aSize', dyn(size, 1));
   geo.setAttribute('aAlpha', dyn(alpha, 1));
   geo.setAttribute('aHard', dyn(hard, 1));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 600 } }, vertexShader: VERT, fragmentShader: FRAG,
+    uniforms: { uScale: { value: 600 } }, vertexShader: VERT, fragmentShader: ctx.quality?.key === 'low' ? FRAG : FRAG_RICH,
     transparent: true, depthWrite: false,
   });
   const points = new THREE.Points(geo, mat);

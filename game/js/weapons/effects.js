@@ -16,9 +16,9 @@ const r = (a, b) => a + Math.random() * (b - a);
 export function createEffects(ctx) {
   const scene = ctx.scene;
   const low = ctx.quality.key === 'low';
-  const normal = new Particles(scene, low ? 420 : 760, false);
-  const add = new Particles(scene, low ? 220 : 380, true);
-  const decals = createDecals(scene, low ? 56 : 110);
+  const normal = new Particles(scene, low ? 420 : 760, false, !low);
+  const add = new Particles(scene, low ? 220 : 380, true, !low);
+  const decals = createDecals(scene, low ? 56 : 110, ctx.settings?.timeOfDay);
   const tracers = createTracers(scene, low ? 24 : 44);
   const flashes = createWorldFlashes(scene, 10);
   const rings = createRings(scene, 4);
@@ -31,6 +31,7 @@ export function createEffects(ctx) {
 
   const _v = new THREE.Vector3();
   const _t = new THREE.Vector3();
+  const _l = new THREE.Vector3();
 
   function glow(pos, intensity, decay, color, dist) {
     if (intensity < lightI * 0.9) return;
@@ -200,6 +201,12 @@ export function createEffects(ctx) {
     },
 
     update(dt) {
+      if (!low) {
+        const sun = ctx.render.sun;
+        _l.copy(sun.position).sub(sun.target.position).normalize().transformDirection(ctx.camera.matrixWorldInverse);
+        const k = Math.min(1, sun.intensity / 2.5) * 0.5;
+        normal.setLight(_l.x, -_l.y, k); add.setLight(0, 0, 0);
+      }
       normal.update(dt, ctx.camera, ctx.renderer, scene, heightAt);
       add.update(dt, ctx.camera, ctx.renderer, scene, heightAt);
       decals.update(dt);

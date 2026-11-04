@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { getGrade, patchOutputPass } from './grade.js';
 
 export function createPostFx(ctx) {
   const { renderer, scene, camera } = ctx;
@@ -22,7 +23,9 @@ export function createPostFx(ctx) {
   bloom.setSize = (w, h) => bsz(w / 2, h / 2);
   bloom.setSize(size.x * pr, size.y * pr);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const out = new OutputPass();
+  patchOutputPass(out, ctx.render?.grade || getGrade('jungle', 'day')); // colour grade folded into the existing output pass
+  composer.addPass(out);
 
   // keep in sync with the adaptive resolution (renderer.setPixelRatio is changed at runtime)
   const origRender = composer.render.bind(composer);

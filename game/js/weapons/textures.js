@@ -56,32 +56,43 @@ export function flashSideTexture() {
   return tex(c);
 }
 
-/** Bullet hole: dark centre with a lighter chipped rim. Grayscale, tinted per instance. */
+/** Bullet hole (128 px): ragged dark hole, soft smoky scorch halo, radial cracks and a chipped pale rim. Grayscale, tinted per instance. */
 export function holeTexture() {
-  const [c, g] = canvas(64, 64);
-  g.translate(32, 32);
-  let r = g.createRadialGradient(0, 0, 0, 0, 0, 30);
-  r.addColorStop(0, 'rgba(255,255,255,0)');
-  r.addColorStop(0.35, 'rgba(255,255,255,0.0)');
-  r.addColorStop(0.55, 'rgba(255,255,255,0.35)');
-  r.addColorStop(0.8, 'rgba(255,255,255,0.12)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r;
-  g.fillRect(-32, -32, 64, 64);
-  r = g.createRadialGradient(0, 0, 0, 0, 0, 12);
-  r.addColorStop(0, 'rgba(0,0,0,1)');
-  r.addColorStop(0.55, 'rgba(0,0,0,0.95)');
-  r.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = r;
-  g.beginPath(); g.arc(0, 0, 12, 0, Math.PI * 2); g.fill();
-  // cracks / scorch streaks
-  g.strokeStyle = 'rgba(0,0,0,0.4)';
-  g.lineWidth = 1;
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.4, l = 14 + (i * 7) % 12;
-    g.beginPath(); g.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke();
+  const N = 128, [c, g] = canvas(N, N);
+  let seed = 7;
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  g.translate(N / 2, N / 2);
+  // smoky halo (irregular, faint)
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * 6.28, d = rnd() * 6, r = 20 + rnd() * 16;
+    const gr = g.createRadialGradient(Math.cos(a) * d, Math.sin(a) * d, 0, Math.cos(a) * d, Math.sin(a) * d, r);
+    gr.addColorStop(0, 'rgba(0,0,0,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(-N / 2, -N / 2, N, N);
   }
-  return tex(c, false);
+  // pale chipped rim (white = tinted material colour, reads as a lighter lip of broken surface)
+  const rim = g.createRadialGradient(0, 0, 8, 0, 0, 27);
+  rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(0.45, 'rgba(255,255,255,0.5)'); rim.addColorStop(0.75, 'rgba(255,255,255,0.16)'); rim.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rim; g.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = (i / 24) * 6.283, r = 25 + rnd() * 6; i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  g.closePath(); g.fill();
+  // radial cracks with a few forks
+  g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * 6.283 + rnd() * 0.5, l = 16 + rnd() * 16;
+    g.lineWidth = 1.2 + rnd() * 0.8;
+    g.beginPath(); g.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); g.lineTo(Math.cos(a + 0.08) * l * 0.6, Math.sin(a + 0.08) * l * 0.6); g.lineTo(Math.cos(a - 0.05) * l, Math.sin(a - 0.05) * l); g.stroke();
+    if (rnd() < 0.6) { g.lineWidth = 0.8; g.beginPath(); g.moveTo(Math.cos(a) * l * 0.55, Math.sin(a) * l * 0.55); g.lineTo(Math.cos(a + 0.5) * l * 0.85, Math.sin(a + 0.5) * l * 0.85); g.stroke(); }
+  }
+  // the hole: ragged outline, deep black centre
+  g.fillStyle = 'rgba(0,0,0,0.96)'; g.beginPath();
+  for (let i = 0; i <= 18; i++) { const a = (i / 18) * 6.283, r = 9.5 + rnd() * 3.6; i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  g.closePath(); g.fill();
+  const edge = g.createRadialGradient(0, 0, 6, 0, 0, 14);
+  edge.addColorStop(0, 'rgba(0,0,0,0.55)'); edge.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = edge; g.beginPath(); g.arc(0, 0, 14, 0, 6.283); g.fill();
+  const t = tex(c, false);
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
 }
 
 /** Wood grain for the sniper stock. */

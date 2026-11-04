@@ -19,29 +19,35 @@ function tile(size, fn, aniso) {
 export function buildCityTiles(size, aniso) {
   const asphalt = tile(size, (u, v, o) => {
     const n = fbm(u, v, 6, 6, 4, 3), f = fbm(u, v, 64, 64, 2, 8), sp = hash2(Math.floor(u * size), Math.floor(v * size), 4);
-    let t = 0.3 + (n - 0.5) * 0.22 + (f - 0.5) * 0.16;
-    if (sp > 0.965) t += 0.22;
+    const patch = fbm(u, v, 3, 3, 3, 61), tyre = Math.max(0, fbm(u, v, 2, 14, 3, 67) - 0.56);        // repair patches, tyre polish
+    let t = 0.3 + (n - 0.5) * 0.18 + (f - 0.5) * 0.14;
+    if (sp > 0.955) t += 0.2 * (sp - 0.955) * 22;                                                       // pale aggregate
+    else if (sp < 0.05) t -= 0.07;                                                                      // dark tar pits
+    if (patch > 0.62) t *= 0.78;                                                                        // darker patches
+    t -= tyre * 0.1;
     const crack = Math.abs(fbm(u, v, 5, 5, 3, 51) - 0.5);
-    if (crack < 0.012) t *= 0.55;
-    t = clamp01(t) * 255; o[0] = t; o[1] = t * 0.99; o[2] = t * 0.97;
+    if (crack < 0.011) t *= 0.5;
+    t = clamp01(t) * 255; o[0] = t * 0.97; o[1] = t * 0.99; o[2] = t * 1.02;
   }, aniso);
   const cobble = tile(size, (u, v, o) => {
     const N = 9, row = Math.floor(v * N), off = row % 2 ? 0.5 : 0;
     const su = (u * N + off) % 1, sv = (v * N) % 1;
-    const id = hash2(Math.floor(u * N + off) % N, row, 9);
+    const id = hash2(Math.floor(u * N + off) % N, row, 9), id2 = hash2(Math.floor(u * N + off) % N, row, 12);
     const dx = Math.abs(su - 0.5) * 2, dz = Math.abs(sv - 0.5) * 2;
     const edge = Math.max(dx, dz) ** 3.0;                     // rounded stone, dark joints
-    const n = fbm(u, v, 24, 24, 2, 11);
-    let k = (0.62 + id * 0.5 + (n - 0.5) * 0.25) * (1 - 0.7 * smooth(0.82, 1.0, edge)) * (1 - 0.18 * edge);
-    k = clamp01(k * 0.62);
-    o[0] = k * 255 * (1 + (id - 0.5) * 0.12); o[1] = k * 250; o[2] = k * 240 * (1 - (id - 0.5) * 0.12);
+    const n = fbm(u, v, 24, 24, 3, 11), g = fbm(u, v, 96, 96, 1, 15);
+    const dome = 1 - 0.22 * (dx * dx + dz * dz) * 0.5;       // slightly domed stone tops
+    let k = (0.7 + id * 0.3 + (n - 0.5) * 0.22 + (g - 0.5) * 0.12) * dome * (1 - 0.72 * smooth(0.8, 1.0, edge));
+    k = clamp01(k * 0.64);
+    const joint = smooth(0.84, 1.0, edge);                    // joint filler: dirt/sand, slightly warmer + damp
+    o[0] = k * 255 * (1 + (id2 - 0.5) * 0.1) + joint * 6; o[1] = k * 250; o[2] = k * 242 * (1 - (id2 - 0.5) * 0.1);
   }, aniso);
   const paver = tile(size, (u, v, o) => {
     const su = (u * 2) % 1, sv = (v * 4) % 1, row = Math.floor(v * 4), id = hash2(Math.floor(u * 2), row, 17);
     const joint = su < 0.02 || sv < 0.04 ? 0.55 : 1;
-    const n = fbm(u, v, 12, 12, 3, 23), f = fbm(u, v, 80, 80, 2, 29);
-    const k = clamp01((0.62 + id * 0.16 + (n - 0.5) * 0.18 + (f - 0.5) * 0.12) * joint);
-    o[0] = k * 205; o[1] = k * 203; o[2] = k * 198;
+    const n = fbm(u, v, 12, 12, 3, 23), f = fbm(u, v, 80, 80, 2, 29), stain = Math.max(0, fbm(u, v, 3, 3, 3, 37) - 0.6);
+    const k = clamp01((0.64 + id * 0.12 + (n - 0.5) * 0.16 + (f - 0.5) * 0.14 - stain * 0.3) * joint);
+    o[0] = k * 203; o[1] = k * 204; o[2] = k * 202;
   }, aniso);
   const dirt = tile(size, (u, v, o) => {
     const n = fbm(u, v, 7, 7, 4, 41), f = fbm(u, v, 48, 48, 2, 43);

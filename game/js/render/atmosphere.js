@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { RIVER, riverDist, MAP_ID } from '../world/layout.js';
+import { getGrade, installChunkGrade } from './grade.js';
+import { createBlobShadows } from './blobshadow.js';
 
 const VERT = /* glsl */`
 varying vec3 vDir;
@@ -74,7 +76,7 @@ const TOD = {
 
 /** Berlin: grey concrete bounce light and a paler, hazier horizon instead of the green jungle tones. */
 const CITY_TOD = {
-  day: { hemiGround: 0x8a8c8c, horizon: 0xc3cacf, greyH: 0x858b90, fog: 1.05 },
+  day: { hemiSky: 0xb4cce8, hemiGround: 0x908d88, horizon: 0xc3cacf, greyH: 0x858b90, fog: 1.05 },
   dusk: { hemiGround: 0x5a5250, horizon: 0xdca584, fog: 1.3 },
   night: { hemiGround: 0x232a36, fog: 1.2 },
 };
@@ -106,6 +108,9 @@ export function buildAtmosphere(ctx, uTime) {
   render.hemi.groundColor.set(P.hemiGround);
   render.hemi.intensity = P.hemi;
   ctx.renderer.toneMappingExposure = P.exposure;
+  if (MAP_ID === 'berlin' && q.key !== 'low') { ctx.renderer.toneMapping = THREE.AgXToneMapping; ctx.renderer.toneMappingExposure = P.exposure * 1.12; } // softer shoulder + less saturation for the grey city (low keeps ACES)
+  render.grade = getGrade(MAP_ID, todKey); // high: applied inside OutputPass (postfx.js); medium: baked into the tone-mapping chunk; low: none
+  if (q.key === 'medium') installChunkGrade(render.grade);
   if (!P.shadows && q.key !== 'high') render.sun.castShadow = false; // moonlight only casts shadows on high
   mat0Night = P.night;
   render.sun.shadow.bias = -0.0008;
@@ -124,6 +129,8 @@ export function buildAtmosphere(ctx, uTime) {
   sky.renderOrder = 10; // after opaque geometry: early-z removes hidden sky pixels
   sky.name = 'sky';
   scene.add(sky);
+
+  const blobs = q.key !== 'high' ? createBlobShadows(ctx) : null; // contact shadows where there are no (or only far) sun shadows
 
   let baseDens = dens, viewScale = 1;
   const uwColor = new THREE.Color(0x14382e);
@@ -160,6 +167,7 @@ export function buildAtmosphere(ctx, uTime) {
     tod: todKey, bright: P.bright, sunTint: new THREE.Color(P.sunCol), night: P.night,
     update(dt) {
       sky.position.copy(camera.position);
+      blobs?.update(dt);
       const cp = camera.position;
       const nowUnder = cp.y < MAP.waterLevel - 0.04 && riverDist(cp.x, cp.z) < RIVER.halfWidth + RIVER.bankWidth;
       if (nowUnder !== under) {

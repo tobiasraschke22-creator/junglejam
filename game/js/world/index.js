@@ -37,7 +37,8 @@ export async function buildWorld(ctx) {
   const water = buildWater(ctx, atmo, uTime);
   const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
   const vegMat = makeVegMaterial(atlas, q, uTime);
-  const barkMat = new THREE.MeshLambertMaterial({ map: buildBarkTexture(q.key === 'low' ? 256 : 512, aniso), vertexColors: true, emissive: 0x2a2118 });
+  const barkTex = buildBarkTexture(q.key === 'low' ? 256 : 512, aniso);
+  const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, vertexColors: true, emissive: 0x2a2118, ...(q.key !== 'low' ? { bumpMap: barkTex, bumpScale: 1.4 } : {}) });
   const stoneMat = makeStoneMaterial(ctx);
   const temple = buildTemple(ctx, stoneMat, vegMat);
   const woodMat = makeWoodMaterial(ctx);

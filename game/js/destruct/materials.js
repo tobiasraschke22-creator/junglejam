@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createTextures } from './textures.js';
 import { buildLeafAtlas, buildBarkTexture } from '../world/leafatlas.js';
+import { lumaRough } from './rough.js';
 
 export const BOX_UV = `
 #include <uv_vertex>
@@ -92,7 +93,8 @@ export function createMaterials(ctx) {
   const bump = ctx.quality?.key !== 'low';
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
   const withBump = (map, scale) => (bump ? { bumpMap: map, bumpScale: scale } : {});
-  return {
+  const lr = (m, lo, hi) => (bump ? lumaRough(m, lo, hi) : m); // medium/high only
+  const M = {
     tex: t, uTime,
     wood: patch(std({ map: t.wood, roughness: 0.86, ...withBump(t.wood, 1.6) }), BOX_UV, 1.0),
     stone: patch(std({ map: t.stone, roughness: 0.95, ...withBump(t.stone, 2.2) }), BOX_UV, 0.8),
@@ -107,4 +109,7 @@ export function createMaterials(ctx) {
     barrel: std({ map: t.barrel, roughness: 0.5, metalness: 0.45, ...withBump(t.barrel, 1.0) }),
     foliage: foliageMaterial(ctx, aniso, uTime),
   };
+  for (const k of ['wood', 'stone', 'concrete', 'drum', 'thatch', 'crate', 'sandbag']) lr(M[k]);
+  lr(M.tank, 0.7, 1.15); lr(M.barrel, 0.6, 1.2); lr(M.bamboo, 0.85, 1.05);
+  return M;
 }
