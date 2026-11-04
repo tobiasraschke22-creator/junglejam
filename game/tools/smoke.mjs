@@ -3,7 +3,7 @@
 //
 // Usage: node game/tools/smoke.mjs [--seconds 6] [--query "d=hard&t=5"]
 //                                  [--shot out.png] [--eval "js expression run after start"]
-//                                  [--menu]   (do not autostart, screenshot the menu)
+//                                  [--menu]   (do not autostart, screenshot the menu; --eval runs in the menu)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,6 +71,9 @@ if (!menu) {
   });
 } else {
   await page.waitForTimeout(1500);
+  if (evalExpr) { // menu mode: the expression may click through the menu / options screen; it may return a promise
+    try { result.eval = await page.evaluate(evalExpr); await page.waitForTimeout(400); } catch (e) { errors.push('EVAL ' + e.message); }
+  }
 }
 if (shot) await page.screenshot({ path: shot, timeout: 120000 });
 console.log(JSON.stringify({ url, ...result, errors, logs: logs.slice(0, 15) }, null, 2));

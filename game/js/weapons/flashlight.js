@@ -17,6 +17,6 @@ export function createFlashlight(ctx) {
     k += ((fl.on && !hidden ? 1 : 0) - k) * Math.min(1, dt * 14);
     light.intensity = full * k;
   };
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyL' && !e.repeat) { fl.toggle(); } });
+  window.addEventListener('keydown', (e) => { if (ctx.input?.keyIs(e, 'lamp') && !e.repeat) { fl.toggle(); } });
   return fl;
 }

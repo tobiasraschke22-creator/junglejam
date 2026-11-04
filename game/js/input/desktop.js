@@ -1,36 +1,57 @@
-// Keyboard + mouse (pointer lock) input.
+// Keyboard + mouse (pointer lock) input. Which key does what comes from the bindings (bindings.js, edited in the
+// options menu); the defaults are the keys the game always used. Keyboard and mouse buttons share one "held" set.
+import { ACTIONS, ALT } from './bindings.js';
+
 const MOUSE_SCALE = 0.0022;
 
-export function attachDesktop(state, canvas, getSensitivity) {
-  const keys = new Set();
+export function attachDesktop(state, canvas, getSensitivity, getBindings) {
+  const keys = new Set();   // held codes: KeyboardEvent.code and 'Mouse0'.. (mouse buttons only while the pointer is locked)
+  const bind = () => getBindings() || {};
+  const down = (a) => { const k = bind()[a]; return (!!k && keys.has(k)) || (ALT[a] || []).some((c) => keys.has(c)); };
+
   const update = () => {
-    state.moveY = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-    state.moveX = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    state.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    state.crouch = keys.has('KeyC') || keys.has('ControlLeft');
-    state.useHeld = keys.has('KeyF') || (!state.realism && keys.has('KeyE'));
-    if (state.realism) state.lean = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0);
+    state.moveY = (down('forward') ? 1 : 0) - (down('back') ? 1 : 0);
+    state.moveX = (down('right') ? 1 : 0) - (down('left') ? 1 : 0);
+    state.sprint = down('sprint');
+    state.crouch = down('crouch');
+    state.fire = down('fire');
+    state.aim = down('aim');
+    state.useHeld = down('use') || (!state.realism && down('use2'));
+    if (state.realism) state.lean = (down('leanRight') ? 1 : 0) - (down('leanLeft') ? 1 : 0);
+  };
+
+  // One-frame actions (edge flags), by action id. Realismus switches some of them on or off.
+  const EDGE = {
+    jump: () => { state.jump = true; },
+    reload: () => { state.reload = true; },
+    grenade: () => { state.grenade = true; },
+    use: () => { state.use = true; },
+    use2: () => { if (!state.realism) state.use = true; },
+    special: () => { state.special = true; },
+    ability: () => { state.ability = true; },
+    nextWeapon: () => { if (!state.realism) state.nextWeapon = true; },
+    nextWeaponReal: () => { if (state.realism) state.nextWeapon = true; },
+    slot1: () => { state.slot = 1; },
+    slot2: () => { state.slot = 2; },
+    slot3: () => { state.slot = 3; },
+    pause: () => { state.pause = true; },
+  };
+
+  /** A key or mouse button went down. */
+  const press = (code) => {
+    const b = bind();
+    keys.add(code);
+    for (const a of ACTIONS) {
+      if (EDGE[a.id] && (b[a.id] === code || (ALT[a.id] || []).includes(code))) EDGE[a.id]();
+    }
+    update();
   };
 
   const onKeyDown = (e) => {
     if (e.repeat) return;
-    keys.add(e.code);
-    switch (e.code) {
-      case 'Space': state.jump = true; e.preventDefault(); break;
-      case 'KeyR': state.reload = true; break;
-      case 'KeyG': state.grenade = true; break;
-      case 'KeyE': if (!state.realism) state.use = true; break;
-      case 'KeyF': state.use = true; break;
-      case 'KeyB': case 'KeyX': state.special = true; break;
-      case 'KeyZ': state.ability = true; break;
-      case 'KeyQ': if (!state.realism) state.nextWeapon = true; break;
-      case 'Tab': if (state.realism) state.nextWeapon = true; e.preventDefault(); break;
-      case 'Digit1': state.slot = 1; break;
-      case 'Digit2': state.slot = 2; break;
-      case 'Digit3': state.slot = 3; break;
-      case 'Escape': case 'KeyP': state.pause = true; break;
-    }
-    update();
+    const b = bind();
+    if (e.code === 'Space' || e.code === 'Tab' || e.code === b.jump || e.code === b.nextWeaponReal) e.preventDefault();
+    press(e.code);
   };
   const onKeyUp = (e) => { keys.delete(e.code); update(); };
   const onMouseMove = (e) => {
@@ -41,15 +62,11 @@ export function attachDesktop(state, canvas, getSensitivity) {
   };
   const onMouseDown = (e) => {
     if (document.pointerLockElement !== canvas) return;
-    if (e.button === 0) state.fire = true;
-    if (e.button === 2) state.aim = true;
+    press('Mouse' + e.button);
   };
-  const onMouseUp = (e) => {
-    if (e.button === 0) state.fire = false;
-    if (e.button === 2) state.aim = false;
-  };
+  const onMouseUp = (e) => { keys.delete('Mouse' + e.button); update(); };
   const onWheel = (e) => { if (document.pointerLockElement === canvas && Math.abs(e.deltaY) > 2) state.nextWeapon = true; };
-  const onBlur = () => { keys.clear(); state.fire = false; state.aim = false; update(); };
+  const onBlur = () => { keys.clear(); update(); };
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -64,5 +81,7 @@ export function attachDesktop(state, canvas, getSensitivity) {
     lock() { canvas.requestPointerLock?.()?.catch?.(() => {}); },
     unlock() { if (document.pointerLockElement) document.exitPointerLock(); },
     get locked() { return document.pointerLockElement === canvas; },
+    /** Recompute held actions after the bindings changed (options menu while paused). */
+    refresh: update,
   };
 }

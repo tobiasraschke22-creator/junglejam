@@ -7,6 +7,7 @@
   <title>Jungle Strike</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/hud.css">
+  <link rel="stylesheet" href="css/options.css">
   <script type="importmap">
   {
     "imports": {
@@ -31,6 +32,7 @@
         <div class="brand-tag">TAKTISCHER SHOOTER</div>
         <h1><span class="w1">JUNGLE</span><span class="w2">STRIKE</span></h1>
         <p class="sub">Team gegen Team &middot; zerst&ouml;rbare Umgebung</p>
+        <p class="hint" id="controls-hint"></p>
       </div>
       <div class="opts">
         <div class="pair">
@@ -84,44 +86,8 @@
             <option value="8">8 gegen 8</option>
           </select>
         </div>
-        <div class="field"><span class="fl">Grafik</span>
-          <div class="seg" data-for="opt-quality">
-            <button type="button" data-v="auto">Auto</button><button type="button" data-v="low">Niedrig</button><button type="button" data-v="medium">Mittel</button><button type="button" data-v="high">Hoch</button>
-          </div>
-          <select id="opt-quality">
-            <option value="auto" selected>Automatisch</option>
-            <option value="low">Niedrig</option>
-            <option value="medium">Mittel</option>
-            <option value="high">Hoch</option>
-          </select>
-        </div>
-        <div class="pair">
-        <div class="field"><span class="fl">Wetter</span>
-          <div class="seg" data-for="opt-weather">
-            <button type="button" data-v="random">Zufall</button><button type="button" data-v="clear">Sonne</button><button type="button" data-v="rain">Gewitter</button>
-          </div>
-          <select id="opt-weather">
-            <option value="random" selected>Zufall</option>
-            <option value="clear">Sonne</option>
-            <option value="rain">Gewitter</option>
-          </select>
-        </div>
-        <div class="field"><span class="fl">Tageszeit</span>
-          <div class="seg" data-for="opt-time">
-            <button type="button" data-v="day">Tag</button><button type="button" data-v="dusk">Abend</button><button type="button" data-v="night">Nacht</button>
-          </div>
-          <select id="opt-time">
-            <option value="day" selected>Tag</option>
-            <option value="dusk">Abend</option>
-            <option value="night">Nacht</option>
-          </select>
-        </div>
-        </div>
-        <label class="field sens">Empfindlichkeit
-          <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1">
-        </label>
         <button id="btn-play" class="big">SPIELEN</button>
-        <p class="hint" id="controls-hint"></p>
+        <button id="btn-options" type="button">OPTIONEN</button>
         <p class="loading hidden" id="loading">Karte wird geladen &hellip;</p>
       </div>
     </div>
@@ -131,8 +97,18 @@
     <div class="panel">
       <h2>Pause</h2>
       <button id="btn-resume" class="big">WEITER</button>
+      <button id="btn-options-pause">OPTIONEN</button>
       <button id="btn-perf">LEISTUNGSBERICHT</button>
       <button id="btn-quit">Hauptmenü</button>
+    </div>
+  </div>
+
+  <div id="options" class="overlay hidden">
+    <div class="panel opt-panel">
+      <h2>Optionen</h2>
+      <div id="opt-tabs" class="opt-tabs"></div>
+      <div id="opt-body" class="opt-body"></div>
+      <button id="opt-back" class="big">ZUR&Uuml;CK</button>
     </div>
   </div>
 
@@ -159,5 +135,6 @@
 
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/ui/menu.js"></script>
+  <script type="module" src="js/ui/options.js"></script>
 </body>
 </html>

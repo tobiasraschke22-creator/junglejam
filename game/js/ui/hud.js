@@ -1,5 +1,6 @@
 // HUD: scores/timer, health, weapon/ammo, crosshair, death screen. Effects in hud-fx.js, map in minimap.js.
 import { TEAMS } from '../config.js';
+import { codeLabel } from '../input/bindings.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 
@@ -44,7 +45,14 @@ const HTML = `
   <div class="d-count"></div>
 </div>`;
 
+/** Label of the key that enters / leaves vehicles (second use key without Realismus, as before: E). */
+function useKeyLabel(ctx) {
+  const k = ctx.settings.keys || {};
+  return codeLabel(ctx.input?.state.realism ? k.use : (k.use2 || k.use) || 'KeyE');
+}
+
 export function createHUD(ctx) {
+  const useKey = () => useKeyLabel(ctx);
   const root = document.getElementById('hud');
   root.innerHTML = HTML;
   const q = (s) => root.querySelector(s);
@@ -186,7 +194,7 @@ export function createHUD(ctx) {
       pips.forEach((n, i) => flag(n, 'lit', i < lit));
       flag(E.streak, 'ready', !!sp.ready);
       if (sp.ready && !wasReady) {
-        text(E.toast, 'ARTILLERIE BEREIT – Taste B');
+        text(E.toast, 'ARTILLERIE BEREIT – Taste ' + codeLabel(ctx.settings.keys?.special || 'KeyB'));
         E.toast.classList.remove('go'); void E.toast.offsetWidth; E.toast.classList.add('go');
       }
       wasReady = !!sp.ready;
@@ -210,11 +218,12 @@ export function createHUD(ctx) {
       flag(E.vRelBar, 'on', hasRel);
       if (hasRel) { E.vRel.style.width = (Math.max(0, Math.min(1, vi.reload)) * 100).toFixed(0) + '%'; flag(E.vRel, 'rdy', vi.reload >= 1); }
       vehCross = !!vi.crosshair;
-      text(E.vHint, hasRel ? 'E – Aussteigen · LMB Kanone · RMB MG' : 'E – Aussteigen');
+      const uk = useKey();
+      text(E.vHint, hasRel ? `${uk} – Aussteigen · ${codeLabel(ctx.settings.keys?.fire || 'Mouse0')} Kanone · ${codeLabel(ctx.settings.keys?.aim || 'Mouse2')} MG` : `${uk} – Aussteigen`);
     }
     let near = false;
     if (!driving && p.alive) { try { near = !!ctx.vehicles?.nearest?.(p, 3); } catch (e) { near = false; } }
-    text(E.useHint, near ? 'E – Einsteigen' : '');
+    text(E.useHint, near ? `${useKey()} – Einsteigen` : '');
     flag(E.useHint, 'on', near);
 
     // crosshair

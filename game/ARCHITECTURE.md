@@ -11,7 +11,7 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 ## Der Kontext `ctx` (in `js/main.js` gebaut, an alle Systeme gereicht)
 | Feld | Inhalt |
 |---|---|
-| `settings` | `{ difficulty: 'easy'|'medium'|'hard'|'elite', teamSize, quality, sensitivity }` |
+| `settings` | `{ difficulty: 'easy'|'medium'|'hard'|'elite', teamSize, quality ('auto'|'low'|'medium'|'high'|'custom'), gfx (Einzelwerte, nur bei 'custom'), sensitivity, weather, mode, timeOfDay, map, realism, keys (Tasten-Belegung) }` |
 | `quality` | Preset aus `config.js QUALITY` + `{ key, auto }` |
 | `events` | Event-Bus (`on/off/emit`), Ereignisliste in `js/core/events.js` |
 | `physics` | `js/core/physics.js` (Gelände, Kollider, Raycast, Sichtlinie) |
@@ -78,3 +78,9 @@ startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS,
 - `destruct/rough.js` `lumaRough(mat)`: Rauheit aus der Albedo-Helligkeit (kein zusätzlicher Texturzugriff), nur Mittel/Hoch.
 - Partikel: `weapons/particles.js` + `destruct/fx.js` haben ab Mittel einen „reichen“ Fragment-Shader (Rauschen, Sonnen-Seitenlicht, heißer Kern); Niedrig nutzt den alten.
 - `render/envmap.js`: kleine Reflexions-Sonde (PMREM, je Karte + Tageszeit getönt), nur Mittel/Hoch, nur per Material an Metall/Glas/Fass/Panzerlack gehängt (kein `scene.environment`, kein Zeichenaufruf, kein Pass). Aufruf in `destruct/materials.js` (`M.env`) und `city-mat.js`.
+
+## Optionen & Tastenbelegung (`js/ui/options*.js`, `js/input/bindings.js`)
+- Hauptmenü zeigt nur Karte, Modus, Schwierigkeit, Teamgröße, Realismus, Spielen, Optionen. Wetter, Tageszeit, Empfindlichkeit, Grafik und Tasten liegen im Optionen-Bildschirm (`#options`, auch aus dem Pausemenü; Esc oder Zurück schließt). Tabs: Grafik (`options-graphics.js`), Steuerung (`options-keys.js`), Spiel (`options.js`).
+- `ui/options-store.js`: `opts` (weather, timeOfDay, sensitivity, quality, gfx, keys), Laden aus `localStorage 'js-settings'` + URL (`q`, `w`, `tod`, `s`; `d` in der URL = gespeicherte Werte ignorieren, außer Tasten/gfx), `writeStored(patch)` mischt in den Save (nichts geht verloren). Jede Änderung im Bildschirm wird sofort gespeichert und per `onOptionsChange` gemeldet.
+- Grafik: Voreinstellungen Auto/Niedrig/Mittel/Hoch + „Eigene“ (`quality:'custom'`, `render/custom-quality.js`: Schatten, Sichtweite 110/160/230, Pflanzen 0,35/0,65/1, Auflösung 50/70/85/100 %, Nachbearbeitung; fest, keine Auto-Anpassung). Eine Einzeländerung schaltet auf Eigene. `pickQuality(setting, gfx)`. Im Spiel gelten Grafik-Änderungen erst ab dem nächsten Start.
+- Tasten: `input/bindings.js` (`ACTIONS`, Standardwerte = die bisherigen Tasten, feste Zweittasten `ALT`: Pfeile, Strg links, Shift rechts, X, P). Codes = `KeyboardEvent.code` oder `Mouse0..4`. `ctx.settings.keys` ist dasselbe Objekt wie `opts.keys` (Änderung im Pausemenü wirkt sofort). `desktop.js` liest sie; Systeme mit eigenem keydown fragen `ctx.input.keyIs(e, 'lamp'|'melee'|'inspect'|'slot4')`. Neue Aktion: in `ACTIONS` eintragen (+ in `desktop.js EDGE` oder `update`).

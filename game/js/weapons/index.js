@@ -79,9 +79,10 @@ export function createWeapons(ctx) {
   }
   // V = explicit knife swing (desktop), only while a round is running
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Digit4' && !e.repeat && !ctx.paused && ctx.input && ctx.player && ctx.player.alive) { ctx.input.state.slot = 4; return; }
-    if (e.code === 'KeyI' && !e.repeat && !ctx.paused && ctx.player && ctx.player.alive && !(ctx.match && ctx.match.over)) { st.inspectReq = true; return; }
-    if (e.code !== 'KeyV' || e.repeat || ctx.paused || (ctx.match && ctx.match.over)) return;
+    const is = (a) => !!ctx.input && ctx.input.keyIs(e, a);
+    if (is('slot4') && !e.repeat && !ctx.paused && ctx.input && ctx.player && ctx.player.alive) { ctx.input.state.slot = 4; return; }
+    if (is('inspect') && !e.repeat && !ctx.paused && ctx.player && ctx.player.alive && !(ctx.match && ctx.match.over)) { st.inspectReq = true; return; }
+    if (!is('melee') || e.repeat || ctx.paused || (ctx.match && ctx.match.over)) return;
     if (ctx.player && ctx.player.alive) st.meleeReq = true;
   });
   ctx.events.on('spawn', (e) => { if (e.actor && e.actor.isPlayer) onSpawn(e.actor); });

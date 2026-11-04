@@ -3,8 +3,11 @@
 import { QUALITY } from '../config.js';
 import { detectStartPreset } from './hwdetect.js';
 import { createAutoQuality } from './autoquality.js';
+import { customQuality } from './custom-quality.js';
 
-export function pickQuality(setting) {
+/** setting: 'auto' | 'low' | 'medium' | 'high' | 'custom' (then `gfx` = the individual controls, see custom-quality.js). */
+export function pickQuality(setting, gfx) {
+  if (setting === 'custom') return customQuality(gfx);
   if (setting && setting !== 'auto' && QUALITY[setting]) return { key: setting, auto: false, ...QUALITY[setting] };
   const detect = detectStartPreset();
   return { key: detect.key, auto: true, ...QUALITY[detect.key], detect };

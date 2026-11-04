@@ -1,0 +1,39 @@
+/* Options screen (js/ui/options*.js) – same military jungle look as the main menu */
+#btn-options { font-size: 15px; letter-spacing: 3px; padding: 11px; background: rgba(30, 44, 26, 0.85); }
+#btn-options:hover, #btn-options-pause:hover { border-color: var(--warm); }
+.menu-panel .brand .hint { text-align: left; margin-top: 18px; max-width: 34ch; font-size: 12px; }
+
+#options { z-index: 70; background: radial-gradient(ellipse at 30% 40%, #14301a, #050c07); }
+.opt-panel { max-width: 1200px; max-height: 100%; gap: 12px; padding: 18px 24px; }
+.opt-panel h2 { margin: 0; font-size: 22px; }
+.opt-tabs { display: flex; gap: 6px; }
+.opt-tabs button { flex: 1; min-height: 42px; padding: 8px 4px; font-size: 14px; color: #c8d6c0; background: rgba(30, 44, 26, 0.85); }
+.opt-tabs button.on { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b1004; border-color: #ffd08a; }
+.opt-body { display: flex; flex-direction: column; gap: 10px; min-height: min(430px, 56vh); overflow-y: auto; padding-right: 2px; } /* fixed height: the tab bar does not jump between tabs */
+.opt-narrow { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 880px; margin: 0 auto; }
+.opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+.opt-h { margin: 8px 0 2px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--warm); font-weight: 800; }
+.opt-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.opt-note.warn { color: var(--accent2); }
+#opt-back { align-self: center; width: 260px; max-width: 100%; margin-top: 4px; font-size: 18px; }
+.opt-body .field.sens { gap: 12px; }
+.opt-body .field.sens input[type=range] { flex: 1 1 auto; max-width: none; }
+.sens-val { min-width: 2.4em; text-align: right; color: var(--text); font-size: 14px; }
+
+/* key bindings: four columns on wide screens, fewer on narrow ones */
+.keys-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 26px; align-items: start; }
+.keys-sec .opt-h { margin-top: 2px; padding-bottom: 4px; border-bottom: 1px solid rgba(255, 157, 46, 0.25); }
+.key-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 1px 0; }
+.key-row .kl { font-size: 13px; color: var(--text); line-height: 1.2; }
+.key-row .kl small { color: var(--muted); font-size: 11px; }
+.keybtn { flex: 0 0 116px; min-height: 30px; padding: 4px 6px; font-size: 13px; letter-spacing: 0; text-transform: none; color: #eef5e9; background: rgba(30, 44, 26, 0.85); }
+.keybtn:hover { border-color: var(--warm); }
+.keybtn.unset { color: var(--muted); }
+.keybtn.wait { border-color: var(--warm); color: #ffd08a; background: rgba(90, 50, 10, 0.7); animation: keywait 0.9s ease-in-out infinite; }
+@keyframes keywait { 50% { box-shadow: 0 0 0 2px rgba(255, 157, 46, 0.45); } }
+.keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.keys-foot .opt-note { flex: 1; }
+.keys-foot .reset { flex: 0 0 auto; font-size: 13px; padding: 7px 14px; }
+
+@media (max-width: 1100px) { .keys-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 720px) { .opt-grid { grid-template-columns: 1fr; } }

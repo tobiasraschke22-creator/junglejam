@@ -1,4 +1,4 @@
-// Shared input state. Desktop (desktop.js) writes into it.
+// Shared input state. Desktop (desktop.js) writes into it; which key sets which flag comes from bindings.js (options menu).
 // Gameplay code only reads it. Edge flags (jump, reload, grenade, nextWeapon, slot, crouchToggle)
 // are true for exactly one frame; look deltas accumulate between frames and are reset in endFrame().
 export function createInputState() {
@@ -15,13 +15,13 @@ export function createInputState() {
     reload: false,     // edge
     grenade: false,    // edge
     nextWeapon: false, // edge
-    slot: 0,           // edge: 1..3 to pick a weapon slot, 0 = none
+    slot: 0,           // edge: 1..4 to pick a weapon slot, 0 = none
     pause: false,      // edge
     use: false,        // edge: enter/leave vehicle (E key)
     special: false,    // edge: call in the earned special (artillery strike; B key)
     lamp: false,       // edge: flashlight toggle (L key LAMPE)
     ability: false,    // edge: class ability (Z key FÄHIGKEIT) – js/classes
-    lean: 0,           // realism: -1 lean left, +1 lean right (held; Q/E)
+    lean: 0,           // realism: -1 lean left, +1 lean right (held; default Q/E)
     realism: false,    // set by main.js (settings.realism === 'tactical'): Q/E lean, Tab = next weapon, F = use
     useHeld: false,    // held: E/F key (revive / repair)
   };

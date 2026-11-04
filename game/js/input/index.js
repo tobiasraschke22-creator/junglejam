@@ -1,14 +1,20 @@
 // Input manager: keyboard + mouse (desktop.js) writing into one shared state (see state.js).
+// Key bindings live in ctx.settings.keys (see bindings.js); the options menu edits that object while the game runs.
 import { createInputState, endFrame } from './state.js';
 import { attachDesktop } from './desktop.js';
+import { normalizeBindings } from './bindings.js';
 
 export function createInput(ctx) {
   const state = createInputState();
-  const desktop = attachDesktop(state, ctx.renderer.domElement, () => ctx.settings.sensitivity);
+  if (!ctx.settings.keys) ctx.settings.keys = normalizeBindings(null);
+  const bindings = () => ctx.settings.keys;
+  const desktop = attachDesktop(state, ctx.renderer.domElement, () => ctx.settings.sensitivity, bindings);
 
   return {
     state,
     desktop,
+    /** Is this KeyboardEvent the key bound to `action`? (for the few systems that listen to keydown themselves) */
+    keyIs(e, action) { const k = bindings()[action]; return !!k && e.code === k; },
     /** Grab the mouse when a match is running, release it otherwise. */
     setActive(active) {
       if (active) desktop.lock(); else desktop.unlock();

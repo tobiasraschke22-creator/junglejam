@@ -1,0 +1,82 @@
+// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel.
+// Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
+import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
+import { buildGraphics } from './options-graphics.js';
+import { buildKeys, cancelCapture, controlsHint } from './options-keys.js';
+import { loadLayoutLabels } from '../input/bindings.js';
+import { el, segField } from './options-ui.js';
+
+const $ = (id) => document.getElementById(id);
+const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel']];
+let tab = 'gfx', inGame = false;
+
+function buildGame(root) {
+  const commit = () => { saveOptions(); notifyOptions(); redraw(); };
+  const grid = el('div', 'opt-grid');
+  grid.appendChild(segField('Wetter', [['random', 'Zufall'], ['clear', 'Sonne'], ['rain', 'Gewitter']], opts.weather, (v) => { opts.weather = v; commit(); }));
+  grid.appendChild(segField('Tageszeit', [['day', 'Tag'], ['dusk', 'Abend'], ['night', 'Nacht']], opts.timeOfDay, (v) => { opts.timeOfDay = v; commit(); }));
+  root.appendChild(grid);
+  const f = el('label', 'field sens');
+  const val = el('span', 'sens-val', opts.sensitivity.toFixed(1));
+  f.append(el('span', 'fl', 'Maus-Empfindlichkeit'), val);
+  const range = el('input');
+  Object.assign(range, { type: 'range', min: '0.3', max: '2.5', step: '0.1', value: String(opts.sensitivity) });
+  range.addEventListener('input', () => {
+    opts.sensitivity = parseFloat(range.value);
+    val.textContent = opts.sensitivity.toFixed(1);
+    saveOptions(); notifyOptions(); // no redraw: the slider keeps its grip
+  });
+  f.appendChild(range);
+  root.appendChild(f);
+  if (inGame) root.appendChild(el('p', 'opt-note warn', 'Wetter und Tageszeit gelten ab dem nächsten Spielstart. Die Empfindlichkeit wirkt sofort.'));
+}
+
+function redraw() {
+  const body = $('opt-body');
+  if (!body) return;
+  body.replaceChildren();
+  for (const b of $('opt-tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
+  if (tab === 'keys') { buildKeys(body, { redraw }); return; }
+  const col = el('div', 'opt-narrow');
+  body.appendChild(col);
+  if (tab === 'gfx') buildGraphics(col, { inGame, redraw });
+  else buildGame(col);
+}
+
+function setTab(t) { cancelCapture(); tab = t; redraw(); }
+
+/** Show the screen. `game` = opened from the pause menu (notes: graphics apply at the next match start). */
+export function openOptions({ game = false } = {}) {
+  inGame = game;
+  $('options').classList.remove('hidden');
+  redraw();
+}
+
+export function closeOptions() {
+  cancelCapture();
+  $('options').classList.add('hidden');
+}
+
+const isOpen = () => !$('options').classList.contains('hidden');
+
+function init() {
+  const tabs = $('opt-tabs');
+  for (const [id, text] of TABS) {
+    const b = el('button', '', text);
+    b.type = 'button'; b.dataset.tab = id;
+    b.addEventListener('click', () => setTab(id));
+    tabs.appendChild(b);
+  }
+  $('opt-back').addEventListener('click', closeOptions);
+  $('btn-options')?.addEventListener('click', () => openOptions());
+  $('btn-options-pause')?.addEventListener('click', () => openOptions({ game: true }));
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && isOpen()) { e.preventDefault(); closeOptions(); } });
+  const hint = () => { const h = $('controls-hint'); if (h) h.textContent = controlsHint(); };
+  onOptionsChange(hint);
+  loadLayoutLabels(() => { hint(); if (isOpen()) redraw(); });
+  hint();
+}
+init();
+
+// Test / debug access (same pattern as window.__game)
+if (new URLSearchParams(location.search).has('test')) window.__options = { openOptions, closeOptions, opts };

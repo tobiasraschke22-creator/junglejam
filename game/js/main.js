@@ -17,6 +17,7 @@ import { createWeapons } from './weapons/index.js';
 import { createClasses } from './classes/index.js';
 import { createInput } from './input/index.js';
 import { createHUD } from './ui/hud.js';
+import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
 import { createAudio } from './audio/index.js';
 import { Player } from './player/player.js';
@@ -41,40 +42,40 @@ window.addEventListener('error', (e) => showError(e.message + (e.filename ? ` ($
 window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.message || e.reason)));
 
 // ------------------------------------------------------------------ menu
+// Main-menu fields live in the (hidden) selects; weather, time of day, sensitivity, graphics and keys live in the
+// options screen (ui/options-store.js `opts`, saved immediately). Both end up in one settings object per match.
 function readSettings() {
   return {
     difficulty: $('opt-difficulty').value,
     teamSize: parseInt($('opt-teamsize').value, 10),
-    quality: $('opt-quality').value,
-    sensitivity: parseFloat($('opt-sens').value),
-    weather: $('opt-weather').value === 'random' ? undefined : $('opt-weather').value,
+    quality: opts.quality,
+    gfx: { ...opts.gfx },
+    sensitivity: opts.sensitivity,
+    weather: opts.weather === 'random' ? undefined : opts.weather,
     mode: $('opt-mode').value,
-    timeOfDay: $('opt-time').value,
+    timeOfDay: opts.timeOfDay,
     map: $('opt-map').value,
     realism: $('opt-realism').value,
+    keys: opts.keys,   // same object as in the options screen: changes in the pause menu act at once
   };
 }
 
 function applyParamsToMenu() {
-  const map = { d: 'opt-difficulty', t: 'opt-teamsize', q: 'opt-quality', s: 'opt-sens', w: 'opt-weather', m: 'opt-mode', tod: 'opt-time', map: 'opt-map', real: 'opt-realism' };
+  const map = { d: 'opt-difficulty', t: 'opt-teamsize', m: 'opt-mode', map: 'opt-map', real: 'opt-realism' };
   for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
   try {
     const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
     if (saved && !params.has('d')) {
       $('opt-difficulty').value = saved.difficulty;
       $('opt-teamsize').value = String(saved.teamSize);
-      $('opt-quality').value = saved.quality;
-      $('opt-sens').value = String(saved.sensitivity);
-      $('opt-weather').value = saved.weather || 'random';
       $('opt-mode').value = saved.mode || 'tdm';
-      $('opt-time').value = saved.timeOfDay || 'day';
       $('opt-map').value = saved.map || 'jungle';
       if (!params.has('real')) $('opt-realism').value = saved.realism || 'off';
     }
   } catch (e) { /* storage unavailable */ }
 }
 
-function settingsQuery(s, autostart) {
+function settingsQuery(s, autostart) { // fallback when sessionStorage is unavailable: options travel in the URL (saved ones come from localStorage)
   const q = new URLSearchParams({ d: s.difficulty, t: s.teamSize, q: s.quality, s: s.sensitivity });
   if (s.weather) q.set('w', s.weather);
   if (s.mode) q.set('m', s.mode);
@@ -85,8 +86,6 @@ function settingsQuery(s, autostart) {
   if (TEST) q.set('test', '1');
   return '?' + q.toString();
 }
-
-$('controls-hint').innerHTML = 'WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · Shift sprinten · C ducken · Leertaste springen · R nachladen · 1-3/Q Waffe · G Granate · Esc Pause · Realismus: Q/E lehnen, Tab Waffe, F nutzen';
 
 applyParamsToMenu();
 
@@ -123,12 +122,12 @@ if (autostart) start(readSettings());
 async function start(settings) {
   if (running) return;
   running = true;
-  try { localStorage.setItem('js-settings', JSON.stringify(settings)); } catch (e) { /* ignore */ }
+  writeStored(settings);   // merge: fields this version does not know stay in the save
   $('btn-play').disabled = true;
   $('loading').classList.remove('hidden');
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
-  const quality = pickQuality(settings.quality);
+  const quality = pickQuality(settings.quality, settings.gfx);
   const events = new Events();
   // map choice: swap the layout data before the height grid and the world are built
   if (settings.map === 'berlin') applyMap((await import('./maps/berlin/layout.js')).BERLIN);
@@ -166,6 +165,7 @@ async function start(settings) {
   ctx.match = new Match(ctx);
   ctx.input = createInput(ctx);
   ctx.input.state.realism = settings.realism === 'tactical';
+  onOptionsChange(() => { ctx.settings.sensitivity = opts.sensitivity; ctx.input.desktop.refresh(); });   // options screen in the pause menu
   ctx.audio = createAudio(ctx);
   ctx.world = await buildWorld(ctx);
   ctx.rb = createRigidWorld(ctx);
