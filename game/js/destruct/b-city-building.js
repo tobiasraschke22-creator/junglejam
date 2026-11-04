@@ -115,7 +115,7 @@ export function buildApartment(S, p, rnd) {
   }
 
   // ---- walls per storey
-  B.decor = createDecor(B, Math.round(p.x * 977 + p.z * 331));
+  B.decor = location.search.includes('nodecor') ? null : createDecor(B, Math.round(p.x * 977 + p.z * 331));
   const run = makeRunner(B);
   const winW = plat ? 1.9 : 1.35;
   const frontOps = (k, cs) => cs.map((c) => (k === 0 ? { c, ow: DW, kind: 'door' } : { c, ow: winW, kind: 'win' }));
