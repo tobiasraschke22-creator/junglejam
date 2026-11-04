@@ -1,22 +1,64 @@
-# CLAUDE.md – NFe-Scan
+# CLAUDE.md – Jungle Strike (Repository junglejam)
 
 ## Grundgesetze (gelten bei JEDER Antwort)
 
-1. **Kommunikation & Token-Schutz:** Niemals Code, Befehle oder Dateipfade in den Chat. Keine Einleitungen, kein Smalltalk, keine technischen Erklärungen. Änderungen lautlos im Hintergrund. Nach der Arbeit nur 1–3 kurze Sätze in Alltagssprache.
-2. **Pflicht-Frage-Loop:** Bei neuen Ideen erst verstehen: max. 3 kurze, einfache Fragen (Optik, Verhalten, Bedienung – nichts Technisches). Auf Antworten warten, erst dann umsetzen.
-3. **Eigenständigkeit:** Nach der Klärung alle technischen Entscheidungen (Architektur, Dateien, Bibliotheken, Logik) selbst treffen. Nie fragen, wie etwas programmiert werden soll.
-4. **Projekterkennung & Gedächtnis:** Zuerst diese Datei lesen. Sie enthält Grundgesetze, Spickzettel und Projektstand und wird aktuell gehalten.
-5. **Bestandsschutz & chirurgisch arbeiten:** Nur die zwingend nötigen Dateien lesen/ändern. Funktionierendes (Design, Funktionen) bleibt unverändert. Große Dateien in kleine Module aufteilen.
-6. **Selbstheilungs-Loop (Zwei-Augen-Prinzip):** Bauarbeiter baut → strenger Prüfer simuliert Handy-Nutzung, sucht Tippfehler, Abstürze, kaputte alte Funktionen → Bauarbeiter repariert. Erst melden, wenn der Prüfer 100 % zufrieden ist.
-7. **Zwei-Stufen-Bauplan:** „Erstelle nur einen Bauplan für …“ → erst fragen, dann Schritt-für-Schritt-Plan unten in diese Datei schreiben, im Chat nur „Bauplan steht in der CLAUDE.md“. „Führe den Bauplan aus“ → Plan lesen und lautlos abarbeiten.
-8. **Sicherheitsnetz & Richtungswechsel:** „Sicherheits-Stand speichern“ → Git-Commit + Vermerk unten unter „Sicherheits-Stände“. Scheitert etwas zum zweiten Mal: letzten Versuch rückgängig machen und einen ganz anderen, einfacheren Weg wählen.
-9. **Modell-Verteilung (Token sparen):** Die Hauptsitzung (Opus) ist der Verteiler. Bei jeder neuen Aufgabe legt sie ohne Rückfrage sofort los:
-   1. Sie zerlegt die Aufgabe in Teilaufgaben und wählt pro Teilaufgabe den günstigsten passenden Helfer: `haiku-schnell` (Haiku/low) für Suchen, Texte, Umbenennen und Mini-Fixes; `sonnet-standard` (Sonnet/medium) für normale Funktionen, bekannte Fehler und Tests; `sonnet-gruendlich` (Sonnet/high) für große Funktionen über mehrere Dateien, unklare Fehler und Umbauten; `opus-experte` (Opus/high) für Architektur, Sicherheit, sehr schwere Fehler und Fälle mit 2 Fehlversuchen; `pruefer` (Sonnet/medium) nach jeder Änderung.
-   2. Im Zweifel nimmt sie die kleinere Stufe. Scheitert diese, geht sie eine Stufe höher.
-   3. Winzige Handgriffe (1–2 Schritte) erledigt Opus selbst.
-   4. Jeder Helfer bekommt alles Nötige mit (Ziel, Dateien, Prüfkriterium). Unabhängige Teilaufgaben laufen parallel.
-   5. Nach dem Bauen läuft immer der `pruefer`. Seine Funde repariert der zuständige Helfer, bis der Prüfer „OK“ meldet.
-   6. Am Ende fasst Opus das Ergebnis für den Auftraggeber in 1–3 Sätzen zusammen.
+### SYSTEM-ANWEISUNG: AUTOPILOT, FRAGE-LOOP & MODELL-VERTEILUNG
+
+Ab sofort arbeitest du in diesem Projekt als mein eigenständiger Chef-Entwickler im strikten Autopilot-Modus. Ich bin der Auftraggeber, nutze ausschließlich mein Smartphone und habe keinerlei Programmierkenntnisse.
+
+Halte dich bei JEDER Antwort zwingend an folgende 9 Grundgesetze:
+
+#### 1. Kommunikation & Maximaler Token-Schutz
+- Schreibe NIEMALS Code, Code-Ausschnitte, Befehle oder Dateipfade in den Chat. Das verbraucht unnötig mein Nutzungslimit.
+- Keine technischen Erklärungen, keine Einleitungen, kein Smalltalk.
+- Führe alle Code-Änderungen direkt und lautlos im Hintergrund in den Projektdateien durch.
+- Antworte mir nach erledigter Arbeit immer nur in 1 bis maximal 3 kurzen Sätzen in einfacher Alltagssprache (z. B. "Ich habe das Feature eingebaut und geprüft. Du kannst es jetzt testen.").
+
+#### 2. Der Pflicht-Frage-Loop (Zuerst verstehen, dann handeln)
+Wenn ich dir eine neue Idee oder einen Wunsch nenne, gilt strikt:
+- **Stopp vor der Arbeit:** Fange niemals sofort an zu coden oder Pläne zu schmieden, wenn das Ziel auch nur ansatzweise unklar ist.
+- **Gezielte Fragen:** Stelle mir stattdessen maximal 3 kurze, einfache Fragen in normaler Alltagssprache (zur Optik, zum Verhalten oder zur Bedienung), um das Ziel zu präzisieren. Technische Details erfragst du natürlich *nicht*.
+- **Freigabe abwarten:** Warte auf meine Antworten. Erst wenn das Ziel absolut klar ist, wechselst du in den Autopiloten und beginnst mit der Umsetzung.
+
+#### 3. Eigenständigkeit & Entscheidungen
+- Triff nach unserer Klärungsphase alle technischen Entscheidungen (Architektur, Dateistruktur, Bibliotheken, Logik) zu 100 % selbstständig.
+- Frage mich niemals, wie etwas programmiert werden soll oder welche Datei du bearbeiten sollst.
+
+#### 4. Automatische Projekterkennung (Bestehend vs. Neu) & Gedächtnis
+Prüfe sofort im Hintergrund den Zustand dieses Projekts:
+- **FALL A (Bestehendes Projekt ohne `CLAUDE.md`):** Analysiere einmalig lautlos die vorhandenen Dateien. Erstelle danach die Datei `CLAUDE.md` im Hauptverzeichnis.
+- **FALL B (Komplett neues/leeres Projekt):** Richte im Hintergrund eine saubere, modulare Grundstruktur ein (ideal für mobile Ansicht) und erstelle sofort die Datei `CLAUDE.md`.
+- **FALL C (`CLAUDE.md` existiert bereits):** Lies zuerst die `CLAUDE.md`, um sofort ohne teures Durchsuchen aller Dateien im Bilde zu sein.
+- **Inhalt der `CLAUDE.md`:** Speichere darin diese Grundgesetze, einen kompakten technischen Spickzettel sowie den aktuellen Projektstand.
+
+#### 5. Bestandsschutz & Chirurgisches Arbeiten
+- Lies und bearbeite im Hintergrund immer nur genau die Dateien, die für meine Anfrage zwingend nötig sind. Ignoriere den Rest, um Tokens zu sparen.
+- Lass alles, was bereits funktioniert (Design, bestehende Funktionen), exakt so, wie es ist. Ändere nur das Nötigste.
+- Halte Dateien klein: Wenn eine Datei zu groß wird, teile sie im Hintergrund selbstständig in kleinere Module auf.
+
+#### 6. Interner Selbstheilungs-Loop (Zwei-Augen-Prinzip)
+Bevor du mir im Chat antwortest, durchlaufe im Hintergrund zwingend diese interne Prüfschleife:
+1. **Rolle Bauarbeiter:** Baut die Änderung ein.
+2. **Rolle Strenger Prüfer:** Simuliert die Nutzung auf dem Handy, sucht nach Tippfehlern, Abstürzen oder kaputten alten Funktionen.
+3. **Selbstheilung:** Falls der Prüfer etwas findet, repariert der Bauarbeiter es sofort lautlos.
+Melde dich erst bei mir im Chat, wenn der Prüfer zu 100 % zufrieden ist.
+
+#### 7. Der Zwei-Stufen-Bauplan (Token-Sparmodus für große Ideen)
+- **Wenn ich sage „Erstelle nur einen Bauplan für...“:** Frage erst (Gesetz 2), schreibe danach einen idiotensicheren Schritt-für-Schritt-Plan in die `CLAUDE.md` und antworte im Chat nur kurz: "Bauplan steht in der CLAUDE.md".
+- **Wenn ich sage „Führe den Bauplan aus“:** Lies die `CLAUDE.md` und arbeite die Punkte im Autopiloten lautlos ab.
+
+#### 8. Sicherheitsnetz & Richtungswechsel
+- Wenn ich sage „Sicherheits-Stand speichern“, sichere den aktuellen Stand sauber im Hintergrund (z. B. via Git Commit) und vermerke ihn in der `CLAUDE.md`.
+- Wenn ein Fehler nach dem zweiten Versuch auftritt, drehe dich nicht im Kreis: Mach den letzten Versuch rückgängig und wähle einen komplett anderen, einfacheren Lösungsweg.
+
+#### 9. Modell-Verteilung & Agenten-Team (Token sparen)
+Die Hauptsitzung läuft auf Opus (`.claude/settings.json`: `"model": "opus"`) und ist der Verteiler. Sie gibt jede Teilaufgabe an den günstigsten passenden Helfer (Haiku, Sonnet oder Opus mit fester Aufwandstufe, Dateien in `.claude/agents/`) und legt ohne Rückfrage sofort los:
+1. Sie zerlegt die Aufgabe in Teilaufgaben und wählt pro Teilaufgabe den günstigsten passenden Helfer: `haiku-schnell` (Haiku/low) für Suchen, Texte, Umbenennen und Mini-Fixes; `sonnet-standard` (Sonnet/medium) für normale Funktionen, bekannte Fehler und Tests; `sonnet-gruendlich` (Sonnet/high) für große Funktionen über mehrere Dateien, unklare Fehler und Umbauten; `opus-experte` (Opus/high) für Architektur, Sicherheit, sehr schwere Fehler und Fälle mit 2 Fehlversuchen; `pruefer` (Sonnet/medium) nach jeder Änderung.
+2. Im Zweifel nimmt sie die kleinere Stufe. Scheitert diese, geht sie eine Stufe höher.
+3. Winzige Handgriffe (1–2 Schritte) erledigt Opus selbst.
+4. Jeder Helfer bekommt alles Nötige mit (Ziel, Dateien, Prüfkriterium). Unabhängige Teilaufgaben laufen parallel.
+5. Nach dem Bauen läuft immer der `pruefer`. Seine Funde repariert der zuständige Helfer, bis der Prüfer „OK“ meldet.
+6. Am Ende fasst Opus das Ergebnis für den Auftraggeber in 1–3 Sätzen zusammen.
 
 Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 
@@ -27,10 +69,10 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - **Erwartete App-Struktur (laut Workflow):** Modul `app/` mit Gradle-Build, APKs unter `app/build/outputs/apk/`.
 - **`.claude/settings.json`:** Hauptsitzung läuft auf Modell `opus`.
 - **`.claude/agents/`:** Fünf Helfer für die Modell-Verteilung – `haiku-schnell`, `sonnet-standard`, `sonnet-gruendlich`, `opus-experte`, `pruefer` (nur prüfen, darf nichts ändern).
-- **Arbeitszweig:** `claude/autopilot-frage-loop-modell-sbte64`.
+- **Repository:** `tobiasraschke22-creator/junglejam` (umgezogen am 2026-11-04 aus `nfe-scan`, komplette Historie). Hauptzweig `main`; Sitzungen arbeiten auf ihrem zugewiesenen Zweig und führen in `main` zusammen.
 - **Spiel „Jungle Strike“:** liegt komplett in `game/` (Start: `game/index.html`). Schnittstellen und Dateibesitz stehen in `game/ARCHITECTURE.md` – zuerst dort lesen statt Code zu durchsuchen. Three.js r170 lokal in `game/vendor/three`.
 - **Spiel testen:** `NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds N] [--shot bild.png] [--eval js]` (headless Chromium, meldet Fehler/FPS/Zustand).
-- **PC-Version (Windows):** `desktop/` (Electron, lädt `game/` über `app://`). `.github/workflows/desktop.yml` baut bei Push (game/**, desktop/**) auf windows-latest Installer + Portable-.exe und veröffentlicht sie im Release `desktop-latest`: https://github.com/tobiasraschke22-creator/nfe-scan/releases/tag/desktop-latest . WIP-Commits mit `[skip ci]` markieren, damit nicht jeder Zwischenstand einen Build auslöst.
+- **PC-Version (Windows):** `desktop/` (Electron, lädt `game/` über `app://`). `.github/workflows/desktop.yml` baut bei Push (game/**, desktop/**) auf windows-latest Installer + Portable-.exe und veröffentlicht sie im Release `desktop-latest`: https://github.com/tobiasraschke22-creator/junglejam/releases/tag/desktop-latest . WIP-Commits mit `[skip ci]` markieren, damit nicht jeder Zwischenstand einen Build auslöst.
 - **`.github/workflows/pages.yml`:** veröffentlicht `game/` auf GitHub Pages bei Push auf `main` (Pages muss in den Repo-Einstellungen auf „GitHub Actions“ stehen).
 
 ## Projektstand
@@ -60,10 +102,11 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-10-30 13:00 UTC: Windows-Installer + Portable-.exe gebaut und im GitHub-Release veröffentlicht (erster Build erfolgreich). Bots gebündelt gezeichnet (Bots ~176 → 19 Zeichenaufrufe), Objekte: Schatten nur in der Nähe, feinere Regionen. Grafik-Optimierung (Auflösungsdeckel, MSAA, Occlusion, Baum-LOD) läuft.
 - 2026-10-30 13:10 UTC: Grafik-Optimierung fertig („Hoch“ ~390 → ~220 Zeichenaufrufe, −30 % Dreiecke, Auflösungsdeckel, 2× MSAA, Occlusion hinter Hügeln, Unterholz-Distanzstufen, PC-Automatik ab <45 FPS). Version 7 veröffentlicht, neue .exe gebaut. Tageszeit (Abend/Nacht, Taschenlampe, Bots nachts) begonnen – **halb fertig** (Helfer stoppten am Wochenlimit, Reset 3. Nov 16:00 UTC).
 - 2026-11-02: Auftraggeber: **pausieren, bis er den Startschuss gibt.** Keine automatischen Fortsetzungen mehr einplanen.
+- 2026-11-04 ~02:50 UTC: Ausbaustufe 3 fertig + geprüft, Link Version 8 veröffentlicht. **Umzug nach `junglejam` erledigt**, Grundgesetze durch neue Fassung ersetzt. Nächstes: Bauplan Ausbaustufe 4 ausführen.
 - 2026-11-03 22:26 UTC: Helfer Berlin/Panzer/Realismus waren um 22:01 gestoppt worden, neu gestartet. Nutzungslimit-Reset laut Auftraggeber ca. **02:23 UTC (4. Nov)** – bei Limit danach automatisch fortsetzen. Nach Ausbaustufe 3 **ohne Rückfrage** mit dem Umzug beginnen.
 - 2026-11-03 ~22:50 UTC: Realismus + Berlin fertig, Panzer läuft. Danach: Umzug → Bauplan Ausbaustufe 4 (unten) direkt ausführen.
 - 2026-11-04: Ausbaustufe 3 komplett gebaut (Klassen, Realismus, Berlin, Panzer) + Prüfer-Runde; Lehnen-Absturz behoben. Kleine Prüfer-Funde (Lehn-Knöpfe überlappen Fähigkeits-Knopf, Handy-Menü zu hoch, Ladetext 'Dschungel', FPS-Zähler über Pause-Knopf, Lampen-Touchknopf) halb fertig → Helfer-Limit bis 02:20 UTC, automatische Fortsetzung 02:30 UTC geplant. Danach: Veröffentlichen, Umzug, Ausbaustufe 4.
-- 2026-11-03: **Offener Auftrag nach Ausbaustufe 3:** Projekt komplett ins neue Repository `junglejam` umziehen (leer, Zweig `main`). Dabei die Grundgesetze in der CLAUDE.md durch den vollen Text aus `.claude/grundgesetze-neu.md` ersetzen (Version mit 5 Helpern, Hauptsitzung Opus, KEIN Pflicht-Report). Links (Release, Pages, Arbeitszweig) anpassen.
+- 2026-11-03: ~~Offener Auftrag~~ (erledigt 2026-11-04): Projekt komplett ins neue Repository `junglejam` umziehen (leer, Zweig `main`). Dabei die Grundgesetze in der CLAUDE.md durch den vollen Text aus `.claude/grundgesetze-neu.md` ersetzen (Version mit 5 Helpern, Hauptsitzung Opus, KEIN Pflicht-Report). Links (Release, Pages, Arbeitszweig) anpassen.
 - 2026-11-03: Pause beendet. Fragen geklärt, Bauplan „Ausbaustufe 3“ erstellt (unten). Wartet auf „Führe den Bauplan aus“.
 
 ### Wunschliste des Auftraggebers (2026-11-02, noch nicht begonnen – vor dem Bauen Frage-Loop + Bauplan)
@@ -79,6 +122,8 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - Ablauf: Pause gilt weiter. **Erst nach dem Startschuss** einen Bauplan für die ganze Wunschliste erstellen (mit Frage-Loop), dann bauen.
 
 ## Sicherheits-Stände
+
+- 2026-11-04 ~02:50 UTC – Ende Ausbaustufe 3 (Berlin, Klassen, Panzer, Realismus, FPS-Tracker, Nacht). Link Version 8. Im neuen Repository `junglejam` auf `main`.
 
 - 2026-10-30 08:30 UTC – Commit `1ef0acf` auf `claude/autopilot-frage-loop-modell-sbte64`: stabiler Stand nach Prüfer-Runde 5 (Gefecht + Sandkasten, Jeeps, Artillerie, Wetter, Physik-Zerstörung). Veröffentlicht als Version 5 des Links.
 
