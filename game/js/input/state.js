@@ -19,6 +19,7 @@ export function createInputState() {
     pause: false,      // edge
     use: false,        // edge: enter/leave vehicle (E key / touch button)
     special: false,    // edge: call in the earned special (artillery strike; B key / touch button)
+    lamp: false,       // edge: flashlight toggle (L key / touch button LAMPE)
     ability: false,    // edge: class ability (Z key / touch button FÄHIGKEIT) – js/classes
     lean: 0,           // realism: -1 lean left, +1 lean right (held; Q/E or touch buttons)
     realism: false,    // set by main.js (settings.realism === 'tactical'): Q/E lean, Tab = next weapon, F = use
@@ -38,4 +39,5 @@ export function endFrame(s) {
   s.use = false;
   s.special = false;
   s.ability = false;
+  s.lamp = false;
 }

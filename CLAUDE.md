@@ -62,6 +62,7 @@ Auftraggeber: arbeitet nur am Smartphone, keine Programmierkenntnisse.
 - 2026-11-02: Auftraggeber: **pausieren, bis er den Startschuss gibt.** Keine automatischen Fortsetzungen mehr einplanen.
 - 2026-11-03 22:26 UTC: Helfer Berlin/Panzer/Realismus waren um 22:01 gestoppt worden, neu gestartet. Nutzungslimit-Reset laut Auftraggeber ca. **02:23 UTC (4. Nov)** – bei Limit danach automatisch fortsetzen. Nach Ausbaustufe 3 **ohne Rückfrage** mit dem Umzug beginnen.
 - 2026-11-03 ~22:50 UTC: Realismus + Berlin fertig, Panzer läuft. Danach: Umzug → Bauplan Ausbaustufe 4 (unten) direkt ausführen.
+- 2026-11-04: Ausbaustufe 3 komplett gebaut (Klassen, Realismus, Berlin, Panzer) + Prüfer-Runde; Lehnen-Absturz behoben. Kleine Prüfer-Funde (Lehn-Knöpfe überlappen Fähigkeits-Knopf, Handy-Menü zu hoch, Ladetext 'Dschungel', FPS-Zähler über Pause-Knopf, Lampen-Touchknopf) halb fertig → Helfer-Limit bis 02:20 UTC, automatische Fortsetzung 02:30 UTC geplant. Danach: Veröffentlichen, Umzug, Ausbaustufe 4.
 - 2026-11-03: **Offener Auftrag nach Ausbaustufe 3:** Projekt komplett ins neue Repository `junglejam` umziehen (leer, Zweig `main`). Dabei die Grundgesetze in der CLAUDE.md durch den vollen Text aus `.claude/grundgesetze-neu.md` ersetzen (Version mit 5 Helpern, Hauptsitzung Opus, KEIN Pflicht-Report). Links (Release, Pages, Arbeitszweig) anpassen.
 - 2026-11-03: Pause beendet. Fragen geklärt, Bauplan „Ausbaustufe 3“ erstellt (unten). Wartet auf „Führe den Bauplan aus“.
 

@@ -121,8 +121,10 @@
 .b-crouch  { --d: 54; --x: 198; --y: 40; }
 .b-weapon  { --d: 50; --x: 206; --y: 108; }
 .b-grenade { --d: 56; --x: 50;  --y: 200; }
-.b-leanl   { --d: 46; --x: 322; --y: 40; }
-.b-leanr   { --d: 46; --x: 268; --y: 40; }
+.b-leanl   { --d: 46; --x: 150; --y: 172; }
+.b-leanr   { --d: 46; --x: 206; --y: 172; }
+.b-lamp    { --d: 44; --x: 104; --y: 150; }
+.b-lamp span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
 .b-pause   { --d: 38; --x: 8;   --y: 0; right: calc(var(--sr) + 8px); bottom: auto; top: calc(var(--st) + 8px); opacity: 0.8; }
 .b-pause span { display: none; }
 
@@ -135,6 +137,7 @@
 .b-use { --d: 64; --x: 276; --y: 100; background: rgba(244, 201, 93, 0.35); border-color: #ffd45e; }
 .b-use span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
 #touch.driving .b-fire, #touch.driving .b-fire2, #touch.driving .b-aim, #touch.driving .b-reload,
+#touch.driving .b-leanl, #touch.driving .b-leanr, #touch.driving .b-lamp,
 #touch.driving .b-grenade, #touch.driving .b-weapon, #touch.driving .b-crouch { display: none; }
 #touch.driving .b-jump { --d: 80; --x: 30; --y: 40; border-color: #ff8a6a; }
 #touch.driving .b-use { --x: 140; --y: 40; }

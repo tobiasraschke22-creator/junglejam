@@ -17,6 +17,7 @@ const ICONS = {
   grenade: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M10 7V4h4v3M14 4l4-1"/></svg>',
   use: '<svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6M3 15v4h18v-4M3 15h18"/><circle cx="7.5" cy="19" r="1.6" class="f"/><circle cx="16.5" cy="19" r="1.6" class="f"/></svg>',
   ability: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8"/></svg>',
+  lamp: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
   special: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
   leanL: '<svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7" class="b"/></svg>',
   leanR: '<svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7" class="b"/></svg>',
@@ -39,6 +40,7 @@ const BUTTONS = [
   ['ability', 'FÄHIGKEIT', 'b-ability hidden'],
   ['leanL', '', 'b-leanl hidden'],
   ['leanR', '', 'b-leanr hidden'],
+  ['lamp', 'LAMPE', 'b-lamp hidden'],
   ['pause', '', 'b-pause'],
 ];
 
@@ -67,6 +69,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
     el[id] = b;
   }
 
+  { const tod = ctx?.settings?.timeOfDay; if (tod === 'dusk' || tod === 'night') el.lamp.classList.remove('hidden'); }
   if (ctx?.settings?.realism === 'tactical') { el.leanL.classList.remove('hidden'); el.leanR.classList.remove('hidden'); }
 
   const pointers = new Map(); // pointerId -> { kind, ... }
@@ -108,6 +111,7 @@ export function attachTouch(state, root, getSensitivity, ctx) {
       case 'grenade': state.grenade = true; break;
       case 'use': state.use = true; state.useHeld = true; break;
       case 'ability': state.ability = true; break;
+      case 'lamp': state.lamp = true; break;
       case 'special': state.special = true; break;
       case 'pause': state.pause = true; break;
       case 'leanL': state.lean = -1; break;

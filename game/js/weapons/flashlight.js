@@ -1,4 +1,4 @@
-// Dusk/night: weapon flashlight (one SpotLight parented to the camera, no shadows). Key L toggles.
+// Dusk/night: weapon flashlight (one SpotLight parented to the camera, no shadows). Key L / touch LAMPE toggles.
 import * as THREE from 'three';
 
 export function createFlashlight(ctx) {
@@ -13,6 +13,7 @@ export function createFlashlight(ctx) {
   const fl = { on: true, toggle() { this.on = !this.on; } };
   let k = 0;
   fl.update = (dt, hidden) => {
+    if (ctx.input?.state?.lamp) fl.toggle();
     k += ((fl.on && !hidden ? 1 : 0) - k) * Math.min(1, dt * 14);
     light.intensity = full * k;
   };
