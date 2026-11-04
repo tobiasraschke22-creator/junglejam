@@ -34,8 +34,10 @@ export function makeRunner(B) {
       const m = (a + b) / 2, y = y0 + (ya + yb) / 2;
       const at = o.axis === 'x' ? [m, y, o.fixed] : [o.fixed, y, m];
       const th = glass ? 0.05 : o.th;
-      const size = o.axis === 'x' ? [len, hgt, th] : [th, hgt, len];
-      const part = S.part(obj, { pool: poolN, at, size, hp: hpN, mat: matN, tint: glass ? tint(rnd, [0.9, 1, 1], 0.12) : tint(rnd, base, 0.1), frag: glass ? 2 : matN === 'plaster' ? 1 : 2, kind });
+      const yawG = glass && o.nrm ? Math.atan2(o.nrm[0], o.nrm[1]) : 0;                  // pane +z = facade normal (lit-window shader)
+      const size = glass ? [len, hgt, th] : o.axis === 'x' ? [len, hgt, th] : [th, hgt, len];
+      const gt = glass ? (B.litWindow?.() || tint(rnd, [0.9, 1, 1], 0.12)) : tint(rnd, base, 0.1);
+      const part = S.part(obj, { pool: poolN, at, size, hp: hpN, mat: matN, tint: gt, rot: glass ? [0, yawG, 0] : undefined, frag: glass ? 2 : matN === 'plaster' ? 1 : 2, kind });
       part.rect = rectOf(a, b);
       part.lvl = k;
       S.cell(obj, [part], { material: cellM });
@@ -52,7 +54,11 @@ export function makeRunner(B) {
       const len = b - a;
       if (len < 0.06) return;
       const nseg = Math.max(1, Math.ceil(len / 3.0)), sl = len / nseg, parts = [];
-      for (let i = 0; i < nseg; i++) parts.push(mk(a + i * sl, a + (i + 1) * sl, 0, HW, 'pier'));
+      for (let i = 0; i < nseg; i++) {
+        const pr = mk(a + i * sl, a + (i + 1) * sl, 0, HW, 'pier');
+        parts.push(pr);
+        if (pr && fa) B.decor?.pier(o, a + i * sl, a + (i + 1) * sl, pr.group, k);
+      }
       seq.push({ solid: parts.filter(Boolean) });
     };
     let cur = o.from;
@@ -65,7 +71,9 @@ export function makeRunner(B) {
       if (win && fa) {
         const g = mk(a + 0.03, b - 0.03, sill + 0.03, top - 0.03, 'glass', 'cglass', 'glass', 8, 'wood', true);
         if (g) g.noShade = true;
+        B.decor?.window(o, k, a, b, sill, top, grp());
       }
+      if (fa && op.kind === 'door') B.decor?.door(o, a, b, grp());
       seq.push(item);
       opi++;
       cur = b;

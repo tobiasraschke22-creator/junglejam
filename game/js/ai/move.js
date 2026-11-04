@@ -33,7 +33,7 @@ export function navTo(bot, x, z, speed, S, arriveR = 1.6, moving = false, y = un
     while (idx < n) {
       const nx = p[idx * 2] - px, nz = p[idx * 2 + 1] - pz;
       const reach = idx === n - 1 ? 0.9 : 1.4;
-      if (nx * nx + nz * nz < reach * reach && Math.abs(p.h[idx] - bot.position.y) < 1.5) idx++;
+      if (nx * nx + nz * nz < reach * reach && Math.abs(p.h[idx] - bot.position.y) < (p.vtol || 1.5)) idx++;      // vtol: tower paths must really climb, not pass the stairs on the floor
       else break;
     }
     bot.pathIdx = idx;

@@ -75,8 +75,8 @@ export function createDecor(B, seed) {
     door(o, a, b, grp) {                                          // shop sign (glows at dusk) + striped awning
       const y0 = B.L(0), c = (a + b) / 2, w = b - a;
       if (R() < 0.4) {
-        const col = pick(R, SIGN), p = put(o, grp, 'cglow', 'metal', c, y0 + 2.62, w + 0.6, 0.4, 0.08, TO / 2 + 0.04, col.map((v) => v * signK));
-        p.hide = false;
+        const col = pick(R, SIGN);
+        put(o, grp, 'cglow', 'metal', c, y0 + 2.62, w + 0.6, 0.4, 0.08, TO / 2 + 0.04, col.map((v) => v * signK));
       }
       if (R() < 0.3) {
         const col = jit(pick(R, SHUTTER), 0.1);

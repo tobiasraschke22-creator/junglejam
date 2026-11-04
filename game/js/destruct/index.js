@@ -25,6 +25,7 @@ import { MAP_ID } from '../world/layout.js';
 import { createCity } from './city-mat.js';
 import { buildApartment } from './b-city-building.js';
 import { buildCityProp } from './b-city-street.js';
+import { addCityClutter } from './b-city-clutter.js';
 
 export function createDestruct(ctx) {
   const VIS_DIST = Math.min(ctx.quality?.viewDist || 160, 165);
@@ -82,6 +83,7 @@ export function createDestruct(ctx) {
           }
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
+      if (MAP_ID === 'berlin') { try { addCityClutter(S); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass
       for (const k in pools) pools[k].finalize(ctx.scene);
       S.breakables.init();
     },

@@ -60,6 +60,10 @@ export function groundGuard(t, dt) {
   t.pen = pen;
   if (pen > MAX_PEN) lift(t, pen - MAX_PEN * 0.5);               // hard limit: never more than ~0.15 m inside
   else if (pen > SOFT_PEN && b.velocity.y < -MAX_DIG_SPEED) b.velocity.y = -MAX_DIG_SPEED;
+  else if (b.velocity.y < -MAX_DIG_SPEED) {                        // landing: never move deeper than MAX_PEN in one step
+    const room = (MAX_PEN * 0.8 - pen) / dt;
+    if (-b.velocity.y > room) b.velocity.y = -Math.max(MAX_DIG_SPEED, room);
+  }
 
   const gy = P.heightAt(b.position.x, b.position.z);
   // buried: centre of the hull below the surface and no prop / bridge / ruin carrying it

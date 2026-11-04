@@ -4,12 +4,16 @@ import * as THREE from 'three';
 import { groundRange, tint } from './util.js';
 
 const DARK = { r: 0.05, g: 0.05, b: 0.055 };
+// real-world parked-car colours: silver, white, black, taxi cream, dark blue/green/red, brown, grey (muted, not toy-bright)
+const PAINT = [0xb9bcc0, 0xe4e4e0, 0x1b1c1f, 0xe2d6a4, 0x1e2d4f, 0x2f4a3c, 0x6e2226, 0x5a4636, 0x7d858c, 0x9aa0a4];
 
 export function buildCar(S, p, rnd) {
   const g = groundRange(S.physics, p.x, p.z, 2.2, 1.0, p.rot);
   const obj = S.obj('car', p, g.max - 0.02);
   const c = new THREE.Color(p.color ?? 0x777777);
-  const paint = (k = 1) => tint(rnd, [c.r * k, c.g * k, c.b * k], 0.05);
+  if (rnd() < 0.55) c.setHex(PAINT[Math.floor(rnd() * PAINT.length)]);          // most cars get a realistic muted colour
+  const dirt = 0.72 + rnd() * 0.28;                                              // dusty / washed
+  const paint = (k = 1) => tint(rnd, [c.r * k * dirt, c.g * k * dirt, c.b * k * dirt], 0.05);
   const mk = (pool, at, size, mat, tn, hp = 1e9, frag = 0) => S.part(obj, { pool, at, size, hp, mat, tint: tn, frag, kind: 'car' });
   const body = mk('cmetal', [0, 0.6, 0], [4.3, 0.6, 1.8], 'metal', paint());
   const cab = mk('cmetal', [-0.25, 1.12, 0], [2.3, 0.48, 1.62], 'metal', paint(0.92));
@@ -20,7 +24,12 @@ export function buildCar(S, p, rnd) {
     mk('cglass', [0.93, 1.1, 0], [0.04, 0.34, 1.44], 'glass', tint(rnd, [0.9, 1, 1], 0.1), 6, 1),
     mk('cglass', [-1.43, 1.1, 0], [0.04, 0.34, 1.44], 'glass', tint(rnd, [0.9, 1, 1], 0.1), 6, 1),
   ];
-  const all = [body, cab, ...wheels, ...glass];
+  const detail = (pool, at, size, tn) => { const q = mk(pool, at, size, 'metal', tn); q.phys = false; return q; };
+  const lamp = (x, z, tn) => detail('cglow', [x, 0.62, z], [0.03, 0.1, 0.26], tn);
+  const all = [body, cab, ...wheels, ...glass,
+    detail('cplaster', [2.16, 0.46, 0], [0.02, 0.12, 0.5], { r: 0.9, g: 0.9, b: 0.85 }), detail('cplaster', [-2.16, 0.46, 0], [0.02, 0.12, 0.5], { r: 0.9, g: 0.9, b: 0.85 }),   // plates
+    lamp(-2.16, 0.68, { r: 0.55, g: 0.04, b: 0.03 }), lamp(-2.16, -0.68, { r: 0.55, g: 0.04, b: 0.03 }),
+    lamp(2.16, 0.66, { r: 0.55, g: 0.52, b: 0.42 }), lamp(2.16, -0.66, { r: 0.55, g: 0.52, b: 0.42 })];
   const hs = { hp: 260, state: 0, glassGone: false };
   const cell = S.cell(obj, all, { fixed: { at: [0, 0.75, 0], half: [2.15, 0.75, 0.92] }, handler: hs, material: 'metal' });
   void cell;

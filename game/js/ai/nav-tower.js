@@ -127,7 +127,7 @@ export function createTowerNav(ctx, tower, g0) {
       take(pre);
       for (const i of list) { out.push(nodes[i].x, nodes[i].z); oh.push(nodes[i].y); }
       take(post);
-      out.h = oh;
+      out.h = oh; out.vtol = 0.7;
       const last = nodes[list[list.length - 1]];
       out.partial = gIn ? Math.hypot(last.x - gx, last.z - gz) > 3 || (gy !== undefined && Math.abs(last.y - gy) > 2) : !!(post && post.partial);
       return out;

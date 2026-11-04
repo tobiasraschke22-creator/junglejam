@@ -5,16 +5,25 @@
 import { groundRange, tint } from './util.js';
 import { K, makeRunner, buildStairs } from './b-city-wall.js';
 import { addRoomProps } from './b-city-props.js';
+import { createDecor } from './b-city-decor.js';
+import { LIT_TINT } from './city-glass.js';
+import { mulberry32 } from '../core/noise.js';
 
 const odd = (v) => 2 * Math.round((v - 1) / 2) + 1;
-const PAL = [[1.0, 0.92, 0.7], [0.96, 0.8, 0.72], [0.82, 0.88, 0.95], [0.88, 0.94, 0.82], [1.0, 0.99, 0.94], [0.92, 0.84, 0.66]];
+// muted real-world paint: ochre, grey, pale green, dusty pink, cream, blue-grey, terracotta, sand
+const PAL = [[0.95, 0.8, 0.55], [0.78, 0.8, 0.82], [0.78, 0.88, 0.74], [0.92, 0.74, 0.72], [1.0, 0.94, 0.8], [0.76, 0.82, 0.9], [0.86, 0.62, 0.5], [0.9, 0.84, 0.68], [0.66, 0.7, 0.66]];
+const PLAT = [[0.97, 0.97, 0.94], [0.88, 0.9, 0.92], [0.95, 0.92, 0.85], [0.84, 0.88, 0.82], [0.8, 0.82, 0.84], [0.92, 0.88, 0.8]];
+const BRICK = [[1.0, 0.95, 0.9], [0.82, 0.72, 0.68], [1.1, 1.0, 0.85], [0.7, 0.66, 0.64]];
+const LIT = { night: 0.4, dusk: 0.24 };
 
 export function buildApartment(S, p, rnd) {
   const { H, T, F0, TO, WI, CW, CORE_W, CORE_L, DW } = K;
   const n = p.floors || 3, w = p.w, d = p.d, plat = p.style === 'plattenbau';
   const g = groundRange(S.physics, p.x, p.z, w / 2, d / 2, p.rot);
   const obj = S.obj('apt', p, g.min - 0.03);
-  const pal = PAL[Math.floor(rnd() * PAL.length)];
+  const pal = (plat ? PLAT : PAL)[Math.floor(rnd() * (plat ? PLAT : PAL).length)];
+  const brick = BRICK[Math.floor(rnd() * BRICK.length)], plasterShop = !plat && rnd() < 0.3;      // some shop floors are plastered, not brick
+  const R2 = mulberry32(Math.round(p.x * 131 + p.z * 17) | 0), litP = LIT[S.ctx.settings?.timeOfDay] || 0;
 
   // ---- local -> world axis mapping (rot is a multiple of 90 deg) for snapping to odd world coordinates
   const xIsX = Math.abs(obj.c) > 0.5, zIsX = Math.abs(obj.s) > 0.5;
@@ -30,8 +39,9 @@ export function buildApartment(S, p, rnd) {
     coreWall: Array.from({ length: n + 1 }, () => []),
     tiles: Array.from({ length: n + 1 }, () => []),
     groups: new Map(),
-    facadePool: (k) => (plat ? 'cpanel' : k === 0 ? 'cbrick' : 'cplaster'),
-    facadeTint: (k) => (plat ? [0.97, 0.97, 0.94] : k === 0 ? [1.0, 0.95, 0.9] : pal),
+    facadePool: (k) => (plat ? 'cpanel' : k === 0 && !plasterShop ? 'cbrick' : 'cplaster'),
+    facadeTint: (k) => (plat ? pal : k === 0 ? (plasterShop ? [pal[0] * 0.8, pal[1] * 0.8, pal[2] * 0.8] : brick) : pal),
+    litWindow: () => (litP && R2() < litP ? LIT_TINT(R2) : null),
     group(key, nrm) {
       let gr = B.groups.get(key);
       if (!gr) {
@@ -105,6 +115,7 @@ export function buildApartment(S, p, rnd) {
   }
 
   // ---- walls per storey
+  B.decor = createDecor(B, Math.round(p.x * 977 + p.z * 331));
   const run = makeRunner(B);
   const winW = plat ? 1.9 : 1.35;
   const frontOps = (k, cs) => cs.map((c) => (k === 0 ? { c, ow: DW, kind: 'door' } : { c, ow: winW, kind: 'win' }));

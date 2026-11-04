@@ -20,8 +20,8 @@ vec3 jsGrime(vec3 c, vec3 wp, float strength) {
   ${cheap ? '' : `
   float st = jsN(vec2(along * 5.3, h * 0.45)) * jsN(vec2(along * 1.3 + 7.0, h * 0.15));   // vertical rain runs
   c *= 1.0 - strength * 0.30 * smoothstep(0.30, 0.62, st) * smoothstep(1.5, 4.0, h);
-  float patch = jsN(vec2(along * 0.21, h * 0.17)) * 0.6 + jsN(vec2(along * 0.63 + 3.0, h * 0.5)) * 0.4;
-  c *= 1.0 + strength * (patch - 0.5) * 0.30;                        // damp / faded patches`}
+  float dmp = jsN(vec2(along * 0.21, h * 0.17)) * 0.6 + jsN(vec2(along * 0.63 + 3.0, h * 0.5)) * 0.4;
+  c *= 1.0 + strength * (dmp - 0.5) * 0.30;                        // damp / faded patches`}
   return c;
 }`;
 
