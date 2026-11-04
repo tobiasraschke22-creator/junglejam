@@ -12,6 +12,7 @@ import { createCarve } from './carve.js';
 import { createLevoFx } from './fx.js';
 import { createTowerHit } from './tower-hit.js';
 import { createCollapse } from './collapse.js';
+import { createTowerInterior } from './tower/index.js';
 
 export function createLevolution(ctx) {
   const ph = ctx.physics;
@@ -46,6 +47,7 @@ export function createLevolution(ctx) {
   L.carve = createCarve(ctx, tun.topY);
   createTowerHit(L);
   L.collapse = createCollapse(L);
+  L.tower = createTowerInterior(L);               // walkable inside: lobby, lift, observation level (js/levolution/tower/)
   try { ctx.renderer.compile(ctx.scene, ctx.camera); } catch (e) { /* first draw compiles instead */ }
 
   // ---------------------------------------------------------------- damage + phases
@@ -70,6 +72,7 @@ export function createLevolution(ctx) {
     if (L.phase !== 'intact') return false;
     L.phase = 'collapsing';
     L.hp = 0;
+    L.tower?.onCollapse();
     if (opts.attacker) L.attacker = opts.attacker;
     L.mesh.intact.visible = false;
     for (const m of [L.mesh.stump, L.mesh.plinth, ...L.mesh.segs, L.mesh.sphere, L.mesh.mast]) m.visible = true;
@@ -107,8 +110,10 @@ export function createLevolution(ctx) {
     get hp() { return L.hp; },
     get phase() { return L.phase === 'collapsing' && L.collapse.done && L.carve.finished ? 'done' : L.phase; },
     get carve() { return L.carve; },
+    get tower() { return L.tower; },
     update(dt) {
       fx.update(dt);
+      L.tower?.update(dt);
       if (L.phase === 'intact') {
         if (L.hp < T.hp * 0.35 && (trickle -= dt) <= 0) {
           trickle = 1.1;
