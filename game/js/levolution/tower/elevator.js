@@ -3,8 +3,7 @@
 // selector; it only stops at the lobby and at the observation level). Pressing the key at the other end calls it.
 //   state: idle (doors shut) -> opening -> open -> closing -> moving -> opening (arrival, ding) ...
 import * as THREE from 'three';
-import { LV, HOUSE, CAB, COL } from './layout.js';
-import { createBuilder } from './build.js';
+import { LV, HOUSE, CAB } from './layout.js';
 import { registerLiftSounds } from './sound.js';
 import { buildCabinGeometry, buildLeafGeometry } from './cabin.js';
 
@@ -46,8 +45,6 @@ export function createElevator(ctx, o, mat) {
   parts.push(cabDoor);
   const landDoor = { bottom: add(0, BOT + 1.1, zLand, HOUSE.door + 0.01, 1.1, 0.1), top: add(0, TOP + 1.1, zLand, HOUSE.door + 0.01, 1.1, 0.1) };
   const sills = [BOT, TOP].map((y) => add(0, y - 0.1, 1.4, 0.62, 0.1, 0.4));          // threshold plates (no pit at the landing)
-  const sillMesh = new THREE.Mesh(sillGeo(), mat);
-  for (const y of [BOT, TOP]) { const m = sillMesh.clone(); m.position.set(0, y, 1.4); root.add(m); }
 
   function place() {
     cabin.position.y = E.y;
@@ -174,10 +171,4 @@ export function createElevator(ctx, o, mat) {
       E.st = 'dead'; E.rider = false;
     },
   };
-}
-
-function sillGeo() {
-  const b = createBuilder();
-  b.box(0, -0.05, 0, 0.62, 0.05, 0.4, COL.steel);
-  return b.build();
 }

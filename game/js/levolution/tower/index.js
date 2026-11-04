@@ -5,7 +5,7 @@
 //   ctx.levolution.tower = { elevator, contains(actor), occupants(), occupantsAtCollapse, update(dt), onCollapse() }
 import * as THREE from 'three';
 import { TOWER as T } from '../consts.js';
-import { innerR } from './layout.js';
+import { innerR, LV, COL } from './layout.js';
 import { createBuilder, createSolids } from './build.js';
 import { cutShell, buildStumpSkin, buildFrames, buildPlugs, buildShellSolids } from './shell.js';
 import { buildShaftSkin, buildShaftSolids } from './shaft.js';
@@ -33,6 +33,8 @@ export function createTowerInterior(L) {
   buildShaftSkin(Bh, Bh);
   buildShaftSolids(Sh, wallData);
   buildSphereLevel(Sh, Bh, wallData);
+  Bl.box(0, LV.lobby - 0.05, 1.4, 0.62, 0.05, 0.4, COL.steel);        // landing thresholds (the lift colliders sit at the same place)
+  Bh.box(0, LV.top - 0.05, 1.4, 0.62, 0.05, 0.4, COL.steel);
 
   // the outer shell gets its door + window holes (same mesh, fewer triangles)
   const intact = L.mesh.intact;
