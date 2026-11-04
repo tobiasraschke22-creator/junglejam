@@ -116,3 +116,13 @@ Ablauf: Nach jeder Etappe läuft der Prüfer. Nach E7 Commit mit [skip ci] und P
 - [ ] E5 Einsturz: Wer drin ist, stirbt (normaler Tod, kein Punkt für Angreifer), Bots drinnen ebenso. [sonnet-standard]
 - [ ] E6 Prüfer nach jedem Schritt, Funde beheben, danach Commit [skip ci] und Push. [sonnet-pruefer]
 - [ ] E7 Leistungsprüfung: Zeichenaufrufe und Dreiecke auf Berlin mit offenem Turm, nur Zahlen melden. [sonnet-standard]
+
+## 9. Bauplan Ausbaustufe 7 (Ideen-Auswahl, erstellt 2026-11-04)
+- [ ] E1 Grundlage Architektur (Architektur 1–4, 8): jede Karte eigener Ordner, Einstellungen an einer Stelle, Bereiche nur für ihre Aufgabe, kleine Teile mit klaren Namen, Grafik und Spiellogik trennen. [opus-experte]
+- [ ] E2 Qualitätskontrolle (1–3, 5, 8–10): nächtliche Testläufe, Testfigur sucht Ecken ab, Start mit wenig Speicher, Bildvergleich vor/nach Änderungen, Prüfliste Berlin (Hängenbleiben), Fehler mit Zeit und Ort sammeln, Menüs/Tasten automatisch prüfen. [sonnet-standard]
+- [ ] E3 Grafik (1–10): Wasser mit Spiegelungen und Wellen, Regentropfen auf Glas/Dächern, Schmutz und Abnutzung, Berliner Graffiti, weichere Schatten unter Autos/Bänken, warmes Abendlicht mit Goldschimmer, verformender Explosionsrauch, nasse Straßen spiegeln, Gras weicht aus, Staubschleier nach Explosionen. [sonnet-gruendlich]
+- [ ] E4 Karten (1–10, nach E1): Berliner Hinterhof, Dschungel-Wasserfall mit Brücke, kleiner Park, Dschungel-Dorf, Baustelle mit Kränen, Winter-Berlin, Dschungel-Sumpf mit Stegen, Spree-Ufer mit Brücke und Booten, Höhlen unter dem Tempel, Schnell-Karte mit einem Platz. [sonnet-gruendlich]
+- [ ] E5 Gameplay (Gameplay 1, 2, 4, 5, 6, 9, 10): zerstörbare Glasfronten, Serien-Belohnung ohne Tod, Schnellbefehle, Gefangennahme-Modus, Sprengladungen mit Countdown, Munitionskisten, Zuschauer-Kamera nach Tod. [sonnet-gruendlich]
+- [ ] E6 Animation (Animation 1, 2, 4, 5, 6, 8, 9, 10): weiche Landung, Greifen an Kanten, Sanitäter-Geste, Türgriff, wackelnde Autos bei Treffern, Fahrer-Lenkbewegungen, Explosionsdruck schleudert Staub/Blätter, Atmung je nach Erschöpfung. [sonnet-standard]
+- [ ] E7 Architektur Rest (5–7, 9, 10) und Schlussprüfung: gemeinsame Fahrzeug-Grundlage, zentraler Ablauf für Menü/Spiel/Rundenende, Ereignisprotokoll, Pflege-Beschreibung, Karten erst bei Bedarf laden. [opus-experte]
+Prüfung nach jeder Etappe: pruefer. Commit nach jeder Etappe mit [skip ci].
