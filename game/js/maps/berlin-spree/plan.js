@@ -28,10 +28,11 @@ const BUILDINGS = [
 
 const P = createPlan();
 const { add, sym } = P;
-// bridge (axis x), railings on its two sides, quay railings (4 sections of 8 m per side and half)
+// bridge (axis x), railings on its two sides, quay railings (8 m pieces, open only where the bridge deck is)
 add('bridge', 0, 0, 0, { len: 32, w: 14 });
 for (const s of [-1, 1]) add('railing', 0, s * 7, 0, { len: 32, y: 0.14 });
-for (const s of [-1, 1]) for (let z = -112; z < 112; z += 8) { if (z > -9 && z < 9) continue; add('railing', s * 12.9, z + 4, Math.PI / 2, { len: 8 }); }
+for (const s of [-1, 1]) for (let z = -112; z < 112; z += 8) { if (z + 8 > -7.2 && z < 7.2) continue; add('railing', s * 12.9, z + 4, Math.PI / 2, { len: 8 }); }
+for (const x of [-12.9, 12.9]) for (const s of [-1, 1]) add('railing', x, s * 7.7, Math.PI / 2, { len: 1.6 });   // closes the corner between quay and bridge rails
 // moored boats (hull along z) in the canal, a few small rowing boats
 for (const [x, z, len] of [[-8.3, -92, 9], [-8.3, -66, 5], [-8.3, -40, 8], [-8.3, 34, 8], [-8.3, 60, 5], [-8.3, 88, 9], [8.3, -88, 8], [8.3, -62, 9], [8.3, -34, 5], [8.3, 40, 9], [8.3, 66, 8], [8.3, 94, 5]]) add('boat', x, z, Math.PI / 2, { len });
 // lamps, trees, benches on the promenades, cars on the Uferstrasse

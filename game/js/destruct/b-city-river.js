@@ -6,11 +6,11 @@ import { kit } from './b-city-kit.js';
 const PAINT = [[0.85, 0.2, 0.15], [0.15, 0.35, 0.65], [0.95, 0.95, 0.9], [0.15, 0.5, 0.3], [0.9, 0.7, 0.15], [0.35, 0.35, 0.4]];
 const RAIL = [0.14, 0.16, 0.15];
 
-/** Straight railing along local x: p.len, panels of ~4 m (hidden collider 0.95 m high, posts, top + mid rail). */
+/** Straight railing along local x: p.len, panels of ~4 m (hidden collider 1.5 m high (too high to hop onto), posts, top + mid rail). */
 function railing(S, p, rnd) {
   const len = p.len || 4, m = Math.max(1, Math.round(len / 4)), sl = len / m, { part, solid, link } = kit(S, p, rnd, 'railing', len / 2, 0.2, p.y ?? null);
   for (let i = 0; i < m; i++) {
-    const x = -len / 2 + (i + 0.5) * sl, core = solid('cmetal', [x, 0.5, 0], [sl, 0.95, 0.1], 150, 'metal', RAIL, { frag: 0, hide: true });
+    const x = -len / 2 + (i + 0.5) * sl, core = solid('cmetal', [x, 0.77, 0], [sl, 1.5, 0.1], 150, 'metal', RAIL, { frag: 0, hide: true });
     link(part('cmetal', [x, 1.02, 0], [sl, 0.06, 0.06], 40, 'metal', RAIL, { frag: 0 }), [core], 1);
     link(part('cmetal', [x, 0.55, 0], [sl, 0.04, 0.04], 30, 'metal', RAIL, { frag: 0 }), [core], 1);
     for (const e of [0, 1]) link(part('cmetal', [-len / 2 + (i + e) * sl, 0.52, 0], [0.09, 1.04, 0.09], 50, 'metal', RAIL, { frag: 0 }), [core], 1);
