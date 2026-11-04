@@ -27,9 +27,8 @@ export function buildCar(S, p, rnd) {
   const detail = (pool, at, size, tn) => { const q = mk(pool, at, size, 'metal', tn); q.phys = false; return q; };
   const lamp = (x, z, tn) => detail('cglow', [x, 0.62, z], [0.03, 0.1, 0.26], tn);
   const all = [body, cab, ...wheels, ...glass,
-    detail('cplaster', [2.16, 0.46, 0], [0.02, 0.12, 0.5], { r: 0.9, g: 0.9, b: 0.85 }), detail('cplaster', [-2.16, 0.46, 0], [0.02, 0.12, 0.5], { r: 0.9, g: 0.9, b: 0.85 }),   // plates
-    lamp(-2.16, 0.68, { r: 0.55, g: 0.04, b: 0.03 }), lamp(-2.16, -0.68, { r: 0.55, g: 0.04, b: 0.03 }),
-    lamp(2.16, 0.66, { r: 0.55, g: 0.52, b: 0.42 }), lamp(2.16, -0.66, { r: 0.55, g: 0.52, b: 0.42 })];
+    detail('cplaster', [-2.16, 0.46, 0], [0.02, 0.12, 0.5], { r: 0.9, g: 0.9, b: 0.85 }),                                                  // rear plate
+    lamp(-2.16, 0.68, { r: 0.55, g: 0.04, b: 0.03 }), lamp(-2.16, -0.68, { r: 0.55, g: 0.04, b: 0.03 })];                                 // tail lights
   const hs = { hp: 260, state: 0, glassGone: false };
   const cell = S.cell(obj, all, { fixed: { at: [0, 0.75, 0], half: [2.15, 0.75, 0.92] }, handler: hs, material: 'metal' });
   void cell;

@@ -35,18 +35,18 @@ export function createDecor(B, seed) {
   return {
     window(o, k, a, b, sill, top, grp) {
       const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
-      if (r < 0.2) {                                              // mullion (+ transom)
+      if (r < 0.14) {                                             // mullion (+ transom)
         const col = R() < 0.6 ? [0.88, 0.88, 0.85] : [0.3, 0.22, 0.16];
         put(o, grp, 'cmetal', 'metal', c, ym, 0.05, hg, 0.05, 0, col);
         if (R() < 0.5) put(o, grp, 'cmetal', 'metal', c, y0 + top - hg * 0.28, w, 0.05, 0.05, 0, col);
-      } else if (r < 0.34) {                                      // blind / curtain drawn part way
+      } else if (r < 0.24) {                                      // blind / curtain drawn part way
         const f = 0.3 + R() * 0.5;
         put(o, grp, 'cplaster', 'plaster', c, y0 + top - (hg * f) / 2, w - 0.08, hg * f, 0.03, -0.07, jit(pick(R, PASTEL), 0.1));
-      } else if (!plat && r < 0.5) {                              // open shutters beside the window
+      } else if (!plat && r < 0.36) {                              // open shutters beside the window
         const col = jit(pick(R, SHUTTER), 0.1);
         for (const s of [-1, 1]) put(o, grp, 'wood', 'wood', c + s * (w / 2 + 0.28), ym, 0.5, hg + 0.1, 0.05, TO / 2 + 0.03, col);
       }
-      if (k < 1 || R() > 0.3) return;
+      if (k < 1 || R() > 0.2) return;
       const r2 = R(), n = o.nrm;
       if (r2 < 0.33 && o.id !== 'W' && o.id !== 'E') {            // balcony
         const bw = w + 0.9, yS = y0 + 0.02;

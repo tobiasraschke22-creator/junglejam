@@ -40,8 +40,8 @@ export function addCityClutter(S, rnd0) {
         const mx = xs[i] + gap * (0.35 + R() * 0.3), r = R(), zl = s * (d / 2 + 0.45);
         const wp = o.toWorld(mx, 0, zl), rot = o.yaw + (s > 0 ? 0 : Math.PI);
         if (r < 0.2) bin(wp.x, wp.z, rot);
-        else if (r < 0.3) { const bo = here('bike', wp.x, wp.z, rot); buildBike(S, bo, R, 0.2 + R() * 0.08); }
-        else if (r < 0.42) litter(wp.x, wp.z, 1.2);
+        else if (r < 0.27) { const bo = here('bike', wp.x, wp.z, rot); buildBike(S, bo, R, 0.2 + R() * 0.08); }
+        else if (r < 0.37) litter(wp.x, wp.z, 1.2);
         for (let g = 0; g < 2; g++) if (R() < 0.7) {                     // grass / weeds in the crack at the wall foot
           const gx = xs[i] + R() * gap, gp = o.toWorld(gx, 0, s * (d / 2 + 0.1));
           green(gp.x, gp.z, 0.35 + R() * 0.4, 0.22 + R() * 0.3, GREEN[Math.floor(R() * 5)]);
