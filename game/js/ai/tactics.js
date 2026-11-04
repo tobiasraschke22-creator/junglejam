@@ -1,7 +1,7 @@
 // Tactical helpers: cover search, grenade lob solution, sniper nests, flank goals.
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
-import { WAYPOINTS, LANES } from '../world/layout.js';
+import { WAYPOINTS, LANES, BASES } from '../world/layout.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const _list = [];
@@ -96,13 +96,13 @@ export function lobVelocity(S, from, to, g, maxSpeed = 24) {
 /** Positions with long sight lines for snipers (computed once per team). */
 export function computeSniperSpots(S, team) {
   const ph = S.ctx.physics, nav = S.nav;
-  const sgn = team === 'A' ? -1 : 1;
+  const bl = Math.hypot(BASES[team].x, BASES[team].z) || 1, ux = BASES[team].x / bl, uz = BASES[team].z / bl;   // from the centre toward the own base
   const targets = [];
   for (const lane of Object.values(LANES)) for (const p of lane) targets.push(p);
   const scored = [];
   for (let i = 0; i < 70; i++) {
-    const x = (Math.random() * 2 - 1) * 75;
-    const z = sgn * (28 + Math.random() * 50);
+    const along = 28 + Math.random() * 50, side = (Math.random() * 2 - 1) * 75;
+    const x = ux * along - uz * side, z = uz * along + ux * side;
     if (nav.isBlockedAt(x, z)) continue;
     const y = ph.heightAt(x, z);
     if (y < -0.5) continue;

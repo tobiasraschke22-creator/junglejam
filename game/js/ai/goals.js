@@ -1,9 +1,13 @@
 // Strategic behaviour: goal selection, patrolling, holding positions, investigating noises.
-import { WAYPOINTS, LANES } from '../world/layout.js';
+import { WAYPOINTS, LANES, BASES, SPAWN_YAW } from '../world/layout.js';
 import { navTo, lookYaw, WALK, SPRINT } from './move.js';
 import { flankGoal } from './tactics.js';
 
-const ENEMY_YAW = { A: Math.PI, B: 0 };      // yaw facing the enemy half
+/** Progress toward the enemy base along the axis between the two bases (jungle / Berlin: just +-z). */
+function forwardOf(team, x, z) {
+  const a = BASES[team], b = BASES[team === 'A' ? 'B' : 'A'], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+  return (x * dx + z * dz) / l;
+}
 const _free = { x: 0, z: 0 };
 
 function laneDist(lane, x, z) {
@@ -28,7 +32,6 @@ export function elevatedY(S, x, y, z) {
 export function pickGoal(bot, S) {
   const D = bot.diff, now = S.time;
   const px = bot.position.x, pz = bot.position.z;
-  const sgn = bot.team === 'A' ? 1 : -1;               // +1: enemy lies toward +z
   if (S.objective && bot.role === 'rifle' && S.objective.pickGoal(bot)) return;         // conquest: play the objective
   // sniper: go to a nest
   if (bot.role === 'sniper') {
@@ -70,7 +73,7 @@ export function pickGoal(bot, S) {
     const dist = Math.hypot(w.x - px, w.z - pz);
     let s = 0;
     if (dist > 14 && w !== bot.lastWp) {
-      const forward = sgn * w.z;                          // > 0: enemy half
+      const forward = forwardOf(bot.team, w.x, w.z);       // > 0: enemy half
       s = w.weight * (1 + 1.6 * Math.exp(-laneDist(bot.lane, w.x, w.z) / 22));
       s *= Math.exp((forward / 80) * (bot.aggr * 2.4 - 0.7));
       s *= Math.exp(-Math.abs(dist - 55) / 70);
@@ -105,7 +108,7 @@ export function patrol(bot, dt, S) {
     bot.goalActive = false;
     const nest = bot.goalMode === 'nest';
     bot.holdT = nest ? 18 + Math.random() * 22 : bot.goalMode === 'objective' ? (bot.objRole === 'defend' ? 3 + Math.random() * 5 : 1 + Math.random() * 2.5) : (1.5 + Math.random() * 6) * (1.2 - D.accuracy * 0.5);
-    bot.holdYaw = ENEMY_YAW[bot.team] + (Math.random() - 0.5) * 1.0;
+    bot.holdYaw = SPAWN_YAW[bot.team] + (Math.random() - 0.5) * 1.0;
     bot.holdCrouch = nest || (Math.random() < 0.15 + D.accuracy * 0.35);
     if (bot.goalMode === 'flank') { bot.flanker = false; bot.holdT = 0.5; }
   }
