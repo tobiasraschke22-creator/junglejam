@@ -109,8 +109,8 @@ Ziel: Fernsehturm auf der Berlin-Karte von innen begehbar. Feste Entscheidungen 
 Umfang: Eingang an der Basis am Alexanderplatz, Lobby, Aufzugschacht mit Kabine, Etagen mit Fenstern, Aussichtskugel mit Restaurant und Aussicht. Kämpfe im Turm möglich (Kollision, Treppen oder Etagenböden, Bot-Navigation für Etagen). Aus Fenster springen, mit Fallschirm gleiten, ohne Schirm Landeschaden je nach Fallgeschwindigkeit.
 Innenraum-Vorlage: Echte Innenräume des Fernsehturms Berlin (Lobby, Schacht, Aussichtsebene) dürfen als Anregung dienen. Keine Assets kopieren.
 Ablauf: Nach jeder Etappe läuft der Prüfer. Nach E7 Commit mit [skip ci] und Push.
-- [ ] E1 Turm-Innenraum: Eingang an der Basis, Lobby, Schacht, Etagen, Aussichtskugel. [sonnet-gruendlich]
-- [ ] E2 Fahrstuhl: Tür-Taste, automatische Fahrt nach oben, Kabine bewegt den Spieler, Geräusch. [sonnet-gruendlich]
+- [x] E1 Turm-Innenraum: Eingang an der Basis, Lobby, Schacht, Etagen, Aussichtskugel. [sonnet-gruendlich] – fertig: `game/js/levolution/tower/` (Tür + Fenster in die Außenhülle geschnitten, Lobby mit Empfang, Wendeltreppe zu 2 Etagen, Aussichtsebene in der Kugel mit Sitzring; hohle Kollider ersetzen die Vollzylinder, bei Einsturz kommen sie zurück; `levolution.tower.contains(actor)` / `occupantsAtCollapse` für E5; Fenster-Glas der Kugel = Kollider `data.levo` ohne Mesh, für E4 entfernbar).
+- [x] E2 Fahrstuhl: Tür-Taste, automatische Fahrt nach oben, Kabine bewegt den Spieler, Geräusch. [sonnet-gruendlich] – fertig: `tower/elevator.js` (E/F an der Tür einmal drücken, Kabine fährt ~12 s nach oben, Fahrt zurück per Taste oben; Türen animiert, Töne `lift_*`).
 - [ ] E3 Kampf im Turm: Kollision, Treppen oder Etagenböden, Bot-Navigation für Etagen. [sonnet-gruendlich]
 - [ ] E4 Fenster-Sprung und Fallschirm: Sprung aus Fenster, Leertaste öffnet Schirm, Gleiten, Landeschaden nach Tempo ohne Schirm. [sonnet-standard]
 - [ ] E5 Einsturz: Wer drin ist, stirbt (normaler Tod, kein Punkt für Angreifer), Bots drinnen ebenso. [sonnet-standard]
