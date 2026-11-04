@@ -103,3 +103,16 @@ Ausführung komplett, Etappe für Etappe abhaken. Nach jeder Etappe: sonnet-prue
 - E6 Realismus live prüfen: Lehnen an Wänden, Ausdauer-Anzeige, Respawn (sonnet-standard). [ ]
 - E7 Abschluss: Artifact neu veröffentlichen (Version 9), Windows-Build über Push auslösen, Sicherheits-Stand, Status aktualisieren (haiku-scout). [ ]
 Nicht möglich ohne echte Grafikkarte: Leistungsmessung. Das wird dem Auftraggeber als offener Punkt gemeldet.
+
+## 8. Bauplan Ausbaustufe 6 (Fernsehturm begehbar, erstellt 2026-11-04)
+Ziel: Fernsehturm auf der Berlin-Karte von innen begehbar. Feste Entscheidungen des Auftraggebers: Der Aufzug fährt automatisch (Taste an der Aufzugtür einmal drücken, die Kabine fährt nach oben, der Spieler fährt mit). Der Fallschirm öffnet per Leertaste, den Zeitpunkt wählt der Spieler. Stürzt der Turm ein, während jemand drin ist, stirbt diese Person (normaler Tod, kein Abschuss-Punkt für den Angreifer).
+Umfang: Eingang an der Basis am Alexanderplatz, Lobby, Aufzugschacht mit Kabine, Etagen mit Fenstern, Aussichtskugel mit Restaurant und Aussicht. Kämpfe im Turm möglich (Kollision, Treppen oder Etagenböden, Bot-Navigation für Etagen). Aus Fenster springen, mit Fallschirm gleiten, ohne Schirm Landeschaden je nach Fallgeschwindigkeit.
+Innenraum-Vorlage: Echte Innenräume des Fernsehturms Berlin (Lobby, Schacht, Aussichtsebene) dürfen als Anregung dienen. Keine Assets kopieren.
+Ablauf: Nach jeder Etappe läuft der Prüfer. Nach E7 Commit mit [skip ci] und Push.
+- [ ] E1 Turm-Innenraum: Eingang an der Basis, Lobby, Schacht, Etagen, Aussichtskugel. [sonnet-gruendlich]
+- [ ] E2 Fahrstuhl: Tür-Taste, automatische Fahrt nach oben, Kabine bewegt den Spieler, Geräusch. [sonnet-gruendlich]
+- [ ] E3 Kampf im Turm: Kollision, Treppen oder Etagenböden, Bot-Navigation für Etagen. [sonnet-gruendlich]
+- [ ] E4 Fenster-Sprung und Fallschirm: Sprung aus Fenster, Leertaste öffnet Schirm, Gleiten, Landeschaden nach Tempo ohne Schirm. [sonnet-standard]
+- [ ] E5 Einsturz: Wer drin ist, stirbt (normaler Tod, kein Punkt für Angreifer), Bots drinnen ebenso. [sonnet-standard]
+- [ ] E6 Prüfer nach jedem Schritt, Funde beheben, danach Commit [skip ci] und Push. [sonnet-pruefer]
+- [ ] E7 Leistungsprüfung: Zeichenaufrufe und Dreiecke auf Berlin mit offenem Turm, nur Zahlen melden. [sonnet-standard]
