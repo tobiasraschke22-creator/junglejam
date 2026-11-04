@@ -1,5 +1,5 @@
-// Far-away city silhouette (skyline ring + TV tower) drawn at "infinite" distance behind everything (depth at the far
-// plane, follows the camera like the sky). The colour follows the sky horizon, so dusk / night / rain tint it too.
+// Far-away city silhouette (skyline ring; the TV tower is a real structure now, see js/levolution/) drawn at "infinite"
+// distance behind everything (depth at the far plane, follows the camera like the sky). The colour follows the sky horizon, so dusk / night / rain tint it too.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -33,14 +33,7 @@ export function buildBackdrop(ctx, atmo) {
     b.translate(Math.cos(a) * R, (h - 3) / 2, Math.sin(a) * R);
     parts.push(b);
   }
-  // TV tower (towards -z: seen over the south square): shaft, ball, antenna
-  const tx = 7, tz = -R + 1;
-  const shaft = new THREE.CylinderGeometry(0.1, 0.34, 11, 10); shaft.translate(tx, 5.5 - 3, tz);
-  const ball = new THREE.SphereGeometry(1.25, 16, 10); ball.translate(tx, 7.6 - 3, tz);
-  const ring = new THREE.CylinderGeometry(1.5, 1.2, 0.18, 16); ring.translate(tx, 7.6 - 3, tz);
-  const mast = new THREE.CylinderGeometry(0.025, 0.07, 6, 6); mast.translate(tx, 13.8 - 3, tz);
-  const foot = new THREE.CylinderGeometry(0.34, 0.9, 1.2, 10); foot.translate(tx, 0.6 - 3, tz);
-  parts.push(shaft, ball, ring, mast, foot);
+  // (the Fernsehturm is a real structure now: js/levolution/)
   const geo = mergeGeometries(parts.map((g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; }));
   const col = new THREE.Color();
   const mat = new THREE.ShaderMaterial({

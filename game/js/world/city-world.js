@@ -12,6 +12,8 @@ import { buildBackdrop } from './city-backdrop.js';
 import { createTerrainFx } from './terrainfx.js';
 import { createWeather } from './weather.js';
 import { buildFlags } from './flags.js';
+import { createPigeons } from './city-pigeons.js';
+import { createCityLife } from './city-life.js';
 
 export async function buildCityWorld(ctx) {
   const t0 = performance.now();
@@ -31,6 +33,8 @@ export async function buildCityWorld(ctx) {
     lightfxGroup: ctx.scene.getObjectByName('lightfx'),
   });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
+  const pigeons = createPigeons(ctx);
+  const life = createCityLife(ctx, atmo);
   const governor = createGovernor(ctx, { atmo, grass: null, vegGroup: null, weather, dust: dustFx });
   console.log(`[world] Berlin built in ${Math.round(performance.now() - t0)} ms`);
 
@@ -52,6 +56,8 @@ export async function buildCityWorld(ctx) {
       weather.update(dt);
       governor.update(dt);
       flagFx?.update(dt);
+      pigeons?.update(dt);
+      life.update(dt);
     },
   };
 }

@@ -157,6 +157,7 @@ async function start(settings) {
         ctx.classes.update(step);
         ctx.destruct.update(step);
         ctx.rb.update(step);
+        ctx.levolution?.update(step);
         ctx.vehicles.update(step);
         ctx.match.update(step);
         ctx.input.endFrame();
@@ -177,6 +178,7 @@ async function start(settings) {
   ctx.weapons = createWeapons(ctx);
   const { createAI } = await import('./ai/index.js');   // lazy: the nav grid sizes itself for the chosen map
   ctx.ai = createAI(ctx);
+  if (settings.map === 'berlin') ctx.levolution = (await import('./levolution/index.js')).createLevolution(ctx);   // Fernsehturm event
 
   ctx.player = new Player({ name: 'Du', team: 'A' });
   ctx.match.add(ctx.player);
@@ -244,6 +246,7 @@ function tick(dt) {
     c.vehicles.update(dt); pm.t();
     c.match.update(dt); pm.t();
     c.world.update(dt); pm.t();
+    c.levolution?.update(dt);
     c.audio.update(dt);
     c.render.followShadow(c.player.position);
   }

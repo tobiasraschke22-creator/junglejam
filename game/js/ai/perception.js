@@ -128,8 +128,8 @@ export function onDamaged(S, ev) {
   const b = ev.target;
   if (!(b instanceof S.BotClass)) return;
   b.lastHitT = S.time;
-  b.body.doFlinch();
   const a = ev.attacker;
+  b.body.doFlinch(b, a && a.position);
   if (!a || a === b || a.team === b.team || !a.alive) return;
   b.lastKnown.copy(a.position);
   b.lastKnownT = S.time;

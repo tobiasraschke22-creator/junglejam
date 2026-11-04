@@ -7,10 +7,18 @@ import { buildWaterNormals } from './texgen.js';
 
 const VERT = /* glsl */`
 attribute float aDepth;
-varying vec3 vWorld; varying float vDepth;
+uniform float uTime;
+varying vec3 vWorld; varying float vDepth; varying vec2 vSlope;
 #include <fog_pars_vertex>
 void main() {
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 pos = position; vSlope = vec2(0.0);
+#ifdef WAVES
+  // travelling swell: three crossing sine waves, vertical offset + analytic slope (used to tilt the normal)
+  float a1 = pos.z * 0.9 - uTime * 1.7 + pos.x * 0.5, a2 = pos.z * 0.55 + pos.x * 1.3 - uTime * 2.3, a3 = pos.x * 2.0 + pos.z * 0.4 - uTime * 3.1;
+  pos.y += 0.06 * (sin(a1) * 0.5 + sin(a2) * 0.35 + sin(a3) * 0.15);
+  vSlope = 0.06 * vec2(0.25 * cos(a1) + 0.455 * cos(a2) + 0.3 * cos(a3), 0.45 * cos(a1) + 0.19 * cos(a2) + 0.06 * cos(a3));
+#endif
+  vec4 wp = modelMatrix * vec4(pos, 1.0);
   vWorld = wp.xyz; vDepth = aDepth;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -21,7 +29,7 @@ const FRAG = /* glsl */`
 uniform sampler2D tN;
 uniform float uTime;
 uniform vec3 uSun, uSunCol, uDeep, uShallow, uHorizon, uZenith;
-varying vec3 vWorld; varying float vDepth;
+varying vec3 vWorld; varying float vDepth; varying vec2 vSlope;
 #include <fog_pars_fragment>
 vec3 skyCol(vec3 d) {
   float t = pow(clamp(d.y, 0.0, 1.0), 0.45);
@@ -36,7 +44,7 @@ void main() {
   vec3 n1 = texture2D(tN, p * 0.21 + vec2(0.0, uTime * 0.085)).xyz * 2.0 - 1.0;
   vec3 n2 = texture2D(tN, p * 0.47 + vec2(uTime * 0.03, uTime * 0.13) + 0.37).xyz * 2.0 - 1.0;
   vec3 n3 = texture2D(tN, p * 1.3 + vec2(-uTime * 0.05, uTime * 0.22)).xyz * 2.0 - 1.0;
-  vec2 nn = n1.xy * 0.55 + n2.xy * 0.4 + n3.xy * 0.18;
+  vec2 nn = n1.xy * 0.55 + n2.xy * 0.4 + n3.xy * 0.18 + vSlope * 5.0;
   vec3 N = normalize(vec3(nn.x, 2.1, nn.y));
   if (!gl_FrontFacing) {
     // seen from below: murky green ceiling
@@ -107,6 +115,7 @@ export function buildWater(ctx, sky, uTime) {
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+    defines: q.key === 'low' ? {} : { WAVES: 1 },
   });
   // merge() clones values: re-link the shared ones
   mat.uniforms.uTime = uTime;

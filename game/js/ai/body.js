@@ -1,17 +1,14 @@
 // Soldier rig + procedural animation (walk/run, crouch, aim, recoil, flinch, reload, throw, death).
 import * as THREE from 'three';
 import { PLAYER, WEAPON_MODEL } from '../config.js';
-import { DIM, WEAPON_MUZZLE_Z, WEAPON_GRIP, RPG_MUZZLE_Z } from './body-geo.js';
+import { DIM, WEAPON_MUZZLE_Z, RPG_MUZZLE_Z } from './body-geo.js';
+import { clamp, lerp, gaitStep, poseLegs, poseTorso, poseHead, flinchStep } from './body-anim.js';
+import { poseArms } from './body-arms.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _S = new THREE.Vector3(), _H = new THREE.Vector3(), _E = new THREE.Vector3(), _u = new THREE.Vector3();
 const _pole = new THREE.Vector3(), _d = new THREE.Vector3(), _g = new THREE.Vector3(), _qi = new THREE.Quaternion();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const lerp = (a, b, t) => a + (b - a) * t;
-
-const LOW = { x: 0.12, y: 0.2, z: -0.1, rx: -0.5 };
-const HIGH = { x: 0.07, y: 0.37, z: -0.1, rx: 0.0 };
 
 function tagSprite(name, css) {
   const cv = document.createElement('canvas');
@@ -63,6 +60,7 @@ export class BotBody {
       this.shoulder.push(sh); this.elbow.push(el);
     }
     this.weaponPivot = new THREE.Group();
+    this.weaponPivot.rotation.order = 'YXZ';     // yaw first: lets the pose cancel the aim-stance twist
     this.spine.add(this.weaponPivot);
     this.muzzles = {};
     for (const id of Object.keys(WEAPON_MUZZLE_Z)) {
@@ -79,7 +77,12 @@ export class BotBody {
     this.t = Math.random() * 10;
     this.aim = 0;               // smoothed 0 low-ready .. 1 raised
     this.recoil = 0;
-    this.flinch = 0; this.flinchSide = 1;
+    this.flinch = 0; this.flinchS = 0; this.flinchSide = 1; this.flinchFB = 1;   // flinchFB: +1 hit from the front (snap back), -1 from behind
+    this.fireHold = 0;
+    this.spd = 0; this.fwdS = 0; this.sideS = 0; this.sprintW = 0; this.airW = 0;  // smoothed locomotion
+    this.fallVy = 0; this.wasAir = false; this.landDip = 0;
+    this.leanV = 0; this.headYaw = 0; this.headPitch = 0; this.headRoll = 0;
+    this.look = new Float32Array(3);            // head yaw / pitch / roll, read by ai/instancing.js (shader turns the head vertices)
     this.crouch = 0;
     this.deathT = 0; this.dead = false; this.deathDir = 1;
     this.throwT = -1;
@@ -95,6 +98,7 @@ export class BotBody {
     this.dead = true; this.ragdollMode = true;
     this.root.position.set(0, 0, 0); this.root.rotation.set(0, 0, 0);
     this.tilt.rotation.set(0, 0, 0); this.tilt.position.set(0, 0, 0);
+    this.look.fill(0);
     if (this.tag) this.tag.visible = false;
   }
 
@@ -120,12 +124,22 @@ export class BotBody {
     this.weaponId = id;
   }
 
-  kick(amount = 1) { this.recoil = Math.min(1.5, this.recoil + amount); }
-  doFlinch() { this.flinch = 1; this.flinchSide = Math.random() < 0.5 ? -1 : 1; }
+  kick(amount = 1) { this.recoil = Math.min(1.5, this.recoil + amount); this.fireHold = 0.45; }
+  /** Hit reaction. bot + from (a world position, optional) pick the side and front/back of the reaction. */
+  doFlinch(bot, from) {
+    this.flinch = 1; this.flinchSide = Math.random() < 0.5 ? -1 : 1; this.flinchFB = 1;
+    if (!bot || !from) return;
+    const dx = from.x - bot.position.x, dz = from.z - bot.position.z;
+    const sy = Math.sin(bot.yaw), cy = Math.cos(bot.yaw);
+    const fwd = -dx * sy - dz * cy, right = dx * cy - dz * sy;
+    this.flinchFB = fwd >= 0 ? 1 : -1;
+    this.flinchSide = right >= 0 ? -1 : 1;           // twist away from the shooter
+  }
   startThrow() { this.throwT = 0; }
 
   die(dirX, dirZ, yaw) {
     this.dead = true; this.deathT = 0;
+    this.look.fill(0);
     // fall backwards if hit from the front, forwards otherwise
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     this.deathDir = (dirX * fx + dirZ * fz) < 0 ? 1 : -1;   // dir = travel direction of the bullet
@@ -137,7 +151,9 @@ export class BotBody {
     this.dead = false; this.deathT = 0;
     this.tilt.rotation.set(0, 0, 0);
     this.tilt.position.set(0, 0, 0);
-    this.recoil = 0; this.flinch = 0; this.throwT = -1;
+    this.recoil = 0; this.flinch = 0; this.flinchS = 0; this.throwT = -1; this.fireHold = 0;
+    this.spd = 0; this.sprintW = 0; this.airW = 0; this.landDip = 0; this.leanV = 0;
+    this.look.fill(0); this.headYaw = this.headPitch = this.headRoll = 0;
     this.root.visible = true;
   }
 
@@ -180,77 +196,16 @@ export class BotBody {
 
     if (this.dead) { this._updateDeath(dt, bot); this._tag(bot, camPos); return; }
 
-    const vx = bot.velocity.x, vz = bot.velocity.z;
-    const hsp = Math.hypot(vx, vz);
-    const sy = Math.sin(bot.yaw), cy = Math.cos(bot.yaw);
-    const fwd = hsp > 0.1 ? (-vx * sy - vz * cy) / hsp : 0;
-    const side = hsp > 0.1 ? (vx * cy - vz * sy) / hsp : 0;
-    this.phase += dt * (hsp * 1.35 + 0.0);
-    const moving = clamp(hsp / 2, 0, 1);
-    const amp = clamp(hsp * 0.11, 0, 0.72);
+    const moving = gaitStep(this, dt, bot);
     const targetCrouch = clamp((PLAYER.height - bot.height) / (PLAYER.height - PLAYER.crouchHeight), 0, 1);
     this.crouch += (targetCrouch - this.crouch) * Math.min(1, dt * 14);
-    const c = this.crouch;
     this.recoil *= Math.exp(-dt * 14);
-    this.flinch = Math.max(0, this.flinch - dt * 4);
+    flinchStep(this, dt);
 
-    // ---- legs
-    let drop = 0;
-    for (let i = 0; i < 2; i++) {
-      const ph = this.phase + i * Math.PI;
-      const s = Math.sin(ph), k = amp * (1 - 0.45 * c) * moving;
-      let ax = s * k * fwd + c * 1.25;
-      let ay = -(Math.max(0, -Math.cos(ph + 0.4)) * k * 1.5 * Math.max(Math.abs(fwd), 0.3)) - c * 2.0 - 0.04;
-      let az = (i === 0 ? -1 : 1) * 0.04 + s * k * 0.7 * side * (i === 0 ? 1 : 1);
-      if (!bot.onGround) { ax = 0.35 * (i ? 1 : -0.4) + c * 0.6; ay = -0.7; }
-      const th = this.thigh[i];
-      th.rotation.set(ax, 0, az);
-      this.shin[i].rotation.set(ay, 0, 0);
-      const dz = DIM.thigh * Math.cos(ax) + DIM.shin * Math.cos(ax + ay) + DIM.foot * 0.9;
-      if (dz > drop) drop = dz;
-    }
-    const bob = Math.abs(Math.sin(this.phase)) * 0.03 * moving * (1 - c);
-    this.hips.position.y = drop + bob + (bot.onGround ? 0 : 0);
-
-    // ---- torso
-    const sprint = bot.sprinting ? 1 : 0;
-    this.lean += ((sprint * 0.2 + c * 0.22) - this.lean) * Math.min(1, dt * 8);
-    const breathe = Math.sin(this.t * 1.7 + bot.id) * 0.012;
-    this.spine.rotation.set(
-      clamp(bot.pitch, -1.2, 1.2) * 0.6 - this.lean + this.recoil * 0.04 + breathe + this.flinch * 0.28,
-      Math.sin(this.phase) * 0.07 * moving * fwd + 0.1 * (1 - this.aim),
-      this.flinch * this.flinchSide * 0.18 + side * -0.05 * moving,
-    );
-
-    // ---- weapon pose
-    const aimT = bot.aimRaised;
-    this.aim += (aimT - this.aim) * Math.min(1, dt * 7);
-    const a = this.aim;
-    const wp = this.weaponPivot;
-    let rx = lerp(LOW.rx, HIGH.rx, a) + bot.pitch * 0.4 + this.recoil * 0.09;
-    let wy = lerp(LOW.y, HIGH.y, a);
-    const rl = bot.reloadFrac;
-    if (rl > 0) rx += Math.sin(Math.min(1, rl) * Math.PI) * 0.45 - 0.2;
-    wp.position.set(lerp(LOW.x, HIGH.x, a), wy, lerp(LOW.z, HIGH.z, a) + this.recoil * 0.05);
-    wp.rotation.set(rx, 0, rl > 0 ? Math.sin(rl * Math.PI) * 0.25 : 0);
-    wp.updateMatrix();
-
-    const grip = WEAPON_GRIP[this.weaponId];
-    // right hand
-    _g.set(grip.right[0], grip.right[1], grip.right[2]).applyQuaternion(wp.quaternion).add(wp.position);
-    if (this.throwT >= 0) {
-      this.throwT += dt;
-      const p = this.throwT / 0.65;
-      if (p >= 1) this.throwT = -1;
-      else if (p < 0.5) { const q = p / 0.5; _g.lerp(_H.set(0.3, 0.98, 0.14), q * q * (3 - 2 * q)); }
-      else { const q = (p - 0.5) / 0.5; _g.copy(_H.set(0.3, 0.98, 0.14)).lerp(_a.set(0.2, 0.5, -0.7), Math.min(1, q * 2)); }
-    }
-    this._solveArm(1, 1, _g);
-    // left hand
-    if (rl > 0.2 && rl < 0.7) _g.set(0.0, -0.22, -0.12);
-    else _g.set(grip.left[0], grip.left[1], grip.left[2]);
-    _g.applyQuaternion(wp.quaternion).add(wp.position);
-    this._solveArm(0, -1, _g);
+    const drop = poseLegs(this, bot, this.crouch, moving);
+    poseTorso(this, dt, bot, this.crouch, moving, drop);
+    poseArms(this, dt, bot);
+    poseHead(this, dt, bot);
     if (this.rpgMesh && this.rpgMesh.visible) {
       this.rpgAim += ((bot.rpgT > 0 ? 1 : 0) - this.rpgAim) * Math.min(1, dt * 6);
       this.rpgMesh.rotation.x = lerp(0.95, bot.pitch * 0.4, this.rpgAim);
@@ -270,6 +225,7 @@ export class BotBody {
       this.thigh[i].rotation.set(0.7 * e * (i ? 1 : 0.4), 0, (i ? 0.2 : -0.2) * e);
       this.shin[i].rotation.set(-0.9 * e, 0, 0);
     }
+    this.hips.position.x = 0; this.hips.rotation.set(0, 0, 0);
     this.hips.position.y = lerp(this.hips.position.y, 0.5, Math.min(1, dt * 10));
     this.spine.rotation.set(0.1 * e, 0, 0);
     this.weaponPivot.position.set(0.14, 0.1, -0.1);

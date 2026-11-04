@@ -22,6 +22,7 @@ export function think(bot, dt, S) {
   if (e && !e.alive) { bot.target = null; e = null; bot.huntUntil = 0; bot.cs = 0; }
   const seen = !!e && now - bot.targetSeenT < 0.55;
   const clear = !!e && now - bot.targetSeenT < 0.3;       // line of sight confirmed very recently
+  let peekTarget = null;                                  // realism: lean toward this enemy while peeking from cover
 
   if (bot.throwT >= 0) {
     lookAtPoint(bot, bot.tgx, bot.tgy, bot.tgz);
@@ -36,7 +37,7 @@ export function think(bot, dt, S) {
     rpgStep(bot, S, dt);                                          // raising / aiming the launcher
   } else if (e && bot.cs > 0 && now < bot.huntUntil + 2) {
     coverStep(bot, e, seen, dt, S);
-  } else if (leanBot(bot, null, dt, S), false) {
+    if (bot.cs === 3) peekTarget = e;
   } else if (bot.retreatUntil > now && !(seen && distTo(bot, e) < 13)) {
     retreat(bot, e, seen, dt, S);
   } else if (!seen && S.ctx.classes && S.ctx.classes.botStep(bot, dt, S)) {
@@ -52,6 +53,8 @@ export function think(bot, dt, S) {
     if (now - bot.alertT < 7 && bot.holdT <= 0 && !(S.objective && bot.objRole !== 'roam' && S.objective.dist(bot) > 30)) investigate(bot, dt, S);
     else patrol(bot, dt, S);
   }
+
+  leanBot(bot, peekTarget, dt, S);                        // lean out while peeking, back in otherwise
 
   if (!bot.barrelC && now > bot.barrelCheckT && bot.reloadT <= 0 && bot.throwT < 0) {
     bot.barrelCheckT = now + 0.6 + Math.random() * 0.4;
@@ -205,7 +208,6 @@ function leanBot(bot, e, dt, S) {
 
 function coverStep(bot, e, seen, dt, S) {
   const D = bot.diff, now = S.time;
-  leanBot(bot, bot.cs === 3 ? e : null, dt, S);
   bot.csT += dt;
   bot.aimRaised = 1;
   if (bot.cs === 1) {                                       // run to cover

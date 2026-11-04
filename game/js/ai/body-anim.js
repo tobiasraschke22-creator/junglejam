@@ -1,0 +1,107 @@
+// Procedural locomotion + torso + head animation for BotBody (transform maths only: no meshes, no materials).
+import { DIM } from './body-geo.js';
+
+export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const lerp = (a, b, t) => a + (b - a) * t;
+const wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+const sstep = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+export { sstep };
+
+/** Smoothed locomotion parameters, so speed / direction / stance changes blend instead of snapping. */
+export function gaitStep(b, dt, bot) {
+  const vx = bot.velocity.x, vz = bot.velocity.z;
+  const hsp = Math.hypot(vx, vz);
+  const sy = Math.sin(bot.yaw), cy = Math.cos(bot.yaw);
+  if (hsp > 0.3) {
+    const k = Math.min(1, dt * 9);
+    b.fwdS += ((-vx * sy - vz * cy) / hsp - b.fwdS) * k;
+    b.sideS += ((vx * cy - vz * sy) / hsp - b.sideS) * k;
+  }
+  b.spd += (hsp - b.spd) * Math.min(1, dt * 10);
+  b.sprintW += ((bot.sprinting && hsp > 2 ? 1 : 0) - b.sprintW) * Math.min(1, dt * 6);
+  b.airW += ((bot.onGround ? 0 : 1) - b.airW) * Math.min(1, dt * (bot.onGround ? 12 : 22));
+  // landing dip: remember the fall speed while airborne, kick a decaying dip on touchdown
+  if (!bot.onGround) b.fallVy = bot.velocity.y;
+  else if (b.wasAir) b.landDip = Math.min(1, Math.max(b.landDip, -b.fallVy / 9));
+  b.wasAir = !bot.onGround;
+  b.landDip *= Math.exp(-dt * 9);
+  b.phase += dt * b.spd * (1.35 - 0.2 * b.sprintW);
+  return clamp(b.spd / 2, 0, 1);                             // 0 idle .. 1 moving
+}
+
+/** Legs. Returns the hip height that keeps the feet on the ground. */
+export function poseLegs(b, bot, c, moving) {
+  const sp = b.sprintW, air = b.airW;
+  const amp = clamp(b.spd * 0.105, 0, 0.5) + 0.22 * sp;
+  const k = amp * (1 - 0.45 * c) * moving;
+  const aimStance = b.aim * (1 - moving) * (1 - c * 0.5);
+  let drop = 0;
+  for (let i = 0; i < 2; i++) {
+    const ph = b.phase + i * Math.PI;
+    const s = Math.sin(ph), lift = Math.max(0, -Math.cos(ph + 0.4));
+    const sgn = i === 0 ? -1 : 1;
+    let ax = s * k * b.fwdS + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance;
+    let ay = -(lift * k * (1.5 + 0.6 * sp) * Math.max(Math.abs(b.fwdS), 0.3)) - c * 2.0 - 0.04 - 0.05 * aimStance - b.landDip * 0.35;
+    const az = sgn * 0.04 + s * k * 0.7 * b.sideS + b.leanV * 0.1 + sgn * aimStance * 0.03;
+    ax = lerp(ax, 0.35 * (i ? 1 : -0.4) + c * 0.6, air);
+    ay = lerp(ay, -0.7, air);
+    b.thigh[i].rotation.set(ax, 0, az);
+    b.shin[i].rotation.set(ay, 0, 0);
+    const dz = DIM.thigh * Math.cos(ax) + DIM.shin * Math.cos(ax + ay) + DIM.foot * 0.9;
+    if (dz > drop) drop = dz;
+  }
+  return drop;
+}
+
+/** Pelvis bob / sway / twist, spine, lean (realism) and flinch. */
+export function poseTorso(b, dt, bot, c, moving, drop) {
+  const sp = b.sprintW, a = b.aim, fs = b.flinchS;
+  const sinP = Math.sin(b.phase);
+  const bob = Math.abs(sinP) * (0.03 + 0.025 * sp) * moving * (1 - c);
+  const idle = Math.sin(b.t * 0.6 + bot.id) * 0.008 * (1 - moving);
+  // visible lean (realism): leanOffset is the eye shift to the side, +x of the bot = its right
+  const rx = Math.cos(bot.yaw), rz = -Math.sin(bot.yaw);
+  const lt = clamp((bot.leanOffset.x * rx + bot.leanOffset.z * rz) / 0.4, -1, 1);
+  b.leanV += (lt - b.leanV) * Math.min(1, dt * 10);
+  const l = b.leanV;
+  b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.03, 0);
+  b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 + sinP * 0.04 * moving);
+
+  const lean = b.lean += ((sp * 0.22 + c * 0.22) - b.lean) * Math.min(1, dt * 7);
+  const breathe = Math.sin(b.t * 1.7 + bot.id) * 0.012;
+  const side = b.sideS * moving;
+  b.spine.rotation.set(
+    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.28 * b.flinchFB + b.landDip * 0.2,
+    sinP * 0.07 * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.1,
+    -l * 0.3 + b.flinchSide * fs * 0.2 - side * 0.05,
+  );
+}
+
+/** Head: leads the body toward what it looks at; glances around when idle; follows reload / hit / lean. */
+export function poseHead(b, dt, bot) {
+  let ty = 0, tp = 0;
+  if (bot.hasLook) {
+    const dx = bot.lookX - bot.position.x, dz = bot.lookZ - bot.position.z;
+    if (dx * dx + dz * dz > 0.01) ty = wrap(Math.atan2(-dx, -dz) - bot.yaw);
+    tp = bot.pitch * 0.4;
+  } else if (b.spd < 1.5) {
+    ty = Math.sin(b.t * 0.55 + bot.id * 1.7) * 0.5 + Math.sin(b.t * 1.3 + bot.id) * 0.12;      // idle scanning
+  }
+  tp += b.sprintW * 0.2 + (b.crouch > 0.5 ? 0.12 : 0);                                         // keep eyes on the horizon when leaning forward
+  const rl = bot.reloadFrac;
+  if (rl > 0) tp -= 0.3 * Math.sin(Math.min(1, rl) * Math.PI);                                // glance at the magazine well
+  tp += b.flinchS * 0.45 * b.flinchFB;                                                         // head snaps back from a frontal hit
+  const ts = b.spine.rotation.y + b.hips.rotation.y;
+  ty = clamp(ty - ts, -1.25, 1.25);
+  const k = Math.min(1, dt * 12);
+  b.headYaw += (ty - b.headYaw) * k;
+  b.headPitch += (clamp(tp, -0.6, 0.6) - b.headPitch) * k;
+  b.headRoll += ((-0.1 * b.aim + b.leanV * 0.18 + b.flinchSide * b.flinchS * 0.15) - b.headRoll) * k;
+  b.look[0] = b.headYaw; b.look[1] = b.headPitch; b.look[2] = b.headRoll;
+}
+
+/** Hit reaction envelope: fast attack, slower recovery. */
+export function flinchStep(b, dt) {
+  b.flinch = Math.max(0, b.flinch - dt * 3.2);
+  b.flinchS += (b.flinch - b.flinchS) * Math.min(1, dt * 24);
+}

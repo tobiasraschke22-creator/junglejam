@@ -13,7 +13,7 @@ const WHITE_UV = 0.04;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 
 /** Clone a primitive, place it, bake a colour (and camo / plain uv) into it. */
-function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], camo = false, accent = false } = {}) {
+function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], camo = false, accent = false, head = false } = {}) {
   const g = geo.clone();
   _e.set(rot[0], rot[1], rot[2]);
   _q.setFromEuler(_e);
@@ -25,6 +25,7 @@ function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1],
   for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aMask', new THREE.BufferAttribute(new Float32Array(n).fill(accent ? 1 : 0), 1));   // 1 = team accent colour (instance attribute)
+  g.setAttribute('aHead', new THREE.BufferAttribute(new Float32Array(n).fill(head ? 1 : 0), 1));   // 1 = rotates with the head (shader, per-instance aLook)
   if (!camo) {
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, WHITE_UV, WHITE_UV);
@@ -70,12 +71,21 @@ export function makeCamoTexture() {
   return tex;
 }
 
+// Head turn without a separate mesh: head vertices (aHead = 1) are rotated about the neck by the per-instance aLook (yaw, pitch, roll).
+const HEAD_GLSL = `const vec3 NECK = vec3(0.0, 0.5, 0.0);
+mat3 headRot(vec3 l) {
+  float cy = cos(l.x), sy = sin(l.x), cp = cos(l.y), sp = sin(l.y), cr = cos(l.z), sr = sin(l.z);
+  return mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy) * mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0);
+}`;
+
 export function makeBotMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
   // team colour: vertices with aMask = 1 take the per-instance aAccent colour
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aMask;\nattribute vec3 aAccent;')
+      .replace('#include <common>', '#include <common>\nattribute float aMask;\nattribute float aHead;\nattribute vec3 aAccent;\nattribute vec3 aLook;\n' + HEAD_GLSL)
+      .replace('#include <beginnormal_vertex>', 'mat3 hR = aHead > 0.5 ? headRot(aLook) : mat3(1.0);\n#include <beginnormal_vertex>\nobjectNormal = hR * objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = NECK + hR * (transformed - NECK);')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, aAccent, aMask);\n#endif');
   };
   return m;
@@ -97,14 +107,14 @@ function buildTorso(p) {
   }
   L.push(part(box(0.09, 0.09, 0.05), METAL, { pos: [0, 0.14, -0.15] }));
   L.push(part(box(0.30, 0.34, 0.13), p.helmet, { pos: [0, 0.30, 0.2], camo: true }));           // backpack
-  L.push(part(cyl(0.065, 0.1, 8), SKIN, { pos: [0, 0.53, 0] }));                                // neck
-  L.push(part(sph(0.1, 14, 10), SKIN, { pos: [0, 0.615, -0.005], scale: [0.95, 1.08, 1] }));    // head
-  L.push(part(box(0.19, 0.04, 0.05), SCOPE, { pos: [0, 0.635, -0.085] }));                      // glasses
-  L.push(part(box(0.17, 0.07, 0.14), METAL, { pos: [0, 0.565, -0.045] }));                      // face wrap
+  L.push(part(cyl(0.065, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true }));                                // neck
+  L.push(part(sph(0.1, 14, 10), SKIN, { pos: [0, 0.615, -0.005], scale: [0.95, 1.08, 1], head: true }));    // head
+  L.push(part(box(0.19, 0.04, 0.05), SCOPE, { pos: [0, 0.635, -0.085], head: true }));                      // glasses
+  L.push(part(box(0.17, 0.07, 0.14), METAL, { pos: [0, 0.565, -0.045], head: true }));                      // face wrap
   const helmet = new THREE.SphereGeometry(0.128, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  L.push(part(helmet, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true }));
-  L.push(part(cyl(0.13, 0.035, 14), p.band, { pos: [0, 0.64, 0.005], scale: [1, 1, 1.08], accent: true }));    // team helmet band
-  L.push(part(box(0.2, 0.025, 0.07), p.helmet, { pos: [0, 0.655, -0.12] }));                    // brim
+  L.push(part(helmet, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true, head: true }));
+  L.push(part(cyl(0.13, 0.035, 14), p.band, { pos: [0, 0.64, 0.005], scale: [1, 1, 1.08], accent: true, head: true }));    // team helmet band
+  L.push(part(box(0.2, 0.025, 0.07), p.helmet, { pos: [0, 0.655, -0.12], head: true }));                    // brim
   return merge(L);
 }
 
@@ -188,9 +198,9 @@ export const RPG_MUZZLE_Z = -0.78;
 
 export const WEAPON_MUZZLE_Z = { rifle: -0.93, sniper: -1.05, pistol: -0.16 };
 export const WEAPON_GRIP = {
-  rifle: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3] },
-  sniper: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3] },
-  pistol: { right: [0, -0.02, 0.02], left: [0, -0.04, -0.02] },
+  rifle: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3], mag: [0, -0.12, -0.12], charge: [0.03, 0.06, -0.02] },
+  sniper: { right: [0, -0.02, 0.02], left: [0, -0.01, -0.3], mag: [0, -0.1, -0.06], charge: [0.04, 0.07, -0.02] },
+  pistol: { right: [0, -0.02, 0.02], left: [0, -0.04, -0.02], mag: [0, -0.06, 0.02], charge: [0, 0.07, -0.03] },
 };
 
 let cache = null;

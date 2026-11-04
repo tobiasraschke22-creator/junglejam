@@ -23,6 +23,7 @@ import { buildFlags } from './flags.js';
 import { createWeather } from './weather.js';
 import { MAP_ID } from './layout.js';
 import { buildCityWorld } from './city-world.js';
+import { createAmbientFx } from './ambient-fx.js';
 
 export async function buildWorld(ctx) {
   if (MAP_ID === 'berlin') return buildCityWorld(ctx);
@@ -61,6 +62,7 @@ export async function buildWorld(ctx) {
   const waterFx = createWaterFx(ctx, uTime);
   const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
+  const ambient = createAmbientFx(ctx, atmo, weather.kind);
   const culler = createTileCuller(ctx, veg.group);
   const governor = createGovernor(ctx, { atmo, grass, vegGroup: veg.group, weather, dust: dustFx });
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
@@ -92,6 +94,7 @@ export async function buildWorld(ctx) {
       governor.update(dt);
       culler.update(dt);
       flagFx?.update(dt);
+      ambient?.update(dt);
     },
   };
 }

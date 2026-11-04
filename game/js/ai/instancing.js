@@ -22,6 +22,7 @@ export function createBotRenderer(S, material) {
     const accent = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     accent.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aAccent', accent);
+    geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3));   // head yaw/pitch/roll (torso only; zeros elsewhere)
     const m = new THREE.InstancedMesh(geo, material, cap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.visible = false; m.frustumCulled = false;
@@ -36,11 +37,12 @@ export function createBotRenderer(S, material) {
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere();
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
 
-  function put(key, matrix, rgb) {
+  function put(key, matrix, rgb, look) {
     const m = meshes[key], i = counts[key]++;
     matrix.toArray(m.instanceMatrix.array, i * 16);
     const a = m.geometry.attributes.aAccent.array;
     a[i * 3] = rgb[0]; a[i * 3 + 1] = rgb[1]; a[i * 3 + 2] = rgb[2];
+    if (look) { const l = m.geometry.attributes.aLook.array; l[i * 3] = look[0]; l[i * 3 + 1] = look[1]; l[i * 3 + 2] = look[2]; }
   }
 
   return {
@@ -65,7 +67,7 @@ export function createBotRenderer(S, material) {
         if (d2 <= det2) {
           body.root.updateMatrixWorld(true);
           put('pelvis', body.hips.matrixWorld, rgb);
-          put('torso', body.spine.matrixWorld, rgb);
+          put('torso', body.spine.matrixWorld, rgb, body.look);
           for (let s = 0; s < 2; s++) {
             put('upper', body.shoulder[s].matrixWorld, rgb);
             put('fore', body.elbow[s].matrixWorld, rgb);
@@ -85,7 +87,7 @@ export function createBotRenderer(S, material) {
       for (const [key] of TYPES) {
         const m = meshes[key], n = counts[key];
         m.count = n; m.visible = n > 0;
-        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; }
+        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; if (key === 'torso') m.geometry.attributes.aLook.needsUpdate = true; }
       }
     },
   };
