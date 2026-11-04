@@ -91,3 +91,14 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - 2026-10-30 08:30 UTC – Commit 1ef0acf (nfe-scan): stabiler Stand nach Prüfer-Runde 5.
 - 2026-11-04 – Ende Ausbaustufe 3 im Repository junglejam (Link Version 8, Commit-Stand vor Umzug in junglejam: 9dff798).
 - 2026-11-04 – Commit 52970e4 (WIP Ausbaustufe 4), letzter Commit vor der Architektur v4.0.
+
+## 7. Bauplan Ausbaustufe 5 (Feinschliff & Abschluss, erstellt 2026-11-04)
+Ausführung komplett, Etappe für Etappe abhaken. Nach jeder Etappe: sonnet-pruefer, dann Commit [skip ci].
+- E1 Mobilversion entfernen (sonnet-gruendlich). Läuft seit 10:00 UTC. Prüfen: keine Touch-Reste, Desktop-Test ohne Konsolenfehler. [ ]
+- E2 Grafik-Feinschliff abschließen (sonnet-gruendlich). Läuft. Low unverändert billig, Medium/High max. +2 Zeichenaufrufe. [ ]
+- E3 Gesamt-Prüfrunde (sonnet-pruefer): beide Karten × Gefecht, Eroberung, Sandkasten; alle Klassen; Panzer; Realismus; Nacht; Menü. [ ]
+- E4 Berlin-Navigation: Bots in Obergeschossen und im U-Bahnhof bestätigen, Fehler beheben (sonnet-gruendlich). [ ]
+- E5 Levolution-Feinschliff: Tonkontrolle, Kamera-Beben, Trümmer-Anzahl (sonnet-standard). [ ]
+- E6 Realismus live prüfen: Lehnen an Wänden, Ausdauer-Anzeige, Respawn (sonnet-standard). [ ]
+- E7 Abschluss: Artifact neu veröffentlichen (Version 9), Windows-Build über Push auslösen, Sicherheits-Stand, Status aktualisieren (haiku-scout). [ ]
+Nicht möglich ohne echte Grafikkarte: Leistungsmessung. Das wird dem Auftraggeber als offener Punkt gemeldet.
