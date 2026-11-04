@@ -8,6 +8,7 @@ import { addRoomProps } from './b-city-props.js';
 import { createDecor } from './b-city-decor.js';
 import { LIT_TINT } from './city-glass.js';
 import { mulberry32 } from '../core/noise.js';
+import { CITY } from '../world/layout.js';
 
 const odd = (v) => 2 * Math.round((v - 1) / 2) + 1;
 // muted real-world paint: ochre, grey, pale green, dusty pink, cream, blue-grey, terracotta, sand
@@ -17,6 +18,7 @@ const BRICK = [[1.0, 0.95, 0.9], [0.82, 0.72, 0.68], [1.1, 1.0, 0.85], [0.7, 0.6
 const LIT = { night: 0.4, dusk: 0.24 };
 
 export function buildApartment(S, p, rnd) {
+  const SNOW = (CITY?.snow || 0) > 0.5;   // winter map: white roofs and parapets (tint only, no extra geometry)
   const { H, T, F0, TO, WI, CW, CORE_W, CORE_L, DW } = K;
   const n = p.floors || 3, w = p.w, d = p.d, plat = p.style === 'plattenbau';
   const g = groundRange(S.physics, p.x, p.z, w / 2, d / 2, p.rot);
@@ -105,7 +107,7 @@ export function buildApartment(S, p, rnd) {
         const x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1];
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
         if (mx > xa && mx < xa + CORE_W && mz > zA0 - CORE_L && mz < zA0) continue;      // stair opening
-        const part = S.part(obj, { pool: 'cpanel', at: [mx, B.L(k) - T / 2, mz], size: [x1 - x0 - 0.01, T, z1 - z0 - 0.01], hp: 560, mat: 'concrete', tint: tint(rnd, k === n ? [0.55, 0.55, 0.53] : [0.82, 0.82, 0.8], 0.08), frag: 3, kind: 'floor' });
+        const part = S.part(obj, { pool: 'cpanel', at: [mx, B.L(k) - T / 2, mz], size: [x1 - x0 - 0.01, T, z1 - z0 - 0.01], hp: 560, mat: 'concrete', tint: tint(rnd, k === n ? (SNOW ? [1.5, 1.55, 1.65] : [0.55, 0.55, 0.53]) : [0.82, 0.82, 0.8], 0.08), frag: 3, kind: 'floor' });
         S.cell(obj, [part]);
         const gr = B.group(`sl${k}|${i >> 1}|${j >> 1}`, null);
         part.group = gr; gr.members.push(part);
@@ -142,7 +144,7 @@ export function buildApartment(S, p, rnd) {
     for (let i = 0; i < m; i++) {
       const c = a + (i + 0.5) * sl, at = axis === 'x' ? [c, yP, fixed] : [fixed, yP, c];
       const size = axis === 'x' ? [sl, 0.9, TO - 0.04] : [TO - 0.04, 0.9, sl];
-      const part = S.part(obj, { pool, at, size, hp: 190, mat: pm, tint: tint(rnd, plat ? [0.9, 0.9, 0.88] : pal, 0.1), frag: 2, kind: 'parapet' });
+      const part = S.part(obj, { pool, at, size, hp: 190, mat: pm, tint: tint(rnd, SNOW ? [1.45, 1.5, 1.6] : plat ? [0.9, 0.9, 0.88] : pal, 0.1), frag: 2, kind: 'parapet' });
       const t = B.tileAt(n, ...(axis === 'x' ? [c, fixed] : [fixed, c]));
       if (t) S.link(part, [t.part], 1);
       S.cell(obj, [part]);

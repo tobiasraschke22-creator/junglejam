@@ -5,7 +5,8 @@
 //  2. BOTS: 6 bots (3 inside buildings, 3 on the street) get goals on upper floors of random buildings and run for 60 s of
 //     game time. Reports every bot that stayed within 0.5 m for more than 10 s without a deliberate hold or target.
 //
-// Usage: node game/tools/berlin-stuck.mjs [--seconds 60] [--bots 6] [--only walk|bots] [--max 20]
+// Usage: node game/tools/berlin-stuck.mjs [--map berlin|berlin-hof|berlin-park|berlin-site|berlin-winter|berlin-spree] [--seconds 60] [--bots 6] [--only walk|bots] [--max 20]
+// (--map: any Berlin-family map; the street start points of the bots are the non-climb waypoints of that map)
 // Exit code 1 when anything is reported.
 import { cli, openGame } from './lib.mjs';
 
@@ -77,7 +78,9 @@ async function botsRun(nBots, seconds) {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const levelPos = (o, k) => { const p = o.toWorld(o.info.fc[0], 0, o.info.zc); return { x: p.x, z: p.z, y: o.y + K.F0 + k * K.H }; };
   const bots = g.ai.createBots({ A: 0, B: nBots });
-  const inside = Math.floor(nBots / 2), street = [[60, -60], [-60, 40], [0, -30], [60, 70], [-60, -80], [0, 30]];
+  const { WAYPOINTS } = await import('/js/world/layout.js');
+  const street = WAYPOINTS.filter((w) => !w.climb && Math.abs(w.x) < 100 && Math.abs(w.z) < 100).map((w) => [w.x, w.z]);
+  const inside = Math.floor(nBots / 2);
   bots.forEach((b, i) => {
     let x, y, z;
     if (i < inside) { const o = apts[(i * 11 + 3) % apts.length], p = levelPos(o, 0); x = p.x; z = p.z; y = p.y + 0.05; }
@@ -113,7 +116,8 @@ async function botsRun(nBots, seconds) {
   return { stuck: found, bots: st.map((s) => ({ name: s.b.name, alive: s.b.alive, walked: Math.round(s.dist), goals: s.given, reached: s.reached, timeouts: s.timeouts, maxHeight: +s.maxY.toFixed(1) })) };
 }
 
-const g = await openGame({ query: 'd=medium&t=3&q=low&map=berlin&m=sandbox' });
+const mapId = opt('map', 'berlin');
+const g = await openGame({ query: `d=medium&t=3&q=low&map=${mapId}&m=sandbox` });
 const lines = [];
 let bad = 0;
 try {
@@ -137,5 +141,5 @@ try {
 } catch (e) { lines.push('exception: ' + e.message.split('\n')[0]); bad++; }
 for (const e of g.errors) { lines.push('console: ' + e.slice(0, 200)); bad++; }
 await g.close();
-console.log(`BERLIN-STUCK ${bad ? 'FINDINGS ' + bad : 'OK'}\n` + lines.join('\n'));
+console.log(`BERLIN-STUCK [${mapId}] ${bad ? 'FINDINGS ' + bad : 'OK'}\n` + lines.join('\n'));
 process.exit(bad ? 1 : 0);

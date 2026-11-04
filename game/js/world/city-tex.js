@@ -2,7 +2,7 @@
 // (surface weights, road markings) covering the whole 240 m map. All procedural canvases.
 import * as THREE from 'three';
 import { fbm, clamp01, mix, hash2 } from '../destruct/noise.js';
-import { ROADS, SQUARES, LIMIT } from '../maps/berlin/geo.js';
+import { CITY } from './layout.js';
 
 function tile(size, fn, aniso) {
   const c = document.createElement('canvas');
@@ -68,6 +68,7 @@ function dataTex(canvas) {
 
 /** Control maps (px x px over the 240 m map): ctrl = (asphalt, cobble, paver) weights, mark = (white paint, yellow paint, dirt). */
 export function paintCityMaps(px, aniso = 4) {
+  const { ROADS, SQUARES, LIMIT, lawn = [], dirt = [], marks } = CITY;
   const SZ = 240, half = SZ / 2, k = px / SZ;
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
   const cc = mk(), mc = mk(), g = cc.getContext('2d'), m = mc.getContext('2d');
@@ -76,11 +77,22 @@ export function paintCityMaps(px, aniso = 4) {
   for (const s of SQUARES) R(g, '#00ff00', s.x0, s.x1, s.z0, s.z1);   // ... cobbles on squares and yards
   for (const r of ROADS) R(g, '#ff0000', r.x0, r.x1, r.z0, r.z1);    // ... asphalt on the roadways
   R(m, '#000000', -half, half, -half, half);
+  for (const r of lawn) R(m, '#0000ff', r.x0, r.x1, r.z0, r.z1);     // lawn = tinted earth channel, squares (paths) cut it again
+  if (lawn.length) for (const s of SQUARES) R(m, '#000000', s.x0, s.x1, s.z0, s.z1);
+  for (const r of dirt) R(m, '#0000ff', r.x0, r.x1, r.z0, r.z1);     // building site / canal bed: earth
   // rim outside the playable area: earth
   R(m, '#0000ff', -half, -LIMIT - 1, -half, half); R(m, '#0000ff', LIMIT + 1, half, -half, half);
   R(m, '#0000ff', -half, half, -half, -LIMIT - 1); R(m, '#0000ff', -half, half, LIMIT + 1, half);
-  // lane markings
   const W = '#ff0000', Y = '#00ff00', cross = (z) => Math.abs(Math.abs(z) - 30) < 8;
+  if (marks === 'dash') {                                            // variants: centre dashes only, clipped to the road
+    for (const r of ROADS) {
+      const alongZ = r.ax ? r.ax === 'z' : r.z1 - r.z0 > r.x1 - r.x0;
+      if (alongZ) { const cx = (r.x0 + r.x1) / 2; for (let z = Math.ceil(r.z0 / 6) * 6; z + 3 < Math.min(r.z1, LIMIT); z += 6) R(m, W, cx - 0.08, cx + 0.08, z, z + 3); }
+      else { const cz = (r.z0 + r.z1) / 2; for (let x = Math.ceil(r.x0 / 6) * 6; x + 3 < Math.min(r.x1, LIMIT); x += 6) R(m, W, x, x + 3, cz - 0.08, cz + 0.08); }
+    }
+  }
+  if (marks === 'berlin') {
+  // lane markings
   for (const r of ROADS) {
     if (r.ax === 'z') {
       const cx = (r.x0 + r.x1) / 2;
@@ -102,6 +114,7 @@ export function paintCityMaps(px, aniso = 4) {
       else R(m, W, jx + 4.6, jx + 7.4, jz + o - 0.25, jz + o + 0.25);
     }
     R(m, Y, jx - 4, jx + 4, jz - 0.5, jz - 0.38);
+  }
   }
   const mkT = (c) => { const t = dataTex(c); t.anisotropy = aniso; return t; };
   return { ctrl: mkT(cc), mark: mkT(mc) };

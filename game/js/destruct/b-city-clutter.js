@@ -4,8 +4,7 @@
 // Everything goes into EXISTING instanced pools; bins and columns get a collider, the rest is visual only.
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise.js';
-import { STREET_PROPS } from '../maps/berlin/plan.js';
-import { SQUARES } from '../maps/berlin/geo.js';
+import { PROPS, CITY } from '../world/layout.js';
 import { buildCityProp } from './b-city-street.js';
 import { buildBike } from './b-city-bike.js';
 
@@ -18,7 +17,11 @@ const POSTER = [[0.9, 0.2, 0.15], [0.95, 0.85, 0.2], [0.92, 0.92, 0.9], [0.2, 0.
 const rgb = (a, k = 1) => ({ r: a[0] * k, g: a[1] * k, b: a[2] * k });
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3();
 
+// Berlin defaults; other city maps override them through CITY.clutter { squares, columns, corners, cables }
+const COLUMNS = [[-37, -60], [37, -64], [-37, 60], [37, 64]], CORNERS = [[-38.5, -96], [38.5, -96], [-38.5, 96], [38.5, 96]];
+
 export function addCityClutter(S, rnd0) {
+  const C = CITY.clutter || {}, SQUARES = CITY.SQUARES, STREET_PROPS = PROPS.filter((p) => p.type !== 'apt');
   const R = mulberry32(90210), low = S.ctx.quality?.key === 'low', P = S.physics, aptObjs = S.objs.filter((o) => o.type === 'apt');
   const hAt = (x, z) => P.heightAt(x, z);
   const here = (type, x, z, rot = 0) => S.obj(type, { x, z, rot }, hAt(x, z));
@@ -27,7 +30,7 @@ export function addCityClutter(S, rnd0) {
     if (!extra.solid) p.phys = false;
     return p;
   };
-  const green = (x, z, w, h, tn) => { const o = here('green', x, z, R() * 6.28); part(o, 'cgreen', 'leaf', [0, 0.02, 0], [w, h, w], rgb(tn), { hp: 1e9 }); };
+  const green = (x, z, w, h, tn) => { if (C.green === false) return; const o = here('green', x, z, R() * 6.28); part(o, 'cgreen', 'leaf', [0, 0.02, 0], [w, h, w], rgb(tn), { hp: 1e9 }); };
 
   // ---- bins, bikes, litter, grass along the facades (between the doors)
   for (const o of aptObjs) {
@@ -64,9 +67,18 @@ export function addCityClutter(S, rnd0) {
       else part(o, 'cmetal', 'metal', [0, 0.04, 0], [0.065, 0.12, 0.065], rgb(CAN[Math.floor(R() * 4)]), { rot: [R() < 0.5 ? 1.5708 : 0, 0, 0] });
     }
   }
-  for (const sq of SQUARES.slice(0, 4)) {                               // scattered litter + weeds in the cobbles of the big squares
+  for (const sq of SQUARES.slice(0, C.squares ?? 4)) {                               // scattered litter + weeds in the cobbles of the big squares
     for (let i = 0; i < 14; i++) litter(sq.x0 + 2 + R() * (sq.x1 - sq.x0 - 4), sq.z0 + 2 + R() * (sq.z1 - sq.z0 - 4), 0.6, 1 + Math.floor(R() * 2));
     for (let i = 0; i < 22; i++) green(sq.x0 + 1 + R() * (sq.x1 - sq.x0 - 2), sq.z0 + 1 + R() * (sq.z1 - sq.z0 - 2), 0.3 + R() * 0.3, 0.18 + R() * 0.2, GREEN[Math.floor(R() * 5)]);
+  }
+
+  if (C.tufts) {                                                      // lawn maps: grass tufts scattered over the lawn (not on the paths)
+    const L = (CITY.lawn || [])[0];
+    for (let i = 0, n = low ? Math.floor(C.tufts / 2) : C.tufts; L && i < n; i++) {
+      const x = L.x0 + R() * (L.x1 - L.x0), z = L.z0 + R() * (L.z1 - L.z0);
+      if (SQUARES.some((q) => x > q.x0 - 0.6 && x < q.x1 + 0.6 && z > q.z0 - 0.6 && z < q.z1 + 0.6)) continue;
+      green(x, z, 0.5 + R() * 0.6, 0.3 + R() * 0.45, GREEN[Math.floor(R() * 5)]);
+    }
   }
 
   // ---- lamp poles: signs, orange public bins, cables
@@ -88,7 +100,7 @@ export function addCityClutter(S, rnd0) {
       part(o, 'cmetal', 'metal', [(s.x + e.x) / 2 - mx, (s.y + e.y) / 2, (s.z + e.z) / 2 - mz], [0.022, 0.022, l], rgb([0.04, 0.04, 0.045]), { q: _q.clone(), hp: 10 });
     }
   };
-  for (const a of lamps) for (const b of lamps) {
+  if (C.cables !== false) for (const a of lamps) for (const b of lamps) {
     if (a === b) continue;
     const dx = Math.abs(a.x - b.x), dz = b.z - a.z;
     if (dx < 0.5 && dz > 17 && dz < 19) cable(a, b);                    // along the avenues / streets
@@ -96,7 +108,7 @@ export function addCityClutter(S, rnd0) {
   }
 
   // ---- poster columns on the squares (collider on the base)
-  for (const [x, z] of [[-37, -60], [37, -64], [-37, 60], [37, 64]]) {
+  for (const [x, z] of (C.columns ?? COLUMNS)) {
     const o = here('column', x, z, 0), base = part(o, 'drum', 'stone', [0, 1.5, 0], [1.2, 3.0, 1.2], rgb([0.16, 0.3, 0.24]), { hp: 300, solid: true });
     part(o, 'drum', 'stone', [0, 1.8, 0], [1.26, 1.5, 1.26], rgb(POSTER[Math.floor(R() * 5)]));
     part(o, 'drum', 'stone', [0, 3.1, 0], [1.4, 0.22, 1.4], rgb([0.12, 0.2, 0.17]));
@@ -104,8 +116,8 @@ export function addCityClutter(S, rnd0) {
   }
 
   // ---- extra planters with trees at the corners of the front squares, shrubs + weeds around all planters
-  for (const [x, z] of [[-38.5, -96], [38.5, -96], [-38.5, 96], [38.5, 96]]) buildCityProp(S, { type: 'planter', x, z, rot: x }, rnd0 || R);
-  for (const p of STREET_PROPS.filter((q) => q.type === 'planter').concat([[-38.5, -96], [38.5, -96], [-38.5, 96], [38.5, 96]].map(([x, z]) => ({ x, z })))) {
+  for (const [x, z] of (C.corners ?? CORNERS)) buildCityProp(S, { type: 'planter', x, z, rot: x }, rnd0 || R);
+  for (const p of STREET_PROPS.filter((q) => q.type === 'planter').concat((C.corners ?? CORNERS).map(([x, z]) => ({ x, z })))) {
     for (let i = 0; i < 3; i++) { const a = R() * 6.28; green(p.x + Math.cos(a) * 1.0, p.z + Math.sin(a) * 1.0, 0.7 + R() * 0.6, 0.5 + R() * 0.5, GREEN[Math.floor(R() * 5)]); }
   }
 }

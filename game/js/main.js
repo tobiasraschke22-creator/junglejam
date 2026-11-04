@@ -5,7 +5,7 @@ import { Events } from './core/events.js';
 import { Physics } from './core/physics.js';
 import { Match } from './core/match.js';
 import { buildHeightGrid } from './world/terrain-height.js';
-import { PROPS, applyMap } from './world/layout.js';
+import { PROPS, applyMap, FEATURES } from './world/layout.js';
 import { loadMap } from './maps/index.js';
 import { createRenderer } from './render/renderer.js';
 import { pickQuality } from './render/quality.js';
@@ -99,7 +99,7 @@ async function start(settings) {
   ctx.weapons = createWeapons(ctx);
   const { createAI } = await import('./ai/index.js');   // lazy: the nav grid sizes itself for the chosen map
   ctx.ai = createAI(ctx);
-  if (settings.map === 'berlin') ctx.levolution = (await import('./levolution/index.js')).createLevolution(ctx);   // Fernsehturm event
+  if (FEATURES.tower) ctx.levolution = (await import('./levolution/index.js')).createLevolution(ctx);   // Fernsehturm event
 
   ctx.player = new Player({ name: 'Du', team: 'A' });
   ctx.match.add(ctx.player);

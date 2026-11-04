@@ -3,7 +3,7 @@
 //  - a few street lamps flicker now and then at dusk / night (same pool),
 //  - rooftop smoke: ONE Points mesh, particles animated analytically in the vertex shader (not on quality "low").
 import * as THREE from 'three';
-import { BUILDINGS } from '../maps/berlin/plan.js';
+import { PROPS } from './layout.js';
 
 const T = 18, GREEN = 7, YELLOW = 9;      // signal cycle: green [0,7) yellow [7,9) red [9,18)
 const sizeOf = (a, o) => [Math.hypot(a[o], a[o + 1], a[o + 2]), Math.hypot(a[o + 4], a[o + 5], a[o + 6]), Math.hypot(a[o + 8], a[o + 9], a[o + 10])];
@@ -54,7 +54,7 @@ void main() {
 
 function buildSmoke(ctx, atmo) {
   if (ctx.quality.key === 'low') return null;
-  const alt = BUILDINGS.filter((b) => b.style === 'altbau' && Math.abs(b.z) > 12);
+  const alt = PROPS.filter((b) => b.type === 'apt' && b.style === 'altbau' && Math.abs(b.z) > 12);
   const src = [];
   for (let i = 0; i < alt.length && src.length < 6; i += 3) {
     const b = alt[(i * 5 + 1) % alt.length], c = Math.cos(b.rot), s = Math.sin(b.rot), lx = b.w * 0.3, lz = b.d * 0.22;

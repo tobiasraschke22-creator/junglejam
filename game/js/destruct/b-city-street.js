@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { groundRange, tint } from './util.js';
 import { buildCar } from './b-city-car.js';
+import { buildExtraProp } from './b-city-extra.js';
+import { CITY } from '../world/layout.js';
 
 const rgb = (hex) => { const c = new THREE.Color(hex); return { r: c.r, g: c.g, b: c.b }; };
 const GREY = [0.55, 0.57, 0.6];
@@ -64,7 +66,7 @@ function planter(S, p, rnd) {
   const trunk = part('trunk', [0, 2.2, 0], [0.3, 3.3, 0.3], 140, 'wood', [0.8, 0.75, 0.7], { frag: 2, kind: 'trunk' });
   S.link(trunk, [box], 1); cell(trunk, { material: 'wood' });
   const r = 2.4 + rnd() * 0.8, hgt = 2.2 + rnd() * 0.6;
-  const crown = part('cleaf', [0, 3.9 + hgt / 2 - 1.1, 0], [r, hgt, r], 50, 'leaf', [0.9 + rnd() * 0.3, 1, 0.85], { frag: 0, kind: 'crown' });
+  const crown = part('cleaf', [0, 3.9 + hgt / 2 - 1.1, 0], [r, hgt, r], 50, 'leaf', CITY?.snow ? [1.9, 2.0, 2.1] : [0.9 + rnd() * 0.3, 1, 0.85], { frag: 0, kind: 'crown' });   // winter: frosted crowns
   S.link(crown, [trunk], 1);
 }
 
@@ -192,7 +194,7 @@ export function buildCityProp(S, p, rnd) {
     case 'fountain': fountain(S, p, rnd); break;
     case 'ubahn': ubahn(S, p, rnd); break;
     case 'scaffold': scaffold(S, p, rnd); break;
-    default: return false;
+    default: return buildExtraProp(S, p, rnd);
   }
   return true;
 }

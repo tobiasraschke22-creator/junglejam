@@ -6,7 +6,7 @@
 // a blind grid; the list is a candidate list for a human, the counts per material show where to look first.
 // Lists problem points. Sandbox mode (no bots), quality low.
 //
-// Usage: node game/tools/sweep.mjs [--step 12] [--map jungle|berlin|both] [--max 20] [--json file]
+// Usage: node game/tools/sweep.mjs [--step 12] [--map jungle|berlin|berlin-hof|berlin-park|berlin-site|berlin-winter|berlin-spree|both] [--max 20] [--json file]
 // Exit code 1 when problem points exist.
 import fs from 'node:fs';
 import { cli, openGame } from './lib.mjs';

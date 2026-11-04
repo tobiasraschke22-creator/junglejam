@@ -1,14 +1,8 @@
 // Berlin map: building footprints, street furniture, waypoints. Pure data (no three.js).
 // Half of the map (z < 0) is listed and mirrored to z > 0; the middle band is listed in full.
 import { SQUARES } from './geo.js';
+import { bld } from '../citykit.js';
 
-/** Building from a world rectangle; `front` = direction the front facade looks (local +z). */
-function bld(x0, x1, z0, z1, front, style, floors) {
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, X = x1 - x0, Z = z1 - z0;
-  const rot = { '+z': 0, '+x': Math.PI / 2, '-z': Math.PI, '-x': -Math.PI / 2 }[front];
-  const alongX = front === '+z' || front === '-z';
-  return { type: 'apt', x: cx, z: cz, rot, w: alongX ? X : Z, d: alongX ? Z : X, floors, style, front };
-}
 const FLIP = { '+z': '-z', '-z': '+z', '+x': '+x', '-x': '-x' };
 const mirrorB = (b) => ({ ...b, z: -b.z, rot: b.front === '+z' || b.front === '-z' ? b.rot + Math.PI : -b.rot, front: FLIP[b.front] });
 

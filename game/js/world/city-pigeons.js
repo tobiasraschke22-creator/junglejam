@@ -2,7 +2,7 @@
 // flee when somebody runs / walks close, shoots or blows something up nearby, then glide back down to the square.
 // Not created on quality "low". CPU: a few dozen matrix writes per frame.
 import * as THREE from 'three';
-import { SQUARES } from '../maps/berlin/geo.js';
+import { CITY } from './layout.js';
 
 function pigeonGeometry() {
   const parts = [];
@@ -25,7 +25,7 @@ function pigeonGeometry() {
 export function createPigeons(ctx) {
   const q = ctx.quality;
   if (q.key === 'low') return null;
-  const squares = SQUARES.filter((s) => s.cx !== undefined && Math.abs(s.cz) < 70);   // the two big squares
+  const squares = CITY.SQUARES.filter((s) => s.cx !== undefined && Math.abs(s.cz) < 70);   // the two big squares
   if (!squares.length) return null;
   const N = q.key === 'high' ? 24 : 16;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });

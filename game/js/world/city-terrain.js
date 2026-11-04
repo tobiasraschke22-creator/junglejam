@@ -5,7 +5,7 @@ import { MAP } from '../config.js';
 import { buildCityTiles, paintCityMaps } from './city-tex.js';
 import { FX } from '../render/fxuniforms.js';
 import { getWorldEnv } from '../render/envmap.js';
-import { MAP_ID } from './layout.js';
+import { MAP_ID, CITY } from './layout.js';
 
 export function buildCityTerrain(ctx) {
   const q = ctx.quality;
@@ -17,7 +17,7 @@ export function buildCityTerrain(ctx) {
   const CH = q.key === 'low' ? 1 : 2, per = MAP.size / CH;
   const uniforms = {
     tAsph: { value: T.asphalt }, tCob: { value: T.cobble }, tPav: { value: T.paver }, tDirt: { value: T.dirt },
-    tCtrl: { value: maps.ctrl }, tMark: { value: maps.mark }, uWet: FX.uWet, uHalf: { value: MAP.size / 2 }, uSize: { value: MAP.size },
+    tCtrl: { value: maps.ctrl }, tMark: { value: maps.mark }, uWet: FX.uWet, uDirtTint: { value: new THREE.Vector3(...CITY.dirtTint) }, uSnow: { value: CITY.snow || 0 }, uHalf: { value: MAP.size / 2 }, uSize: { value: MAP.size },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   FX.uWet.value = 0;                                  // shared with weather.js: rain wetness 0..1 (also read by the rain shaders)
@@ -33,7 +33,8 @@ export function buildCityTerrain(ctx) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D tAsph, tCob, tPav, tDirt, tCtrl, tMark;
-uniform float uWet, uHalf, uSize;
+uniform float uWet, uHalf, uSize, uSnow;
+uniform vec3 uDirtTint;
 varying float vScorch; varying vec3 vWPos; varying vec3 vWN;
 float gH;
 float cH(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
@@ -52,7 +53,7 @@ vec2 wp = vWPos.xz;
 vec2 cuv = (wp + uHalf) / uSize;
 vec3 cw = texture2D(tCtrl, cuv).rgb, mk = texture2D(tMark, cuv).rgb;
 vec3 a0 = texture2D(tAsph, wp * 0.22).rgb, a1 = texture2D(tAsph, wp * 0.031 + 0.3).rgb;
-vec3 cb = texture2D(tCob, wp * 0.62).rgb, pv = texture2D(tPav, wp * 0.5).rgb, dt = texture2D(tDirt, wp * 0.3).rgb;
+vec3 cb = texture2D(tCob, wp * 0.62).rgb, pv = texture2D(tPav, wp * 0.5).rgb, dt = texture2D(tDirt, wp * 0.3).rgb * uDirtTint;
 vec3 asph = a0 * (0.75 + 0.5 * a1.r);
 float ws = cw.r + cw.g + cw.b + 1e-3;
 vec3 alb = (asph * cw.r + cb * cw.g + pv * cw.b) / ws;
@@ -63,6 +64,11 @@ alb = mix(alb, vec3(0.78, 0.78, 0.74), mk.r * 0.85);
 alb = mix(alb, vec3(0.82, 0.66, 0.1), mk.g * 0.9);
 float macro = texture2D(tAsph, wp * 0.0071).r;
 alb *= 0.8 + 0.5 * macro;
+if (uSnow > 0.0) {                                                    // winter: snow on everything, thinner on the (ploughed) asphalt, broken up by noise
+  float sn = cN(wp * 0.7) * 0.5 + cN(wp * 2.3 + 5.0) * 0.3 + cN(wp * 0.11) * 0.2;
+  float cover = uSnow * mix(0.97, 0.55, cw.r / ws * (1.0 - mk.b)) * smoothstep(0.12, 0.45, sn + 0.35 - 0.2 * mk.r);
+  alb = mix(alb, vec3(0.56, 0.58, 0.62) * (0.9 + 0.2 * sn), clamp(cover, 0.0, 1.0));
+}
 alb *= 1.0 - 0.3 * uWet;
 float gPud = 0.0;
 #ifdef WETENV
