@@ -1,11 +1,12 @@
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
-import { TEAMS, BOT_NAMES } from './config.js';
+import { BOT_NAMES } from './config.js';
 import { Events } from './core/events.js';
 import { Physics } from './core/physics.js';
 import { Match } from './core/match.js';
 import { buildHeightGrid } from './world/terrain-height.js';
 import { PROPS, applyMap } from './world/layout.js';
+import { loadMap } from './maps/index.js';
 import { createRenderer } from './render/renderer.js';
 import { pickQuality } from './render/quality.js';
 import { buildWorld } from './world/index.js';
@@ -21,71 +22,14 @@ import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
 import { createAudio } from './audio/index.js';
 import { Player } from './player/player.js';
+import { AUTOSTART_KEY, PARAM, params, TEST } from './settings.js';
+import { showError, installErrorBox } from './app/errors.js';
+import { readSettings, applyParamsToMenu, settingsQuery } from './app/menu.js';
+import { installTestHooks } from './app/test-hooks.js';
+import { showEnd } from './app/end-screen.js';
 
 const $ = (id) => document.getElementById(id);
-const params = new URLSearchParams(location.search);
-const TEST = params.has('test');
-
-// Show runtime errors on screen (no dev tools needed).
-function showError(msg) {
-  let box = document.getElementById('error-box');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'error-box';
-    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:200;background:rgba(120,0,0,.9);color:#fff;font:12px monospace;padding:8px;border-radius:8px;max-height:30%;overflow:auto;white-space:pre-wrap';
-    box.addEventListener('click', () => box.remove());
-    document.body.appendChild(box);
-  }
-  box.textContent += (box.textContent ? '\n' : '') + 'Fehler: ' + msg;
-}
-window.addEventListener('error', (e) => showError(e.message + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : '')));
-window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.message || e.reason)));
-
-// ------------------------------------------------------------------ menu
-// Main-menu fields live in the (hidden) selects; weather, time of day, sensitivity, graphics and keys live in the
-// options screen (ui/options-store.js `opts`, saved immediately). Both end up in one settings object per match.
-function readSettings() {
-  return {
-    difficulty: $('opt-difficulty').value,
-    teamSize: parseInt($('opt-teamsize').value, 10),
-    quality: opts.quality,
-    gfx: { ...opts.gfx },
-    sensitivity: opts.sensitivity,
-    weather: opts.weather === 'random' ? undefined : opts.weather,
-    mode: $('opt-mode').value,
-    timeOfDay: opts.timeOfDay,
-    map: $('opt-map').value,
-    realism: $('opt-realism').value,
-    keys: opts.keys,   // same object as in the options screen: changes in the pause menu act at once
-  };
-}
-
-function applyParamsToMenu() {
-  const map = { d: 'opt-difficulty', t: 'opt-teamsize', m: 'opt-mode', map: 'opt-map', real: 'opt-realism' };
-  for (const [k, id] of Object.entries(map)) if (params.has(k)) $(id).value = params.get(k);
-  try {
-    const saved = JSON.parse(localStorage.getItem('js-settings') || 'null');
-    if (saved && !params.has('d')) {
-      $('opt-difficulty').value = saved.difficulty;
-      $('opt-teamsize').value = String(saved.teamSize);
-      $('opt-mode').value = saved.mode || 'tdm';
-      $('opt-map').value = saved.map || 'jungle';
-      if (!params.has('real')) $('opt-realism').value = saved.realism || 'off';
-    }
-  } catch (e) { /* storage unavailable */ }
-}
-
-function settingsQuery(s, autostart) { // fallback when sessionStorage is unavailable: options travel in the URL (saved ones come from localStorage)
-  const q = new URLSearchParams({ d: s.difficulty, t: s.teamSize, q: s.quality, s: s.sensitivity });
-  if (s.weather) q.set('w', s.weather);
-  if (s.mode) q.set('m', s.mode);
-  if (s.timeOfDay) q.set('tod', s.timeOfDay);
-  if (s.map) q.set('map', s.map);
-  if (s.realism && s.realism !== 'off') q.set('real', s.realism);
-  if (autostart) q.set('autostart', '1');
-  if (TEST) q.set('test', '1');
-  return '?' + q.toString();
-}
+installErrorBox();
 
 applyParamsToMenu();
 
@@ -102,8 +46,8 @@ $('btn-quit').addEventListener('click', () => restartPage(false));
  *  some hosts (e.g. embedded viewers) do not keep query strings. */
 function restartPage(autostart) {
   try {
-    if (params.has('autostart')) throw new Error('url carries autostart');
-    sessionStorage.setItem('js-autostart', autostart ? '1' : '0');
+    if (params.has(PARAM.autostart)) throw new Error('url carries autostart');
+    sessionStorage.setItem(AUTOSTART_KEY, autostart ? '1' : '0');
     location.reload();
   } catch (e) {
     location.search = settingsQuery(ctx.settings, autostart);
@@ -111,10 +55,10 @@ function restartPage(autostart) {
 }
 $('btn-resume').addEventListener('click', () => resume());
 
-let autostart = params.get('autostart') === '1';
+let autostart = params.get(PARAM.autostart) === '1';
 try {
-  if (sessionStorage.getItem('js-autostart') === '1') autostart = true;
-  sessionStorage.removeItem('js-autostart');
+  if (sessionStorage.getItem(AUTOSTART_KEY) === '1') autostart = true;
+  sessionStorage.removeItem(AUTOSTART_KEY);
 } catch (e) { /* storage unavailable */ }
 if (autostart) start(readSettings());
 
@@ -130,7 +74,7 @@ async function start(settings) {
   const quality = pickQuality(settings.quality, settings.gfx);
   const events = new Events();
   // map choice: swap the layout data before the height grid and the world are built
-  if (settings.map === 'berlin') applyMap((await import('./maps/berlin/layout.js')).BERLIN);
+  applyMap(await loadMap(settings.map));
   const grid = buildHeightGrid();
   const physics = new Physics(grid);
   const r = createRenderer($('app'), quality);
@@ -140,27 +84,7 @@ async function start(settings) {
     renderer: r.renderer, scene: r.scene, camera: r.camera, render: r,
     time: 0, paused: false,
   };
-  if (TEST) {
-    window.__game = ctx;
-    // Fast headless simulation for tests: advances game logic without rendering.
-    ctx.simulate = (seconds, step = 1 / 30) => {
-      const n = Math.round(seconds / step);
-      for (let i = 0; i < n && !ctx.match.over; i++) {
-        ctx.time += step;
-        ctx.player.update(step, ctx);
-        ctx.ai.update(step);
-        ctx.weapons.update(step);
-        ctx.classes.update(step);
-        ctx.destruct.update(step);
-        ctx.rb.update(step);
-        ctx.levolution?.update(step);
-        ctx.vehicles.update(step);
-        ctx.match.update(step);
-        ctx.input.endFrame();
-      }
-      return { time: ctx.time, score: { ...ctx.match.score } };
-    };
-  }
+  if (TEST) installTestHooks(ctx);
 
   ctx.match = new Match(ctx);
   ctx.input = createInput(ctx);
@@ -188,7 +112,7 @@ async function start(settings) {
   ctx.perfmon = createPerfmon(ctx);
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
-  events.on('matchEnd', (e) => showEnd(e));
+  events.on('matchEnd', (e) => showEnd(ctx, e));
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');
@@ -266,17 +190,4 @@ function resume() {
   $('pause').classList.add('hidden');
   ctx.input.setActive(true);
   ctx.events.emit('resume', {});
-}
-
-function showEnd({ winner, score, tickets }) {
-  if (tickets) score = tickets; // conquest: show remaining tickets
-  ctx.input.setActive(false);
-  Object.assign(ctx.input.state, { moveX: 0, moveY: 0, fire: false, aim: false, sprint: false, crouch: false });
-  const mine = ctx.player.team;
-  $('end-title').textContent = winner === null ? 'Unentschieden' : winner === mine ? 'Sieg!' : 'Niederlage';
-  $('end-score').innerHTML = `<b style="color:${TEAMS.A.css}">${TEAMS.A.name} ${score.A}</b> : <b style="color:${TEAMS.B.css}">${score.B} ${TEAMS.B.name}</b>`;
-  const rows = [...ctx.match.actors].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
-    .map((a) => `<tr class="${a.team}"><td>${a.isPlayer ? '<b>' + a.name + '</b>' : a.name}</td><td>${a.kills}</td><td>${a.deaths}</td></tr>`).join('');
-  $('end-table').innerHTML = `<table><tr><th>Name</th><th>Abschüsse</th><th>Tode</th></tr>${rows}</table>`;
-  setTimeout(() => $('end').classList.remove('hidden'), 1200);
 }

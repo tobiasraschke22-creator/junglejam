@@ -9,15 +9,14 @@ import { createEngineer, vehMax } from './engineer.js';
 import { playerSpot } from './recon.js';
 import { createBotDuty } from './botduty.js';
 import { createClassUI } from './ui.js';
+import { CLASS_KEY, PARAM, DEFAULTS, params } from '../settings.js';
 
 const _o = new THREE.Vector3(), _f = new THREE.Vector3(), _v = new THREE.Vector3();
-const STORE = 'js-class';
 
 export function createClasses(ctx) {
-  const params = new URLSearchParams(location.search);
   let saved = null;
-  try { saved = localStorage.getItem(STORE); } catch (e) { /* storage unavailable */ }
-  const first = [params.get('cls'), saved, 'assault'].find((id) => id && CLASSES[id]);
+  try { saved = localStorage.getItem(CLASS_KEY); } catch (e) { /* storage unavailable */ }
+  const first = [params.get(PARAM.cls), saved, DEFAULTS.cls].find((id) => id && CLASSES[id]);
 
   const K = {
     ctx, pending: first,                  // class of the next life
@@ -35,7 +34,7 @@ export function createClasses(ctx) {
   K.setPending = (id) => {
     if (!CLASSES[id]) return;
     K.pending = id;
-    try { localStorage.setItem(STORE, id); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(CLASS_KEY, id); } catch (e) { /* ignore */ }
   };
   K.skipWait = () => {
     const pl = ctx.player;

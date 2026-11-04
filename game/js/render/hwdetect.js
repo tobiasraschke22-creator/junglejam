@@ -1,5 +1,7 @@
 // PC hardware detection and the start-preset rule table for the "Auto" graphics setting.
 // Everything that decides the start preset lives in GPU_TIERS and CAPS below; edit only those two tables.
+import { PARAM, params } from '../settings.js';
+
 const ORDER = ['low', 'medium', 'high'];
 const lowest = (a, b) => (ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b);
 
@@ -59,7 +61,7 @@ export function detectStartPreset() {
   for (const c of CAPS) if (c.test(hw, tier)) { const k = lowest(key, c.cap); if (k !== key) { key = k; why.push(c.why + ' -> ' + c.cap); } }
   let forced = false;
   try {
-    const f = new URLSearchParams(location.search).get('hw');
+    const f = params.get(PARAM.hw);
     if (ORDER.includes(f)) { key = f; forced = true; }
   } catch (e) { /* ignore */ }
   return { key, tier, why, hw, forced };

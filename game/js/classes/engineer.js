@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { MINE } from './defs.js';
-import { MAX_HP as JEEP_HP } from '../vehicles/jeep.js';
 
 const _o = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0), _pos = new THREE.Vector3();
 let mat = null;
@@ -18,7 +17,7 @@ function materials() {
 }
 
 export const vehPos = (v) => (v.body ? v.body.position : v.position);
-export const vehMax = (v) => v.maxHp || v.maxHP || JEEP_HP;
+export const vehMax = (v) => v.maxHp;   // every vehicle (jeep, tank) carries maxHp
 const usable = (v) => v && !v.dead && !v.wreck;
 
 export function createEngineer(K) {

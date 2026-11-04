@@ -8,19 +8,11 @@
 //
 // Per-sound distance model: vol (master gain), ref (full volume inside), roll (rolloff factor),
 // max (inaudible beyond), lp (distance low-pass), pri (voice-stealing priority).
+import { GUN, LOUD, MID, NEAR, UI } from './recipe-kit.js';
+import { RECIPES_WORLD } from './recipes-world.js';
+import { BUILDERS } from './builders.js';
 
-const rnd = (a, b) => a + Math.random() * (b - a);
-
-const GUN = { vol: 1, ref: 14, roll: 0.5, max: 300, lp: true, pri: 2 };
-const LOUD = { vol: 1, ref: 30, roll: 0.35, max: 450, lp: true, pri: 3 };
-const MID = { vol: 1, ref: 6, roll: 1.0, max: 130, lp: true, pri: 1 };
-const NEAR = { vol: 1, ref: 2.5, roll: 1.8, max: 45, lp: true, pri: 0 };
-const UI = { vol: 1, ref: 1, roll: 0, max: 1e9, lp: false, pri: 3 };
-
-const dirtLayers = () => [
-  { n: 'b', ft: 'lp', f: 520, a: 0.002, d: 0.12, v: 0.9, r: 0.2 },
-  { n: 'w', ft: 'bp', f: 1500, q: 1, d: 0.05, v: 0.16, r: 0.3, hi: true },
-];
+export { BUILDERS };
 
 export const RECIPES = {
   // ------------------------------------------------------------ gunfire
@@ -182,156 +174,7 @@ export const RECIPES = {
     { n: 'b', ft: 'lp', f: 160, f2: 45, a: 0.3, d: 2.2, v: 0.5, at: 0.3 },
   ] },
 
-  // ------------------------------------------------------------ impacts
-  impact_dirt: { ...MID, vol: 0.8, ref: 5, layers: dirtLayers() },
-  impact_wood: { ...MID, ref: 5, layers: [
-    { n: 'w', ft: 'bp', f: 1100, f2: 700, q: 2.5, a: 0.001, d: 0.09, v: 0.85, r: 0.2 },
-    { t: 'tri', f: 260, f2: 160, a: 0.001, d: 0.08, v: 0.5, r: 0.15 },
-    { n: 'w', ft: 'hp', f: 3000, a: 0.001, d: 0.03, v: 0.2, hi: true },
-  ] },
-  impact_stone: { ...MID, ref: 5, layers: [
-    { n: 'w', ft: 'hp', f: 2500, a: 0.001, d: 0.05, v: 0.6, r: 0.2 },
-    { t: 'sine', f: 1400, f2: 1200, a: 0.001, d: 0.12, v: 0.14, r: 0.2 },
-    { n: 'b', ft: 'lp', f: 600, a: 0.001, d: 0.08, v: 0.5 },
-  ] },
-  impact_metal: { ...MID, ref: 6, layers: [
-    { t: 'sine', f: 1900, a: 0.001, d: 0.35, v: 0.3, r: 0.12 },
-    { t: 'sine', f: 3170, a: 0.001, d: 0.25, v: 0.18, r: 0.12 },
-    { t: 'sine', f: 4700, a: 0.001, d: 0.15, v: 0.1, r: 0.12, hi: true },
-    { n: 'w', ft: 'hp', f: 3500, a: 0.001, d: 0.03, v: 0.4 },
-  ] },
-  impact_flesh: { ...MID, vol: 0.9, ref: 5, layers: [
-    { n: 'b', ft: 'lp', f: 330, a: 0.002, d: 0.1, v: 1.0, r: 0.2 },
-    { n: 'w', ft: 'bp', f: 900, q: 1, a: 0.001, d: 0.05, v: 0.22, hi: true },
-  ] },
-
-  // ------------------------------------------------------------ feedback (non-positional)
-  hitmarker: { ...UI, vol: 0.7, layers: [
-    { t: 'sine', f: 1900, f2: 1700, a: 0.001, d: 0.05, v: 0.45 },
-    { t: 'sine', f: 3800, a: 0.001, d: 0.03, v: 0.15 },
-  ] },
-  headshot: { ...UI, vol: 0.8, layers: [
-    { t: 'sine', f: 2600, f2: 2400, a: 0.001, d: 0.09, v: 0.45 },
-    { t: 'sine', f: 1300, a: 0.001, d: 0.12, v: 0.3 },
-    { t: 'sine', f: 3900, a: 0.001, d: 0.2, v: 0.2, at: 0.03 },
-    { n: 'w', ft: 'hp', f: 4000, a: 0.001, d: 0.03, v: 0.3 },
-  ] },
-  kill: { ...UI, vol: 0.8, layers: [
-    { t: 'tri', f: 660, a: 0.002, d: 0.12, v: 0.35 },
-    { t: 'tri', f: 990, a: 0.002, d: 0.25, v: 0.35, at: 0.09 },
-    { t: 'sine', f: 1980, a: 0.002, d: 0.3, v: 0.12, at: 0.09 },
-  ] },
-  hurt: { ...UI, vol: 0.9, layers: [
-    { t: 'saw', f: 150, f2: 100, a: 0.005, d: 0.2, v: 0.35, flt: { f: 700, q: 2.5 } },
-    { n: 'b', ft: 'lp', f: 260, a: 0.002, d: 0.14, v: 0.85 },
-    { n: 'w', ft: 'bp', f: 1200, q: 0.8, a: 0.001, d: 0.05, v: 0.15 },
-  ] },
-  death: { ...NEAR, vol: 0.9, ref: 6, roll: 1.2, max: 80, layers: [
-    { t: 'saw', f: 130, f2: 55, a: 0.01, d: 0.7, v: 0.4, flt: { f: 600, q: 1.5 } },
-    { n: 'b', ft: 'lp', f: 220, a: 0.002, d: 0.4, v: 0.7 },
-    { n: 'b', ft: 'lp', f: 150, f2: 60, a: 0.002, d: 0.3, v: 0.6, at: 0.4 },
-  ] },
-
-  // ------------------------------------------------------------ movement
-  footstep: { ...NEAR, vol: 0.9, layers: [
-    { n: 'b', ft: 'lp', f: 260, f2: 140, a: 0.003, d: 0.09, v: 0.9, r: 0.25 },
-    { n: 'w', ft: 'bp', f: 1800, q: 0.8, a: 0.002, d: 0.05, v: 0.12, r: 0.3, hi: true },
-  ] },
-  footstep_water: { ...NEAR, vol: 0.9, layers: [
-    { n: 'w', ft: 'bp', f: 700, f2: 2200, q: 0.9, a: 0.01, d: 0.22, v: 0.5, r: 0.2 },
-    { n: 'b', ft: 'lp', f: 400, a: 0.005, d: 0.15, v: 0.4 },
-    { t: 'sine', f: 500, f2: 900, a: 0.005, d: 0.08, v: 0.08, at: 0.05, r: 0.3 },
-  ] },
-  jump: { ...NEAR, vol: 0.8, ref: 4, layers: [
-    { n: 'w', ft: 'bp', f: 700, f2: 300, q: 0.6, a: 0.02, d: 0.15, v: 0.22 },
-    { n: 'b', ft: 'lp', f: 220, a: 0.002, d: 0.06, v: 0.4 },
-  ] },
-  land: { ...NEAR, vol: 1, ref: 4, layers: [
-    { n: 'b', ft: 'lp', f: 220, f2: 90, a: 0.002, d: 0.18, v: 1.0 },
-    { n: 'w', ft: 'bp', f: 900, q: 1, a: 0.001, d: 0.06, v: 0.2 },
-  ] },
-
-  // ------------------------------------------------------------ destruction
-  sandbag_hit: { ...MID, ref: 5, layers: [
-    { n: 'b', ft: 'lp', f: 360, a: 0.002, d: 0.12, v: 1.0 },
-    { n: 'w', ft: 'bp', f: 700, q: 1, a: 0.002, d: 0.08, v: 0.3, hi: true },
-  ] },
-  metal_hit: { ...MID, ref: 7, layers: [
-    { t: 'sine', f: 820, a: 0.001, d: 0.5, v: 0.28, r: 0.1 },
-    { t: 'sine', f: 1310, a: 0.001, d: 0.4, v: 0.22, r: 0.1 },
-    { t: 'sine', f: 2170, a: 0.001, d: 0.3, v: 0.14, r: 0.1, hi: true },
-    { n: 'w', ft: 'hp', f: 2800, a: 0.001, d: 0.04, v: 0.45 },
-    { n: 'b', ft: 'lp', f: 400, a: 0.001, d: 0.1, v: 0.5 },
-  ] },
-  tree_fall: { ...MID, ref: 14, roll: 0.7, max: 220, layers: [
-    { t: 'saw', f: 80, f2: 140, a: 0.2, d: 1.0, v: 0.12, flt: { f: 500, q: 6 } },
-    { n: 'w', ft: 'bp', f: 900, q: 1, a: 0.3, d: 0.9, v: 0.35 },
-    { n: 'w', ft: 'bp', f: 2500, f2: 1200, q: 0.7, a: 0.3, d: 1.4, v: 0.28, hi: true },
-    { n: 'b', ft: 'lp', f: 170, f2: 50, a: 0.003, d: 0.8, v: 1.25, at: 1.25 },
-    { n: 'w', ft: 'bp', f: 1500, q: 0.8, a: 0.002, d: 0.2, v: 0.4, at: 1.25 },
-  ] },
-};
-
-// Builders create fresh random layers each time.
-export const BUILDERS = {
-  wood_break: () => {
-    const L = [
-      { n: 'b', ft: 'lp', f: 210, f2: 90, a: 0.002, d: 0.28, v: 1.0 },
-      { n: 'w', ft: 'hp', f: 2500, a: 0.02, d: 0.25, v: 0.28, at: 0.1, hi: true },
-    ];
-    for (let i = 0; i < 4; i++) {
-      L.push({ n: 'w', ft: 'bp', f: rnd(800, 1800), q: 1.6, a: 0.001, d: rnd(0.05, 0.1), v: rnd(0.5, 0.9), at: i * rnd(0.04, 0.08) });
-    }
-    return { ...MID, ref: 8, layers: L };
-  },
-  stone_break: () => {
-    const L = [
-      { n: 'b', ft: 'lp', f: 360, f2: 100, a: 0.002, d: 0.5, v: 1.1 },
-      { n: 'w', ft: 'bp', f: 1800, q: 0.8, a: 0.001, d: 0.2, v: 0.5 },
-      { t: 'sine', f: 90, f2: 40, a: 0.002, d: 0.4, v: 0.7 },
-    ];
-    for (let i = 0; i < 5; i++) {
-      L.push({ n: 'w', ft: 'bp', f: rnd(1200, 3200), q: 3, a: 0.001, d: 0.03, v: rnd(0.2, 0.4), at: rnd(0.1, 0.55), hi: true });
-    }
-    return { ...MID, ref: 10, roll: 0.8, layers: L };
-  },
-  fire_crackle: () => {
-    const L = [
-      { n: 'w', ft: 'hp', f: 3200, a: 0.08, d: 0.9, v: 0.12 },
-      { n: 'b', ft: 'lp', f: 420, f2: 260, a: 0.06, d: 0.95, v: 0.35 },
-    ];
-    const n = 9 + Math.floor(Math.random() * 6);
-    for (let i = 0; i < n; i++) {
-      L.push({ n: 'w', ft: 'bp', f: rnd(1400, 5200), q: 3, a: 0.0008, d: rnd(0.008, 0.03), v: rnd(0.3, 0.8), at: Math.random() * 0.95, hi: i > 5 });
-      if (Math.random() < 0.4) L.push({ n: 'b', ft: 'lp', f: rnd(300, 700), a: 0.001, d: 0.04, v: rnd(0.3, 0.6), at: Math.random() * 0.95 });
-    }
-    return { vol: 1.1, ref: 4, roll: 1.2, max: 80, lp: true, pri: 0, layers: L };
-  },
-  thunder: () => {
-    // sharp crack, then 3-5 rolling swells of different length / depth (3-5 s in total)
-    const L = [
-      { n: 'w', ft: 'bp', f: 1400, f2: 300, q: 0.6, a: 0.002, d: 0.35, v: 0.8 },
-      { n: 'b', ft: 'lp', f: 900, f2: 200, a: 0.004, d: 0.8, v: 1.0 },
-    ];
-    const swells = 3 + Math.floor(Math.random() * 3);
-    let t = 0.15;
-    for (let i = 0; i < swells; i++) {
-      const d = rnd(0.9, 2.0), f = rnd(260, 520);
-      L.push({ n: 'b', ft: 'lp', f, f2: f * 0.3, a: rnd(0.1, 0.4), d, v: rnd(0.5, 1.0) * (1 - i * 0.12), at: t });
-      L.push({ t: 'sine', f: rnd(45, 70), f2: rnd(28, 40), a: 0.2, d: d * 0.9, v: rnd(0.3, 0.6), at: t });
-      t += rnd(0.3, 0.9);
-    }
-    return { vol: 1, ref: 1, roll: 0, max: 1e9, lp: false, pri: 3, layers: L };
-  },
-  debris: () => {
-    const L = [];
-    const n = 4 + Math.floor(Math.random() * 4);
-    for (let i = 0; i < n; i++) {
-      L.push({ n: 'w', ft: 'bp', f: rnd(700, 3200), q: 2.5, a: 0.001, d: rnd(0.02, 0.05), v: rnd(0.2, 0.5), at: rnd(0, 0.45), hi: i > 2 });
-    }
-    L.push({ n: 'b', ft: 'lp', f: 300, a: 0.002, d: 0.1, v: 0.5 });
-    return { ...MID, vol: 0.8, ref: 6, layers: L };
-  },
+  ...RECIPES_WORLD,   // impacts, feedback, movement, destruction (recipes-world.js)
 };
 
 // Loudness calibration (measured offline: peak after master/compressor -> target peak).

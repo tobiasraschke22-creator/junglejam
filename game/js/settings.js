@@ -1,0 +1,29 @@
+// Settings in one place: storage keys, URL parameter names and the default values of the settings object
+// (ctx.settings, saved in localStorage STORAGE_KEY). Tunable game numbers live in config.js.
+// Old saves stay valid: every field that is missing in a save falls back to DEFAULTS.
+
+/** localStorage: all saved settings (main menu + options screen + key bindings), merged on every write. */
+export const STORAGE_KEY = 'js-settings';
+/** localStorage: class chosen last (assault / medic / engineer / recon). */
+export const CLASS_KEY = 'js-class';
+/** sessionStorage: "start the next match at once" flag for Nochmal / page reloads. */
+export const AUTOSTART_KEY = 'js-autostart';
+
+/** URL parameter names (tests and the reload fallback). */
+export const PARAM = {
+  difficulty: 'd', teamSize: 't', mode: 'm', map: 'map', realism: 'real',
+  quality: 'q', sensitivity: 's', weather: 'w', timeOfDay: 'tod',
+  cls: 'cls', autostart: 'autostart', test: 'test', hw: 'hw',
+};
+
+/** Default value of every settings field (also the preselected menu entries in index.html). */
+export const DEFAULTS = {
+  difficulty: 'medium', teamSize: 5, mode: 'tdm', map: 'jungle', realism: 'off',
+  quality: 'auto', sensitivity: 1, weather: 'random', timeOfDay: 'day',
+  cls: 'assault',
+};
+
+/** URL parameters of this page load. */
+export const params = new URLSearchParams(location.search);
+/** Test mode (?test): exposes window.__game, fast simulate(), logs. */
+export const TEST = params.has(PARAM.test);

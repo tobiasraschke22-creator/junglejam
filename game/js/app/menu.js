@@ -1,0 +1,52 @@
+// Main-menu settings: fill the menu from URL + save, read one settings object per match, URL fallback for reloads.
+// Main-menu fields live in the (hidden) selects; weather, time of day, sensitivity, graphics and keys live in the
+// options screen (ui/options-store.js `opts`, saved immediately). Both end up in one settings object per match.
+import { opts } from '../ui/options-store.js';
+import { STORAGE_KEY, PARAM, DEFAULTS, params, TEST } from '../settings.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function readSettings() {
+  return {
+    difficulty: $('opt-difficulty').value,
+    teamSize: parseInt($('opt-teamsize').value, 10),
+    quality: opts.quality,
+    gfx: { ...opts.gfx },
+    sensitivity: opts.sensitivity,
+    weather: opts.weather === 'random' ? undefined : opts.weather,
+    mode: $('opt-mode').value,
+    timeOfDay: opts.timeOfDay,
+    map: $('opt-map').value,
+    realism: $('opt-realism').value,
+    keys: opts.keys,   // same object as in the options screen: changes in the pause menu act at once
+  };
+}
+
+export function applyParamsToMenu() {
+  const map = { difficulty: 'opt-difficulty', teamSize: 'opt-teamsize', mode: 'opt-mode', map: 'opt-map', realism: 'opt-realism' };
+  for (const [field, id] of Object.entries(map)) if (params.has(PARAM[field])) $(id).value = params.get(PARAM[field]);
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && !params.has(PARAM.difficulty)) {
+      $('opt-difficulty').value = saved.difficulty;
+      $('opt-teamsize').value = String(saved.teamSize);
+      $('opt-mode').value = saved.mode || DEFAULTS.mode;
+      $('opt-map').value = saved.map || DEFAULTS.map;
+      if (!params.has(PARAM.realism)) $('opt-realism').value = saved.realism || DEFAULTS.realism;
+    }
+  } catch (e) { /* storage unavailable */ }
+}
+
+/** Fallback when sessionStorage is unavailable: options travel in the URL (saved ones come from localStorage). */
+export function settingsQuery(s, autostart) {
+  const P = PARAM;
+  const q = new URLSearchParams({ [P.difficulty]: s.difficulty, [P.teamSize]: s.teamSize, [P.quality]: s.quality, [P.sensitivity]: s.sensitivity });
+  if (s.weather) q.set(P.weather, s.weather);
+  if (s.mode) q.set(P.mode, s.mode);
+  if (s.timeOfDay) q.set(P.timeOfDay, s.timeOfDay);
+  if (s.map) q.set(P.map, s.map);
+  if (s.realism && s.realism !== DEFAULTS.realism) q.set(P.realism, s.realism);
+  if (autostart) q.set(P.autostart, '1');
+  if (TEST) q.set(P.test, '1');
+  return '?' + q.toString();
+}
