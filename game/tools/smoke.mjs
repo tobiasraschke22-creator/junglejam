@@ -4,6 +4,7 @@
 // Usage: node game/tools/smoke.mjs [--seconds 6] [--query "d=hard&t=5"]
 //                                  [--shot out.png] [--eval "js expression run after start"]
 //                                  [--menu]   (do not autostart, screenshot the menu; --eval runs in the menu)
+//                                  [--errlog file.log]  (append one line per console error: time in s, map, mode, text, place; default off)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +25,15 @@ const shot = opt('shot', null);
 const evalExpr = opt('eval', null);
 const menu = flag('menu');
 const query = opt('query', 'd=medium&t=5&q=low');
+const errlog = opt('errlog', null);
+const errLines = [];   // error collector (only written with --errlog)
+const t0 = Date.now();
+const noteError = (text, where) => {
+  if (!errlog) return;
+  const q = new URLSearchParams(query);
+  const flat = String(text).split('\n')[0].slice(0, 300);
+  errLines.push(`t=${((Date.now() - t0) / 1000).toFixed(1)}s map=${q.get('map') || 'jungle'} mode=${q.get('m') || 'tdm'} q=${q.get('q') || 'low'} | ${flat} | ${where || '?'}`);
+};
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
@@ -40,23 +50,24 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const page = await context.newPage();
 const errors = [];
+const fail = (text) => { errors.push(text); noteError(text, 'smoke'); };   // timeouts / eval errors
 const logs = [];
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); else if (m.type() === 'warning' || m.type() === 'log') logs.push(`[${m.type()}] ${m.text()}`); });
-page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message + '\n' + (e.stack || '')));
-page.on('requestfailed', (r) => errors.push('REQUESTFAILED ' + r.url()));
+page.on('console', (m) => { if (m.type() === 'error') { errors.push(m.text()); const l = m.location(); noteError(m.text(), l && l.url ? `${l.url.split('/').slice(-2).join('/')}:${l.lineNumber}` : null); } else if (m.type() === 'warning' || m.type() === 'log') logs.push(`[${m.type()}] ${m.text()}`); });
+page.on('pageerror', (e) => { errors.push('PAGEERROR ' + e.message + '\n' + (e.stack || '')); const at = String(e.stack || '').split('\n').find((l) => /\.js:\d+/.test(l)); noteError('PAGEERROR ' + e.message, at ? at.trim().replace(/^at /, '').split('/').slice(-2).join('/') : null); });
+page.on('requestfailed', (r) => { errors.push('REQUESTFAILED ' + r.url()); noteError('REQUESTFAILED', r.url().split('/').slice(-2).join('/')); });
 
 const url = `http://127.0.0.1:${port}/index.html?test=1&${query}${menu ? '' : '&autostart=1'}`;
 await page.goto(url);
 let result = {};
 if (!menu) {
-  await page.waitForFunction(() => window.__game && window.__game.match && window.__game.hud, null, { timeout: 60000 }).catch(() => errors.push('TIMEOUT waiting for game start'));
+  await page.waitForFunction(() => window.__game && window.__game.match && window.__game.hud, null, { timeout: 60000 }).catch(() => fail('TIMEOUT waiting for game start'));
   await page.evaluate(() => {
     window.__frames = 0;
     const f = () => { window.__frames++; requestAnimationFrame(f); };
     requestAnimationFrame(f);
   });
   if (evalExpr) {
-    try { result.eval = await page.evaluate(evalExpr); } catch (e) { errors.push('EVAL ' + e.message); }
+    try { result.eval = await page.evaluate(evalExpr); } catch (e) { fail('EVAL ' + e.message); }
   }
   await page.waitForTimeout(seconds * 1000);
   result.fps = await page.evaluate((s) => (window.__frames / s).toFixed(1), seconds);
@@ -72,9 +83,10 @@ if (!menu) {
 } else {
   await page.waitForTimeout(1500);
   if (evalExpr) { // menu mode: the expression may click through the menu / options screen; it may return a promise
-    try { result.eval = await page.evaluate(evalExpr); await page.waitForTimeout(400); } catch (e) { errors.push('EVAL ' + e.message); }
+    try { result.eval = await page.evaluate(evalExpr); await page.waitForTimeout(400); } catch (e) { fail('EVAL ' + e.message); }
   }
 }
+if (errlog && errLines.length) { fs.mkdirSync(path.dirname(path.resolve(errlog)), { recursive: true }); fs.appendFileSync(errlog, errLines.join('\n') + '\n'); }
 if (shot) await page.screenshot({ path: shot, timeout: 120000 });
 console.log(JSON.stringify({ url, ...result, errors, logs: logs.slice(0, 15) }, null, 2));
 await browser.close();
