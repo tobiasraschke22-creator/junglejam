@@ -216,3 +216,15 @@ button.big { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b10
   .seg button { min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
   .opts { gap: 4px; }
 }
+
+/* very short landscape phones (667x375 and up): squeeze the menu so SPIELEN stays visible without scrolling */
+@media (max-height: 420px) and (orientation: landscape) {
+  #menu { padding: 4px; }
+  .menu-panel { padding: 6px 14px; gap: 14px; max-height: 100%; }
+  .opts { gap: 3px; }
+  .field { font-size: 9px; gap: 1px; letter-spacing: 1px; }
+  .seg { gap: 3px; }
+  .seg button, .pair .seg button { min-height: 25px; padding: 2px 2px; font-size: 12px; }
+  #btn-play { margin-top: 2px; font-size: 16px; letter-spacing: 4px; padding: 5px; min-height: 0; }
+  .field.sens input[type=range] { margin: 0; height: 16px; }
+}

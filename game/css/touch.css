@@ -121,17 +121,12 @@
 .b-crouch  { --d: 54; --x: 198; --y: 40; }
 .b-weapon  { --d: 50; --x: 206; --y: 108; }
 .b-grenade { --d: 56; --x: 50;  --y: 200; }
-.b-leanl   { --d: 46; --x: 150; --y: 172; }
-.b-leanr   { --d: 46; --x: 206; --y: 172; }
+.b-leanl   { --d: 46; --x: 206; --y: 172; }
+.b-leanr   { --d: 46; --x: 150; --y: 172; }
 .b-lamp    { --d: 44; --x: 104; --y: 150; }
 .b-lamp span { font-size: calc(6.5px * var(--s)); letter-spacing: 0; }
 .b-pause   { --d: 38; --x: 8;   --y: 0; right: calc(var(--sr) + 8px); bottom: auto; top: calc(var(--st) + 8px); opacity: 0.8; }
 .b-pause span { display: none; }
-
-/* small phones in landscape: tighten the thumb cluster */
-@media (max-height: 360px) {
-  .b-grenade { --y: 190; }
-}
 
 /* vehicle button + driving layout */
 .b-use { --d: 64; --x: 276; --y: 100; background: rgba(244, 201, 93, 0.35); border-color: #ffd45e; }
