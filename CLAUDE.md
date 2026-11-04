@@ -126,3 +126,14 @@ Ablauf: Nach jeder Etappe läuft der Prüfer. Nach E7 Commit mit [skip ci] und P
 - [ ] E6 Animation (Animation 1, 2, 4, 5, 6, 8, 9, 10): weiche Landung, Greifen an Kanten, Sanitäter-Geste, Türgriff, wackelnde Autos bei Treffern, Fahrer-Lenkbewegungen, Explosionsdruck schleudert Staub/Blätter, Atmung je nach Erschöpfung. [sonnet-standard]
 - [ ] E7 Architektur Rest (5–7, 9, 10) und Schlussprüfung: gemeinsame Fahrzeug-Grundlage, zentraler Ablauf für Menü/Spiel/Rundenende, Ereignisprotokoll, Pflege-Beschreibung, Karten erst bei Bedarf laden. [opus-experte]
 Prüfung nach jeder Etappe: pruefer. Commit nach jeder Etappe mit [skip ci].
+
+## 10. Bauplan Ausbaustufe 8 (Bots mit Fahrzeugen und Etagen, erstellt 2026-11-04)
+Festgelegt: Bots fahren Fahrzeuge, schießen (Panzerkanone und MG, vom Fahrersitz oder Turmposition), sitzen als Beifahrer im Jeep. Fahrzeuge dürfen überall fahren (Gelände, Gras, flaches Wasser). Bots betreten Gebäude, nutzen alle Etagen per Treppe, wählen Kampfposten in höheren Etagen, schießen und springen aus Fenstern.
+- [ ] E1 Fahrer-KI: Bot steigt in freies Fahrzeug, fährt zum Zielpunkt, hält, steigt aus (vehicles/ai) [sonnet-gruendlich]
+- [ ] E2 Schießen aus Panzer und Jeep: Turm zielen, Kanone und MG feuern, Schuss vom Jeep-Sitz [sonnet-gruendlich]
+- [ ] E3 Beifahrer: Bot sitzt als Passagier im Jeep, steigt aus, wenn das Ziel erreicht ist [sonnet-standard]
+- [ ] E4 Gelände: Fahrzeuge off-road, Hindernis-Check für steile Hänge und tiefes Wasser [sonnet-gruendlich]
+- [ ] E5 Gebäude-Etagen: Treppen zu allen Etagen, höhere Kampfposten, Fenster nutzen; mit js/levolution/tower und Bot-Navigation abstimmen [sonnet-gruendlich]
+- [ ] E6 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
+- [ ] E7 Test: Leistungsprüfung beider Karten mit fahrenden Bots, Zahlen melden [sonnet-standard]
+Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Link und .exe aktualisieren, Sicherheits-Stand vermerken.
