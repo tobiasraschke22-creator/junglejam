@@ -98,11 +98,15 @@ function concreteTex(aniso) {
   return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => {
     const n1 = fbm(u, v, 4, 4, 5, 131), n2 = fbm(u, v, 24, 24, 3, 137), pit = clamp01((fbm(u, v, 40, 40, 2, 139) - 0.72) * 9);
     const stain = clamp01((fbm(u, v, 3, 6, 4, 141) - 0.5) * 3);
-    let t = 0.62 + (n1 - 0.5) * 0.45 + (n2 - 0.5) * 0.2 - pit * 0.25 - stain * 0.12;
-    t = clamp01(t);
-    o[0] = mix(96, 176, t) * (1 - stain * 0.05); o[1] = mix(98, 176, t); o[2] = mix(92, 168, t) * (1 - stain * 0.08);
+    const agg = fbm(u, v, 110, 110, 1, 143), streak = clamp01((fbm(u, v, 18, 1.5, 3, 147) - 0.55) * 3);   // aggregate speckle, vertical rain streaks
+    const crack = Math.abs(fbm(u, v, 5, 5, 3, 151) - 0.5) < 0.006 ? 0.72 : 1;                              // hairline crack
+    let t = 0.62 + (n1 - 0.5) * 0.45 + (n2 - 0.5) * 0.2 + (agg - 0.5) * 0.16 - pit * 0.25 - stain * 0.12 - streak * 0.1;
+    t = clamp01(t) * crack;
+    o[0] = mix(96, 176, t) * (1 - stain * 0.05) * (1 - streak * 0.04); o[1] = mix(98, 176, t); o[2] = mix(92, 168, t) * (1 - stain * 0.08) * (1 + streak * 0.03);
     const e = Math.min(u, 1 - u, v, 1 - v);
     if (e < 0.012) { o[0] *= 0.7; o[1] *= 0.7; o[2] *= 0.7; }
+    const hx = (u * 4) % 1 - 0.5, hy = (v * 4) % 1 - 0.5;                                                    // formwork tie holes
+    if (hx * hx + hy * hy < 0.0009) { o[0] *= 0.6; o[1] *= 0.6; o[2] *= 0.6; }
   }), aniso);
 }
 

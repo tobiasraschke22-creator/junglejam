@@ -8,6 +8,7 @@ import * as G from './geoms.js';
 import { MATS, REGION_POOLS, REGION_N } from './core.js';
 import { patch, BOX_UV } from './materials.js';
 import { lumaRough } from './rough.js';
+import { applyWorldEnv } from '../render/envmap.js';
 import { fbm, clamp01, mix, hash2 } from './noise.js';
 
 export const CITY_REGION_POOLS = ['cplaster', 'cbrick', 'cpanel', 'cglass', 'cmetal', 'cleaf'];
@@ -89,6 +90,7 @@ export function createCity(ctx, m) {
     cglow: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
   };
   if (bump) { lumaRough(mats.cplaster, 0.85, 1.06); lumaRough(mats.cbrick, 0.8, 1.08); lumaRough(mats.cpanel, 0.74, 1.08); }
+  applyWorldEnv(bump ? m.env : null, [[mats.cmetal, 1.0], [mats.cglass, 1.3]]); // car paint / glass catch the sky probe
   const tod = ctx.settings?.timeOfDay;
   if (tod === 'night') mats.cglass.emissive = new THREE.Color(0x223344), mats.cglass.emissiveIntensity = 0.5;
 
