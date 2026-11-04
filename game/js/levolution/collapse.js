@@ -19,7 +19,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3
 function angles(t) {
   const tc = Math.max(0, t - TL.chainStart);
   const th = 0.5 * 0.22 * tc * tc + (t < TL.chainStart ? 0.014 * Math.sin(t * 19) * Math.min(1, t / 0.5) : 0);
-  const b1 = 0.24 * ease((t - 1.5) / 1.7), b2 = 0.34 * ease((t - 1.8) / 1.5);
+  const b1 = 0.17 * ease((t - 1.5) / 1.7), b2 = 0.24 * ease((t - 1.8) / 1.5);
   return [th, th + b1, th + b1 + b2];
 }
 
@@ -97,7 +97,7 @@ export function createCollapse(L) {
       v.x -= (1 + e) * vn * _n.x; v.y -= (1 + e) * vn * _n.y; v.z -= (1 + e) * vn * _n.z;
     }
     b.angularVelocity.set((_n.y * v.z - _n.z * v.y) / R, (_n.z * v.x - _n.x * v.z) / R, (_n.x * v.y - _n.y * v.x) / R);
-    v.x *= 0.995; v.z *= 0.995;
+    if (sphere.hit) { v.x *= 0.985; v.z *= 0.985; }          // it settles in the crater instead of rolling into the station
   }
 
   // ------------------------------------------------------------------ shaft sections

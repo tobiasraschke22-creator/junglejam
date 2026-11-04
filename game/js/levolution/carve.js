@@ -20,7 +20,7 @@ export function targetHeight(x, z, ground) {
     h = B.floorY + (ground - B.floorY) * f + (f < 0.99 ? rub : 0);
   }
   const across = 1 - sm(U.half, U.half + 1, Math.abs(z - U.zc));
-  const along = sm(U.west[0], U.west[0] + 1, x) * (1 - sm(U.east[1] - 1, U.east[1], x));
+  const along = sm(U.west[0] - 1, U.west[0], x) * (1 - sm(U.east[1], U.east[1] + 1, x));   // the slopes lie behind the end walls
   const ht = ground + (U.floorY - ground) * across * along;
   return Math.min(h, ht);
 }
@@ -52,11 +52,11 @@ export function createCarve(ctx, topY) {
       const m = Math.ceil((xb - xa) / 6), top = topY, bot = CEIL + 0.04;
       for (let i = 0; i < m; i++) {
         const x0 = xa + ((xb - xa) * i) / m, x1 = xa + ((xb - xa) * (i + 1)) / m;
-        add(ph.addBox((x0 + x1) / 2, (top + bot) / 2, U.zc, (x1 - x0) / 2, (top - bot) / 2, 4.4, 0, data()));
+        add(ph.addBox((x0 + x1) / 2, (top + bot) / 2, U.zc, (x1 - x0) / 2, (top - bot) / 2, U.half + 0.8, 0, data()));
       }
-      for (const s of [-1, 1]) add(ph.addBox((xa + xb) / 2, (U.floorY - 0.3 + CEIL) / 2, U.zc + s * (U.half + 0.5), (xb - xa) / 2, (CEIL - U.floorY + 0.3) / 2, 0.3, 0, data()));
+      for (const s of [-1, 1]) add(ph.addBox((xa + xb) / 2, (U.floorY - 0.3 + CEIL) / 2, U.zc + s * (U.half + 0.27), (xb - xa) / 2, (CEIL - U.floorY + 0.3) / 2, 0.25, 0, data()));
       const ex = xa === U.west[0] ? xa - 0.2 : xb + 0.2;
-      add(ph.addBox(ex, (U.floorY - 0.3 + CEIL) / 2, U.zc, 0.2, (CEIL - U.floorY + 0.3) / 2, 4.4, 0, data()));
+      add(ph.addBox(ex, (U.floorY - 0.3 + CEIL) / 2, U.zc, 0.2, (CEIL - U.floorY + 0.3) / 2, U.half + 0.8, 0, data()));
     }
     for (const [x, z] of pillarSpots()) add(ph.addCylinder(x, z, U.floorY - 0.1, CEIL, 0.4, data()));
   }

@@ -73,16 +73,16 @@ export const pillarSpots = () => {
 export function buildTunnelMesh(ctx, terrainMat, origHeight) {
   const zc = U.zc, parts = [];
   for (const [xa, xb] of STUBS) {
-    const zw = U.half + 0.3;
-    parts.push(box(xa, xb, CEIL, CEIL + U.roofT, zc - 4.4, zc + 4.4, [0.5, 0.5, 0.48]));                  // roof (underside visible)
+    const zw = U.half + 0.02, zr = U.half + 0.8;
+    parts.push(box(xa, xb, CEIL, CEIL + U.roofT, zc - zr, zc + zr, [0.5, 0.5, 0.48]));                  // roof (underside visible)
     parts.push(box(xa, xb, FL - 0.35, FL + 0.02, zc - zw, zc + zw, [0.62, 0.62, 0.6]));                   // floor slab on top of the terrain
     for (const s of [-1, 1]) {
-      const za = s < 0 ? zc - zw - 0.4 : zc + zw, zb = s < 0 ? zc - zw : zc + zw + 0.4;
+      const za = s < 0 ? zc - zw - 0.5 : zc + zw, zb = s < 0 ? zc - zw : zc + zw + 0.5;
       parts.push(box(xa, xb, FL - 0.3, -2.3, za, zb, [0.9, 0.92, 0.9]));                                  // white tiles
       parts.push(box(xa, xb, -2.3, CEIL, za, zb, [0.22, 0.38, 0.6]));                                      // blue band
     }
     const endX = xa === U.west[0] ? xa : xb;
-    parts.push(box(endX === xa ? xa - 0.4 : xb, endX === xa ? xa : xb + 0.4, FL - 0.3, CEIL, zc - 4.4, zc + 4.4, [0.55, 0.55, 0.52]));
+    parts.push(box(endX === xa ? xa - 0.4 : xb, endX === xa ? xa : xb + 0.4, FL - 0.3, CEIL, zc - zr, zc + zr, [0.55, 0.55, 0.52]));
     // track bed, rails, safety lines (flat strips just above the floor slab)
     parts.push(box(xa, xb, FL + 0.02, FL + 0.035, zc - 1.4, zc + 1.4, [0.25, 0.25, 0.26], { seg: 3 }));
     for (const s of [-1, 1]) {
@@ -100,10 +100,11 @@ export function buildTunnelMesh(ctx, terrainMat, origHeight) {
   let topY = -1e9;
   const pos = [], nor = [], idx = [], sc = [];
   for (const [xa, xb] of STUBS) {
-    const z0 = zc - 4.4, nx = xb - xa, nz = 8;
+    const pw = U.half + 2.2, ex = 2, z0 = zc - pw, nz = 10;           // reaches past the walls / the outer end: hides the terrain slopes there
+    const xs = xa === U.west[0] ? xa - ex : xa, nx = xb - xs + (xa === U.west[0] ? 0 : ex);
     const base = pos.length / 3;
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const x = xa + i, z = z0 + (j * 8.8) / nz, h = origHeight(x, z);
+      const x = xs + i, z = z0 + (j * 2 * pw) / nz, h = origHeight(x, z);
       topY = Math.max(topY, h);
       pos.push(x, h + 0.02, z); nor.push(0, 1, 0); sc.push(0);
     }
