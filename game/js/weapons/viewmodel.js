@@ -7,8 +7,9 @@ import { makeEnvMap, flashTexture, flashSideTexture } from './textures.js';
 import { buildRifle, buildSniper, buildPistol, buildGrenade } from './models.js';
 import { rightGripHand } from './hands.js';
 import { buildKnifeRig } from './models-knife.js';
+import { buildSmg, buildCarbine } from './models-class.js';
 import { buildRpg } from './models-rpg.js';
-import { newAnim, reset, rifleReload, sniperReload, pistolReload, rpgReload, sstep } from './reloadanim.js';
+import { newAnim, reset, rifleReload, sniperReload, pistolReload, rpgReload, inspectAnim, sstep } from './reloadanim.js';
 
 const S = 0.25;
 const TAN_BASE = Math.tan((75 * Math.PI) / 360);
@@ -19,7 +20,7 @@ const SET = {
   sniper: { hip: [0.26, -0.315, -0.78], ads: [0, -0.095, -0.5], ry: 0.06, kz: 1.4, kr: 2.6, bobAds: 0.15 },
   rpg:    { hip: [0.24, -0.24, -0.7], ads: [0, -0.19, -0.52], ry: 0.05, kz: 1.6, kr: 2.2, bobAds: 0.2 },
   pistol: { hip: [0.17, -0.19, -0.6], ads: [0, -0.056, -0.5], ry: 0.05, kz: 0.7, kr: 1.7, bobAds: 0.3 },
-  // class weapons borrow the rifle model, shortened (SMG, carbine)
+  // class weapons (own models in models-class.js)
   smg:     { hip: [0.25, -0.29, -0.7], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.3, kr: 0.8, bobAds: 0.25 },
   carbine: { hip: [0.26, -0.3, -0.74], ads: [0, -0.1, -0.5], ry: 0.07, kz: 0.4, kr: 0.95, bobAds: 0.25 },
 };
@@ -34,9 +35,7 @@ export function createViewmodel(ctx) {
   scaleGroup.scale.setScalar(S);
   ctx.camera.add(scaleGroup);
 
-  const models = { rifle: buildRifle(M), sniper: buildSniper(M), pistol: buildPistol(M), rpg: buildRpg(M), smg: buildRifle(M), carbine: buildRifle(M) };
-  models.smg.root.scale.set(1, 1, 0.78);
-  models.carbine.root.scale.set(1, 1, 0.9);
+  const models = { rifle: buildRifle(M), sniper: buildSniper(M), pistol: buildPistol(M), rpg: buildRpg(M), smg: buildSmg(M), carbine: buildCarbine(M) };
   const rig = new THREE.Group();            // pose root
   scaleGroup.add(rig);
   for (const m of Object.values(models)) { m.root.visible = false; rig.add(m.root); }
@@ -75,6 +74,7 @@ export function createViewmodel(ctx) {
     swayX: 0, swayY: 0, swayPX: 0, swayPY: 0,
     kz: 0, kzv: 0, kr: 0, krv: 0, krz: 0, krzv: 0,
     sprint: 0, fov: 75, shade: 1,
+    ld: 0, ldv: 0, prevLand: 0, meleeAlt: 1, prevMelee: -1, insp: 0, inspP: 0, strafe: 0, drawT: 0,
   };
   let cur = models.rifle;
   let flashHome = null;
@@ -131,7 +131,7 @@ export function createViewmodel(ctx) {
     },
     /**
      * s: { aimT, sprintT, reloadP (-1 none), lower (0..1), throwP (-1 none), lookX, lookY, bobT, bobAmt,
-     *      onGround, vy, landKick, aspect, fov, dead }
+     *      onGround, vy, landKick, aspect, fov, dead, reloadEmpty, inspectP (-1 none), strafe (-1..1), swPhase }
      */
     update(dt, s) {
       st.t += dt;
@@ -139,7 +139,15 @@ export function createViewmodel(ctx) {
       const aim = s.aimT * s.aimT * (3 - 2 * s.aimT);
       reset(A);
       if (s.reloadP >= 0) {
-        (st.id === 'sniper' ? sniperReload : st.id === 'rpg' ? rpgReload : st.id === 'pistol' ? pistolReload : rifleReload)(A, s.reloadP);
+        (st.id === 'sniper' ? sniperReload : st.id === 'rpg' ? rpgReload : st.id === 'pistol' ? pistolReload : rifleReload)(A, s.reloadP, s.reloadEmpty !== false);
+      } else if (s.inspectP >= 0 || st.insp > 0.001) {
+        // inspect: weight eases in/out so cancelling (fire, aim, sprint ...) never pops
+        if (s.inspectP >= 0) st.inspP = s.inspectP;
+        st.insp += ((s.inspectP >= 0 ? 1 : 0) - st.insp) * Math.min(1, dt * 12);
+        const kind = st.id === 'pistol' ? 'pistol' : st.id === 'sniper' ? 'sniper' : st.id === 'rpg' ? 'rpg' : 'rifle';
+        inspectAnim(A, st.inspP, kind);
+        const w = st.insp;
+        for (const k of ['px', 'py', 'pz', 'rx', 'ry', 'rz', 'lhx', 'lhy', 'lhz', 'chargeZ', 'boltZ', 'boltRot', 'slideZ']) A[k] *= w;
       }
       // camera fov compensation + aspect adaption
       scaleGroup.scale.setScalar(S * Math.tan((s.fov * Math.PI) / 360) / TAN_BASE);
@@ -165,6 +173,13 @@ export function createViewmodel(ctx) {
       const bobK = (1 - aim * (1 - cfg.bobAds)) * s.bobAmt;
       const bobX = Math.cos(s.bobT) * 0.012 * bobK;
       const bobY = Math.abs(Math.sin(s.bobT)) * -0.014 * bobK;
+      const bobRz = Math.cos(s.bobT) * 0.014 * bobK, bobRy = Math.sin(s.bobT) * 0.009 * bobK, bobRx = Math.sin(s.bobT * 2) * 0.007 * bobK;
+      // strafe lean: the weapon rolls against the movement direction
+      st.strafe += ((s.strafe || 0) - st.strafe) * Math.min(1, dt * 7);
+      // landing dip: spring kicked by the landing impulse
+      if (s.landKick > st.prevLand + 0.004) st.ldv -= s.landKick * 4.5;
+      st.prevLand = s.landKick;
+      [st.ld, st.ldv] = spring(st.ld, st.ldv, 150, 11, dt);
       const breathe = Math.sin(st.t * 1.7) * 0.0025;
       const air = s.onGround ? 0 : Math.max(-0.04, Math.min(0.04, -s.vy * 0.005));
 
@@ -179,24 +194,33 @@ export function createViewmodel(ctx) {
       const sp = s.sprintT;
       x += -0.07 * sp; y += -0.05 * sp; z += 0.02 * sp;
       rx += -0.32 * sp; ry += 0.62 * sp; rz += 0.22 * sp;
-      const sprintBob = sp * Math.sin(s.bobT * 2) * 0.012;
+      const sprintBob = sp * Math.sin(s.bobT * 2) * 0.014 * s.bobAmt;
       y += sprintBob;
+      x += sp * Math.sin(s.bobT) * 0.016 * s.bobAmt;                 // side-to-side swing in rhythm with the steps
+      ry += sp * Math.sin(s.bobT) * 0.07 * s.bobAmt;
+      rz += sp * Math.cos(s.bobT * 2) * 0.03 * s.bobAmt;
+      rx += sp * Math.sin(s.bobT * 2 + 1) * 0.03 * s.bobAmt;
 
       // switching: lower the weapon
       const L = s.lower;
-      y += -0.32 * L; rx += -0.75 * L; z += 0.05 * L;
+      if (s.swPhase === 2) {       // draw: comes up from low right, rolls level, small overshoot at the end
+        const o = Math.sin(Math.PI * L) * 0.03;
+        y += -0.36 * L + o; rx += -0.9 * L - o * 3; z += 0.06 * L; x += 0.1 * L; rz += 0.55 * L; ry += -0.3 * L;
+      } else {                     // holster: tips down and away fast
+        y += -0.34 * L; rx += -0.8 * L; z += 0.05 * L; x += 0.08 * L; rz += 0.35 * L; ry += 0.2 * L;
+      }
 
-      x += bobX + st.swayPX * 0.4 + A.px;
-      y += bobY + breathe + st.swayPY * 0.3 - s.landKick * 0.8 + air + A.py + sprintBob * 0.0;
+      x += bobX + st.swayPX * 0.4 + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
+      y += bobY + breathe + st.swayPY * 0.3 + st.ld + air + A.py;
       z += -st.kz + A.pz;
-      rx += sx + st.kr + A.rx + air * 2;
-      ry += sy + A.ry;
-      rz += st.krz + A.rz + st.swayY * 0.4;
+      rx += sx + st.kr + A.rx + air * 2 + bobRx + st.ld * -1.6;
+      ry += sy + A.ry + bobRy;
+      rz += st.krz + A.rz + st.swayY * 0.4 + bobRz - st.strafe * 0.04 * (1 - aim * 0.7);
       rig.position.set(x, y, z);
       rig.rotation.set(rx, ry, rz);
 
       // moving parts
-      if (cur.mag) { cur.mag.position.set(A.magX, A.magY, 0); cur.mag.visible = A.magVis && (cur !== models.pistol || s.reloadP >= 0); cur.mag.rotation.x = A.magY * 0.5; }
+      if (cur.mag) { cur.mag.position.set(A.magX, A.magY, A.magZ); cur.mag.visible = A.magVis && (cur !== models.pistol || s.reloadP >= 0); cur.mag.rotation.set(A.magRx, 0, A.magRz); }
       if (cur.warhead) cur.warhead.visible = s.loaded !== false;
       if (cur.charge) cur.charge.position.z = cur.charge.userData.rest.z + A.chargeZ;
       const pAds = cur === models.pistol ? aim : 0;      // keep the hands out of the sight picture
@@ -239,16 +263,23 @@ export function createViewmodel(ctx) {
         throwRig.visible = false;
       }
 
-      // knife slash: wind up low right, sweep across to the left, recover
+      // knife: alternating forehand / backhand slash with wrist roll and a short thrust at the peak
       const mp = s.meleeP;
+      if (mp >= 0 && st.prevMelee < 0) st.meleeAlt = -st.meleeAlt;
+      st.prevMelee = mp;
       if (mp >= 0 && !st.hidden) {
+        const d = st.meleeAlt;
         knifeRig.visible = true;
         const wind = sstep(0, 0.28, mp), slash = sstep(0.28, 0.58, mp), back = sstep(0.62, 1, mp);
-        const gx = ((0.26 - 0.5 * slash) * (1 - back) + 0.3 * back) * xMul;
-        const gy = -0.42 + 0.14 * wind - 0.06 * slash - 0.3 * back;
-        const gz = -0.5 - 0.1 * slash + 0.05 * wind;
+        const arc = Math.sin(Math.PI * slash), peak = (1 - back) * arc;
+        const x0 = d > 0 ? 0.28 : -0.1, x1 = d > 0 ? -0.24 : 0.3;
+        const gx = ((x0 + (x1 - x0) * slash + (d > 0 ? 0.04 : -0.04) * (1 - wind)) * (1 - back) + 0.3 * back) * xMul;
+        const gy = -0.44 + 0.2 * wind - 0.1 * slash + 0.05 * arc - 0.3 * back;
+        const gz = -0.5 + 0.06 * wind - 0.08 * slash - 0.16 * peak;
         knifeRig.position.set(gx, gy, gz);
-        knifeRig.rotation.set(-1.15 + 0.2 * slash, -0.5 * wind + 1.5 * slash - 1.0 * back, -0.3 * wind + 0.5 * slash);
+        knifeRig.rotation.set(-1.15 + 0.25 * slash - 0.15 * wind,
+          d * (-0.5 * wind + 1.5 * slash - 1.0 * back),
+          d * (-0.35 * wind + 0.9 * slash - 0.5 * back) + (d > 0 ? 0 : 0.4 * slash));
         const lowM = sstep(0, 0.2, mp) * (1 - sstep(0.75, 1, mp));
         rig.position.y += -0.4 * lowM; rig.position.x += 0.08 * lowM; rig.rotation.x += -0.6 * lowM;
       } else {

@@ -17,6 +17,7 @@ const DEFAULT_LOADOUT = ['rifle', 'sniper', 'pistol', 'rpg'];   // without the c
 const BASE_FOV = 75;
 const TAN_BASE = Math.tan((BASE_FOV * Math.PI) / 360);
 const THROW_TIME = 0.75, THROW_RELEASE = 0.34;
+const INSPECT_TIME = 2.6, TACTICAL_RELOAD = 0.72;   // tactical reload (round still chambered) is shorter
 const MELEE_TIME = 0.45, MELEE_HIT = 0.2, MELEE_CD = 0.6;
 
 const _dir = new THREE.Vector3();
@@ -57,7 +58,7 @@ export function createWeapons(ctx) {
   let loadout = DEFAULT_LOADOUT.slice();   // weapon ids of the player's class, index = slot - 1
   const st = {
     id: 'rifle', cd: 0, prevFire: false, queuedT: 0, emptyClicked: false, autoReload: 0,
-    reloading: false, rt: 0,
+    reloading: false, rt: 0, rdur: 2, reloadEmpty: true, inspectT: -1,
     swPhase: 0, sw: 0, swTo: 'rifle', lower: 0,
     aimT: 0, scopeA: 0, spread: 0.02, heat: 0, sinceShot: 9,
     pending: 0, debt: 0, throwT: -1, throwDone: false, meleeT: -1, meleeDone: false, meleeCd: 0, meleeReq: false,
@@ -79,6 +80,7 @@ export function createWeapons(ctx) {
   // V = explicit knife swing (desktop), only while a round is running
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Digit4' && !e.repeat && !ctx.paused && ctx.input && ctx.player && ctx.player.alive) { ctx.input.state.slot = 4; return; }
+    if (e.code === 'KeyI' && !e.repeat && !ctx.paused && ctx.player && ctx.player.alive && !(ctx.match && ctx.match.over)) { st.inspectReq = true; return; }
     if (e.code !== 'KeyV' || e.repeat || ctx.paused || (ctx.match && ctx.match.over)) return;
     if (ctx.player && ctx.player.alive) st.meleeReq = true;
   });
@@ -94,8 +96,11 @@ export function createWeapons(ctx) {
   function startReload(pl) {
     const w = WEAPONS[st.id], a = ammo[st.id];
     if (st.reloading || st.swPhase || st.throwT >= 0 || st.meleeT >= 0 || a.mag >= w.mag || a.reserve <= 0) return;
-    st.reloading = true; st.rt = 0;
-    play('reload', null, { scale: w.reload / 2.2 });
+    st.reloading = true; st.rt = 0; st.inspectT = -1;
+    st.reloadEmpty = a.mag <= 0;
+    const magFed = st.id !== 'sniper' && st.id !== 'rpg';
+    st.rdur = w.reload * (magFed && !st.reloadEmpty ? TACTICAL_RELOAD : 1);
+    play('reload', null, { scale: st.rdur / 2.2 });
     void pl;
   }
 
@@ -226,10 +231,10 @@ export function createWeapons(ctx) {
     if (inp.slot > 0) { const id = loadout[inp.slot - 1]; if (id) startSwitch(id); }
     if (inp.nextWeapon) startSwitch(loadout[(loadout.indexOf(st.id) + 1) % loadout.length]);
     if (st.swPhase === 1) {
-      st.sw += dt / 0.13; st.lower = ease(Math.min(1, st.sw));
-      if (st.sw >= 1) { st.id = st.swTo; vm.setWeapon(st.id); pl.weapon = st.id; st.swPhase = 2; st.sw = 0; st.cd = Math.max(st.cd, 0.1); }
+      st.sw += dt / 0.17; st.lower = ease(Math.min(1, st.sw));
+      if (st.sw >= 1) { st.id = st.swTo; vm.setWeapon(st.id); pl.weapon = st.id; st.swPhase = 2; st.sw = 0; st.cd = Math.max(st.cd, 0.1); st.inspectT = -1; }
     } else if (st.swPhase === 2) {
-      st.sw += dt / 0.22; st.lower = 1 - ease(Math.min(1, st.sw));
+      st.sw += dt / 0.32; st.lower = 1 - ease(Math.min(1, st.sw));
       if (st.sw >= 1) { st.swPhase = 0; st.lower = 0; }
     }
     // --- contextual knife: fire with an enemy in reach slashes instead of shooting; V always swings
@@ -261,12 +266,20 @@ export function createWeapons(ctx) {
       if (st.throwT >= THROW_TIME) st.throwT = -1;
     }
 
+    // --- inspect (key I, desktop): only while idle; any action cancels it smoothly
+    const idle = !busy && !st.reloading && !pl.sprinting && !inp.fire && !inp.aim && !inp.reload && !inp.grenade && ctx.input && !ctx.input.isTouch;
+    if (st.inspectReq) { st.inspectReq = false; if (idle && st.inspectT < 0 && !pl.vehicle) st.inspectT = 0; else st.inspectT = -1; }
+    if (st.inspectT >= 0) {
+      st.inspectT += dt;
+      if (!idle || inp.slot > 0 || inp.nextWeapon || st.inspectT >= INSPECT_TIME) st.inspectT = -1;
+    }
+
     // --- reload
     if (inp.reload) startReload(pl);
     if (st.autoReload > 0) { st.autoReload -= dt; if (st.autoReload <= 0) startReload(pl); }
     if (st.reloading) {
       st.rt += dt;
-      if (st.rt >= w.reload) {
+      if (st.rt >= st.rdur) {
         const take = Math.min(w.mag - a.mag, a.reserve);
         a.mag += take; a.reserve -= take;
         st.reloading = false;
@@ -344,11 +357,13 @@ export function createWeapons(ctx) {
     scope.set(scoped ? 1 : 0);
     shadeUpdate(dt, pl);
     vm.update(dt, {
-      aimT: st.aimT, sprintT: st.sprintT, reloadP: st.reloading ? clamp(st.rt / w.reload, 0, 1) : -1,
+      aimT: st.aimT, sprintT: st.sprintT, reloadP: st.reloading ? clamp(st.rt / st.rdur, 0, 1) : -1, reloadEmpty: st.reloadEmpty,
+      inspectP: st.inspectT >= 0 ? st.inspectT / INSPECT_TIME : -1, swPhase: st.swPhase,
+      strafe: clamp((pl.velocity.x * Math.cos(pl.yaw) - pl.velocity.z * Math.sin(pl.yaw)) / PLAYER.walkSpeed, -1, 1),
       lower: st.lower, throwP: st.throwT >= 0 ? st.throwT / THROW_TIME : -1, meleeP: st.meleeT >= 0 ? st.meleeT / MELEE_TIME : -1,
       lookX: inp.lookX, lookY: inp.lookY, bobT: pl.bobTime, bobAmt: pl.bobAmount,
       onGround: pl.onGround, vy: pl.velocity.y, landKick: pl.landKick,
-      loaded: a.mag > 0 || (st.reloading && st.rt / w.reload > 0.6),
+      loaded: a.mag > 0 || (st.reloading && st.rt / st.rdur > 0.6),
       aspect: cam.aspect, fov: st.fov,
     });
     cam.updateMatrixWorld(true);
@@ -375,7 +390,7 @@ export function createWeapons(ctx) {
       const pl = ctx.player;
       return {
         weaponId: st.id, name: w.name, ammo: a.mag, mag: w.mag, reserve: sandbox ? Infinity : a.reserve,
-        reloading: st.reloading, reloadProgress: st.reloading ? clamp(st.rt / w.reload, 0, 1) : 0,
+        reloading: st.reloading, reloadProgress: st.reloading ? clamp(st.rt / st.rdur, 0, 1) : 0,
         grenades: pl ? pl.grenades : 0, scoped: !!w.scope && st.aimT > 0.93, aiming: st.aimT > 0.5, spread: st.spread,
       };
     },

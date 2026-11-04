@@ -176,7 +176,7 @@ export function createGrenades(ctx, fx, materials) {
           ctx.events.emit('navChanged', { minX: b.minX, minZ: b.minZ, maxX: b.maxX, maxZ: b.maxZ });
         }
       }
-      ctx.events.emit('explosion', { position: new THREE.Vector3(px, py, pz), radius, owner });
+      ctx.events.emit('explosion', { position: new THREE.Vector3(px, py, pz), radius, owner, structure, weapon: opts && opts.weapon });
 
       // camera shake for the player
       const pl = ctx.player;

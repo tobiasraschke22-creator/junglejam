@@ -56,7 +56,7 @@ export const WEAPONS = {
     mag: 5, reserve: 25, reload: 3.0, range: 400, falloffStart: 300,
     spread: 0.06, spreadMove: 0.12, spreadAim: 0.0005, recoil: 0.07, aimFov: 18, scope: true,
   },
-  // Class weapons (js/classes): SMG (medic) and carbine (engineer); both reuse the rifle models (WEAPON_MODEL).
+  // Class weapons (js/classes): SMG (medic) and carbine (engineer); own first-person models; bots reuse the rifle body model (WEAPON_MODEL).
   smg: {
     name: 'Maschinenpistole', slot: 1, auto: true, damage: 18, headMul: 2.0, rpm: 800,
     mag: 32, reserve: 128, reload: 1.9, range: 60, falloffStart: 14,
@@ -106,5 +106,5 @@ export const BOT_NAMES = [
   'Mamba', 'Gecko', 'Tukan', 'Leguan', 'Bison', 'Rabe', 'Hai', 'Panther',
 ];
 
-// Weapons without an own 3D model borrow another one (first person, bot bodies).
+// Bot bodies (ai/body.js) still borrow the rifle model for these; first person has own models (weapons/models-class.js).
 export const WEAPON_MODEL = { smg: 'rifle', carbine: 'rifle' };
