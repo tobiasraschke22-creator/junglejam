@@ -1,0 +1,102 @@
+// Berlin facade decor (visual only, built into the EXISTING instanced pools, so no new draw calls):
+// window mullions, blinds, open shutters, balconies, air-conditioning units, satellite dishes, shop signs + awnings above
+// the doors, posters, graffiti tags and ivy on the ground-floor piers. Every piece joins the destruction group of the wall
+// section it hangs on (visual only, no collider) so it falls together with it.
+import * as THREE from 'three';
+import { mulberry32 } from '../core/noise.js';
+import { K } from './b-city-wall.js';
+
+const PASTEL = [[0.95, 0.9, 0.78], [0.8, 0.88, 0.8], [0.85, 0.82, 0.9], [0.95, 0.85, 0.82], [0.96, 0.96, 0.94], [0.7, 0.62, 0.5]];
+const SHUTTER = [[0.22, 0.4, 0.26], [0.42, 0.28, 0.18], [0.25, 0.33, 0.45], [0.5, 0.2, 0.17], [0.82, 0.8, 0.72]];
+const SIGN = [[1.0, 0.25, 0.2], [1.0, 0.75, 0.15], [0.2, 0.55, 1.0], [0.3, 0.9, 0.45], [1.0, 0.95, 0.85], [0.95, 0.35, 0.75]];
+const POSTER = [[0.85, 0.2, 0.18], [0.9, 0.8, 0.25], [0.2, 0.4, 0.75], [0.92, 0.92, 0.88], [0.12, 0.12, 0.14], [0.9, 0.5, 0.65]];
+const TAG = [[0.95, 0.2, 0.5], [0.2, 0.8, 0.9], [0.95, 0.85, 0.15], [0.35, 0.9, 0.3], [0.95, 0.95, 0.95]];
+const pick = (R, a) => a[Math.floor(R() * a.length) % a.length];
+const q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ax = new THREE.Vector3(), ay = new THREE.Vector3(0, 1, 0);
+
+/** Decor helper for one apartment block. B = building context (b-city-building.js). */
+export function createDecor(B, seed) {
+  const { S, obj, plat } = B, R = mulberry32(seed | 0), { TO } = K;
+  const tod = S.ctx.settings?.timeOfDay;
+  const signK = tod === 'night' ? 2.4 : tod === 'dusk' ? 1.5 : 0.5;
+  /** Piece on a facade run o: along = position along the wall, y = absolute local y, off = distance from the wall centre line (outward). */
+  function put(o, grp, pool, mat, along, y, w, h, t, off, tn, opt = {}) {
+    const n = o.nrm, ox = o.axis === 'x' ? 0 : 1;
+    const at = o.axis === 'x' ? [along, y, o.fixed + n[1] * off] : [o.fixed + n[0] * off, y, along];
+    const size = opt.size || (ox ? [t, h, w] : [w, h, t]);
+    const p = S.part(obj, { pool, at, size, hp: 1e9, mat, tint: { r: tn[0], g: tn[1], b: tn[2] }, frag: 0, kind: 'decor', q: opt.q });
+    p.phys = false;
+    if (grp) { p.group = grp; grp.members.push(p); }
+    return p;
+  }
+  const yawOf = (o) => Math.atan2(o.nrm[0], o.nrm[1]);
+  const jit = (c, v = 0.08) => { const k = 1 + (R() - 0.5) * v * 2; return [c[0] * k, c[1] * k, c[2] * k]; };
+
+  return {
+    window(o, k, a, b, sill, top, grp) {
+      const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
+      if (r < 0.2) {                                              // mullion (+ transom)
+        const col = R() < 0.6 ? [0.88, 0.88, 0.85] : [0.3, 0.22, 0.16];
+        put(o, grp, 'cmetal', 'metal', c, ym, 0.05, hg, 0.05, 0, col);
+        if (R() < 0.5) put(o, grp, 'cmetal', 'metal', c, y0 + top - hg * 0.28, w, 0.05, 0.05, 0, col);
+      } else if (r < 0.34) {                                      // blind / curtain drawn part way
+        const f = 0.3 + R() * 0.5;
+        put(o, grp, 'cplaster', 'plaster', c, y0 + top - (hg * f) / 2, w - 0.08, hg * f, 0.03, -0.07, jit(pick(R, PASTEL), 0.1));
+      } else if (!plat && r < 0.5) {                              // open shutters beside the window
+        const col = jit(pick(R, SHUTTER), 0.1);
+        for (const s of [-1, 1]) put(o, grp, 'wood', 'wood', c + s * (w / 2 + 0.28), ym, 0.5, hg + 0.1, 0.05, TO / 2 + 0.03, col);
+      }
+      if (k < 1 || R() > 0.3) return;
+      const r2 = R(), n = o.nrm;
+      if (r2 < 0.33 && o.id !== 'W' && o.id !== 'E') {            // balcony
+        const bw = w + 0.9, yS = y0 + 0.02;
+        put(o, grp, 'cpanel', 'concrete', c, yS, bw, 0.16, 1.1, TO / 2 + 0.55, jit([0.78, 0.78, 0.76], 0.1));
+        if (plat) {
+          put(o, grp, 'cpanel', 'concrete', c, yS + 0.55, bw, 0.9, 0.08, TO / 2 + 1.05, jit([0.74, 0.76, 0.78], 0.1));
+          for (const s of [-1, 1]) put(o, grp, 'cpanel', 'concrete', c + s * (bw / 2 - 0.04), yS + 0.55, 0.08, 0.9, 1.0, TO / 2 + 0.55, [0.72, 0.74, 0.76]);
+        } else {
+          const rail = [0.1, 0.12, 0.11];
+          for (const h of [1.0, 0.5]) put(o, grp, 'cmetal', 'metal', c, yS + h, bw, 0.04, 0.04, TO / 2 + 1.07, rail);
+          for (const s of [-1, 1]) put(o, grp, 'cmetal', 'metal', c + s * (bw / 2 - 0.02), yS + 1.0, 0.04, 0.04, 1.0, TO / 2 + 0.55, rail);
+        }
+      } else if (r2 < 0.66) {                                     // air-conditioning unit with fan grille
+        const s = R() < 0.5 ? -1 : 1, al = s > 0 ? b + 0.6 : a - 0.6;
+        put(o, grp, 'cmetal', 'metal', al, y0 + sill + 0.05, 0.7, 0.5, 0.32, TO / 2 + 0.16, [0.9, 0.91, 0.9]);
+        put(o, grp, 'cmetal', 'metal', al, y0 + sill + 0.05, 0.42, 0.42, 0.02, TO / 2 + 0.33, [0.1, 0.1, 0.11]);
+      } else if (k >= 2) {                                        // satellite dish on a short arm
+        const s = R() < 0.5 ? -1 : 1, al = s > 0 ? b + 0.65 : a - 0.65, tilt = 0.35;
+        put(o, grp, 'cmetal', 'metal', al, y0 + sill + 0.1, 0.05, 0.05, 0.45, TO / 2 + 0.22, [0.3, 0.3, 0.32]);
+        ax.set(n[0] * Math.cos(tilt), Math.sin(tilt), n[1] * Math.cos(tilt));
+        q.setFromUnitVectors(ay, ax);
+        put(o, grp, 'drum', 'stone', al, y0 + sill + 0.15, 0.8, 0.07, 0.8, TO / 2 + 0.5, jit([0.82, 0.83, 0.85], 0.1),
+          { q: q.clone(), size: [0.8, 0.07, 0.8] });
+      }
+    },
+    door(o, a, b, grp) {                                          // shop sign (glows at dusk) + striped awning
+      const y0 = B.L(0), c = (a + b) / 2, w = b - a;
+      if (R() < 0.4) {
+        const col = pick(R, SIGN), p = put(o, grp, 'cglow', 'metal', c, y0 + 2.62, w + 0.6, 0.4, 0.08, TO / 2 + 0.04, col.map((v) => v * signK));
+        p.hide = false;
+      }
+      if (R() < 0.3) {
+        const col = jit(pick(R, SHUTTER), 0.1);
+        q.setFromAxisAngle(ay, yawOf(o)); qa.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.38); q.multiply(qa);
+        put(o, grp, 'cplaster', 'plaster', c, y0 + 2.45, w + 0.7, 0.04, 0.95, TO / 2 + 0.4, col, { q: q.clone(), size: [w + 0.7, 0.04, 0.95] });
+      }
+    },
+    pier(o, a, b, grp, k) {                                       // poster / tag / ivy on ground-floor wall pieces
+      const len = b - a, c = (a + b) / 2, y0 = B.L(k), r = R();
+      if (len < 1.1 || k > 0) return;
+      if (r < 0.1) put(o, grp, 'cplaster', 'plaster', c + (R() - 0.5) * 0.4, y0 + 1.5, 0.5 + R() * 0.3, 0.7 + R() * 0.3, 0.012, TO / 2 + 0.008, pick(R, POSTER));
+      else if (r < 0.17) {
+        const w = 0.8 + R() * 0.8, h = 0.3 + R() * 0.3, cc = c + (R() - 0.5) * 0.4, yy = y0 + 0.8 + R() * 0.5;
+        put(o, grp, 'cplaster', 'plaster', cc, yy, w, h, 0.01, TO / 2 + 0.006, [0.06, 0.06, 0.07]);
+        put(o, grp, 'cplaster', 'plaster', cc, yy, w - 0.12, h - 0.1, 0.01, TO / 2 + 0.012, pick(R, TAG));
+      } else if (r < 0.24 && len > 1.5) {
+        const w = Math.min(len * 0.85, 1.4 + R() * 1.4);
+        const sz = o.axis === 'x' ? [w, 1.4 + R() * 1.8, 0.05] : [0.05, 1.4 + R() * 1.8, w];
+        put(o, grp, 'cgreen', 'leaf', c, y0 + 0.05, w, sz[1], 0.05, TO / 2 + 0.03, jit([0.85, 1, 0.8], 0.15), { size: sz });
+      }
+    },
+  };
+}

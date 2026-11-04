@@ -1,11 +1,11 @@
 // Debris budget for the rigid-body world.
 //  - hard cap on loose bodies (per quality stage, lowered further by the frame-time guard); when it is hit the farthest,
 //    already resting and oldest pieces go first, in batches so the next spawns are free;
-//  - frame-time guard: the measured cost of the physics step steers a scale factor (0.25..1) for the body cap and the
+//  - frame-time guard: the measured cost of the physics step steers a scale factor (0.4..1) for the body cap and the
 //    mirror cap, and drops to a single sub-step per frame while the step is slow, so one heavy frame cannot snowball.
 import * as CANNON from 'cannon-es';
 
-const SLOW_MS = 8, VERY_SLOW_MS = 20, CALM_MS = 4, SHED = 0.3, SLACK = 0.1, MIN_SCALE = 0.25;
+const SLOW_MS = 8, VERY_SLOW_MS = 20, CALM_MS = 4, SHED = 0.3, SLACK = 0.1, MIN_SCALE = 0.4;
 
 export function createBudget(ctx, list, dispose, baseSub, getMax) {
   const cam = ctx.camera.position;
@@ -51,7 +51,7 @@ export function createBudget(ctx, list, dispose, baseSub, getMax) {
         scale = Math.max(MIN_SCALE, scale * (ms > VERY_SLOW_MS ? 0.6 : 0.85));
         if (ms > VERY_SLOW_MS) evict(Math.ceil(loose() * SHED), null); else evict(loose() - cap(), null);
       } else if (ms < CALM_MS) {
-        if (++calm > 120) { calm = 0; sub = baseSub; scale = Math.min(1, scale * 1.15); }
+        if (++calm > 60) { calm = 0; sub = baseSub; scale = Math.min(1, scale * 1.15); }
       } else calm = 0;
     },
   };
