@@ -17,8 +17,8 @@ const q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ax = new THREE.Ve
 /** Decor helper for one apartment block. B = building context (b-city-building.js). */
 export function createDecor(B, seed) {
   const { S, obj, plat } = B, R = mulberry32(seed | 0), { TO } = K;
-  const tod = S.ctx.settings?.timeOfDay;
-  const signK = tod === 'night' ? 2.4 : tod === 'dusk' ? 1.5 : 0.5;
+  const tod = S.ctx.settings?.timeOfDay, low = S.ctx.quality?.key === 'low';   // low: only the large-scale decor (shutters, balconies, signs ...)
+  const signK = tod === 'night' ? 1.5 : tod === 'dusk' ? 0.9 : 0.5;
   /** Piece on a facade run o: along = position along the wall, y = absolute local y, off = distance from the wall centre line (outward). */
   function put(o, grp, pool, mat, along, y, w, h, t, off, tn, opt = {}) {
     const n = o.nrm, ox = o.axis === 'x' ? 0 : 1;
@@ -35,7 +35,8 @@ export function createDecor(B, seed) {
   return {
     window(o, k, a, b, sill, top, grp) {
       const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
-      if (r < 0.14) {                                             // mullion (+ transom)
+      if (low && r < 0.24) { /* no small window detail on low */ }
+      else if (r < 0.14) {                                        // mullion (+ transom)
         const col = R() < 0.6 ? [0.88, 0.88, 0.85] : [0.3, 0.22, 0.16];
         put(o, grp, 'cmetal', 'metal', c, ym, 0.05, hg, 0.05, 0, col);
         if (R() < 0.5) put(o, grp, 'cmetal', 'metal', c, y0 + top - hg * 0.28, w, 0.05, 0.05, 0, col);
@@ -46,7 +47,7 @@ export function createDecor(B, seed) {
         const col = jit(pick(R, SHUTTER), 0.1);
         for (const s of [-1, 1]) put(o, grp, 'wood', 'wood', c + s * (w / 2 + 0.28), ym, 0.5, hg + 0.1, 0.05, TO / 2 + 0.03, col);
       }
-      if (k < 1 || R() > 0.2) return;
+      if (k < 1 || R() > (low ? 0.14 : 0.2)) return;
       const r2 = R(), n = o.nrm;
       if (r2 < 0.33 && o.id !== 'W' && o.id !== 'E') {            // balcony
         const bw = w + 0.9, yS = y0 + 0.02;

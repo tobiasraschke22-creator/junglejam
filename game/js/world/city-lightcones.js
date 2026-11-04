@@ -23,12 +23,12 @@ export function createLightCones(ctx, atmo) {
     found.forEach((h, n) => {
       const gy = ctx.physics.heightAt(h.x, h.z) + 0.04, R = 3.2, top = h.y - 0.08;
       let o = n * per * 3;
-      const push = (x, y, z, c) => { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; col[o] = 1.0 * c * k; col[o + 1] = 0.78 * c * k; col[o + 2] = 0.45 * c * k; o += 3; };
+      const push = (x, y, z, c) => { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; col[o] = 1.0 * c * k; col[o + 1] = 0.68 * c * k; col[o + 2] = 0.32 * c * k; o += 3; };
       for (let s = 0; s < SEG; s++) {
         const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
         const x0 = h.x + Math.cos(a0) * R, z0 = h.z + Math.sin(a0) * R, x1 = h.x + Math.cos(a1) * R, z1 = h.z + Math.sin(a1) * R;
-        push(h.x, top, h.z, 0.16); push(x0, gy + 0.1, z0, 0.0); push(x1, gy + 0.1, z1, 0.0);      // soft cone (bright at the lamp, fading out)
-        push(h.x, gy, h.z, 0.34); push(x0, gy, z0, 0.0); push(x1, gy, z1, 0.0);                    // warm pool on the ground
+        push(h.x, top, h.z, 0.07); push(x0, gy + 0.1, z0, 0.0); push(x1, gy + 0.1, z1, 0.0);      // soft cone (bright at the lamp, fading out)
+        push(h.x, gy, h.z, 0.24); push(x0, gy, z0, 0.0); push(x1, gy, z1, 0.0);                    // warm pool on the ground
       }
       h.n = n; h.per = per;
     });

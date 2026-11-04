@@ -21,7 +21,7 @@ export function litGlass(mat, k) {
       .replace('#include <common>', '#include <common>\nvarying vec3 jsOut; varying vec3 jsPos;')
       .replace('#include <color_fragment>', `#include <color_fragment>
   float jsLit = step(0.05, diffuseColor.r - diffuseColor.b) * step(0.0, dot(jsOut, cameraPosition - jsPos));
-  vec3 jsWarm = pow(diffuseColor.rgb / max(diffuseColor.r, 0.001), vec3(1.3));
+  vec3 jsWarm = pow(diffuseColor.rgb / max(diffuseColor.r, 0.001), vec3(2.1));
   diffuseColor.a = mix(diffuseColor.a, 0.88, jsLit);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += jsWarm * jsLit * ${k.toFixed(2)};`);

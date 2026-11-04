@@ -19,7 +19,7 @@ const rgb = (a, k = 1) => ({ r: a[0] * k, g: a[1] * k, b: a[2] * k });
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3();
 
 export function addCityClutter(S, rnd0) {
-  const R = mulberry32(90210), P = S.physics, aptObjs = S.objs.filter((o) => o.type === 'apt');
+  const R = mulberry32(90210), low = S.ctx.quality?.key === 'low', P = S.physics, aptObjs = S.objs.filter((o) => o.type === 'apt');
   const hAt = (x, z) => P.heightAt(x, z);
   const here = (type, x, z, rot = 0) => S.obj(type, { x, z, rot }, hAt(x, z));
   const part = (o, pool, mat, at, size, tn, extra = {}) => {
@@ -40,8 +40,8 @@ export function addCityClutter(S, rnd0) {
         const mx = xs[i] + gap * (0.35 + R() * 0.3), r = R(), zl = s * (d / 2 + 0.45);
         const wp = o.toWorld(mx, 0, zl), rot = o.yaw + (s > 0 ? 0 : Math.PI);
         if (r < 0.2) bin(wp.x, wp.z, rot);
-        else if (r < 0.27) { const bo = here('bike', wp.x, wp.z, rot); buildBike(S, bo, R, 0.2 + R() * 0.08); }
-        else if (r < 0.37) litter(wp.x, wp.z, 1.2);
+        else if (r < 0.27 && !low) { const bo = here('bike', wp.x, wp.z, rot); buildBike(S, bo, R, 0.2 + R() * 0.08); }
+        else if (r < 0.37 && !low) litter(wp.x, wp.z, 1.2);
         for (let g = 0; g < 2; g++) if (R() < 0.7) {                     // grass / weeds in the crack at the wall foot
           const gx = xs[i] + R() * gap, gp = o.toWorld(gx, 0, s * (d / 2 + 0.1));
           green(gp.x, gp.z, 0.35 + R() * 0.4, 0.22 + R() * 0.3, GREEN[Math.floor(R() * 5)]);
@@ -57,6 +57,7 @@ export function addCityClutter(S, rnd0) {
     litter(x, z, 1.0, 3);
   }
   function litter(x, z, rad, n = 2 + Math.floor(R() * 3)) {
+    if (low) return;
     for (let i = 0; i < n; i++) {
       const a = R() * 6.28, rr = R() * rad, lx = x + Math.cos(a) * rr, lz = z + Math.sin(a) * rr, o = here('litter', lx, lz, R() * 6.28);
       if (R() < 0.7) part(o, 'cplaster', 'plaster', [0, 0.012, 0], [0.12 + R() * 0.2, 0.012, 0.1 + R() * 0.12], rgb(PAPER[Math.floor(R() * 5)], 0.9));

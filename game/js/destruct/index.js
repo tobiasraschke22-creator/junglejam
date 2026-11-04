@@ -83,7 +83,7 @@ export function createDestruct(ctx) {
           }
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
-      if (MAP_ID === 'berlin' && !location.search.includes('nodecor')) { try { addCityClutter(S); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass
+      if (MAP_ID === 'berlin') { try { addCityClutter(S); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass
       for (const k in pools) pools[k].finalize(ctx.scene);
       S.breakables.init();
     },
