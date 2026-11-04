@@ -13,6 +13,8 @@ import { plasterTex, brickTex, panelTex, leafTex } from './city-mat-tex.js';
 import { addGrime } from './city-grime.js';
 import { greenGeometry, greenMaterial } from './city-green.js';
 import { litGlass } from './city-glass.js';
+import { addRain } from './city-rain.js';
+import { graffitiAtlas, addGraffiti } from './city-graffiti.js';
 
 export const CITY_REGION_POOLS = ['cplaster', 'cbrick', 'cpanel', 'cglass', 'cmetal', 'cleaf'];
 
@@ -32,13 +34,16 @@ export function createCity(ctx, m) {
     cleaf: new THREE.MeshLambertMaterial({ map: leafTex(aniso), emissive: 0x0a1204 }),
     cglow: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
   };
-  mats.cgreen = greenMaterial(aniso, m.uTime);
+  mats.cgreen = greenMaterial(aniso, m.uTime, !low);
   if (bump) { lumaRough(mats.cplaster, 0.85, 1.06); lumaRough(mats.cbrick, 0.8, 1.08); lumaRough(mats.cpanel, 0.74, 1.08); }
   for (const k of ['cplaster', 'cbrick', 'cpanel']) addGrime(mats[k], { cheap: low, strength: k === 'cpanel' ? 0.9 : 1 });   // soot / rain runs / damp patches from world position
+  addGrime(mats.cmetal, { cheap: low, strength: 0.8, band: 0.8, runs: false });   // road dirt on the lower body of cars (and pole feet)
+  if (!low) { const gt = graffitiAtlas(aniso); for (const k of ['cbrick', 'cpanel']) addGraffiti(mats[k], gt); }   // tags + drips on street-level brick / concrete (not the plaster interiors)
   applyWorldEnv(bump ? m.env : null, [[mats.cmetal, 1.0], [mats.cglass, 1.3]]); // car paint / glass catch the sky probe
   const tod = ctx.settings?.timeOfDay;
   if (tod === 'night') mats.cglass.emissive = new THREE.Color(0x223344), mats.cglass.emissiveIntensity = 0.5;
   if (tod === 'night' || tod === 'dusk') litGlass(mats.cglass, tod === 'night' ? 1.7 : 1.1);   // warm lit windows (tinted panes only)
+  if (!low) { addRain(mats.cglass, 'glass', m.uTime); addRain(mats.cmetal, 'roof', m.uTime); }   // beads / runs on panes, splash rings + sheen on car roofs (only while FX.uWet > 0)
 
   // surface sounds / dust for the new materials (core.js MATS is shared + mutable)
   Object.assign(MATS, {

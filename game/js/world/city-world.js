@@ -15,6 +15,9 @@ import { buildFlags } from './flags.js';
 import { createPigeons } from './city-pigeons.js';
 import { createCityLife } from './city-life.js';
 import { createLightCones } from './city-lightcones.js';
+import { createDustVeil } from '../render/dustveil.js';
+import { FX, updateWalkers, updateWind } from '../render/fxuniforms.js';
+import { PROPS } from './layout.js';
 
 export async function buildCityWorld(ctx) {
   const t0 = performance.now();
@@ -37,6 +40,10 @@ export async function buildCityWorld(ctx) {
   const pigeons = createPigeons(ctx);
   const life = createCityLife(ctx, atmo);
   const cones = createLightCones(ctx, atmo);          // dusk / night only: street-lamp cones + pavement pools (1 draw call)
+  // soft contact shadows under parked cars and benches (low / medium: same single instanced draw call as the actors' blobs)
+  atmo.blobs?.setStatic(PROPS.filter((p) => p.type === 'car' || p.type === 'bench').map((p) => (p.type === 'car'
+    ? { x: p.x, z: p.z, sx: 6.0, sz: 3.1, yaw: p.rot } : { x: p.x, z: p.z, sx: 2.8, sz: 1.5, yaw: p.rot })));
+  const veil = createDustVeil(ctx, { color: [165, 160, 150], bright: atmo.bright });   // dust after close blasts (medium / high)
   const governor = createGovernor(ctx, { atmo, grass: null, vegGroup: null, weather, dust: dustFx });
   console.log(`[world] Berlin built in ${Math.round(performance.now() - t0)} ms`);
 
@@ -51,7 +58,11 @@ export async function buildCityWorld(ctx) {
     weather: weather.kind,
     update(dt) {
       uTime.value += dt;
+      updateWind(dt);
+      if (q.key !== 'low') updateWalkers(ctx);
+      terrain.setWetEnv(FX.uWet.value);
       atmo.update(dt);
+      veil.update(dt);
       backdrop.update();
       lightfx?.update();
       terrainFx.update(dt);

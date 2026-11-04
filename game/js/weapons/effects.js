@@ -1,7 +1,8 @@
 // Combat effects: impact puffs per material, bullet holes, tracers, muzzle flashes (bots),
 // explosion visuals and the shared flash light. Everything is pooled.
 import * as THREE from 'three';
-import { Particles, lin, F_GROUND, F_FLUTTER } from './particles.js';
+import { Particles, lin, F_GROUND, F_FLUTTER, F_WIND } from './particles.js';
+import { FX } from '../render/fxuniforms.js';   // wind only (visual-only file, like the particle shaders)
 import { createDecals, createTracers, createWorldFlashes, createRings } from './decals.js';
 
 const C = {
@@ -23,6 +24,7 @@ export function createEffects(ctx) {
   const flashes = createWorldFlashes(scene, 10);
   const rings = createRings(scene, 4);
   const heightAt = (x, z) => ctx.physics.heightAt(x, z);
+  const WF = low ? 0 : F_WIND, LF = low ? 1 : 1.3;   // medium / high: smoke drifts with the wind, lingers 30 % longer and dissolves
 
   // one shared light (adding/removing lights would recompile every material)
   const light = new THREE.PointLight(0xffa860, 0, 30, 2);
@@ -137,7 +139,7 @@ export function createEffects(ctx) {
     },
     /** Dark smoke column puff (burning vehicles). */
     smoke(p, size = 1, up = 3) {
-      normal.emit(p.x + r(-0.2, 0.2), p.y, p.z + r(-0.2, 0.2), r(-0.4, 0.4), up * r(0.7, 1.2), r(-0.4, 0.4), r(1.8, 3), size * 0.5, size * r(2.4, 3.6), C.smokeDark, C.smokeLight, 0.7, -0.15, 0.7);
+      normal.emit(p.x + r(-0.2, 0.2), p.y, p.z + r(-0.2, 0.2), r(-0.4, 0.4), up * r(0.7, 1.2), r(-0.4, 0.4), r(1.8, 3) * LF, size * 0.5, size * r(2.4, 3.6), C.smokeDark, C.smokeLight, 0.7, -0.15, 0.7, WF);
     },
     /** Flame lick (additive). */
     flame(p, size = 0.8) {
@@ -176,13 +178,13 @@ export function createEffects(ctx) {
       // smoke: dark billowing column (rises and spreads), plus a low dark cloud at the base
       for (let i = 0; i < 20; i++) {
         const a = Math.random() * 6.28, s = r(0.3, 2.8) * k;
-        normal.emit(pos.x, pos.y + 0.8, pos.z, Math.cos(a) * s, r(1.8, 6.5) * k, Math.sin(a) * s, r(3.2, 5.4),
-          1.8 * k, r(5.5, 9) * k, C.smokeDark, C.smokeLight, 0.85, -0.3, 0.85);
+        normal.emit(pos.x, pos.y + 0.8, pos.z, Math.cos(a) * s, r(1.8, 6.5) * k, Math.sin(a) * s, r(3.2, 5.4) * LF,
+          1.8 * k, r(5.5, 9) * k, C.smokeDark, C.smokeLight, 0.85, -0.3, 0.85, WF);
       }
       for (let i = 0; i < 8; i++) {
         const a = Math.random() * 6.28, s = r(0.5, 2.2) * k;
-        normal.emit(pos.x, g + 0.5, pos.z, Math.cos(a) * s, r(0.3, 1.2), Math.sin(a) * s, r(3.5, 5),
-          2.2 * k, r(4, 6.5) * k, C.smokeBase, C.smokeLight, 0.75, -0.08, 1.2);
+        normal.emit(pos.x, g + 0.5, pos.z, Math.cos(a) * s, r(0.3, 1.2), Math.sin(a) * s, r(3.5, 5) * LF,
+          2.2 * k, r(4, 6.5) * k, C.smokeBase, C.smokeLight, 0.75, -0.08, 1.2, WF);
       }
       // dust ring along the ground
       for (let i = 0; i < 14; i++) {
@@ -207,6 +209,7 @@ export function createEffects(ctx) {
         const k = Math.min(1, sun.intensity / 2.5) * 0.5;
         normal.setLight(_l.x, -_l.y, k); add.setLight(0, 0, 0);
       }
+      if (!low) normal.setWind(FX.wind.x, FX.wind.y, ctx.camera);
       normal.update(dt, ctx.camera, ctx.renderer, scene, heightAt);
       add.update(dt, ctx.camera, ctx.renderer, scene, heightAt);
       decals.update(dt);

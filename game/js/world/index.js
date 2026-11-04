@@ -24,6 +24,8 @@ import { createWeather } from './weather.js';
 import { MAP_ID } from './layout.js';
 import { buildCityWorld } from './city-world.js';
 import { createAmbientFx } from './ambient-fx.js';
+import { createDustVeil } from '../render/dustveil.js';
+import { updateWalkers, updateWind } from '../render/fxuniforms.js';
 
 export async function buildWorld(ctx) {
   if (MAP_ID === 'berlin') return buildCityWorld(ctx);
@@ -63,6 +65,7 @@ export async function buildWorld(ctx) {
   const waterFx = createWaterFx(ctx, uTime);
   const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
+  const veil = createDustVeil(ctx, { color: [150, 128, 100], bright: atmo.bright });   // dust after close blasts (medium / high)
   const ambient = createAmbientFx(ctx, atmo, weather.kind);
   const culler = createTileCuller(ctx, veg.group);
   const governor = createGovernor(ctx, { atmo, grass, vegGroup: veg.group, weather, dust: dustFx });
@@ -83,7 +86,10 @@ export async function buildWorld(ctx) {
     weather: weather.kind,
     update(dt) {
       uTime.value += dt;
+      updateWind(dt);
+      if (q.key !== 'low') updateWalkers(ctx);
       atmo.update(dt);
+      veil.update(dt);
       if (grass) grass.uniforms.uCam.value.copy(ctx.camera.position);
       lightfx?.update();
       terrainFx.update(dt);

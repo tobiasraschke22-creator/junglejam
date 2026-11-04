@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { RIVER, riverX } from './layout.js';
+import { FX, RIPPLES } from '../render/fxuniforms.js';
 
 const RIPPLE_V = /* glsl */`
 attribute vec2 aCorner; attribute vec4 aInst; // x, z, birth, maxRadius
@@ -79,7 +80,9 @@ export function createWaterFx(ctx, uTimeShared) {
   ctx.scene.add(ripples);
   let rHead = 0, rUntil = 0, clock = 0;
 
-  function ripple(x, z, radius) {
+  let wHead = 0;
+  function ripple(x, z, radius, bend = true) {
+    if (bend && q.key !== 'low') { FX.rip.value[wHead].set(x, z, clock, radius); wHead = (wHead + 1) % RIPPLES; }   // the river shader bends the reflection there
     const i = rHead; rHead = (rHead + 1) % NR;
     inst[i * 4] = x; inst[i * 4 + 1] = z; inst[i * 4 + 2] = clock; inst[i * 4 + 3] = radius;
     instAttr.needsUpdate = true;
@@ -145,14 +148,20 @@ export function createWaterFx(ctx, uTimeShared) {
 
   ctx.events.on('explosion', onExplosion);
   ctx.events.on('shot', onShot);
+  ctx.events.on('footstep', (e) => {   // wading: a ring per step (bigger when sprinting)
+    const a = e.actor;
+    if (!e.water || !a || !isWater(a.position.x, a.position.z)) return;
+    ripple(a.position.x, a.position.z, e.sprint ? 1.7 : 1.1);
+    if (e.sprint) splash(a.position.x, a.position.z, 0.1);
+  });
 
   return {
     ripple, splash,
     /** A rain drop landing on the river (cheap tiny ring). */
-    drop(x, z) { if (isWater(x, z)) ripple(x, z, 0.45 + Math.random() * 0.35); },
+    drop(x, z) { if (isWater(x, z)) ripple(x, z, 0.45 + Math.random() * 0.35, false); },
     isWater,
     update(dt) {
-      clock += dt;
+      clock += dt; FX.ripT.value = clock;
       rippleMat.uniforms.uTime.value = clock;
       if (ripples.visible && clock > rUntil) ripples.visible = false;
       if (!spray.visible) return;

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { RIVER, riverX } from './layout.js';
 import { buildWaterNormals } from './texgen.js';
+import { FX, RIPPLES } from '../render/fxuniforms.js';
 
 const VERT = /* glsl */`
 attribute float aDepth;
@@ -31,6 +32,23 @@ uniform float uTime;
 uniform vec3 uSun, uSunCol, uDeep, uShallow, uHorizon, uZenith;
 varying vec3 vWorld; varying float vDepth; varying vec2 vSlope;
 #include <fog_pars_fragment>
+#ifdef RIPPLES
+uniform vec4 uRip[${RIPPLES}]; uniform float uRipT;
+// slope added by the recent shot / splash / footstep rings (same timing as the foam rings of waterfx.js): the reflection bends there
+vec2 ripSlope(vec2 p) {
+  vec2 o = vec2(0.0);
+  for (int i = 0; i < ${RIPPLES}; i++) {
+    vec4 r = uRip[i];
+    float life = 1.1 + r.w * 0.45, k = (uRipT - r.z) / life;
+    if (k < 0.0 || k > 1.0) continue;
+    vec2 d = p - r.xy; float l = length(d) + 1e-3;
+    float R = r.w * (1.0 - (1.0 - k) * (1.0 - k)), w = 0.3 + 0.06 * r.w;
+    float x = (l - R) / w;
+    o += d / l * (cos(x * 5.0) * exp(-x * x) * (1.0 - k) * (1.0 - k) * min(1.0, r.w * 0.35 + 0.35) * 0.9);
+  }
+  return o;
+}
+#endif
 vec3 skyCol(vec3 d) {
   float t = pow(clamp(d.y, 0.0, 1.0), 0.45);
   vec3 c = mix(uHorizon, uZenith, t);
@@ -45,6 +63,9 @@ void main() {
   vec3 n2 = texture2D(tN, p * 0.47 + vec2(uTime * 0.03, uTime * 0.13) + 0.37).xyz * 2.0 - 1.0;
   vec3 n3 = texture2D(tN, p * 1.3 + vec2(-uTime * 0.05, uTime * 0.22)).xyz * 2.0 - 1.0;
   vec2 nn = n1.xy * 0.55 + n2.xy * 0.4 + n3.xy * 0.18 + vSlope * 5.0;
+#ifdef RIPPLES
+  nn += ripSlope(p);
+#endif
   vec3 N = normalize(vec3(nn.x, 2.1, nn.y));
   if (!gl_FrontFacing) {
     // seen from below: murky green ceiling
@@ -115,7 +136,7 @@ export function buildWater(ctx, sky, uTime) {
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-    defines: q.key === 'low' ? {} : { WAVES: 1 },
+    defines: q.key === 'low' ? {} : { WAVES: 1, RIPPLES: 1 },
   });
   // merge() clones values: re-link the shared ones
   mat.uniforms.uTime = uTime;
@@ -123,6 +144,7 @@ export function buildWater(ctx, sky, uTime) {
   mat.uniforms.uSun = { value: sky.sunDir };
   mat.uniforms.uHorizon = { value: sky.horizon };
   mat.uniforms.uZenith = { value: sky.zenith };
+  mat.uniforms.uRip = FX.rip; mat.uniforms.uRipT = FX.ripT;
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 5;
   mesh.name = 'water';

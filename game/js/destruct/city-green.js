@@ -3,6 +3,7 @@
 // Procedural blade / leaf texture, tiny wind sway in the vertex shader. Tinted per instance.
 import * as THREE from 'three';
 import { fbm, hash2, clamp01 } from './noise.js';
+import { FX, BEND_GLSL } from '../render/fxuniforms.js';
 
 function greenTexture(aniso) {
   const S = 128, c = document.createElement('canvas');
@@ -43,13 +44,15 @@ export function greenGeometry() {
   return geo;
 }
 
-export function greenMaterial(aniso, uTime) {
+/** bend (medium/high): grass, shrubs and ivy lean away from people and vehicles walking through (one uniform array). */
+export function greenMaterial(aniso, uTime, bend = false) {
   const m = new THREE.MeshLambertMaterial({ map: greenTexture(aniso), side: THREE.DoubleSide, alphaTest: 0.45, emissive: 0x060c03 });
-  m.customProgramCacheKey = () => 'js-cgreen';
+  m.customProgramCacheKey = () => 'js-cgreen' + (bend ? 'b' : '');
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime;
+    if (bend) sh.uniforms.uWalk = FX.walk;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;' + (bend ? BEND_GLSL : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   vec3 ip = instanceMatrix[3].xyz;
@@ -57,6 +60,8 @@ export function greenMaterial(aniso, uTime) {
   float k = position.y * position.y * 0.07;
   transformed.x += sin(uTime * 1.7 + ph) * k;
   transformed.z += cos(uTime * 1.3 + ph * 1.3) * k;
+${bend ? `  vec2 jb = jsBend(ip, position.y * position.y * 0.9);
+  transformed += inverse(mat3(instanceMatrix)) * vec3(jb.x, 0.0, jb.y);` : ''}
 }`);
   };
   return m;

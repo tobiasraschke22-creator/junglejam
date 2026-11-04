@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createTextures } from './textures.js';
 import { buildLeafAtlas, buildBarkTexture } from '../world/leafatlas.js';
 import { lumaRough } from './rough.js';
-import { buildWorldEnv, applyWorldEnv } from '../render/envmap.js';
+import { getWorldEnv, applyWorldEnv } from '../render/envmap.js';
 import { MAP_ID } from '../world/layout.js';
 
 export const BOX_UV = `
@@ -116,7 +116,7 @@ export function createMaterials(ctx) {
   if (bump) { // medium/high: glossy materials reflect a small tinted sky probe (no extra draw call or pass)
     const sd = ctx.render?.sun ? ctx.render.sun.position.clone().normalize() : new THREE.Vector3(0.8, 0.58, -0.18).normalize();
     const tod = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
-    M.env = buildWorldEnv(ctx.renderer, MAP_ID, tod, sd);
+    M.env = getWorldEnv(ctx.renderer, MAP_ID, tod, sd);
     applyWorldEnv(M.env, [[M.tank, 0.8], [M.barrel, 0.8], [M.bamboo, 0.3]]);
   }
   return M;

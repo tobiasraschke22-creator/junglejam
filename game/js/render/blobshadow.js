@@ -2,7 +2,7 @@
 // one draw call for every bot, the player's vehicle and all vehicles. Actors/vehicles are read lazily from ctx.
 import * as THREE from 'three';
 
-const MAX = 40;
+const MAX_DYN = 40, MAX_STATIC = 64, MAX = MAX_DYN + MAX_STATIC;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 const _yaw = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _e = new THREE.Euler();
 
@@ -10,7 +10,7 @@ function blobTexture() {
   const n = 64, d = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const r = Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2;
-    const a = Math.pow(Math.max(0, 1 - r), 1.6);
+    const a = Math.pow(Math.max(0, 1 - r), 2.3)   // softer falloff: no visible edge;
     const i = (y * n + x) * 4;
     d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = Math.round(a * 255);
   }
@@ -31,7 +31,7 @@ export function createBlobShadows(ctx) {
   mesh.name = 'blobshadows';
   ctx.scene.add(mesh);
   const cam = ctx.camera.position;
-  let t = 0;
+  let t = 0, stat = [];
   const put = (i, x, y, z, sx, sz, yaw) => {
     _yaw.setFromAxisAngle(_up, yaw);
     _m.compose(_p.set(x, y, z), _yaw, _s.set(sx, 1, sz));
@@ -39,6 +39,8 @@ export function createBlobShadows(ctx) {
   };
 
   return {
+    /** Fixed soft blobs [{x, z, sx, sz, yaw}] (parked cars, benches): sx along the local x axis, yaw as the prop rotation. */
+    setStatic(list) { stat = list.map((b) => ({ ...b, y: ctx.physics.heightAt(b.x, b.z) + 0.04 })); },
     update(dt) {
       t += dt;
       if (t < 1 / 30) return; // 30 Hz is plenty for a soft blob
@@ -48,7 +50,7 @@ export function createBlobShadows(ctx) {
       const actors = ctx.match?.actors;
       if (actors) {
         for (const a of actors) {
-          if (n >= MAX - 8) break;
+          if (n >= MAX_DYN - 8) break;
           if (!a.alive || a.isPlayer && !a.vehicle) continue;
           if (a.vehicle) continue;
           const p = a.position;
@@ -63,7 +65,7 @@ export function createBlobShadows(ctx) {
       const vl = ctx.vehicles?.list;
       if (vl) {
         for (const v of vl) {
-          if (n >= MAX) break;
+          if (n >= MAX_DYN) break;
           if (!v.body || v.wreck) continue;
           const b = v.body.position, q = v.body.quaternion;
           const dx = b.x - cam.x, dz = b.z - cam.z;
@@ -73,6 +75,13 @@ export function createBlobShadows(ctx) {
           const tank = !!v.isTank;
           put(n++, b.x, H(b.x, b.z) + 0.05, b.z, tank ? 4.6 : 3.0, tank ? 8.2 : 5.2, _e.y);
         }
+      }
+      let ns = 0;   // parked cars / benches: nearest first-come, only within 70 m
+      for (const b of stat) {
+        if (ns >= MAX_STATIC) break;
+        const dx = b.x - cam.x, dz = b.z - cam.z;
+        if (dx * dx + dz * dz > 4900) continue;
+        put(n++, b.x, b.y, b.z, b.sx, b.sz, b.yaw); ns++;
       }
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;

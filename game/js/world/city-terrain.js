@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { buildCityTiles, paintCityMaps } from './city-tex.js';
+import { FX } from '../render/fxuniforms.js';
+import { getWorldEnv } from '../render/envmap.js';
+import { MAP_ID } from './layout.js';
 
 export function buildCityTerrain(ctx) {
   const q = ctx.quality;
@@ -14,9 +17,14 @@ export function buildCityTerrain(ctx) {
   const CH = q.key === 'low' ? 1 : 2, per = MAP.size / CH;
   const uniforms = {
     tAsph: { value: T.asphalt }, tCob: { value: T.cobble }, tPav: { value: T.paver }, tDirt: { value: T.dirt },
-    tCtrl: { value: maps.ctrl }, tMark: { value: maps.mark }, uWet: { value: 0 }, uHalf: { value: MAP.size / 2 }, uSize: { value: MAP.size },
+    tCtrl: { value: maps.ctrl }, tMark: { value: maps.mark }, uWet: FX.uWet, uHalf: { value: MAP.size / 2 }, uSize: { value: MAP.size },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+  FX.uWet.value = 0;                                  // shared with weather.js: rain wetness 0..1 (also read by the rain shaders)
+  // medium / high, not forced clear: wet asphalt mirrors the sky probe (puddles sharper than the road); intensity follows the wetness
+  const tod = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
+  const env = q.key !== 'low' && ctx.settings?.weather !== 'clear' ? getWorldEnv(ctx.renderer, MAP_ID, tod, ctx.render.sun.position.clone().normalize()) : null;
+  if (env) { mat.envMap = env.map; mat.envMapIntensity = 0; mat.defines.WETENV = 1; }
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
@@ -28,6 +36,8 @@ uniform sampler2D tAsph, tCob, tPav, tDirt, tCtrl, tMark;
 uniform float uWet, uHalf, uSize;
 varying float vScorch; varying vec3 vWPos; varying vec3 vWN;
 float gH;
+float cH(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
+float cN(vec2 p) { vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 i = floor(p); return mix(mix(cH(i), cH(i + vec2(1.0, 0.0)), f.x), mix(cH(i + vec2(0.0, 1.0)), cH(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
   vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp));
   vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
@@ -54,6 +64,16 @@ alb = mix(alb, vec3(0.82, 0.66, 0.1), mk.g * 0.9);
 float macro = texture2D(tAsph, wp * 0.0071).r;
 alb *= 0.8 + 0.5 * macro;
 alb *= 1.0 - 0.3 * uWet;
+float gPud = 0.0;
+#ifdef WETENV
+{
+  float pn = cN(wp * 0.21) * 0.6 + cN(wp * 0.57 + 9.0) * 0.4;
+  gPud = smoothstep(0.55, 0.68, pn) * cw.r / ws;                       // puddle patches on asphalt
+  float oil = smoothstep(0.7, 0.8, cN(wp * 0.33 + 4.0)) * cw.r / ws;    // dark oil stains where cars stood
+  alb *= 1.0 - 0.35 * oil - 0.3 * gPud * uWet;
+  gPud = max(gPud * uWet, oil * 0.3);
+}
+#endif
 if (vScorch > 0.003) {
   float sc = clamp(vScorch * 1.15, 0.0, 1.0);
   alb = mix(alb, vec3(0.03) + alb * 0.12, sc * 0.9);
@@ -62,6 +82,9 @@ diffuseColor.rgb *= alb * 1.5;
 `)
       .replace('#include <roughnessmap_fragment>', `
 float roughnessFactor = mix(0.95, 0.38, clamp(uWet * 0.8 + cw.r * uWet * 0.2, 0.0, 1.0));
+#ifdef WETENV
+roughnessFactor = mix(roughnessFactor, 0.07, smoothstep(0.1, 0.5, gPud));
+#endif
 `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
@@ -117,5 +140,5 @@ float roughnessFactor = mix(0.95, 0.38, clamp(uWet * 0.8 + cw.r * uWet * 0.2, 0.
   // terrainFx writes a grass mask: keep a harmless dummy
   const mask = new Float32Array(n * n * 2);
   const dataTex = new THREE.DataTexture(new Float32Array(2), 1, 1, THREE.RGFormat, THREE.FloatType);
-  return { group, material: mat, uniforms, chunks, mask, dataTex, textures: T };
+  return { group, material: mat, uniforms, chunks, mask, dataTex, textures: T, setWetEnv(k) { if (env) mat.envMapIntensity = env.k * 1.6 * k; } };
 }

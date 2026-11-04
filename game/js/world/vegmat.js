@@ -1,16 +1,20 @@
 // Materials for baked vegetation (wind sway, cut-out leaves) and the near-camera grass blades.
 import * as THREE from 'three';
 import { MAP } from '../config.js';
+import { FX, BEND_GLSL } from '../render/fxuniforms.js';
 
 export function makeVegMaterial(atlas, quality, uTime) {
   const m = new THREE.MeshLambertMaterial({
     map: atlas, vertexColors: true, side: THREE.DoubleSide,
     alphaTest: 0.5, alphaToCoverage: !!quality.antialias,
   });
+  const bend = quality.key !== 'low';   // medium / high: low plants lean away from people and vehicles
+  if (bend) m.customProgramCacheKey = () => 'js-veg-bend';
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime;
+    if (bend) sh.uniforms.uWalk = FX.walk;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;')
+      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;' + (bend ? BEND_GLSL : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   float ph = position.x * 0.21 + position.z * 0.17;
@@ -18,6 +22,7 @@ export function makeVegMaterial(atlas, quality, uTime) {
   float w1 = sin(uTime * 1.9 + ph), w2 = sin(uTime * 3.3 + ph * 1.7 + 1.3);
   transformed.x += (w1 * 0.6 + w2 * 0.4) * aSway * gust;
   transformed.z += (cos(uTime * 1.6 + ph * 1.3) * 0.7 + w2 * 0.3) * aSway * gust;
+${bend ? `  if (aSway > 0.0) { vec2 jb = jsBend(position, min(aSway * 4.0, 1.0)); transformed.x += jb.x; transformed.z += jb.y; }` : ''}
 }`);
     // soft light bleeding through leaves + ambient bounce so shadowed foliage stays green
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
@@ -48,15 +53,18 @@ export function makeGrass(count, quality, terrain, uTime) {
   const uniforms = {
     uTime, uCam: { value: new THREE.Vector3() }, uR: { value: R },
     tH: { value: terrain.dataTex }, uHalf: { value: MAP.size / 2 }, uN: { value: MAP.size + 1 },
+    uWalk: FX.walk,
   };
+  const bend = quality.key !== 'low';
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffffff });
+  if (bend) mat.customProgramCacheKey = () => 'js-grass-bend';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aInst; attribute float aVar;
 uniform float uTime, uR, uHalf, uN; uniform vec3 uCam; uniform highp sampler2D tH;
-varying vec3 vGC;`)
+varying vec3 vGC;${bend ? BEND_GLSL : ''}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `
 vec2 o = aInst.xy * uR;
@@ -75,6 +83,8 @@ float sway = (sin(uTime * 2.1 + base.x * 0.45 + base.y * 0.37) * 0.6 + sin(uTime
 vec3 transformed = vec3(base.x + ca * position.x * 0.05 * (1.0 - y * 0.55) + sa * (y * y * 0.16 * aVar + sway),
                         hm.x + y * hh - 0.03,
                         base.y - sa * position.x * 0.05 * (1.0 - y * 0.55) + ca * (y * y * 0.16 * aVar + sway));
+${bend ? `vec2 jb = jsBend(vec3(base.x, hm.x, base.y), y * y * 1.3 + y * 0.4);
+transformed.x += jb.x; transformed.z += jb.y; transformed.y -= length(jb) * 0.35;` : ''}
 vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.07, 0.14, 0.025), vec3(0.13, 0.20, 0.04), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0));
 `);
     sh.fragmentShader = sh.fragmentShader

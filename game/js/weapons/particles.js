@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 export const F_GROUND = 1;   // stop when hitting the terrain
 export const F_FLUTTER = 2;  // leaf-like sideways wobble
+export const F_WIND = 4;     // smoke: drifts with the wind (this.wind), stretches along it and erodes (rich shader)
 
 const VERT = /* glsl */`
 attribute float aSize; attribute float aAlpha; attribute vec3 aColor; attribute float aSeed;
@@ -40,7 +41,7 @@ void main() {
 // Richer look (medium/high): rotated billow noise breaks up the round sprite, smoke gets a sun-side highlight,
 // fire gets a white-hot core and ragged flame tongues. Same sprite count, a little more ALU per fragment.
 const FRAG_RICH = /* glsl */`
-uniform vec3 uFogColor; uniform float uAdd; uniform vec3 uLd;
+uniform vec3 uFogColor; uniform float uAdd; uniform vec3 uLd; uniform vec2 uWv;
 varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
@@ -50,7 +51,11 @@ float vn(vec2 p) {
 void main() {
   vec2 p = gl_PointCoord - 0.5;
   float cs = cos(vSeed * 6.2831), sn = sin(vSeed * 6.2831);
-  vec2 q = mat2(cs, -sn, sn, cs) * p;
+  // wind: the puff is narrowed across the wind direction (view space), so it reads as a smear drifting downwind
+  float ws = length(uWv);
+  vec2 pw = ws > 0.001 ? vec2(-uWv.y, uWv.x) / ws : vec2(0.0);
+  vec2 ps = p + pw * dot(p, pw) * ws * 1.4 * (1.0 - uAdd);
+  vec2 q = mat2(cs, -sn, sn, cs) * ps;
   float d = length(q) * 2.0;
   float n = vn(q * 5.5 + vSeed * 31.0) * 0.62 + vn(q * 12.0 + vSeed * 13.0) * 0.38;
   float rag = 1.0 + (n - 0.5) * mix(0.75, 0.95, uAdd);
@@ -65,6 +70,8 @@ void main() {
     float sideLit = dot(p * 2.0, uLd.xy) * uLd.z;                 // brighter towards the sun, darker away
     c *= 1.0 + sideLit * 0.55 - (1.0 - n) * 0.18 * (1.0 - d);
     a *= 0.62 + 0.55 * n;
+    float dis = clamp(1.0 - vAlpha * 2.4, 0.0, 1.0);                 // old, thin smoke dissolves: holes open up as it fades
+    a *= smoothstep(dis - 0.25, dis + 0.05, n * 0.9 + 0.1);
     c = mix(c, uFogColor, vFog);
   }
   gl_FragColor = vec4(c, a);
@@ -73,6 +80,7 @@ void main() {
 }`;
 
 const _c = new THREE.Color();
+const _w = new THREE.Vector3();
 export function lin(hex) { _c.set(hex); return [_c.r, _c.g, _c.b]; }
 
 export class Particles {
@@ -101,8 +109,9 @@ export class Particles {
     mk(this.seed, 1, 'aSeed');
     g.setDrawRange(0, 0);
     this.uniforms = {
-      uScale: { value: 800 }, uFogD: { value: 0 }, uFogColor: { value: new THREE.Color(0x9fbfa8) }, uAdd: { value: additive ? 1 : 0 }, uLd: { value: new THREE.Vector3(0, 0, 0) },
+      uScale: { value: 800 }, uFogD: { value: 0 }, uFogColor: { value: new THREE.Color(0x9fbfa8) }, uAdd: { value: additive ? 1 : 0 }, uLd: { value: new THREE.Vector3(0, 0, 0) }, uWv: { value: new THREE.Vector2(0, 0) },
     };
+    this.wind = { x: 0, z: 0 };
     this.material = new THREE.ShaderMaterial({
       uniforms: this.uniforms, vertexShader: VERT, fragmentShader: rich ? FRAG_RICH : FRAG,
       transparent: true, depthWrite: false, depthTest: true,
@@ -112,6 +121,14 @@ export class Particles {
     this.points.frustumCulled = false;
     this.points.renderOrder = additive ? 11 : 10;
     scene.add(this.points);
+  }
+
+  /** World wind (m/s, xz) for F_WIND particles; also the view-space smear direction of the rich shader. */
+  setWind(x, z, camera) {
+    this.wind.x = x; this.wind.z = z;
+    _w.set(x, 0, z).transformDirection(camera.matrixWorldInverse);
+    const s = Math.min(0.6, Math.hypot(x, z) * 0.4);
+    this.uniforms.uWv.value.set(_w.x * s, -_w.y * s);
   }
 
   /** Sun direction in view space (x right, y down on screen) + strength; used by the rich shader. */
@@ -165,6 +182,10 @@ export class Particles {
         const u = age / life;
         const drag = Math.exp(-this.drag[i] * dt);
         V[k] *= drag; V[k + 1] = V[k + 1] * drag - this.grav[i] * dt; V[k + 2] *= drag;
+        if (this.flags[i] & F_WIND) {
+          const wk = dt * 0.45 * Math.min(1, age * 0.7);
+          V[k] += (this.wind.x * 1.6 - V[k]) * wk; V[k + 2] += (this.wind.z * 1.6 - V[k + 2]) * wk;
+        }
         if (this.flags[i] & F_FLUTTER) {
           V[k] += Math.sin(age * 7 + this.seed[i] * 20) * dt * 3;
           V[k + 2] += Math.cos(age * 6 + this.seed[i] * 11) * dt * 3;

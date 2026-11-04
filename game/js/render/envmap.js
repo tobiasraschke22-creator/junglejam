@@ -48,3 +48,11 @@ export function applyWorldEnv(env, list) {
   if (!env) return;
   for (const [m, k] of list) { m.envMap = env.map; m.envMapIntensity = k * env.k; m.needsUpdate = true; }
 }
+
+const _cache = new Map();
+/** Memoised buildWorldEnv: materials of the destructibles and the ground share ONE probe per map + time of day. */
+export function getWorldEnv(renderer, mapId, tod, sunDir) {
+  const key = `${mapId}|${tod}`;
+  if (!_cache.has(key)) _cache.set(key, buildWorldEnv(renderer, mapId, tod, sunDir));
+  return _cache.get(key);
+}

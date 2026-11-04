@@ -77,7 +77,8 @@ const TOD = {
 /** Berlin: grey concrete bounce light and a paler, hazier horizon instead of the green jungle tones. */
 const CITY_TOD = {
   day: { hemiSky: 0xb4cce8, hemiGround: 0x908d88, horizon: 0xc3cacf, greyH: 0x858b90, fog: 1.05 },
-  dusk: { hemiGround: 0x5a5250, horizon: 0xdca584, fog: 1.3 },
+  // golden hour: sun lower (long shadows), amber light, warm sky fill
+  dusk: { dir: [0.92, 0.13, -0.36], sunCol: 0xffc468, light: [1.0, 0.7, 0.4], sun: 2.7, hemiSky: 0xf0c4a6, hemiGround: 0x5a5250, horizon: 0xe0a070, fog: 1.3 },
   night: { hemiGround: 0x232a36, fog: 1.2 },
 };
 
@@ -163,7 +164,7 @@ export function buildAtmosphere(ctx, uTime) {
   }
 
   return {
-    sunDir, horizon, zenith, sky, setWeather, setViewScale,
+    sunDir, horizon, zenith, sky, setWeather, setViewScale, blobs,
     tod: todKey, bright: P.bright, sunTint: new THREE.Color(P.sunCol), night: P.night,
     update(dt) {
       sky.position.copy(camera.position);
