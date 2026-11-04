@@ -1,4 +1,6 @@
 // Continuous engine voice for vehicles (pitch follows rpm). One voice per key, created on demand.
+const MAX_ENGINES = 6;
+
 export function createEngineVoices(e) {
   const ac = e.ac;
   const voices = new Map();
@@ -32,7 +34,10 @@ export function createEngineVoices(e) {
     /** rpm 0..1, load 0..1, vol 0..1 */
     set(key, rpm, load, vol, pitch = 1) {
       let v = voices.get(key);
-      if (!v) { v = make(); voices.set(key, v); }
+      if (!v) {
+        if (voices.size >= MAX_ENGINES) return;     // oscillator voices are expensive: only the nearest few
+        v = make(); voices.set(key, v);
+      }
       const t = ac.currentTime, tc = 0.06;
       const f = (38 + rpm * 70) * pitch;
       v.saw.frequency.setTargetAtTime(f, t, tc);

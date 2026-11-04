@@ -15,7 +15,7 @@ export function createRevive(K) {
   };
 
   ctx.events.on('kill', ({ victim, weapon }) => {
-    if (!victim || ctx.settings.mode === 'sandbox' || weapon === 'fall') return;
+    if (!victim || ctx.settings.mode === 'sandbox' || weapon === 'fall' || weapon === 'collapse') return;
     downed.set(victim, { t: REVIVE.downTime, x: victim.position.x, y: victim.position.y, z: victim.position.z });
     // stay down long enough for a medic to arrive (only when one is around)
     if (victim.respawnTimer < REVIVE.downTime && medicNear(victim)) victim.respawnTimer = REVIVE.downTime;

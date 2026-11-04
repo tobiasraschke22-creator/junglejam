@@ -5,6 +5,17 @@ const FOOT = [];
 for (const x of [-2, 0, 2]) for (const z of [-4, -2, 0, 2, 4]) FOOT.push([x, z]);
 const isRb = (c) => c.data && (c.data.vehicle || c.data.rbBody);
 
+/** Is the terrain under a parked tank still flat and dry (no crater / rim since the spot was chosen)? */
+export function spotUsable(ctx, sp) {
+  const c = Math.cos(sp.yaw), s = Math.sin(sp.yaw);
+  let mn = 1e9, mx = -1e9;
+  for (const [dx, dz] of FOOT) {
+    const h = ctx.physics.heightAt(sp.x + dx * c + dz * s, sp.z - dx * s + dz * c);
+    if (h < mn) mn = h; if (h > mx) mx = h;
+  }
+  return mx - mn <= 0.8 && mn >= -0.4;
+}
+
 /** taken = [[x, z], ...] spots already used by other vehicles. Returns { x, z, yaw }. */
 export function findTankSpot(ctx, team, taken) {
   const P = ctx.physics, base = BASES[team] || { x: 0, z: team === 'A' ? -96 : 96 };

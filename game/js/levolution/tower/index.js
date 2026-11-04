@@ -12,6 +12,7 @@ import { buildShaftSkin, buildShaftSolids } from './shaft.js';
 import { buildLevels } from './levels.js';
 import { buildSphereLevel } from './sphere.js';
 import { createElevator } from './elevator.js';
+import { killInside } from './deaths.js';
 
 const NEAR = 45;                                   // m: interior of the foundation is drawn inside this distance
 const HIGH_D = 10, HIGH_Y = 12;                    // shaft + sphere are drawn only for someone inside the tower above this height
@@ -89,6 +90,7 @@ export function createTowerInterior(L) {
       if (dead) return;
       dead = true;
       api.occupantsAtCollapse = occupants();
+      killInside(ctx, api.occupantsAtCollapse);       // everyone inside dies (E5)
       elevator.dispose();
       Sl.dispose(); Sh.dispose();
       for (const m of [low, high, ext, plug]) { ctx.scene.remove(m); m.geometry.dispose(); }

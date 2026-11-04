@@ -14,6 +14,7 @@ export class Parachute {
     this.ctx = ctx;
     this.open = false;
     this.heading = 0;
+    this.speed = 0;            // own horizontal speed (the ground/air accel in player.js would otherwise eat it)
     this.view = ctx._chuteView || (ctx._chuteView = createChuteView(ctx));
   }
 
@@ -34,13 +35,14 @@ export class Parachute {
       if (!(falling && input.jump)) return false;
       this.open = true;
       this.heading = Math.atan2(v.x, v.z);
+      this.speed = Math.hypot(v.x, v.z);
       this.view.show(true);
       this.view.message();
       ctx.events.emit('chute', { open: true });
     }
     // steady sink (the first second is the opening jolt), steer towards the wished direction
     v.y += (-SINK - v.y) * Math.min(1, dt * 3.2);
-    let sp = Math.hypot(v.x, v.z);
+    let sp = this.speed;
     const my = input.moveY, mx = input.moveX;
     let target = 1.6;
     if (Math.hypot(mx, my) > 0.1) {
@@ -52,6 +54,7 @@ export class Parachute {
       target = 2.5 + 4 * Math.max(0, my);
     }
     sp += (target - sp) * Math.min(1, dt * 1.6);
+    this.speed = sp;
     v.x = Math.sin(this.heading) * sp;
     v.z = Math.cos(this.heading) * sp;
     this.view.follow(p, dt, this.heading);

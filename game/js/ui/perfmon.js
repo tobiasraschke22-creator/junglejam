@@ -9,7 +9,7 @@ const f1 = (v) => (Math.round(v * 10) / 10);
 export function createPerfmon(ctx) {
   const ring = Array.from({ length: N }, () => ({ ms: 0, s: new Float32Array(SYS.length) }));
   let head = 0, count = 0, cur = ring[0], last = 0, mark = 0, idx = 0, warm = 0, med = 16, sinceMed = 0;
-  const spikes = [], evLog = [];
+  const spikes = [], evLog = [], notes = new Map();
   let sumMs = 0, frames = 0, maxMs = 0, matchT = 0;
   const culprit = new Float64Array(SYS.length);
   const hist = []; // 1 s fps average
@@ -21,6 +21,12 @@ export function createPerfmon(ctx) {
   });
   ctx.events.on('resume', () => { last = 0; });
 
+  function audioLine() {
+    try {
+      const a = ctx.audio && ctx.audio.stats && ctx.audio.stats();
+      return a ? `Ton: ${a.peak} Stimmen, ${a.dropped} verworfen (jetzt ${a.active}/${a.cap}, ersetzt ${a.stolen}, stumm ${a.skipped}, Kontext ${a.state}, Knoten wiederverwendet ${a.reused}/${a.reused + a.made})` : 'Ton: - Stimmen, - verworfen';
+    } catch (e) { return 'Ton: ? Stimmen, ? verworfen'; }
+  }
   function fps1s() {
     let t = 0, n = 0;
     for (let i = 0; i < count && t < 1000; i++) { t += ring[(head - 1 - i + N * 2) % N].ms; n++; }
@@ -50,6 +56,14 @@ export function createPerfmon(ctx) {
 
   const api = {
     spikes, show: false,
+    /** Count a self-repair / anomaly (e.g. 'Panzer befreit') for the report; `what` = reason. */
+    note(name, what) {
+      const n = notes.get(name) || { n: 0, t: 0, what: '' };
+      n.n++; n.t = matchT; n.what = what || '';
+      notes.set(name, n);
+      evLog.push({ t: matchT, name: name + (what ? ' ' + what : ''), x: '' });
+      if (evLog.length > 10) evLog.shift();
+    },
     // call at the very start of tick(); finalises the previous frame
     begin(dt) {
       const now = performance.now();
@@ -87,8 +101,10 @@ export function createPerfmon(ctx) {
       L.push(`Screen ${screen.width}x${screen.height} DPR ${window.devicePixelRatio} Kerne ${navigator.hardwareConcurrency} GPU ${gl}`);
       L.push(`Qualitaet ${ctx.quality?.key} Stufe ${ctx.perf?.level} Pixelratio ${f1(ctx.renderer.getPixelRatio())} Modus ${ctx.settings?.mode}`);
       describeQuality(ctx).forEach((l) => L.push(l));
+      L.push(audioLine());
       let topI = 0; for (let i = 1; i < SYS.length; i++) if (culprit[i] > culprit[topI]) topI = i;
       L.push(`Spielzeit ${Math.round(matchT)}s | FPS avg ${f1(avg)} min ${maxMs ? f1(1000 / maxMs) : 0} | Spikes ${spikes.length} | Haupt-Verursacher ${culprit[topI] ? SYS[topI] : '-'}`);
+      for (const [k, v] of notes) L.push(`${k}: ${v.n}x (zuletzt ${f1(v.t)}s, ${v.what})`);
       const worst = [...spikes].sort((a, b) => b.ms - a.ms);
       worst.slice(0, 10).forEach((s, i) => {
         L.push(`#${i + 1} t=${f1(s.t)}s ${f1(s.ms)}ms fps${s.fps} top=${s.top} calls ${s.calls} tris ${s.tris} bodies ${s.bodies} bots ${s.bots} q=${s.q}/L${s.lvl} pr${s.pr}`);

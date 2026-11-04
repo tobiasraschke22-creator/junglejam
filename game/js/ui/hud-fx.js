@@ -74,7 +74,7 @@ export function createFx(ctx, root) {
     const suicide = k.killer === k.victim;
     if (!suicide) row.appendChild(span('fn t' + k.killer.team, k.killer.name));
     const w = k.weapon ? (WEAPON_TAG[k.weapon] || (/gren|expl/i.test(k.weapon) ? 'GRANATE' : String(k.weapon).slice(0, 4).toUpperCase())) : '✕';
-    const tag = span('ftag', suicide ? 'SELBST' : w);
+    const tag = span('ftag', suicide ? (k.weapon === 'collapse' ? 'EINSTURZ' : 'SELBST') : w);
     row.appendChild(tag);
     if (k.headshot) { const h = document.createElement('span'); h.className = 'fhs'; h.innerHTML = HEAD_ICON; row.appendChild(h); }
     row.appendChild(span('fn t' + k.victim.team, k.victim.name));

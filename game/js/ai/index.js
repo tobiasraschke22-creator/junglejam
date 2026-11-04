@@ -13,6 +13,7 @@ import { createObjective } from './objective.js';
 import { createBotRenderer } from './instancing.js';
 import { createBotLights } from './botlights.js';
 import { createNavQueue } from './nav-queue.js';
+import { createTowerNav } from './nav-tower.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -82,6 +83,11 @@ export function createAI(ctx) {
   };
 
   S.onStuck = (bot) => {
+    if (bot.stuckCount >= 2 && nav.tower && nav.tower.snap(bot.position.x, bot.position.y, bot.position.z, _n)) {
+      bot.position.set(_n.x, _n.y + 0.05, _n.z); bot.velocity.set(0, 0, 0);      // wedged inside the tower: back onto its walk graph
+      bot.stuckCount = 0; bot.path = null; bot.hasGoal = false; bot.goalActive = false;
+      return;
+    }
     if (bot.stuckCount >= 2 && nav.nearestFree(bot.position.x, bot.position.z, _n, 5, bot.position.y)) {
       // wedged somewhere the grid cannot route out of (e.g. between tower legs): put the bot on the nearest free node
       bot.position.set(_n.x, _n.y + 0.05, _n.z); bot.velocity.set(0, 0, 0);
@@ -127,6 +133,8 @@ export function createAI(ctx) {
         ni = Math.max(ni, 8);
       }
       S.hazards.init();
+      const lv = ctx.levolution;
+      if (lv && lv.tower && !nav.tower) nav.tower = createTowerNav(ctx, lv.tower, lv.L.g0);   // walk graph of the tower interior
       if (!nav.built) { nav.build(); S.sniperSpots.A = computeSniperSpots(S, 'A'); S.sniperSpots.B = computeSniperSpots(S, 'B'); }   // during loading
       return bots;
     },
@@ -137,6 +145,11 @@ export function createAI(ctx) {
         nav.build();
         S.sniperSpots.A = computeSniperSpots(S, 'A');
         S.sniperSpots.B = computeSniperSpots(S, 'B');
+      }
+      if (nav.tower && !nav.tower.active && !nav.tower.gone) {      // the tower fell: the solid foundation is back
+        nav.tower.gone = true;
+        ctx.events.emit('navChanged', nav.tower.bounds);
+        for (const b of bots) b.replan = true;
       }
       navQueue.flush(bots);
       if (ctx.match.over) return;

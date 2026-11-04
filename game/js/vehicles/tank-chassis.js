@@ -2,6 +2,7 @@
 // (differential steering: pivot turns on the spot), lateral grip is friction-limited, an anti-roll torque keeps it upright.
 import * as THREE from 'three';
 import { WHEEL_R } from './tank-tracks.js';
+import { groundGuard } from './tank-ground.js';
 
 export const MASS = 40000;
 export const MAX_SPEED = 9.7;           // 35 km/h
@@ -111,4 +112,5 @@ export function chassisStep(t, dt) {
     const k = 6e6 * (0.8 - upv.y);
     b.torque.x += -upv.z * k; b.torque.z += upv.x * k;
   }
+  groundGuard(t, dt);
 }

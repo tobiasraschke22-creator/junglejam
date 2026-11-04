@@ -1,4 +1,5 @@
-// Low-level WebAudio helpers: master bus, cached noise buffers, layer rendering.
+// Low-level WebAudio helpers: master bus, cached noise buffers, layer rendering (pooled helper nodes).
+import { NodePool } from './pool.js';
 
 const FILTER = { lp: 'lowpass', bp: 'bandpass', hp: 'highpass' };
 const OSC = { sine: 'sine', square: 'square', saw: 'sawtooth', tri: 'triangle' };
@@ -26,7 +27,10 @@ export class Engine {
     this.amb.connect(this.master);
 
     this.buffers = {};
-    this.hasPan = typeof ac.createStereoPanner === 'function';
+    this.pool = new NodePool(ac);
+    this.hasPan = this.pool.hasPan;
+    this.onVoiceEnd = null;
+    this.noise('w'); this.noise('p'); this.noise('b');   // build once up front, never during a fight
   }
 
   /** Cached noise: 'w' white, 'p' pink, 'b' brown. 3 s mono. */
@@ -71,10 +75,11 @@ export class Engine {
 
   /**
    * Render recipe layers into `out`, starting at time t. Returns the time the last layer ends.
-   * opts: { pitch (freq multiplier), scale (time multiplier), far (skip `hi` layers), vol }
+   * opts: { pitch (freq multiplier), scale (time multiplier), far (skip `hi` layers), vol,
+   *         voice (bookkeeping object from the voice manager: collects layer records) }
    */
   layers(layers, t, out, opts = {}) {
-    const ac = this.ac;
+    const ac = this.ac, pool = this.pool, voice = opts.voice || null;
     const pitch = opts.pitch || 1, scale = opts.scale || 1, far = !!opts.far, vol = opts.vol == null ? 1 : opts.vol;
     let end = t;
     for (let i = 0; i < layers.length; i++) {
@@ -86,16 +91,16 @@ export class Engine {
       const f1 = L.f * pitch * jit, f2 = L.f2 ? L.f2 * pitch * jit : 0;
       const t0 = t + (L.at || 0) * scale;
       const a = Math.max(0.001, (L.a || 0.002) * scale), d = Math.max(0.01, L.d * scale);
-      const g = ac.createGain();
+      const g = pool.gain();
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.linearRampToValueAtTime(v, t0 + a);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
       g.connect(out);
-      let src;
+      let src, flt = null;
       if (L.n) {
         src = ac.createBufferSource();
         src.buffer = this.noise(L.n);
-        const flt = ac.createBiquadFilter();
+        flt = pool.filter();
         flt.type = FILTER[L.ft] || 'lowpass';
         flt.Q.value = L.q || 0.7;
         flt.frequency.setValueAtTime(f1, t0);
@@ -103,14 +108,13 @@ export class Engine {
         src.connect(flt);
         flt.connect(g);
         src.start(t0, Math.random() * 0.9);
-        src.stop(t0 + a + d + 0.05);
       } else {
         src = ac.createOscillator();
         src.type = OSC[L.t] || 'sine';
         src.frequency.setValueAtTime(f1, t0);
         if (f2) src.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + a + d);
         if (L.flt) {
-          const flt = ac.createBiquadFilter();
+          flt = pool.filter();
           flt.type = 'bandpass';
           flt.frequency.value = L.flt.f * pitch;
           flt.Q.value = L.flt.q || 1;
@@ -120,10 +124,29 @@ export class Engine {
           src.connect(g);
         }
         src.start(t0);
-        src.stop(t0 + a + d + 0.05);
+      }
+      src.stop(t0 + a + d + 0.05);
+      if (voice) {
+        const rec = { src, flt, g, done: false };
+        voice.layers.push(rec);
+        voice.live++;
+        src.onended = () => this.freeLayer(voice, rec, false);
       }
       if (t0 + a + d > end) end = t0 + a + d;
     }
     return end;
+  }
+
+  /** Disconnect one layer and return its helper nodes to the pool. Idempotent. */
+  freeLayer(voice, rec, force) {
+    if (rec.done) return;
+    rec.done = true;
+    rec.src.onended = null;
+    if (force) { try { rec.src.stop(); } catch (e) { /* not started yet */ } }
+    try { rec.src.disconnect(); } catch (e) { /* ignore */ }
+    this.pool.release('f', rec.flt);
+    this.pool.release('g', rec.g);
+    rec.src = rec.flt = rec.g = null;
+    if (--voice.live <= 0 && this.onVoiceEnd) this.onVoiceEnd(voice);
   }
 }

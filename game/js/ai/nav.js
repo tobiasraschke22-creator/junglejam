@@ -71,7 +71,13 @@ export class NavGrid extends GridBase {
     return res.slice(0, max).map((r) => r.nd);
   }
 
+  /** Path planning entry: journeys into / out of the Fernsehturm interior go through nav-tower.js, the rest through the grid. */
   findPath(sx, sz, sy, gx, gz, gy) {
+    if (this.tower) { const t = this.tower.path(this, sx, sz, sy, gx, gz, gy); if (t !== undefined) return t; }
+    return this.gridPath(sx, sz, sy, gx, gz, gy);
+  }
+
+  gridPath(sx, sz, sy, gx, gz, gy) {
     if (!this.built) return null;
     const tmp = this._tmp;
     let starts = this._startNodes(sx, sz, sy);

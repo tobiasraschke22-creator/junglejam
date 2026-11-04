@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildTank, TURRET_PIVOT } from './tank-model.js';
 import { charModel } from './jeep-model.js';
 import { MASS, HULL, REST, makeContacts, chassisStep, MOUNT_ZS } from './tank-chassis.js';
+import { HULL_BOXES, footprintTop, onTerrainChanged } from './tank-ground.js';
 
 export const MAX_HP = 1500;
 const ZONE = { front: 0.5, side: 1, rear: 1.6 };
@@ -32,11 +33,10 @@ export class Tank {
     this.firedAt = -99; this.trackSnd = 0; this.dustT = 0; this.flipT = 0; this.crashCd = 0; this.ramT = new Map();
     const rb = ctx.rb, C = rb.CANNON;
     this.C = C;
-    const y = ctx.physics.heightAt(x, z) + 1.4;
+    const y = footprintTop(ctx, x, z, yaw) + 1.2;       // above the highest ground under the whole hull, not just the centre
     const b = new C.Body({ mass: MASS, material: rb.materials.metal, allowSleep: false, linearDamping: 0.02, angularDamping: 0.25 });
     // rigid hull = central low block + full-length upper block: the ends stay well clear of slopes (no digging in)
-    b.addShape(new C.Box(new C.Vec3(HULL.hx, 0.3, 2.5)), new C.Vec3(0, -0.05, 0));
-    b.addShape(new C.Box(new C.Vec3(HULL.hx, 0.3, HULL.hz)), new C.Vec3(0, 0.4, 0));
+    for (const [hx, hy, hz, oy] of HULL_BOXES) b.addShape(new C.Box(new C.Vec3(hx, hy, hz)), new C.Vec3(0, oy, 0));
     b.addShape(new C.Box(new C.Vec3(1.0, 0.4, 1.3)), new C.Vec3(0, 1.0, 0.3));          // turret volume (rests on it when flipped)
     b.position.set(x, y, z);
     b.quaternion.setFromAxisAngle(new C.Vec3(0, 1, 0), yaw);
@@ -55,6 +55,7 @@ export class Tank {
     this.collider = ctx.physics.addBox(x, y, z, HULL.hx, HULL.hy, HULL.hz, yaw, { vehicle: this, material: 'metal', rbBody: true });
     this.pre = () => chassisStep(this, rb.world.dt || 1 / 60);
     rb.world.addEventListener('preStep', this.pre);
+    this.offTerrain = ctx.events.on('terrainChanged', (ev) => onTerrainChanged(this, ev));
     b.addEventListener('collide', (e) => this.onCollide(e));
     this.sync(0);
   }
@@ -286,6 +287,7 @@ export class Tank {
   dispose() {
     const ctx = this.ctx;
     ctx.rb.world.removeEventListener('preStep', this.pre);
+    if (this.offTerrain) this.offTerrain();
     ctx.rb.remove(this.body);
     if (this.collider) ctx.physics.remove(this.collider);
     ctx.scene.remove(this.model.root);

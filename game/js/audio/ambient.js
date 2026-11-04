@@ -67,6 +67,9 @@ export function createAmbient(e, ctx) {
 
   // --- birds
   const chirp = () => {
+    try { chirpNow(); } catch (err) { /* context closed or suspended: skip this bird */ }
+  };
+  const chirpNow = () => {
     const t = ac.currentTime + 0.02;
     const kind = Math.random();
     const o = ac.createOscillator();
@@ -131,11 +134,12 @@ export function createAmbient(e, ctx) {
   let nextBird = 1.5;
   let riverT = 0;
   return {
-    update(dt) {
+    /** busy: the voice budget is nearly full, so skip the optional birds. */
+    update(dt, busy) {
       nextBird -= dt;
       if (nextBird <= 0) {
         nextBird = rndr(1.2, 5.5);
-        const burst = Math.random() < 0.3 ? 2 : 1;
+        const burst = busy ? 0 : Math.random() < 0.3 ? 2 : 1;
         for (let i = 0; i < burst; i++) setTimeout(chirp, i * 180);
       }
       riverT -= dt;

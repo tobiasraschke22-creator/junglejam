@@ -8,7 +8,7 @@ import { Jeep, MAX_HP } from './jeep.js';
 import { createChaseCam } from './chase-cam.js';
 import { Tank, MAX_HP as TANK_HP } from './tank.js';
 import { createTankDrive } from './tank-drive.js';
-import { findTankSpot } from './tank-spot.js';
+import { findTankSpot, spotUsable } from './tank-spot.js';
 import { RELOAD as TANK_RELOAD } from './tank-fire.js';
 
 const RESPAWN = 45;
@@ -214,6 +214,10 @@ export function createVehicles(ctx) {
         v.update(dt);
         if (v.wreck && v.deadT > (v.respawnTime || RESPAWN)) {
           const sp = spots[i];
+          if (sp.tank && !spotUsable(ctx, sp)) {            // cratered since: park the new tank on fresh ground, never in a pit
+            const others = spots.filter((o, k) => k !== i && o.team === sp.team).map((o) => [o.x, o.z]);
+            Object.assign(sp, findTankSpot(ctx, sp.team, others));
+          }
           v.dispose();
           list[i] = spawn(sp);
         }

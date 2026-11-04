@@ -1,36 +1,19 @@
 // Audio: everything is synthesized with WebAudio (no files). Positional via distance gain,
 // distance low-pass and stereo pan relative to the camera.
 import { Engine } from './engine.js';
-import { getRecipe } from './recipes.js';
+import { getRecipe, BUILDERS } from './recipes.js';
 import { createAmbient } from './ambient.js';
 import { createEngineVoices } from './vehicle-sound.js';
 import { createRainBed } from './rain.js';
-
-const MAX_VOICES = 24;
-
-// One shared AudioContext, created/resumed on the first user gesture anywhere (iOS needs this).
-let sharedAC = null;
-function getAC(create = true) {
-  if (!sharedAC && create) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) { try { sharedAC = new AC({ latencyHint: 'interactive' }); } catch (e) { sharedAC = null; } }
-  }
-  return sharedAC;
-}
-function prime() {
-  const ac = getAC();
-  if (ac && ac.state !== 'running') { try { ac.resume().catch(() => {}); } catch (e) { /* ignore */ } }
-}
-if (typeof document !== 'undefined') {
-  for (const ev of ['pointerdown', 'mousedown', 'keydown', 'click']) {
-    document.addEventListener(ev, prime, { capture: true, passive: true });
-  }
-}
+import { getAC, prime, wake, hold, dropClosed } from './context.js';
+import { VoiceManager, categoryOf, PRI_W, CAPS, TOTAL_CAP } from './voices.js';
 
 export function createAudio(ctx, acOverride) {
   let engine = null;
   let ambient = null;
-  const voices = [];            // end times of live voices
+  let mgr = null;               // voice budget (caps, stealing), built together with the engine
+  const recipes = new Map();    // name -> normalised recipe (builders stay random per call)
+  const skipFar = {};           // name -> last far start time (de-duplicates distant gunfire)
   const last = {};              // name -> last start time (rate limiting)
   const MIN_GAP = { impact_dirt: 0.03, impact_wood: 0.03, impact_stone: 0.03, impact_metal: 0.03, impact_flesh: 0.03, footstep: 0.05, whiz: 0.08, debris_impact_light: 0.04, debris_impact_heavy: 0.06, fire_crackle: 0.3 };
 
@@ -38,7 +21,7 @@ export function createAudio(ctx, acOverride) {
     if (engine) return engine;
     const ac = acOverride || getAC();
     if (!ac) return null;
-    try { engine = new Engine(ac); } catch (e) { engine = null; }
+    try { engine = new Engine(ac); mgr = new VoiceManager(engine); } catch (e) { engine = null; mgr = null; }
     return engine;
   }
 
@@ -64,6 +47,13 @@ export function createAudio(ctx, acOverride) {
     }
   }
 
+  function recipeFor(name) {
+    if (BUILDERS[name]) return getRecipe(name);          // fresh random layers each time
+    let r = recipes.get(name);
+    if (!r) { r = getRecipe(name); if (r) recipes.set(name, r); }
+    return r;
+  }
+
   function play(name, position, opts) {
     try {
       if (name === 'rain_loop') {            // persistent, started once
@@ -71,10 +61,11 @@ export function createAudio(ctx, acOverride) {
         return;
       }
       const e = engine || ensure();
-      if (!e) return;
+      if (!e || !mgr) return;
       const ac = e.ac;
       if (ac.state === 'closed') return;
-      const recipe = getRecipe(name);
+      if (!acOverride && ac.state !== 'running') { mgr.skipped++; wake(false); return; }   // a stalled clock would queue sounds
+      const recipe = recipeFor(name);
       if (!recipe) return;
       const now = ac.currentTime;
       const gap = MIN_GAP[name];
@@ -82,45 +73,49 @@ export function createAudio(ctx, acOverride) {
 
       // distance model
       let gain = (recipe.vol == null ? 1 : recipe.vol) * (opts && opts.volume != null ? opts.volume : 1);
-      let dist = 0, pan = 0;
+      let dist = 0, pan = 0, atten = 1;
       const cam = ctx.camera;
       if (position && cam) {
         const dx = position.x - cam.position.x, dy = position.y - cam.position.y, dz = position.z - cam.position.z;
         dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist > recipe.max) return;
-        gain *= recipe.ref / (recipe.ref + recipe.roll * Math.max(0, dist - recipe.ref));
+        atten = recipe.ref / (recipe.ref + recipe.roll * Math.max(0, dist - recipe.ref));
+        gain *= atten;
         if (gain < 0.01) return;
         // camera right vector (yaw only)
         const yaw = cam.rotation.y;
         const rx = Math.cos(yaw), rz = -Math.sin(yaw);
         const hl = Math.hypot(dx, dz);
         if (hl > 0.001) pan = ((dx * rx + dz * rz) / hl) * Math.min(1, hl / 3) * 0.9;
+        // distant duplicates inside one audio block are inaudible as separate sounds
+        if (dist > 40 && skipFar[name] !== undefined && now - skipFar[name] < 0.04) { mgr.dropped++; return; }
+        if (dist > 40) skipFar[name] = now;
       }
 
-      // voice budget: low priority sounds are dropped when full
-      const t = now + 0.005 + ((opts && opts.delay) || 0);
-      for (let i = voices.length - 1; i >= 0; i--) if (voices[i] < now) voices.splice(i, 1);
+      // voice budget: per-category and total caps, quietest / lowest priority goes first
+      const cat = categoryOf(name);
       const pri = recipe.pri == null ? 1 : recipe.pri;
-      if (voices.length >= MAX_VOICES + (pri >= 3 ? 8 : 0) && pri < 3) return;
-      if (voices.length >= MAX_VOICES - 6 && pri === 0) return;
+      const score = atten * PRI_W[Math.max(0, Math.min(3, pri))];
+      if (!mgr.admit(cat, score, now)) return;
 
-      // output chain: gain -> [lowpass] -> [pan] -> sfx bus
-      const out = ac.createGain();
+      const t = now + 0.005 + ((opts && opts.delay) || 0);
+      // output chain: gain -> [lowpass] -> [pan] -> sfx bus (helper nodes come from the pool)
+      const pool = e.pool;
+      const out = pool.gain();
       out.gain.value = Math.min(gain, 12);
-      let tail = out;
+      let tail = out, lp = null, pn = null;
       if (position && recipe.lp && dist > 18) {
-        const lp = ac.createBiquadFilter();
+        lp = pool.filter();
         lp.type = 'lowpass';
         lp.frequency.value = Math.max(700, Math.min(16000, 16000 / (1 + dist / 28)));
         lp.Q.value = 0.5;
         tail.connect(lp);
         tail = lp;
       }
-      if (e.hasPan && Math.abs(pan) > 0.02) {
-        const p = ac.createStereoPanner();
-        p.pan.value = pan;
-        tail.connect(p);
-        tail = p;
+      if (Math.abs(pan) > 0.02 && (pn = pool.panner())) {
+        pn.pan.value = pan;
+        tail.connect(pn);
+        tail = pn;
       }
       tail.connect(e.sfx);
 
@@ -128,13 +123,16 @@ export function createAudio(ctx, acOverride) {
       let t0 = t;
       if (name === 'explosion' && dist > 40) t0 += Math.min(0.4, dist / 600);
 
+      const v = { cat, score, out, lp, pan: pn, layers: [], live: 0, end: t0, killAt: 0, freed: false };
       const end = e.layers(recipe.layers, t0, out, {
         pitch: (opts && opts.pitch) || 1,
         scale: (opts && opts.scale) || 1,
-        far: dist > 60,
+        far: dist > 60 || mgr.busy,          // skip detail layers when far away or when the budget is nearly full
+        voice: v,
       });
       last[name] = now;
-      voices.push(end + 0.1);
+      v.end = end + 0.1;
+      if (v.live <= 0) mgr.release(v); else mgr.add(v);
     } catch (err) { /* audio must never break the game */ }
   }
 
@@ -159,8 +157,8 @@ export function createAudio(ctx, acOverride) {
   ev.on('damage', ({ target, amount }) => {
     if (target && target.isPlayer && amount > 0) play('hurt', null, { volume: Math.min(1, 0.45 + amount / 40) });
   });
-  ev.on('pause', () => { try { engine && engine.ac.suspend(); } catch (e) { /* ignore */ } });
-  ev.on('resume', () => { try { engine && engine.ac.resume().catch(() => {}); } catch (e) { /* ignore */ } });
+  ev.on('pause', () => { hold(true); try { engine && engine.ac.suspend(); } catch (e) { /* ignore */ } });
+  ev.on('resume', () => { hold(false); try { engine && engine.ac.resume().catch(() => {}); } catch (e) { /* ignore */ } });
 
   // Prepare the engine as soon as a context exists (cheap), without starting sound.
   ensure();
@@ -183,10 +181,24 @@ export function createAudio(ctx, acOverride) {
     stopLoop(name) { const l = loops.get(name); if (!l) return; l.want = false; try { l.handle && l.handle.stop(); } catch (err) { /* ignore */ } loops.delete(name); },
     engineStop(key) { try { if (engines) engines.stop(key); } catch (err) { /* ignore */ } },
     update(dt) {
-      if (!engine || engine.ac.state !== 'running') return;
-      startLoops();
-      if (!ambient) startAmbient();
-      if (ambient) ambient.update(dt);
+      try {
+        if (engine && !acOverride && engine.ac.state === 'closed') {     // context was closed from outside: start over
+          dropClosed(); engine = mgr = ambient = engines = null;
+          for (const l of loops.values()) l.handle = null;
+          ensure();
+        }
+        if (!engine || engine.ac.state !== 'running') { wake(false); return; }
+        mgr.sweep(engine.ac.currentTime);
+        startLoops();
+        if (!ambient) startAmbient();
+        if (ambient) ambient.update(dt, mgr.busy);
+      } catch (err) { /* audio must never break the game */ }
+    },
+    /** Numbers for the performance report (js/ui/perfmon.js). */
+    stats() {
+      if (!mgr) return { peak: 0, active: 0, dropped: 0, stolen: 0, skipped: 0, state: engine ? engine.ac.state : 'none', cap: TOTAL_CAP, pooled: 0, made: 0, reused: 0, byCat: {} };
+      const p = engine.pool;
+      return { peak: mgr.peak, active: mgr.count, dropped: mgr.dropped, stolen: mgr.stolen, skipped: mgr.skipped, state: engine.ac.state, cap: TOTAL_CAP, caps: CAPS, pooled: p.pooled, made: p.made, reused: p.reused, byCat: mgr.byCat };
     },
     /** Test helper: render a sound offline and return {peak, rms, seconds}. */
     async _measure(name, seconds = 2, position = null) {
