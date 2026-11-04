@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { radiusAt } from '../tower-geo.js';
 import { WALL, innerR, SEC, ROWS, DOOR_SEC, secPolar, HOLES, COL } from './layout.js';
+import { openSpans, buildWindowSteps } from './windows.js';
 
 const TAU = Math.PI * 2;
 const lathe = (j, y, r) => [r * Math.cos((j / SEC) * TAU), y, r * Math.sin((j / SEC) * TAU)];
@@ -99,12 +100,18 @@ export function buildPlugs(P) {
 
 /** Hollow wall colliders (replace the solid cylinder) + entrance steps + lobby floor. S = solids helper, wallData = tower data. */
 export function buildShellSolids(S, wallData, X) {
-  const SUB = [0, 2, 4, 6.5, 9, 11.5, 15], tn = Math.tan(Math.PI / SEC) ;
+  const SUB = [0, 2, 4, 6.5, 9, 11.5, 15], tn = Math.tan(Math.PI / SEC);
   for (let k = 0; k < SUB.length - 1; k++) {
-    const y0 = SUB[k], y1 = SUB[k + 1], rOut = radiusAt(y0) + 0.05, rIn = innerR((y0 + y1) / 2);
+    const rOut = radiusAt(SUB[k]) + 0.05;
     for (let j = 0; j < SEC; j++) {
-      if (j === DOOR_SEC && y1 <= 4) continue;
-      S.polar(secPolar(j), (rIn + rOut) / 2, (y0 + y1) / 2, rOut * tn + 0.03, (y1 - y0) / 2, (rOut - rIn) / 2, null, { vis: false, data: wallData });
+      // open windows (windows.js): cut the gap out of the collider bands of this sector
+      const gaps = openSpans(j), pts = [...new Set([...SUB.slice(k, k + 2), ...gaps.flat().filter((y) => y > SUB[k] && y < SUB[k + 1])])].sort((p, q) => p - q);
+      for (let m = 0; m < pts.length - 1; m++) {
+        const y0 = pts[m], y1 = pts[m + 1], rIn = innerR((y0 + y1) / 2);
+        if (j === DOOR_SEC && y1 <= 4) continue;
+        if (gaps.some(([g0, g1]) => y0 >= g0 - 1e-6 && y1 <= g1 + 1e-6)) continue;
+        S.polar(secPolar(j), (rIn + rOut) / 2, (y0 + y1) / 2, rOut * tn + 0.03, (y1 - y0) / 2, (rOut - rIn) / 2, null, { vis: false, data: wallData });
+      }
     }
   }
   // entrance steps (outside the plinth) + threshold, drawn with the exterior group
@@ -112,4 +119,5 @@ export function buildShellSolids(S, wallData, X) {
   st(4.3, 5.6, 0.63); st(5.6, 6.5, 0.3);
   X.box(0, 0.315, 4.95, 1.45, 0.315, 0.65, COL.stone); X.box(0, 0.15, 6.05, 1.45, 0.15, 0.45, COL.stone);
   S.cyl(0, 0, -0.6, 0.63, 4.3, { material: 'stone' });                          // lobby floor (ground)
+  buildWindowSteps(S);                                                           // ledges up to the open window sills
 }

@@ -4,6 +4,7 @@
 import { LV, COL } from './layout.js';
 import { buildHousing, buildSlab } from './housing.js';
 import { lamps } from './levels.js';
+import { sphereOpen } from './windows.js';
 
 const TAU = Math.PI * 2;
 const WOOD = { material: 'wood' };
@@ -16,13 +17,17 @@ export function buildSphereLevel(S, B, wallData) {
   buildSlab(S, null, LV.ceil + 0.3, 0.3, 0, [{ r0: 1.75, r1: 6.7, keep: () => true, free: true }], COL.concreteDk);
   buildHousing(S, B, y, LV.ceil, true);
 
-  // window ring: sill (solid), glass (collider only, invisible), mullions + top beam (visual)
+  // window ring: sill (solid), glass (collider only, invisible; none at the exits, see windows.js), mullions + top beam (visual)
   const tn = Math.tan(Math.PI / N);
   for (let k = 0; k < N; k++) {
     const a = (k / N) * TAU, a2 = ((k + 0.5) / N) * TAU;
-    S.polar(a, rSill, y + 0.525, rSill * tn + 0.03, 0.525, 0.12, COL.woodDk, { data: wallData });
-    S.polar(a, rSill, y + 1.02, rSill * tn + 0.03, 0.03, 0.15, COL.brass, { hit: false });
-    S.polar(a, 6.7, (y + 1.05 + LV.ceil) / 2, rSill * tn + 0.03, (LV.ceil - y - 1.05) / 2, 0.05, null, { vis: false, data: wallData });
+    if (sphereOpen(k)) {                                           // exit: low red sill, no glass (walk or jump out, E4)
+      S.polar(a, rSill, y + 0.3, rSill * tn + 0.03, 0.3, 0.12, COL.red, { data: wallData });
+    } else {
+      S.polar(a, rSill, y + 0.525, rSill * tn + 0.03, 0.525, 0.12, COL.woodDk, { data: wallData });
+      S.polar(a, rSill, y + 1.02, rSill * tn + 0.03, 0.03, 0.15, COL.brass, { hit: false });
+      S.polar(a, 6.7, (y + 1.05 + LV.ceil) / 2, rSill * tn + 0.03, (LV.ceil - y - 1.05) / 2, 0.05, null, { vis: false, data: wallData });
+    }
     S.polar(a2, 6.66, (y + 1.05 + LV.ceil) / 2, 0.045, (LV.ceil - y - 1.05) / 2, 0.06, COL.glassFrame, { hit: false });
     S.polar(a, rSill, LV.ceil - 0.12, rSill * tn + 0.03, 0.12, 0.14, COL.concreteDk, { hit: false });
     // window seat (0.42 m high, walk-over)

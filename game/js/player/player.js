@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Actor } from '../core/actor.js';
 import { PLAYER, MAP } from '../config.js';
+import { Parachute } from './parachute.js';
 
 const GROUND_ACCEL = 55;
 const AIR_ACCEL = 10;
@@ -34,6 +35,7 @@ export class Player extends Actor {
 
   spawn(x, y, z, yaw) {
     super.spawn(x, y, z, yaw);
+    this.chute?.close();
     this.deathTime = 0;
     this.killer = null;
     this.stamina = 1; this.staminaLock = false; this.lean = 0; this.leanRoll = 0; this._lookPend = 0;
@@ -41,6 +43,7 @@ export class Player extends Actor {
 
   die(info) {
     super.die(info);
+    this.chute?.close();
     this.killer = this.lastAttacker;
     this.deathTime = 0;
   }
@@ -50,7 +53,7 @@ export class Player extends Actor {
     if (!this.alive) { this.updateDeathCam(dt, ctx); return; }
     if (ctx.match.over) { this.velocity.set(0, 0, 0); this.updateCamera(dt, ctx, 0); return; }
     // while driving, the vehicle system moves the player and sets the camera
-    if (this.vehicle) return;
+    if (this.vehicle) { this.chute?.close(); return; }
 
     // --- look
     const real = ctx.settings.realism === 'tactical';
@@ -121,7 +124,7 @@ export class Player extends Actor {
       v.y = (this.inWater ? PLAYER.jumpSpeed * 0.7 : PLAYER.jumpSpeed) * (real ? 0.8 : 1);
       this.onGround = false;
     }
-    v.y -= PLAYER.gravity * dt;
+    if (!(this.chute || (this.chute = new Parachute(ctx))).update(this, dt, input)) v.y -= PLAYER.gravity * dt;   // open chute = steady sink
 
     const wasGround = this.onGround;
     const fallSpeed = v.y;
