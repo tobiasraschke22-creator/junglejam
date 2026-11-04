@@ -1,4 +1,4 @@
-/* Jungle Strike – base styles. HUD/touch specific styles live in hud.css / touch.css */
+/* Jungle Strike – base styles. HUD styles live in hud.css */
 :root {
   color-scheme: dark;
   --bg: #0b1a10;
@@ -11,7 +11,7 @@
   --teamB: #ff5a4a;
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
@@ -21,7 +21,6 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   overscroll-behavior: none;
@@ -125,26 +124,6 @@ button:active { transform: scale(0.98); }
 #end-table .A { color: var(--teamA); }
 #end-table .B { color: var(--teamB); }
 
-#rotate-hint {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.9);
-  font-size: 22px;
-  text-align: center;
-  padding: 16px;
-}
-
-@media (max-height: 460px) {
-  .panel { padding: 10px 14px; gap: 6px; max-width: 520px; }
-  h1 { font-size: 24px; }
-  .sub { display: none; }
-  button.big { padding: 10px; font-size: 17px; }
-}
-
 /* ================= Menu / pause / end: military jungle look ================= */
 :root { --warm: #ff9d2e; --olive: #1a2a18; }
 .overlay { background: radial-gradient(ellipse at center, rgba(12, 28, 16, 0.75), rgba(0, 0, 0, 0.92)); }
@@ -186,45 +165,7 @@ button.big { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b10
 #end-score { text-align: center; margin: 0; font-size: 18px; }
 #end-table { max-height: 38vh; overflow-y: auto; }
 
-/* phone landscape: two compact columns, no scrolling */
-@media (max-height: 460px) {
-  .menu-panel { padding: 10px 16px; gap: 16px; max-width: 760px; }
-  .menu-panel h1 { font-size: 40px; }
-  .menu-panel h1 .w2 { letter-spacing: 5px; }
-  .brand-tag { font-size: 9px; margin-bottom: 3px; }
-  .opts { gap: 5px; }
-  .seg button { min-height: 34px; padding: 6px 2px; font-size: 13px; }
-  #btn-play { font-size: 18px; padding: 8px; }
-  .field { font-size: 10px; gap: 2px; }
-  .menu-panel .hint { display: none; }
-  #end-table { max-height: 30vh; }
-}
-/* portrait / narrow: stacked */
-@media (max-width: 700px) {
-  .menu-panel { grid-template-columns: 1fr; gap: 12px; padding: 16px; max-height: 100%; overflow-y: auto; }
-  .brand { text-align: center; }
-  .menu-panel h1, .menu-panel .sub { text-align: center; }
-  .menu-panel h1 { font-size: 46px; }
-}
-@media (max-width: 700px) and (max-height: 460px) { .menu-panel { grid-template-columns: 1fr 1fr; } }
-@media (max-height: 380px) { .seg button { min-height: 30px; padding: 4px 2px; font-size: 12px; } .opts { gap: 3px; } }
-
-/* weather + time of day share one row; compact segments in landscape phones */
+/* weather + time of day share one row */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pair .seg button { padding-left: 2px; padding-right: 2px; font-size: 12px; letter-spacing: 0.5px; }
-@media (max-height: 460px) {
-  .seg button { min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
-  .opts { gap: 4px; }
-}
 
-/* very short landscape phones (667x375 and up): squeeze the menu so SPIELEN stays visible without scrolling */
-@media (max-height: 420px) and (orientation: landscape) {
-  #menu { padding: 4px; }
-  .menu-panel { padding: 6px 14px; gap: 14px; max-height: 100%; }
-  .opts { gap: 3px; }
-  .field { font-size: 9px; gap: 1px; letter-spacing: 1px; }
-  .seg { gap: 3px; }
-  .seg button, .pair .seg button { min-height: 25px; padding: 2px 2px; font-size: 12px; }
-  #btn-play { margin-top: 2px; font-size: 16px; letter-spacing: 4px; padding: 5px; min-height: 0; }
-  .field.sens input[type=range] { margin: 0; height: 16px; }
-}

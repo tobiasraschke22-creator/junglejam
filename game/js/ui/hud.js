@@ -2,7 +2,6 @@
 import { TEAMS } from '../config.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
-import { showTouchTips } from './tips.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -47,7 +46,6 @@ const HTML = `
 
 export function createHUD(ctx) {
   const root = document.getElementById('hud');
-  root.classList.toggle('touch', !!ctx.isTouch);
   root.innerHTML = HTML;
   const q = (s) => root.querySelector(s);
   const E = {
@@ -188,7 +186,7 @@ export function createHUD(ctx) {
       pips.forEach((n, i) => flag(n, 'lit', i < lit));
       flag(E.streak, 'ready', !!sp.ready);
       if (sp.ready && !wasReady) {
-        text(E.toast, 'ARTILLERIE BEREIT – ' + (ctx.isTouch ? 'Knopf' : 'Taste B'));
+        text(E.toast, 'ARTILLERIE BEREIT – Taste B');
         E.toast.classList.remove('go'); void E.toast.offsetWidth; E.toast.classList.add('go');
       }
       wasReady = !!sp.ready;
@@ -212,10 +210,10 @@ export function createHUD(ctx) {
       flag(E.vRelBar, 'on', hasRel);
       if (hasRel) { E.vRel.style.width = (Math.max(0, Math.min(1, vi.reload)) * 100).toFixed(0) + '%'; flag(E.vRel, 'rdy', vi.reload >= 1); }
       vehCross = !!vi.crosshair;
-      text(E.vHint, ctx.isTouch ? '' : (hasRel ? 'E – Aussteigen · LMB Kanone · RMB MG' : 'E – Aussteigen'));
+      text(E.vHint, hasRel ? 'E – Aussteigen · LMB Kanone · RMB MG' : 'E – Aussteigen');
     }
     let near = false;
-    if (!ctx.isTouch && !driving && p.alive) { try { near = !!ctx.vehicles?.nearest?.(p, 3); } catch (e) { near = false; } }
+    if (!driving && p.alive) { try { near = !!ctx.vehicles?.nearest?.(p, 3); } catch (e) { near = false; } }
     text(E.useHint, near ? 'E – Einsteigen' : '');
     flag(E.useHint, 'on', near);
 
@@ -255,9 +253,8 @@ export function createHUD(ctx) {
     map.update(dt);
   }
 
-  let tipsShown = false;
   return {
-    show() { root.classList.remove('hidden'); if (ctx.isTouch && !tipsShown) { tipsShown = true; showTouchTips(root); } },
+    show() { root.classList.remove('hidden'); },
     hide() { root.classList.add('hidden'); },
     update,
   };

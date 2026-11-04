@@ -26,7 +26,7 @@ export function createFx(ctx, root) {
   const feed = el('<div class="h-feed"></div>');
   const msg = el('<div class="h-msg"><div class="m-pts"></div><div class="m-txt"></div><div class="m-hs"></div></div>');
   const [mPts, mTxt, mHs] = msg.children;
-  const maxFeed = ctx.settings.realism === 'tactical' ? 2 : ctx.isTouch ? 3 : 5;
+  const maxFeed = ctx.settings.realism === 'tactical' ? 2 : 5;
   const me = () => ctx.player;
 
   // ---- damage direction indicators

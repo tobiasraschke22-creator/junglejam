@@ -98,7 +98,7 @@ export function createClasses(ctx) {
         K.reviveT += dt;
         if (K.reviveT >= REVIVE.holdTime) { K.revive.revive(pl, t); K.reviveT = 0; return; }
       } else K.reviveT = 0;
-      K.prompt = { text: `${ctx.isTouch ? 'KNOPF' : 'E'} HALTEN: ${t.name.toUpperCase()} WIEDERBELEBEN`, progress: K.reviveT / REVIVE.holdTime };
+      K.prompt = { text: `E HALTEN: ${t.name.toUpperCase()} WIEDERBELEBEN`, progress: K.reviveT / REVIVE.holdTime };
     } else if (pl.classId === 'engineer') {
       const v = K.eng.damagedVehicleNear(pl);
       if (!v) { K.engDown = 0; K.engRepair = false; return; }
@@ -109,7 +109,7 @@ export function createClasses(ctx) {
       }
       if (K.engRepair && inp.useHeld) K.eng.repair(v, REPAIR_RATE * dt);
       const frac = v.hp / vehMax(v);
-      K.prompt = { text: `${K.engRepair ? 'REPARATUR' : (ctx.isTouch ? 'KNOPF' : 'E') + ' HALTEN: REPARIEREN'}  ${Math.round(frac * 100)} %`, progress: frac };
+      K.prompt = { text: `${K.engRepair ? 'REPARATUR' : 'E HALTEN: REPARIEREN'}  ${Math.round(frac * 100)} %`, progress: frac };
     }
   }
 
@@ -141,14 +141,6 @@ export function createClasses(ctx) {
         show: true, ready, label: def.ability.label + cnt,
         text: `${def.ability.label}${cnt}${ab.cd > 0 ? '  ' + ab.cd.toFixed(1) + ' s' : left > 0 ? '' : '  leer'}`,
       };
-    },
-    /** Contextual hold action for the touch button: { label } or null. */
-    useContext() {
-      const pl = ctx.player;
-      if (!pl || !pl.alive || pl.vehicle || ctx.match.over) return null;
-      if (pl.classId === 'medic' && K.revive.nearest(pl, REVIVE.range, 0)) return { label: 'WIEDERBELEBEN' };
-      if (pl.classId === 'engineer' && K.eng.damagedVehicleNear(pl)) return { label: 'REPARIEREN' };
-      return null;
     },
     drawMinimap(g, p, sc, rr) { if (ui) ui.drawMinimap(g, p, sc, rr); },
     update(dt) {

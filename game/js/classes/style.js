@@ -7,16 +7,15 @@ export const CSS = `
 #cls-start h2 { margin: 0; font-weight: 900; font-size: clamp(18px, 4.4vh, 30px); letter-spacing: 4px; }
 .cls-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(1000px, 100%); }
 .cls-card { display: flex; flex-direction: column; gap: 5px; text-align: left; min-height: 64px; padding: 12px; border-radius: 12px; cursor: pointer;
-  color: #fff; font-family: inherit; text-transform: none; letter-spacing: normal; font-weight: 400; background: rgba(14, 24, 16, 0.88); border: 2px solid rgba(255, 255, 255, 0.2); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  color: #fff; font-family: inherit; text-transform: none; letter-spacing: normal; font-weight: 400; background: rgba(14, 24, 16, 0.88); border: 2px solid rgba(255, 255, 255, 0.2); }
 .cls-card.sel { border-color: #ffd45e; background: rgba(66, 54, 10, 0.78); box-shadow: 0 0 16px rgba(255, 212, 94, 0.4); }
 .cls-card svg { width: 40px; height: 40px; color: #ffd45e; }
 .cls-n { font-weight: 900; font-size: 17px; letter-spacing: 1px; text-transform: uppercase; }
 .cls-w { font-weight: 700; font-size: 11.5px; line-height: 1.3; color: #9fd8ff; }
 .cls-d { font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, 0.78); }
 #cls-go { min-height: 54px; min-width: 240px; padding: 12px 40px; border: 0; border-radius: 10px; cursor: pointer; font: 900 19px system-ui, sans-serif; letter-spacing: 3px;
-  background: #ffd45e; color: #1a1400; touch-action: manipulation; }
+  background: #ffd45e; color: #1a1400; }
 #cls-go:active { transform: scale(0.97); }
-@media (max-width: 700px) and (orientation: portrait) { .cls-cards { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 440px) {
   #cls-start { gap: 6px; }
   .cls-card { min-height: 0; padding: 7px 9px; gap: 2px; }
@@ -32,14 +31,13 @@ export const CSS = `
 .cd-title { font-weight: 900; font-size: 12px; letter-spacing: 3px; color: #ffd45e; text-shadow: 0 1px 4px #000; }
 .cd-row { display: flex; gap: 6px; width: 100%; }
 .cd-btn { text-transform: none; flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 10px; cursor: pointer;
-  color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: 0.5px; background: rgba(8, 14, 10, 0.92); border: 2px solid rgba(255, 255, 255, 0.25); touch-action: manipulation; }
+  color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: 0.5px; background: rgba(8, 14, 10, 0.92); border: 2px solid rgba(255, 255, 255, 0.25); }
 .cd-btn svg { width: 22px; height: 22px; color: #ffd45e; }
 .cd-btn.sel { border-color: #ffd45e; background: rgba(66, 54, 10, 0.85); }
 .cd-btn small { font-weight: 600; opacity: 0.7; font-size: 9px; }
 .cd-note { font-size: 11px; color: rgba(255, 255, 255, 0.8); text-shadow: 0 1px 3px #000; }
 .cd-now { min-height: 40px; padding: 6px 18px; border: 2px solid #7be39b; border-radius: 10px; background: rgba(20, 70, 36, 0.85); color: #fff; font: 800 12px system-ui, sans-serif; letter-spacing: 1px; cursor: pointer; display: none; }
 .cd-now.on { display: block; }
-body.cls-dead #touch .t-btn:not(.b-pause) { opacity: 0; pointer-events: none; }
 #cls-chip { position: fixed; z-index: 12; pointer-events: none; display: none; align-items: center; gap: 7px; padding: 4px 8px 4px 6px; border-radius: 10px;
   left: calc(env(safe-area-inset-left, 0px) + 148px); top: calc(env(safe-area-inset-top, 0px) + 10px);
   background: rgba(8, 14, 10, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; font-family: system-ui, sans-serif; }

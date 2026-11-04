@@ -22,7 +22,7 @@ function prime() {
   if (ac && ac.state !== 'running') { try { ac.resume().catch(() => {}); } catch (e) { /* ignore */ } }
 }
 if (typeof document !== 'undefined') {
-  for (const ev of ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click']) {
+  for (const ev of ['pointerdown', 'mousedown', 'keydown', 'click']) {
     document.addEventListener(ev, prime, { capture: true, passive: true });
   }
 }

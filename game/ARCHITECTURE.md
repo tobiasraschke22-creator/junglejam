@@ -19,17 +19,17 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 | `renderer`, `scene`, `camera`, `render` | aus `js/render/renderer.js` (`render.sun`, `render.hemi`, `render.composer`) |
 | `match` | `js/core/match.js` – `actors`, `score`, `applyDamage(target, amount, attacker, info)`, `enemiesOf(a)`, `timeLeft` |
 | `player` | `js/player/player.js` (erbt `Actor`) |
-| `input` | `js/input/index.js` – `input.state` (siehe `js/input/state.js`), `input.isTouch` |
+| `input` | `js/input/index.js` – `input.state` (siehe `js/input/state.js`) |
 | `world` | `buildWorld(ctx)` → `{ update(dt) }` |
 | `destruct` | `createDestruct(ctx)` → `{ build(props), damage(collider, amount, point, dir, attacker), explode(pos, radius, damage, attacker), update(dt) }` |
 | `weapons` | `createWeapons(ctx)` → `{ update(dt), fireBullet(shooter, origin, dir, weaponId, muzzle?), throwGrenade(shooter, origin, velocity), explode(pos, radius, damage, owner), hudInfo() }` |
 | `ai` | `createAI(ctx)` → `{ createBots({A,B}, names), update(dt) }` |
 | `hud` | `createHUD(ctx)` → `{ show(), hide(), update(dt) }` |
 | `rb` | `js/rb/index.js` `createRigidWorld(ctx)` – cannon-es Starrkörper-Welt (Trümmer, Einstürze, Ragdolls). Import: `import * as CANNON from 'cannon-es'` (lokal `vendor/cannon-es`). Wird vor `destruct` erzeugt, `rb.update(dt)` läuft nach `destruct.update` |
-| `vehicles` | `js/vehicles/index.js` `createVehicles(ctx)` → `{ list, update(dt), nearest(actor, maxDist), hudInfo() }`. Fährt der Spieler, ist `ctx.player.vehicle` gesetzt; `player.update` kehrt dann sofort zurück, das Fahrzeug bewegt Spieler + Kamera. Ein-/Aussteigen: `input.state.use` (Taste E/F, Touch-Knopf) |
+| `vehicles` | `js/vehicles/index.js` `createVehicles(ctx)` → `{ list, update(dt), nearest(actor, maxDist), hudInfo() }`. Fährt der Spieler, ist `ctx.player.vehicle` gesetzt; `player.update` kehrt dann sofort zurück, das Fahrzeug bewegt Spieler + Kamera. Ein-/Aussteigen: `input.state.use` (Taste E/F) |
 | Modi | `ctx.settings.mode`: `'tdm'` (Gefecht), `'conquest'` (Eroberung), `'sandbox'` (Sandkasten). Eroberung: `ctx.match.conquest` (`js/core/conquest.js`) mit `flags[] {id, name, x, y, z, owner: 'A'|'B'|null, progress −1..1 (+ = Team A), contested, count {A,B}}`, `tickets {A,B}`, `inside(flag, actor)`. Events: `'flagCaptured' {flag, team}`, `'flagNeutral' {flag, lostBy}`. Spieler spawnen teils an eigenen Flaggen. |
 | `audio` | `createAudio(ctx)` → `{ unlock(), play(name, position?, opts?), update(dt) }` |
-| `time`, `paused`, `isTouch` | |
+| `time`, `paused` | |
 
 Reihenfolge pro Frame (`main.js tick`): player → ai → weapons → destruct → match → world → audio → shadow-follow → hud → render → input.endFrame.
 
@@ -56,14 +56,14 @@ Schaden **nur** über `ctx.match.applyDamage(target, amount, attacker, { weapon,
 - Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. ~400 Zeilen je Datei).
 
 ## Klassen (`js/classes/`)
-`createClasses(ctx)` → `ctx.classes` (wird in `main.js` vor `weapons`/`ai` erzeugt, `update(dt)` läuft nach `weapons.update`). Klassen: `assault` (Sturm), `medic`, `engineer`, `recon` – Daten in `defs.js`. Spieler wählt vor dem ersten Spawn (`chooseFirst`, Test: `?cls=medic`) und in der Todes-Leiste (Tasten 1-4 / Tippen); gilt ab dem nächsten Spawn. Bots wählen bei jedem Spawn (`ai/index.js onBotSpawn → classes.assignBot`: `bot.classId/primary/weapon/role/rpgRole`).
+`createClasses(ctx)` → `ctx.classes` (wird in `main.js` vor `weapons`/`ai` erzeugt, `update(dt)` läuft nach `weapons.update`). Klassen: `assault` (Sturm), `medic`, `engineer`, `recon` – Daten in `defs.js`. Spieler wählt vor dem ersten Spawn (`chooseFirst`, Test: `?cls=medic`) und in der Todes-Leiste (Tasten 1-4 / Klick); gilt ab dem nächsten Spawn. Bots wählen bei jedem Spawn (`ai/index.js onBotSpawn → classes.assignBot`: `bot.classId/primary/weapon/role/rpgRole`).
 - `actor.classId`; `ctx.weapons.loadout` = Waffen-IDs der Klasse (Slot = Index+1); neue Waffen `smg`, `carbine` (Modelle = Gewehr, `WEAPON_MODEL` in config.js); Munition `ctx.weapons.ammo`.
-- Eingabe: `input.state.ability` (Kante, Taste Z / Touch-Knopf FÄHIGKEIT), `input.state.useHeld` (E halten / Touch-Nutzen-Knopf).
+- Eingabe: `input.state.ability` (Kante, Taste Z), `input.state.useHeld` (E halten).
 - Wiederbeleben: `classes.revive` (`downed` Map, `nearest`, `revive(medic, target)`, Event `'revive' {medic, target}`); jeder Tod ist 10 s „niedergestreckt“ (außer `weapon:'fall'`, Sandkasten); ist ein eigener Sanitäter < 50 m, wartet der Respawn 10 s. Heilpakete `classes.heal`, Minen/Reparatur `classes.eng` (`mines`, `damagedVehicleNear`; Fahrzeuge brauchen `team, hp, maxHp, repair(amount), takeDamage, body.position`), Markieren `recon.js` (`actor.spottedUntil/spottedBy`, Minikarte + HUD-Rauten).
 - Bot-Hooks: `classes.botStep(bot, dt, S)` (Brain, Sanitäter läuft zu Gefallenen), `rpgVehOnly` (Pionier-Bots auf Leicht/Mittel schießen Raketen nur auf Fahrzeuge).
 
 ## Prüfen
-`NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--mobile] [--seconds 6] [--shot /pfad.png] [--eval "js"] [--query "d=hard&t=5&q=high"]`
+`NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--seconds 6] [--shot /pfad.png] [--eval "js"] [--query "d=hard&t=5&q=high"]`
 startet das Spiel headless (Chromium + SwiftShader), meldet Konsolenfehler, FPS, Zustand und speichert einen Screenshot. `window.__game` = `ctx` im Testmodus. Muss ohne Fehler durchlaufen.
 
 ## Karte Berlin heute (`js/maps/berlin/`, `?map=berlin`)

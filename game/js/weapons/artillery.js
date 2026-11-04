@@ -139,7 +139,7 @@ export function createArtillery(ctx, fx, explode, play) {
         reticle.scale.set(k, 1, k);
         ringIn.material.opacity = 0.55 + 0.4 * Math.sin(ctx.time * 9);
         ringMid.rotation.y += dt * 0.8;
-        setHint(ctx.isTouch ? 'ARTILLERIE: Ziel anvisieren, Knopf nochmal = Feuer' : 'ARTILLERIE: Ziel anvisieren – B / Feuer = bestätigen');
+        setHint('ARTILLERIE: Ziel anvisieren – B / Feuer = bestätigen');
       } else {
         reticle.visible = false;
         setHint('');

@@ -11,7 +11,7 @@ const _z = new THREE.Vector3(0, 0, 1);
 const _c = new THREE.Color();
 
 const TINT = {
-  dirt: 0x5a4430, sand: 0x9a8760, wood: 0x7a5a3c, stone: 0x9a9a96, metal: 0x686c72, leaf: 0x3a4c26, brick: 0x8a5a48, plaster: 0xb0aca4, default: 0x6a6a68,
+  dirt: 0x5a4430, sand: 0x9a8760, wood: 0x7a5a3c, stone: 0x9a9a96, metal: 0x686c72, leaf: 0x3a4c26, brick: 0x8a5a48, plaster: 0xb0aca4, concrete: 0xa4a39e, bamboo: 0x9a8a4a, sandbag: 0x8a7a58, thatch: 0x8a7442, default: 0x6a6a68,
 };
 
 export function createDecals(scene, count, tod) {
@@ -50,7 +50,7 @@ export function createDecals(scene, count, tod) {
       _q2.setFromAxisAngle(_z, Math.random() * 6.28);
       _q.multiply(_q2);
       _p.copy(point).addScaledVector(normal, 0.014);
-      _s.setScalar(size);
+      _s.setScalar(size * (0.85 + Math.random() * 0.4)); // size variation: no two holes alike
       _m.compose(_p, _q, _s);
       mesh.setMatrixAt(i, _m);
       mesh.setColorAt(i, _c.set(TINT[material] || TINT.default));

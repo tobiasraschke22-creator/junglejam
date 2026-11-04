@@ -1,4 +1,4 @@
-// Dusk/night: weapon flashlight (one SpotLight parented to the camera, no shadows). Key L / touch LAMPE toggles.
+// Dusk/night: weapon flashlight (one SpotLight parented to the camera, no shadows). Key L toggles.
 import * as THREE from 'three';
 
 export function createFlashlight(ctx) {

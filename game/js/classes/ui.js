@@ -8,7 +8,6 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 
 export function createClassUI(K) {
   const ctx = K.ctx;
-  const touch = !!ctx.isTouch;
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -36,7 +35,7 @@ export function createClassUI(K) {
   const dEls = {};
   CLASS_ORDER.forEach((id, i) => {
     const c = CLASSES[id];
-    const b = el('button', 'cd-btn', `${c.icon}<span>${c.name}</span>${touch ? '' : `<small>Taste ${i + 1}</small>`}`);
+    const b = el('button', 'cd-btn', `${c.icon}<span>${c.name}</span><small>Taste ${i + 1}</small>`);
     b.type = 'button';
     b.addEventListener('click', () => select(id));
     row.appendChild(b); dEls[id] = b;
@@ -44,7 +43,7 @@ export function createClassUI(K) {
   death.appendChild(row);
   const note = el('div', 'cd-note', 'Gilt ab dem nächsten Einsatz');
   death.appendChild(note);
-  const now = el('button', 'cd-now', touch ? 'JETZT EINSTEIGEN' : 'JETZT EINSTEIGEN (Enter)'); now.type = 'button';
+  const now = el('button', 'cd-now', 'JETZT EINSTEIGEN (Enter)'); now.type = 'button';
   now.addEventListener('click', () => K.skipWait());
   death.appendChild(now);
 
@@ -134,7 +133,7 @@ export function createClassUI(K) {
       const showChip = pl.alive && !hidden && !!cls;
       chip.classList.toggle('on', showChip);
       if (showChip) {
-        const txt = ab.show ? `${touch ? '' : 'Z · '}${ab.text}` : (cls.ability ? '' : 'Keine Fähigkeit');
+        const txt = ab.show ? `Z · ${ab.text}` : (cls.ability ? '' : 'Keine Fähigkeit');
         const key = cls.id + '|' + txt + '|' + ab.ready;
         if (key !== chipKey) {
           chipKey = key;

@@ -1,7 +1,7 @@
 // Headless smoke test: serves game/, opens it in Chromium, collects console errors,
 // measures frames, optionally runs a script in the page, saves a screenshot.
 //
-// Usage: node game/tools/smoke.mjs [--mobile] [--seconds 6] [--query "d=hard&t=5"]
+// Usage: node game/tools/smoke.mjs [--seconds 6] [--query "d=hard&t=5"]
 //                                  [--shot out.png] [--eval "js expression run after start"]
 //                                  [--menu]   (do not autostart, screenshot the menu)
 import http from 'node:http';
@@ -19,7 +19,6 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
 const flag = (name) => args.includes('--' + name);
 
-const mobile = flag('mobile');
 const seconds = parseFloat(opt('seconds', '6'));
 const shot = opt('shot', null);
 const evalExpr = opt('eval', null);
@@ -38,9 +37,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const context = await browser.newContext(mobile
-  ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
-  : { viewport: { width: 1280, height: 720 } });
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const page = await context.newPage();
 const errors = [];
 const logs = [];

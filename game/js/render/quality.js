@@ -1,13 +1,10 @@
 // Picks a graphics preset and adapts the resolution at runtime when the frame rate drops.
 import { QUALITY } from '../config.js';
 
-export function pickQuality(setting, isTouch) {
+export function pickQuality(setting) {
   if (setting && setting !== 'auto' && QUALITY[setting]) return { key: setting, auto: false, ...QUALITY[setting] };
   const cores = navigator.hardwareConcurrency || 4;
-  const mem = navigator.deviceMemory || 4;
-  let key;
-  if (isTouch) key = cores >= 8 && mem >= 6 ? 'medium' : 'low';
-  else key = cores >= 6 ? 'high' : 'medium';
+  const key = cores >= 6 ? 'high' : 'medium';
   return { key, auto: true, ...QUALITY[key] };
 }
 
@@ -39,7 +36,7 @@ export function initFillRate(ctx) {
  * Dynamic resolution: the 3D view is rendered at a lower pixel ratio when the frame rate drops (the HUD is DOM and
  * stays sharp). Reacts within ~2 s (two 1 s windows below target), recovers slowly. Also caps the total pixel count.
  */
-export function createAdaptiveResolution(renderer, quality, isTouch = matchMedia('(pointer: coarse)').matches) {
+export function createAdaptiveResolution(renderer, quality) {
   const ceiling = () => pixelCeiling(quality);
   const minRatio = () => Math.max(0.5, ceiling() * 0.5);
   let ratio = renderer.getPixelRatio();
@@ -52,7 +49,7 @@ export function createAdaptiveResolution(renderer, quality, isTouch = matchMedia
   // first frame: honour the pixel cap (e.g. 1440p / 4K screens)
   if (ratio > ceiling() + 0.01) apply(ceiling());
   window.addEventListener('resize', () => { if (ratio > ceiling() + 0.01) apply(ceiling()); });
-  const target = isTouch ? 40 : 50;
+  const target = 50;
   return {
     get ratio() { return ratio; },
     update(dt) {
@@ -157,7 +154,7 @@ export function createGovernor(ctx, hooks) {
         perf.fps = frames / win;
         frames = 0; win = 0;
         if (cool > 0) { cool -= 1; return; }
-        const lowT = ctx.isTouch ? 28 : 45, highT = ctx.isTouch ? 50 : 57; // phones keep 28, desktop targets 60
+        const lowT = 45, highT = 57; // desktop targets 60
         if (perf.fps < lowT) { low++; high = 0; } else if (perf.fps > highT) { high++; low = 0; } else { low = 0; high = 0; }
         if (low >= 4) setLevel(perf.level + 1);
         else if (high >= 10 && perf.level > 0) setLevel(perf.level - 1);

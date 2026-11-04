@@ -14,7 +14,7 @@ import { createRigidWorld } from './rb/index.js';
 import { createVehicles } from './vehicles/index.js';
 import { createWeapons } from './weapons/index.js';
 import { createClasses } from './classes/index.js';
-import { createInput, isTouchDevice } from './input/index.js';
+import { createInput } from './input/index.js';
 import { createHUD } from './ui/hud.js';
 import { createPerfmon } from './ui/perfmon.js';
 import { createAudio } from './audio/index.js';
@@ -24,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
 
-// Show runtime errors on screen (the owner tests on a phone without dev tools).
+// Show runtime errors on screen (no dev tools needed).
 function showError(msg) {
   let box = document.getElementById('error-box');
   if (!box) {
@@ -85,10 +85,7 @@ function settingsQuery(s, autostart) {
   return '?' + q.toString();
 }
 
-const touch = isTouchDevice();
-$('controls-hint').innerHTML = touch
-  ? 'Linker Daumen: laufen · rechts wischen: umsehen · Knöpfe: schießen, zielen, springen, Granate'
-  : 'WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · Shift sprinten · C ducken · Leertaste springen · R nachladen · 1-3/Q Waffe · G Granate · Esc Pause · Realismus: Q/E lehnen, Tab Waffe, F nutzen';
+$('controls-hint').innerHTML = 'WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · Shift sprinten · C ducken · Leertaste springen · R nachladen · 1-3/Q Waffe · G Granate · Esc Pause · Realismus: Q/E lehnen, Tab Waffe, F nutzen';
 
 applyParamsToMenu();
 
@@ -128,10 +125,9 @@ async function start(settings) {
   try { localStorage.setItem('js-settings', JSON.stringify(settings)); } catch (e) { /* ignore */ }
   $('btn-play').disabled = true;
   $('loading').classList.remove('hidden');
-  if (touch) requestFullscreenLandscape();
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
-  const quality = pickQuality(settings.quality, touch);
+  const quality = pickQuality(settings.quality);
   const events = new Events();
   // map choice: swap the layout data before the height grid and the world are built
   if (settings.map === 'berlin') applyMap((await import('./maps/berlin/layout.js')).BERLIN);
@@ -142,7 +138,7 @@ async function start(settings) {
   ctx = {
     settings, quality, events, grid, physics,
     renderer: r.renderer, scene: r.scene, camera: r.camera, render: r,
-    time: 0, paused: false, isTouch: touch,
+    time: 0, paused: false,
   };
   if (TEST) {
     window.__game = ctx;
@@ -205,7 +201,7 @@ async function start(settings) {
   ctx.input.setActive(true);
 
   // Mouse look: pause when the lock is lost; a click on the game grabs the mouse again
-  // (also covers slow loads where the first lock request failed, and touch-screen laptops).
+  // (also covers slow loads where the first lock request failed).
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = ctx.input.desktop.locked;
@@ -213,10 +209,8 @@ async function start(settings) {
     wasLocked = locked;
   });
   ctx.renderer.domElement.addEventListener('click', () => {
-    if (!ctx.input.desktop.locked && !ctx.paused && !ctx.match.over && matchMedia('(any-pointer: fine)').matches) ctx.input.desktop.lock();
+    if (!ctx.input.desktop.locked && !ctx.paused && !ctx.match.over) ctx.input.desktop.lock();
   });
-  window.addEventListener('resize', checkOrientation);
-  checkOrientation();
 
   const clock = new THREE.Clock();
   const frame = () => {
@@ -285,16 +279,4 @@ function showEnd({ winner, score, tickets }) {
     .map((a) => `<tr class="${a.team}"><td>${a.isPlayer ? '<b>' + a.name + '</b>' : a.name}</td><td>${a.kills}</td><td>${a.deaths}</td></tr>`).join('');
   $('end-table').innerHTML = `<table><tr><th>Name</th><th>Abschüsse</th><th>Tode</th></tr>${rows}</table>`;
   setTimeout(() => $('end').classList.remove('hidden'), 1200);
-}
-
-// ------------------------------------------------------------------ mobile helpers
-function requestFullscreenLandscape() {
-  const el = document.documentElement;
-  const p = el.requestFullscreen?.({ navigationUI: 'hide' }) || el.webkitRequestFullscreen?.();
-  Promise.resolve(p).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
-}
-
-function checkOrientation() {
-  const portrait = touch && window.innerHeight > window.innerWidth;
-  $('rotate-hint').classList.toggle('hidden', !portrait);
 }

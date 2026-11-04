@@ -132,10 +132,9 @@ export function createWeapons(ctx) {
     vm.shot();
     fx.muzzleLight(_probe.copy(_origin).addScaledVector(_fwd, 1.1));
     // recoil: view kick (applied smoothly) + spread bloom
-    const touchK = ctx.input && ctx.input.isTouch ? 0.7 : 1;   // touch players cannot pull recoil down as precisely
-    const kick = w.recoil * (ctx.settings.realism === 'tactical' ? 1.4 : 1) * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase) * touchK;
+    const kick = w.recoil * (ctx.settings.realism === 'tactical' ? 1.4 : 1) * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase);
     st.pending += kick;
-    pl.yaw += (Math.random() - 0.5) * w.recoil * 0.55 * touchK;
+    pl.yaw += (Math.random() - 0.5) * w.recoil * 0.55;
     st.heat = Math.min(w.spread * 2.5, st.heat + w.spread * 0.4);
     st.sinceShot = 0;
     if (a.mag <= 0 && a.reserve > 0) st.autoReload = 0.35;
@@ -267,7 +266,7 @@ export function createWeapons(ctx) {
     }
 
     // --- inspect (key I, desktop): only while idle; any action cancels it smoothly
-    const idle = !busy && !st.reloading && !pl.sprinting && !inp.fire && !inp.aim && !inp.reload && !inp.grenade && ctx.input && !ctx.input.isTouch;
+    const idle = !busy && !st.reloading && !pl.sprinting && !inp.fire && !inp.aim && !inp.reload && !inp.grenade && ctx.input;
     if (st.inspectReq) { st.inspectReq = false; if (idle && st.inspectT < 0 && !pl.vehicle) st.inspectT = 0; else st.inspectT = -1; }
     if (st.inspectT >= 0) {
       st.inspectT += dt;
@@ -381,7 +380,7 @@ export function createWeapons(ctx) {
     get loadout() { return loadout; },
     /** Ammo state of the player's weapons ({ id: { mag, reserve } }) for class abilities / HUD. */
     ammo,
-    /** Earned artillery strike state for the HUD / touch button. */
+    /** Earned artillery strike state for the HUD. */
     special() { return art.info(); },
     fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },
     explode: gren.explode,
