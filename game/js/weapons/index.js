@@ -42,7 +42,7 @@ export function createWeapons(ctx) {
     swPhase: 0, sw: 0, swTo: 'rifle', lower: 0,
     aimT: 0, scopeA: 0, spread: 0.02, heat: 0, sinceShot: 9,
     pending: 0, debt: 0, throwT: -1, throwDone: false, meleeT: -1, meleeDone: false, meleeCd: 0, meleeReq: false,
-    sprintT: 0, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
+    sprintT: 0, useT: -1, useP: -1, prevUse: false, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
   };
   const muzzleW = new THREE.Vector3();
   // shared state for player-update.js / player-actions.js (W.loadout changes with the class at every spawn)

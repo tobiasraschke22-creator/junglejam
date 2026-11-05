@@ -1,5 +1,6 @@
 // Procedural locomotion + torso + head animation for BotBody (transform maths only: no meshes, no materials).
 import { DIM } from './body-geo.js';
+import { extraStep } from './body-extra.js';
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -22,10 +23,12 @@ export function gaitStep(b, dt, bot) {
   b.airW += ((bot.onGround ? 0 : 1) - b.airW) * Math.min(1, dt * (bot.onGround ? 12 : 22));
   // landing dip: remember the fall speed while airborne, kick a decaying dip on touchdown
   if (!bot.onGround) b.fallVy = bot.velocity.y;
-  else if (b.wasAir) b.landDip = Math.min(1, Math.max(b.landDip, -b.fallVy / 9));
+  else if (b.wasAir) b.landTgt = Math.min(1, Math.max(b.landTgt, -b.fallVy / 9));
   b.wasAir = !bot.onGround;
-  b.landDip *= Math.exp(-dt * 9);
+  b.landTgt *= Math.exp(-dt * 6);                                                   // slower release: a soft settle
+  b.landDip += (b.landTgt - b.landDip) * Math.min(1, dt * 26);                      // eased onset instead of a pop
   b.phase += dt * b.spd * (1.35 - 0.2 * b.sprintW);
+  extraStep(b, dt, bot);
   return clamp(b.spd / 2, 0, 1);                             // 0 idle .. 1 moving
 }
 
@@ -64,14 +67,14 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const lt = clamp((bot.leanOffset.x * rx + bot.leanOffset.z * rz) / 0.4, -1, 1);
   b.leanV += (lt - b.leanV) * Math.min(1, dt * 10);
   const l = b.leanV;
-  b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.03, 0);
+  b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.03 - b.revW * 0.12, 0);
   b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 + sinP * 0.04 * moving);
 
   const lean = b.lean += ((sp * 0.22 + c * 0.22) - b.lean) * Math.min(1, dt * 7);
-  const breathe = Math.sin(b.t * 1.7 + bot.id) * 0.012;
+  const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(
-    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.28 * b.flinchFB + b.landDip * 0.2,
+    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.28 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
     sinP * 0.07 * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.1,
     -l * 0.3 + b.flinchSide * fs * 0.2 - side * 0.05,
   );

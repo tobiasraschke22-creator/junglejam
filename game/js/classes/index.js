@@ -118,6 +118,8 @@ export function createClasses(ctx) {
     get playerClass() { return ctx.player && ctx.player.classId || K.pending; },
     defs: CLASSES, order: CLASS_ORDER, revive: K.revive, heal: K.heal, eng: K.eng,
     get ui() { return ui; },
+    /** True while the player holds the revive key on a casualty (kneel + chest-press pose). */
+    revivingNow: () => K.reviveT > 0,
     setPending: K.setPending,
     loadout: loadoutOf,
     assignBot: duty.assignBot,

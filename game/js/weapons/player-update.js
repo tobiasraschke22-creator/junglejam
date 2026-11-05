@@ -185,7 +185,11 @@ export function createPlayerUpdate(W) {
     }
     gren.applyShake(dt, cam);
 
-    // --- viewmodel
+    // --- viewmodel (use-key reach: starts on the key edge, runs 0.45 s)
+    if (inp.use && !st.prevUse) st.useT = 0;
+    st.prevUse = inp.use;
+    if (st.useT >= 0) { st.useT += dt; if (st.useT > 0.45) st.useT = -1; }
+    st.useP = st.useT >= 0 ? st.useT / 0.45 : -1;
     st.sprintT += ((pl.sprinting && pl.moving && st.sinceShot > 0.3 ? 1 : 0) - st.sprintT) * Math.min(1, dt * 7);
     vm.setHidden(scoped);
     flash.update(dt, scoped);
@@ -198,6 +202,7 @@ export function createPlayerUpdate(W) {
       lower: st.lower, throwP: st.throwT >= 0 ? st.throwT / THROW_TIME : -1, meleeP: st.meleeT >= 0 ? st.meleeT / MELEE_TIME : -1,
       lookX: inp.lookX, lookY: inp.lookY, bobT: pl.bobTime, bobAmt: pl.bobAmount,
       onGround: pl.onGround, vy: pl.velocity.y, landKick: pl.landKick,
+      grab: clamp(pl.ledgeT / 0.3, 0, 1), exert: pl.exertion, reviving: ctx.classes?.revivingNow?.() || false, useP: st.useP,
       loaded: a.mag > 0 || (st.reloading && st.rt / st.rdur > 0.6),
       aspect: cam.aspect, fov: st.fov,
     });

@@ -1,6 +1,7 @@
 // Pooled soft-point particle system (one draw call per blend mode). Struct-of-arrays, no per-frame
 // allocation. Particles are swap-removed so the live ones always occupy [0, n).
 import * as THREE from 'three';
+import { blastPush } from './blast-push.js';
 
 export const F_GROUND = 1;   // stop when hitting the terrain
 export const F_FLUTTER = 2;  // leaf-like sideways wobble
@@ -150,6 +151,9 @@ export class Particles {
     this.grav[i] = grav; this.drag[i] = drag; this.flags[i] = flags;
     this.attrSeedDirty = true;
   }
+
+  /** Explosion pressure: shove the live particles away from (x, y, z). */
+  blast(x, y, z, radius, power) { return blastPush(this.pos, this.vel, this.n, null, x, y, z, radius, power); }
 
   _copy(dst, src) {
     const d = dst * 3, s = src * 3;

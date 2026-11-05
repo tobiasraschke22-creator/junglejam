@@ -160,6 +160,7 @@ export function createEffects(ctx) {
     explosion(pos, radius, water) {
       const k = Math.max(0.5, radius / 7.5);
       const g = heightAt(pos.x, pos.z);
+      normal.blast(pos.x, pos.y, pos.z, radius, 7 * k);       // pressure wave moves the dust / smoke already in the air
       glow(_t.set(pos.x, pos.y + 1.2, pos.z), 110 * k, 3.4, 0xffb070, 24 * k);
       rings.add(_t.set(pos.x, Math.max(g, pos.y - 0.3) + 0.12, pos.z), radius);
       if (water) {

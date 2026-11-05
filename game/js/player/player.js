@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Actor } from '../core/actor.js';
 import { PLAYER, MAP } from '../config.js';
 import { Parachute } from './parachute.js';
+import { updateLedge } from './ledge.js';
 
 const GROUND_ACCEL = 55;
 const AIR_ACCEL = 10;
@@ -19,7 +20,7 @@ export class Player extends Actor {
     super({ ...opts, isPlayer: true });
     this.bobTime = 0;
     this.bobAmount = 0;
-    this.landKick = 0;
+    this.landKick = 0; this.landView = 0; this.ledgeT = 0; this.exertion = 0;
     this.moveSpeedMul = 1;   // weapons system may lower this while aiming
     this.sprinting = false;
     this.moving = false;
@@ -130,7 +131,9 @@ export class Player extends Actor {
 
     const wasGround = this.onGround;
     const fallSpeed = v.y;
+    const y0 = this.position.y;
     ctx.physics.moveBody(this, dt);
+    updateLedge(this, wasGround, y0, v.y, dt, this.stamina);
     this.updateLean(dt, ctx, real ? input.lean : 0);
     if (!wasGround && this.onGround && fallSpeed < -4) {
       this.landKick = Math.min(0.12, -fallSpeed * 0.012);
@@ -161,7 +164,8 @@ export class Player extends Actor {
     this.bobAmount += (bobTarget - this.bobAmount) * Math.min(1, dt * 8);
     this.bobTime += dt * (6 + hsp * 1.1);
     this.landKick *= Math.exp(-dt * 10);
-    const bobY = Math.sin(this.bobTime * 2) * 0.035 * this.bobAmount - this.landKick;
+    this.landView += (this.landKick - this.landView) * Math.min(1, dt * 28);   // soft onset instead of a hard pop
+    const bobY = Math.sin(this.bobTime * 2) * 0.035 * this.bobAmount - this.landView;
     const bobX = Math.cos(this.bobTime) * 0.025 * this.bobAmount;
 
     this.eyePosition(_eye);

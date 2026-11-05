@@ -2,6 +2,7 @@
 // inside the existing tile meshes, so no extra draw calls), leaves burst as particles, palms sway
 // hard once, destroyed bushes stop hiding players.
 import * as THREE from 'three';
+import { blastPush } from '../weapons/blast-push.js';
 
 const CELL = 8;
 const SHRINK = 0.28;   // seconds until a plant is gone
@@ -46,8 +47,11 @@ export function createLeafParticles(ctx) {
     pts.visible = true;
   }
 
+  /** Explosion pressure on the leaves already in the air. */
+  const blast = (x, y, z, R, power) => { if (pts.visible) { blastPush(pos, vel, N, life, x, y, z, R, power); active = Math.max(active, 1.2); } };
+
   return {
-    burst,
+    burst, blast,
     update(dt) {
       if (!pts.visible) return;
       active -= dt;
@@ -93,6 +97,7 @@ export function createPlantFx(ctx, veg, particles) {
 
   function onExplosion(e) {
     const p = e.position, R = e.radius ?? 5;
+    particles.blast(p.x, p.y, p.z, R, 9);
     // undergrowth
     const reach = R * 0.95;
     const x0 = Math.floor((p.x - reach - 1) / CELL), x1 = Math.floor((p.x + reach + 1) / CELL);

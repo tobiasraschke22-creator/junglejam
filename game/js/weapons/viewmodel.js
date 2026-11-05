@@ -11,6 +11,7 @@ import { buildSmg, buildCarbine } from './models-class.js';
 import { buildRpg } from './models-rpg.js';
 import { newAnim, reset, rifleReload, sniperReload, pistolReload, rpgReload, inspectAnim } from './reloadanim.js';
 import { animateParts, animateHands } from './viewmodel-parts.js';
+import { motion, newMotion, LAND } from './viewmodel-motion.js';
 
 const S = 0.25;
 const TAN_BASE = Math.tan((75 * Math.PI) / 360);
@@ -75,7 +76,7 @@ export function createViewmodel(ctx) {
     swayX: 0, swayY: 0, swayPX: 0, swayPY: 0,
     kz: 0, kzv: 0, kr: 0, krv: 0, krz: 0, krzv: 0,
     sprint: 0, fov: 75, shade: 1,
-    ld: 0, ldv: 0, prevLand: 0, meleeAlt: 1, prevMelee: -1, insp: 0, inspP: 0, strafe: 0, drawT: 0,
+    ld: 0, ldv: 0, prevLand: 0, meleeAlt: 1, prevMelee: -1, insp: 0, inspP: 0, strafe: 0, drawT: 0, ...newMotion(),
   };
   let cur = models.rifle;
   const hands = { st, rig, throwRig, handGrenade, knifeRig };
@@ -179,10 +180,11 @@ export function createViewmodel(ctx) {
       // strafe lean: the weapon rolls against the movement direction
       st.strafe += ((s.strafe || 0) - st.strafe) * Math.min(1, dt * 7);
       // landing dip: spring kicked by the landing impulse
-      if (s.landKick > st.prevLand + 0.004) st.ldv -= s.landKick * 4.5;
+      if (s.landKick > st.prevLand + 0.004) st.ldv -= s.landKick * LAND.impulse;
       st.prevLand = s.landKick;
-      [st.ld, st.ldv] = spring(st.ld, st.ldv, 150, 11, dt);
-      const breathe = Math.sin(st.t * 1.7) * 0.0025;
+      [st.ld, st.ldv] = spring(st.ld, st.ldv, LAND.k, LAND.c, dt);
+      const M = motion(st, s, dt), breathe = M.breath;
+      st.breathAmp = M.breathAmp;
       const air = s.onGround ? 0 : Math.max(-0.04, Math.min(0.04, -s.vy * 0.005));
 
       // base pose: hip -> ads
@@ -213,15 +215,15 @@ export function createViewmodel(ctx) {
       }
 
       x += bobX + st.swayPX * 0.4 + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
-      y += bobY + breathe + st.swayPY * 0.3 + st.ld + air + A.py;
+      y += bobY + breathe + st.swayPY * 0.3 + st.ld + air + A.py + M.rigY;
       z += -st.kz + A.pz;
-      rx += sx + st.kr + A.rx + air * 2 + bobRx + st.ld * -1.6;
+      rx += sx + st.kr + A.rx + air * 2 + bobRx + st.ld * -1.6 + M.rigRx + M.breath * 6;
       ry += sy + A.ry + bobRy;
       rz += st.krz + A.rz + st.swayY * 0.4 + bobRz - st.strafe * 0.04 * (1 - aim * 0.7);
       rig.position.set(x, y, z);
       rig.rotation.set(rx, ry, rz);
 
-      animateParts(cur, models, A, s, aim, dt);   // moving parts (viewmodel-parts.js)
+      animateParts(cur, models, A, s, aim, dt, M);   // moving parts (viewmodel-parts.js)
       animateHands(hands, s, xMul);              // grenade throw + knife slash
 
       // muzzle flash
@@ -232,5 +234,7 @@ export function createViewmodel(ctx) {
       return st.flashT > 0;
     },
     get flashOn() { return st.flashT > 0; },
+    get breathAmp() { return st.breathAmp; },
+    get landDip() { return st.ld; },
   };
 }

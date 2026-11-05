@@ -80,7 +80,7 @@ export class BotBody {
     this.flinch = 0; this.flinchS = 0; this.flinchSide = 1; this.flinchFB = 1;   // flinchFB: +1 hit from the front (snap back), -1 from behind
     this.fireHold = 0;
     this.spd = 0; this.fwdS = 0; this.sideS = 0; this.sprintW = 0; this.airW = 0;  // smoothed locomotion
-    this.fallVy = 0; this.wasAir = false; this.landDip = 0;
+    this.fallVy = 0; this.wasAir = false; this.landDip = 0; this.landTgt = 0; this.exert = 0; this.breathPh = 0; this.breathAmp = 0.012; this.revW = 0;
     this.leanV = 0; this.headYaw = 0; this.headPitch = 0; this.headRoll = 0;
     this.look = new Float32Array(3);            // head yaw / pitch / roll, read by ai/instancing.js (shader turns the head vertices)
     this.crouch = 0;
@@ -152,7 +152,7 @@ export class BotBody {
     this.tilt.rotation.set(0, 0, 0);
     this.tilt.position.set(0, 0, 0);
     this.recoil = 0; this.flinch = 0; this.flinchS = 0; this.throwT = -1; this.fireHold = 0;
-    this.spd = 0; this.sprintW = 0; this.airW = 0; this.landDip = 0; this.leanV = 0;
+    this.spd = 0; this.sprintW = 0; this.airW = 0; this.landDip = 0; this.landTgt = 0; this.exert = 0; this.revW = 0; this.leanV = 0;
     this.look.fill(0); this.headYaw = this.headPitch = this.headRoll = 0;
     this.root.visible = true;
   }

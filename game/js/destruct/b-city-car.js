@@ -2,6 +2,7 @@
 // car on fire and it burns out to a black wreck (no explosion). A real blast flips it as a rigid body (pushable wreck).
 import * as THREE from 'three';
 import { groundRange, tint } from './util.js';
+import { makeWobble } from './car-wobble.js';
 
 const DARK = { r: 0.05, g: 0.05, b: 0.055 };
 // real-world parked-car colours: silver, white, black, taxi cream, dark blue/green/red, brown, grey (muted, not toy-bright)
@@ -33,6 +34,7 @@ export function buildCar(S, p, rnd) {
   const cell = S.cell(obj, all, { fixed: { at: [0, 0.75, 0], half: [2.15, 0.75, 0.92] }, handler: hs, material: 'metal' });
   void cell;
   const pos = () => obj.toWorld(0, 1.0, 0);
+  const kick = makeWobble(S, obj, all, hs);
 
   function shatter(dir, attacker) {
     if (hs.glassGone) return;
@@ -76,7 +78,7 @@ export function buildCar(S, p, rnd) {
     if (blast && amount >= 38) { shatter(dir, attacker); if (hs.state === 0) ignite(); flip(dir, attacker); return; }
     hs.hp -= amount;
     if (point && !blast) S.fx.sparks(point.x, point.y, point.z, 3);
-    if (!blast) S.sound('metal_hit', point);
+    if (!blast) { S.sound('metal_hit', point); kick(dir, Math.min(2, 0.6 + amount * 0.03)); }
     if (hs.hp < 190) shatter(dir, attacker);
     if (hs.hp < 80 && hs.state === 0) ignite();
     if (hs.hp <= -60 && hs.state === 1) burnOut();

@@ -61,8 +61,10 @@ export function poseArms(b, dt, bot) {
     else if (p < 0.5) { const q = p / 0.5; _g.lerp(_h.set(0.3, 0.98, 0.14), q * q * (3 - 2 * q)); }
     else { const q = (p - 0.5) / 0.5; _g.copy(_h.set(0.3, 0.98, 0.14)).lerp(_w.set(0.2, 0.5, -0.7), Math.min(1, q * 2)); }
   }
+  if (b.revW > 0.01) _g.lerp(_h.set(0.07, 0.02 + Math.sin(b.t * 6.5) * 0.025, -0.42), b.revW);   // medic: hands press the chest
   b._solveArm(1, 1, _g);
   if (rl > 0) reloadHand(_g, Math.min(1, rl), grip, wp);
   else _g.set(grip.left[0], grip.left[1], grip.left[2]).applyQuaternion(wp.quaternion).add(wp.position);
+  if (b.revW > 0.01) _g.lerp(_h.set(-0.04, 0.02 + Math.sin(b.t * 6.5) * 0.025, -0.42), b.revW);
   b._solveArm(0, -1, _g);
 }

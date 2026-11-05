@@ -6,6 +6,7 @@ import { buildTank } from './tank-model.js';
 import { MASS, HULL, makeContacts, chassisStep } from './tank-chassis.js';
 import { HULL_BOXES, footprintTop, onTerrainChanged } from './tank-ground.js';
 import { TankCombat, MAX_HP } from './tank-combat.js';
+import { poseDriver } from './driver-pose.js';
 import { mixin } from '../core/mixin.js';
 
 export { MAX_HP };
@@ -93,6 +94,7 @@ export class Tank {
       this.trackSnd -= dt;
       if (this.trackSnd <= 0) { this.trackSnd = Math.max(0.12, 0.5 - this.speed * 0.035); ctx.audio.play('tank_tracks', this.body.position, { volume: Math.min(1, 0.4 + this.speed / 10) }); }
     }
+    poseDriver(this, dt);
     // flipped and stuck: right it after a while
     if (this._upV.y < 0.25 && this.speed < 1.5) { this.flipT += dt; if (this.flipT > 4) this.rightIt(); } else this.flipT = 0;
   }

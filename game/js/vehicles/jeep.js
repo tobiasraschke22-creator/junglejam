@@ -5,6 +5,7 @@ import { buildJeep, charModel, MOUNTS, WHEEL_R } from './jeep-model.js';
 import { REST, MASS, MAX_SPEED, HULL, MAX_HP } from './jeep-consts.js';
 import { JeepDrive } from './jeep-drive.js';
 import { mixin } from '../core/mixin.js';
+import { poseDriver } from './driver-pose.js';
 
 export { MAX_HP } from './jeep-consts.js';
 
@@ -159,6 +160,7 @@ export class Jeep {
       w.spin += (w.grounded ? w.vf : this.fwdSpeed) / WHEEL_R * dt;
       wh.userData.spin.rotation.x = w.spin;
     }
+    poseDriver(this, dt);
     const c = this.collider;
     if (c && !this.wreck || (c && this.wreck && b.sleepState !== 2)) {
       const off = _off.set(0, HULL.oy, 0).applyQuaternion(_q);
