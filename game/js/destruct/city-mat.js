@@ -49,7 +49,7 @@ export function createCity(ctx, m) {
   Object.assign(MATS, {
     plaster: { snd: 'stone_break', dust: [0.8, 0.77, 0.7], frag: 2 },
     brick: { snd: 'stone_break', dust: [0.62, 0.42, 0.34], frag: 3 },
-    glass: { snd: 'metal_hit', dust: [0.82, 0.9, 0.95], frag: 2 },
+    glass: { snd: 'glass_break', dust: [0.82, 0.9, 0.95], frag: 2 },
     cmetal: MATS.metal,
   });
   for (const k of CITY_REGION_POOLS) if (!REGION_POOLS.includes(k)) REGION_POOLS.push(k);

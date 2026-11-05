@@ -62,7 +62,7 @@ export function createRevive(K) {
       const m = ctx.match;
       if (medic) {
         medic.revives = (medic.revives || 0) + 1;
-        if (ctx.settings.mode !== 'sandbox') {
+        if (ctx.settings.mode !== 'sandbox' && ctx.settings.mode !== 'capture') {
           m.score[medic.team] += REVIVE.score;
           if (m.score[medic.team] >= m.scoreLimit) m.end();
         }

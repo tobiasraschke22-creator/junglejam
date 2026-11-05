@@ -9,6 +9,7 @@ export function installTestHooks(ctx) {
       ctx.ai.update(step);
       ctx.weapons.update(step);
       ctx.classes.update(step);
+      ctx.gameplay?.update(step);
       ctx.destruct.update(step);
       ctx.rb.update(step);
       ctx.levolution?.update(step);

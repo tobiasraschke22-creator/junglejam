@@ -105,6 +105,18 @@ export function createWeapons(ctx) {
     special() { return art.info(); },
     fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },
     explode: gren.explode,
+    /** Fill every weapon to a full magazine and full reserve (supply crate, kill-streak reward). True if anything was missing. */
+    refillAmmo() {
+      const rk = ctx.settings.realism === 'tactical' ? 0.6 : 1;
+      let missing = false, curMissing = false;
+      for (const id of ORDER) {
+        const mag = WEAPONS[id].mag, res = Math.round(WEAPONS[id].reserve * rk), a = ammo[id];
+        if (a.mag < mag || a.reserve < res) { missing = true; if (id === st.id) curMissing = true; }
+        a.mag = mag; a.reserve = Math.max(a.reserve, res);
+      }
+      if (curMissing) st.reloading = false;
+      return missing;
+    },
     hudInfo() {
       const w = WEAPONS[st.id], a = ammo[st.id];
       const pl = ctx.player;

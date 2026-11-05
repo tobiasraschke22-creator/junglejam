@@ -39,7 +39,8 @@ export class PhysicsRay {
     return { distance: hit.t, point, normal, type: hit.type, collider: hit.collider || null, actor: hit.actor || null, part: hit.part || null };
   }
 
-  /** True if nothing (terrain/colliders) blocks the segment a->b. Actors are ignored. */
+  /** True if nothing (terrain/colliders) blocks the segment a->b. Actors are ignored. Intact window panes do not
+   *  block the view (they can be shot out; bullets break them and go on). */
   lineOfSight(a, b, filter) {
     _d.subVectors(b, a);
     const len = _d.length();
@@ -47,7 +48,7 @@ export class PhysicsRay {
     _d.divideScalar(len);
     const ox = a.x, oy = a.y, oz = a.z;
     if (this._rayTerrain(ox, oy, oz, _d.x, _d.y, _d.z, len) !== null) return false;
-    return !this._rayColliders(ox, oy, oz, _d.x, _d.y, _d.z, len, filter);
+    return !this._rayColliders(ox, oy, oz, _d.x, _d.y, _d.z, len, filter ? (c) => notGlass(c) && filter(c) : notGlass);
   }
 
   _rayTerrain(ox, oy, oz, dx, dy, dz, maxDist) {
@@ -111,6 +112,7 @@ export class PhysicsRay {
 
 // ------------------------------------------------------------------ helpers
 const _d = new THREE.Vector3();
+const notGlass = (c) => !(c.data && c.data.material === 'glass');
 
 function rayBox(ox, oy, oz, dx, dy, dz, c, maxT) {
   // into box local space (yaw only)

@@ -16,6 +16,7 @@ export class Match {
     this.mode = ctx.settings.mode || 'tdm';
     // Conquest: flags + tickets decide the match instead of the kill score
     this.conquest = null;
+    if (this.mode === 'capture') this.scoreLimit = 5;        // Gefangennahme: points come from captures only (gameplay/capture.js)
     if (this.mode === 'conquest') {
       this.conquest = new Conquest(this);
       this.scoreLimit = Infinity;
@@ -89,10 +90,11 @@ export class Match {
     victim.deaths++;
     victim.die(info);
     victim.respawnTimer = MATCH.respawnDelay + (this.ctx.settings.realism === 'tactical' ? 4 : 0);
+    const scoring = this.mode !== 'capture';
     if (killer && killer !== victim) {
       killer.kills++;
-      this.score[killer.team]++;
-    } else if (this.ctx.settings.mode !== 'sandbox' && !info?.noScore) {
+      if (scoring) this.score[killer.team]++;
+    } else if (this.ctx.settings.mode !== 'sandbox' && !info?.noScore && scoring) {
       // suicide: point for the other team (not in the sandbox, which keeps no score)
       this.score[victim.team === 'A' ? 'B' : 'A']++;
     }

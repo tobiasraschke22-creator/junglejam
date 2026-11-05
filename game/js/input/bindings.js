@@ -31,6 +31,10 @@ export const ACTIONS = [
   { id: 'ability', label: 'Klassenfähigkeit', sec: 3, def: 'KeyZ' },
   { id: 'special', label: 'Spezial (Artillerie)', sec: 3, def: 'KeyB' },
   { id: 'lamp', label: 'Taschenlampe', sec: 3, def: 'KeyL' },
+  { id: 'charge', label: 'Sprengladung setzen', sec: 1, def: 'KeyT' },
+  { id: 'orderAttack', label: 'Befehl: Angriff', sec: 3, def: 'Digit5' },
+  { id: 'orderCover', label: 'Befehl: Deckung', sec: 3, def: 'Digit6' },
+  { id: 'orderRally', label: 'Befehl: Sammeln', sec: 3, def: 'Digit7' },
   { id: 'pause', label: 'Pause', sec: 3, def: 'Escape' },
 ];
 

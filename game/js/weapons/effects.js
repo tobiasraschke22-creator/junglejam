@@ -110,6 +110,7 @@ export function createEffects(ctx) {
       }
     },
   };
+  IMPACT.glass = (p, n) => { sparks(p, n, 6, 5); dustPuff(p, n, 1, 0.25, C.mist, 1); };   // window pane shot out (Ausbaustufe 7 E5)
   IMPACT.grass = IMPACT.leaf;
   IMPACT.mud = IMPACT.dirt;
   IMPACT.rock = IMPACT.stone;

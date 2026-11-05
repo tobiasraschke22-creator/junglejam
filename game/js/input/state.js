@@ -21,6 +21,8 @@ export function createInputState() {
     special: false,    // edge: call in the earned special (artillery strike; B key)
     lamp: false,       // edge: flashlight toggle (L key LAMPE)
     ability: false,    // edge: class ability (Z key FÄHIGKEIT) – js/classes
+    charge: false,     // edge: place an explosive charge (T key) – js/gameplay
+    order: 0,          // edge: team command 1 Angriff, 2 Deckung, 3 Sammeln (keys 5-7) – js/gameplay
     lean: 0,           // realism: -1 lean left, +1 lean right (held; default Q/E)
     realism: false,    // set by main.js (settings.realism === 'tactical'): Q/E lean, Tab = next weapon, F = use
     useHeld: false,    // held: E/F key (revive / repair)
@@ -40,4 +42,6 @@ export function endFrame(s) {
   s.special = false;
   s.ability = false;
   s.lamp = false;
+  s.charge = false;
+  s.order = 0;
 }

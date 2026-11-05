@@ -14,6 +14,7 @@ import { createBotRenderer } from './instancing.js';
 import { createBotLights } from './botlights.js';
 import { createNavQueue } from './nav-queue.js';
 import { createTowerNav } from './nav-tower.js';
+import { createOrders } from './orders.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -105,6 +106,7 @@ export function createAI(ctx) {
   S.hazards = createHazards(S);
   S.botRender = createBotRenderer(S, material);
   S.objective = ctx.match.conquest ? createObjective(S) : null;
+  S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;

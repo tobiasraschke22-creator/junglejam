@@ -31,6 +31,7 @@ export class Player extends Actor {
     this.lean = 0;           // realism: current lean -1..1 (smoothed)
     this.leanRoll = 0;       // camera roll in radians
     this._lookPend = 0;
+    this.carrying = null;    // capture mode: the prisoner on the back (gameplay/capture.js)
   }
 
   spawn(x, y, z, yaw) {
@@ -81,7 +82,7 @@ export class Player extends Actor {
     // --- movement
     const mx = input.moveX, my = input.moveY;
     const mlen = Math.min(1, Math.hypot(mx, my));
-    this.sprinting = input.sprint && my > 0.3 && !this.crouching && !input.aim;
+    this.sprinting = input.sprint && my > 0.3 && !this.crouching && !input.aim && !this.carrying;
     if (real) {
       if (this.staminaLock && this.stamina > 0.25) this.staminaLock = false;
       if (this.staminaLock) this.sprinting = false;
@@ -94,6 +95,7 @@ export class Player extends Actor {
     if (this.inWater) speed *= 0.6;
     speed *= this.moveSpeedMul;
     if (real) speed *= 0.7;
+    if (this.carrying) speed *= 0.72;
 
     this.flatForward(_f);
     this.flatRight(_r);
@@ -192,6 +194,7 @@ export class Player extends Actor {
   updateDeathCam(dt, ctx) {
     this.deathTime += dt;
     const cam = ctx.camera;
+    if (ctx.gameplay && ctx.gameplay.spectator.drive(this, dt)) return;   // after the death cam: watch a living teammate
     // camera sinks to the ground and tilts, then looks at the killer
     const t = Math.min(1, this.deathTime * 1.5);
     const groundY = ctx.physics.heightAt(this.position.x, this.position.z);

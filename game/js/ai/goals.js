@@ -32,6 +32,8 @@ export function elevatedY(S, x, y, z) {
 export function pickGoal(bot, S) {
   const D = bot.diff, now = S.time;
   const px = bot.position.x, pz = bot.position.z;
+  const od = S.orders && S.orders.goalFor(bot);                 // player's team command (keys 5-7), see orders.js
+  if (od) { setGoal(bot, od.x, od.z, od.mode, S, od.y); return; }
   if (S.objective && bot.role === 'rifle' && S.objective.pickGoal(bot)) return;         // conquest: play the objective
   // sniper: go to a nest
   if (bot.role === 'sniper') {
@@ -101,7 +103,7 @@ export function patrol(bot, dt, S) {
     pickGoal(bot, S);
   }
   const contact = S.contact[bot.team];
-  const urgent = bot.goalMode === 'flank' || bot.goalMode === 'contact' || (contact && S.time - contact.t < 10);
+  const urgent = bot.goalMode === 'flank' || bot.goalMode === 'contact' || bot.goalMode === 'orderAttack' || (contact && S.time - contact.t < 10);
   const speed = urgent ? SPRINT * 0.92 : WALK * 1.2;
   const arrived = navTo(bot, bot.gx, bot.gz, speed, S, 2.2, bot.goalMode === 'follow', bot.gy);
   if (arrived) {
@@ -111,6 +113,7 @@ export function patrol(bot, dt, S) {
     bot.holdYaw = SPAWN_YAW[bot.team] + (Math.random() - 0.5) * 1.0;
     bot.holdCrouch = nest || (Math.random() < 0.15 + D.accuracy * 0.35);
     if (bot.goalMode === 'flank') { bot.flanker = false; bot.holdT = 0.5; }
+    if (S.orders) S.orders.onArrive(bot);
   }
 }
 

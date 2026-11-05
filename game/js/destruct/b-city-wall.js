@@ -69,7 +69,7 @@ export function makeRunner(B) {
       const sill = win ? (B.plat ? 0.95 : 0.9) : 0, top = win ? (B.plat ? 2.3 : 2.45) : (op.kind === 'door' ? 2.25 : 2.1);
       const item = { lintel: mk(a, b, top, HW, 'lintel'), sill: win ? mk(a, b, 0, sill, 'sill') : null };
       if (win && fa) {
-        const g = mk(a + 0.03, b - 0.03, sill + 0.03, top - 0.03, 'glass', 'cglass', 'glass', 8, 'wood', true);
+        const g = mk(a + 0.03, b - 0.03, sill + 0.03, top - 0.03, 'glass', 'cglass', 'glass', 8, 'glass', true);
         if (g) g.noShade = true;
         B.decor?.window(o, k, a, b, sill, top, grp());
       }

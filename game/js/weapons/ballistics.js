@@ -9,7 +9,7 @@ const _near = new THREE.Vector3();
 const _back = new THREE.Vector3();
 const _pen = new THREE.Vector3();
 const _ip = new THREE.Vector3();   // impulse application point (mostly at the body centre to avoid wild spin)
-const PEN_MATERIAL = new Set(['wood', 'bamboo', 'leaf', 'thatch', 'grass', 'palm']);
+const PEN_MATERIAL = new Set(['wood', 'bamboo', 'leaf', 'thatch', 'grass', 'palm', 'glass']);
 const FLASH_SIZE = { rifle: 0.7, sniper: 1.0, pistol: 0.5 };
 const HOLE_SIZE = { rifle: 0.085, sniper: 0.12, pistol: 0.07 };
 

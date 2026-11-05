@@ -16,6 +16,7 @@ import { warmUp } from './render/warmup.js';
 import { createVehicles } from './vehicles/index.js';
 import { createWeapons } from './weapons/index.js';
 import { createClasses } from './classes/index.js';
+import { createGameplay } from './gameplay/index.js';
 import { createInput } from './input/index.js';
 import { createHUD } from './ui/hud.js';
 import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
@@ -108,6 +109,7 @@ async function start(settings) {
   ctx.ai.createBots(sandbox ? { A: 0, B: 0 } : { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
   if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
+  ctx.gameplay = createGameplay(ctx);     // streak rewards, charges, supply crates, team commands, spectator, capture mode
   ctx.hud = createHUD(ctx);
   ctx.perfmon = createPerfmon(ctx);
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
@@ -160,6 +162,7 @@ function tick(dt) {
     c.ai.update(dt); pm.t();
     c.weapons.update(dt); pm.t();
     c.classes.update(dt);
+    c.gameplay.update(dt);
     c.destruct.update(dt); pm.t();
     c.rb.update(dt); pm.t();
     c.vehicles.update(dt); pm.t();
