@@ -74,14 +74,6 @@ export function gebirgeHeight(x, z) {
   return h > 52 ? 52 + (h - 52) * 0.5 : h;      // soft ceiling: the highest peaks stay below ~70 m
 }
 
-/** Ground cover hook (world/terrain.js classify): bare rock high up, trodden earth on village terraces. */
-export function gebirgeSurface(x, z, h) {
-  const rock = smoothstep(26, 40, h + fbm2(x * 0.09, z * 0.09, 2, 281) * 5);
-  let dirt = smoothstep(0.35, 0.7, fbm2(x * 0.045 + 8, z * 0.045 - 2, 3, 291)) * 0.55;   // bare earth patches in the steppe
-  for (const v of VILLAGES) dirt = Math.max(dirt, (1 - smoothstep(v.r - 6, v.r + 2, Math.hypot(x - v.x, z - v.z))) * 0.75);
-  return { rock, dirt, soil: 0.12 };
-}
-
 /** No plants on terraces, base grounds, the dam site and flag spots. */
 export function gebirgeNoVeg(x, z) {
   for (const v of VILLAGES) if (Math.hypot(x - v.x, z - v.z) < v.r - 1) return true;

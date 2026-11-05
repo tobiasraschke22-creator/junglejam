@@ -11,6 +11,9 @@ import { Tank, MAX_HP as TANK_HP } from './tank.js';
 import { createTankDrive } from './tank-drive.js';
 import { findTankSpot, spotUsable } from './tank-spot.js';
 import { RELOAD as TANK_RELOAD } from './tank-fire.js';
+import { createCrews } from './bot/index.js';
+import { createRunOver } from './runover.js';
+import { PASS_SIDES } from './bot/seat.js';
 
 const RESPAWN = 45;
 const YAW = { A: Math.PI, B: 0 };
@@ -20,14 +23,13 @@ const _v = new THREE.Vector3();
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
 const _ov = [];
 const SIDES = [[-1.7, 0.1], [1.7, 0.1], [-2.4, 1.2], [2.4, 1.2], [0, 2.7], [0, -2.9], [-2.2, -1.6], [2.2, -1.6], [-3.2, 0.3], [3.2, 0.3]];
-const RUN_DIMS = { x: 1.5, z: 2.5 };
 const noVeh = (c) => !(c.data && c.data.vehicle);
 
 export function createVehicles(ctx) {
   const list = [];
   const chase = createChaseCam(ctx);
   const tankDrive = createTankDrive(ctx);
-  const hitCd = new Map();        // actor id -> time of last run-over
+  const runOver = createRunOver(ctx);
   let handT = 0, wasDriving = false;
   const low = ctx.quality.key === 'low';
 
@@ -117,7 +119,7 @@ export function createVehicles(ctx) {
     const b = v.body.position;
     _q.set(v.body.quaternion.x, v.body.quaternion.y, v.body.quaternion.z, v.body.quaternion.w);
     let px = b.x, py = b.y + 1.7, pz = b.z, found = false;       // last resort: on the roof
-    for (const s of v.exitSides || SIDES) {
+    for (const s of actor.vehRole === 'pass' ? PASS_SIDES : (v.exitSides || SIDES)) {
       _v.set(s[0], 0, s[1]).applyQuaternion(_q);
       const x = b.x + _v.x, z = b.z + _v.z;
       // ground under the exit point: terrain, bridge decks, piers (not the river below them)
@@ -136,13 +138,13 @@ export function createVehicles(ctx) {
     actor.vehicle = null;
     actor.height = PLAYER.height; actor.crouching = false;
     actor.pitch = 0; actor.yaw = v.yaw;
-    v.setDriver(null);
-    if (ctx.audio) { ctx.audio.engineStop(v.engineKey || 'jeep' + v.id); if (!silent) ctx.audio.play('vehicle_door', null); }
+    if (v.passenger === actor) v.setPassenger(null); else v.setDriver(null);
+    if (ctx.audio) { if (actor.isPlayer) ctx.audio.engineStop(v.engineKey || 'jeep' + v.id); if (!silent) ctx.audio.play('vehicle_door', actor.isPlayer ? null : v.body.position, actor.isPlayer ? undefined : { volume: 0.5 }); }
     ctx.events.emit('vehicleExit', { vehicle: v, actor });
   }
 
-  // round over: leave the vehicle so the normal player camera takes over again
-  ctx.events.on('matchEnd', () => { const pl = ctx.player; if (pl && pl.vehicle) eject(pl, true); });
+  // round over: leave the vehicle so the normal player camera takes over again (bot crews too)
+  ctx.events.on('matchEnd', () => { const pl = ctx.player; if (pl && pl.vehicle) eject(pl, true); crews.releaseAll(); });
 
   // explosions hurt jeeps a lot
   ctx.events.on('explosion', ({ position, radius, owner }) => {
@@ -158,31 +160,6 @@ export function createVehicles(ctx) {
   ctx.events.on('damage', ({ target, amount }) => {
     if (target && target.vehicle && target.alive && amount > 0 && target.isPlayer) target.health = Math.min(target.maxHealth, target.health + amount * 0.3);
   });
-
-  function runOver(v, dt) {
-    const speed = v.speed;
-    if (speed < (v.runMin || 3.5) || !v.driver) return;
-    const rd = v.runDims || RUN_DIMS;
-    const b = v.body.position, c = Math.cos(v.yaw), s = Math.sin(v.yaw);
-    for (const a of ctx.match.actors) {
-      if (!a.alive || a === v.driver || (v.isTank && a.team === v.team)) continue;
-      const dx = a.position.x - b.x, dz = a.position.z - b.z;
-      if (Math.abs(dx) > rd.z + 0.8 || Math.abs(dz) > rd.z + 0.8) continue;
-      const lx = dx * c - dz * s, lz = dx * s + dz * c;
-      if (Math.abs(lx) > rd.x || Math.abs(lz) > rd.z || Math.abs(a.position.y - (b.y - 0.7)) > 2.2) continue;
-      if ((hitCd.get(a.id) || -9) > ctx.time - 0.5) continue;
-      hitCd.set(a.id, ctx.time);
-      _v.set(v.body.velocity.x, 0, v.body.velocity.z).normalize();
-      const dmg = v.isTank ? 400 : Math.min(160, (speed - 2.5) * 10);
-      const done = ctx.match.applyDamage(a, dmg, v.driver, { weapon: v.runWeapon || 'vehicle', dir: _v.clone() });
-      if (done > 0) {
-        a.velocity.x += _v.x * speed * 0.7; a.velocity.z += _v.z * speed * 0.7; a.velocity.y += 4; a.onGround = false;
-        ctx.audio && ctx.audio.play('impact_flesh', a.position);
-        v.body.velocity.x *= 0.93; v.body.velocity.z *= 0.93;
-      }
-    }
-    void dt;
-  }
 
   function drive(dt, v, pl, inp) {
     if (v.isTank) { tankDrive.update(dt, v, pl, inp); return; }
@@ -202,10 +179,13 @@ export function createVehicles(ctx) {
     if (ctx.audio) ctx.audio.engine('jeep' + v.id, v.rpm, v.load || 0, 0.9);
   }
 
+  const crews = createCrews(ctx, { list, eject, fire: tankDrive.fire });
+
   return {
     list,
     nearest,
     eject,
+    crews,
     update(dt) {
       const pl = ctx.player, inp = ctx.input.state;
       if (!pl) return;
@@ -230,6 +210,8 @@ export function createVehicles(ctx) {
         if (pl.vehicle) eject(pl);
         else { const v = nearest(pl, 3); if (v) enter(v); }
       }
+      for (let i = 0; i < list.length; i++) { const v = list[i]; if (v.driver && !v.driver.isPlayer) runOver(v, dt); }   // bot-driven: rams enemies
+      crews.update(dt);
       if (pl.vehicle) { drive(dt, pl.vehicle, pl, inp); runOver(pl.vehicle, dt); wasDriving = true; }
       else if (wasDriving) { wasDriving = false; }
     },

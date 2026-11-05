@@ -13,17 +13,23 @@ export const AUTOSTART_KEY = 'js-autostart';
 export const PARAM = {
   difficulty: 'd', teamSize: 't', mode: 'm', map: 'map', realism: 'real',
   quality: 'q', sensitivity: 's', weather: 'w', timeOfDay: 'tod',
-  cls: 'cls', autostart: 'autostart', test: 'test', hw: 'hw',
+  cls: 'cls', autostart: 'autostart', test: 'test', hw: 'hw', botVehicles: 'bv',
 };
 
 /** Default value of every settings field (also the preselected menu entries in index.html). */
 export const DEFAULTS = {
   difficulty: 'medium', teamSize: 5, mode: 'tdm', map: 'jungle', realism: 'off',
   quality: 'auto', sensitivity: 1, weather: 'random', timeOfDay: 'day',
-  cls: 'assault',
+  cls: 'assault', botVehicles: true,
 };
 
 /** URL parameters of this page load. */
 export const params = new URLSearchParams(location.search);
 /** Test mode (?test): exposes window.__game, fast simulate(), logs. */
 export const TEST = params.has(PARAM.test);
+
+// Bots may use vehicles (options screen "Bots fahren Fahrzeuge", URL bv=0 switches off). options-store.js keeps it current.
+let botVehicles = DEFAULTS.botVehicles;
+/** Current value: false = bots never enter, drive, ride or shoot from vehicles. */
+export const botVehiclesEnabled = () => botVehicles;
+export const setBotVehicles = (on) => { botVehicles = on !== false; };

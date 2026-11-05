@@ -1,5 +1,6 @@
 // Gebirge (mountains) definition for applyMap(): 480 x 480 m, steppe grass, ridges and passes, villages, river valley with a dam site.
-import { gebirgeHeight, gebirgeSurface, gebirgeNoVeg } from './terrain.js';
+import { gebirgeHeight, gebirgeNoVeg } from './terrain.js';
+import { gebirgeSurface } from './surface.js';
 import { SIZE, RIVER, BASES, FLAGS, LANES, CROSS_PATHS, PROPS, WAYPOINTS, SPAWNS, SPAWN_YAW, FAR_PAD } from './layout.js';
 import { DAM, RESERVOIR, VALLEY } from './dam.js';
 

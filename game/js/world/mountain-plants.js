@@ -4,11 +4,13 @@ import { card, trunk } from './plants.js';
 
 const TAU = Math.PI * 2;
 const UP = [0, 1, 0];
+const ONE = [1, 1, 1];
 
 /** Dry grass tuft: two crossed cards in straw colours. */
-export function dryTuft(b, x, y, z, rng, scale = 1) {
+export function dryTuft(b, x, y, z, rng, scale = 1, tone = ONE) {
   const s = (0.55 + rng() * 0.45) * scale, a0 = rng() * Math.PI, k = 0.85 + rng() * 0.3;
-  const tint = rng() < 0.3 ? [1.9 * k, 1.5 * k, 0.55 * k] : [1.35 * k, 1.5 * k, 0.5 * k];     // golden or olive-green
+  const t0 = rng() < 0.3 ? [1.9 * k, 1.5 * k, 0.55 * k] : [1.35 * k, 1.5 * k, 0.5 * k];     // golden or olive-green
+  const tint = [t0[0] * tone[0], t0[1] * tone[1], t0[2] * tone[2]];                       // times the patch colour (mountain-detail.js tone)
   for (let i = 0; i < 2; i++) {
     const a = a0 + i * 1.35;
     card(b, 'grass', x, y + s * 0.42, z, [Math.cos(a), 0, Math.sin(a)], UP, s * 0.62, s * 0.5, UP, tint, 0.14, 0.7);
@@ -16,8 +18,8 @@ export function dryTuft(b, x, y, z, rng, scale = 1) {
 }
 
 /** Thorn shrub: three crossed cards + a cap, grey-olive. */
-export function thornBush(b, x, y, z, rng, s = 1) {
-  const g = 0.8 + rng() * 0.3, a0 = rng() * Math.PI, tint = [1.3 * g, 0.9 * g, 0.5 * g];
+export function thornBush(b, x, y, z, rng, s = 1, tone = ONE) {
+  const g = 0.8 + rng() * 0.3, a0 = rng() * Math.PI, tint = [1.3 * g * tone[0], 0.9 * g * tone[1], 0.5 * g * tone[2]];
   for (let i = 0; i < 2; i++) {
     const a = a0 + i * 1.57;
     card(b, 'bush', x, y + s * 0.62, z, [Math.cos(a), 0, Math.sin(a)], UP, s * 0.95, s * 0.68, UP, tint, 0.1, 0.6);

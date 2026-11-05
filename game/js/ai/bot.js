@@ -20,6 +20,8 @@ export class Bot extends Actor {
     if (this.body.tag) S.ctx.scene.add(this.body.tag);
     this.mesh.visible = false;
     this.weapon = role === 'sniper' ? 'sniper' : 'rifle';
+    this.post = null; this.postUntil = 0;                                      // floors.js
+    this.vehicle = null; this.vehRole = null; this.vehTask = null; this.vehCd = 0; this.vehFail = null; this.drive = null; this.gun = null;   // vehicles/bot (crews)
     this.lastFiredAt = -99;
     this.sprinting = false;
     this.hitWall = false;
@@ -84,6 +86,7 @@ export class Bot extends Actor {
     this.body.setWeapon(this.weapon);
     this.reloadT = 0; this.fireCd = 0.3; this.burstLeft = 0; this.burstPause = 0; this.switchT = 0;
     this.throwT = -1; this.pendingThrow = null;
+    this.vehTask = null; this.drive = null; this.gun = null;
     this.path = null; this.pathReq = null; this.pathFail = false; this.hasGoal = false;
     this.stuckT = 0; this.stuckCount = 0; this.sideStepT = 0;
     this.target = null; this.huntUntil = 0; this.spot.clear(); this.barrelC = null;
@@ -99,6 +102,7 @@ export class Bot extends Actor {
   }
 
   die(info) {
+    if (this.vehicle) this.S.ctx.vehicles.eject(this, true);       // a dead crew member falls out of the vehicle first
     super.die(info);
     const d = info && info.dir;
     const ragdoll = this.S.ragdolls && this.S.ragdolls.start(this, info);    // uses the current velocity
@@ -193,7 +197,10 @@ export class Bot extends Actor {
       if (this.throwT > 0.4 && this.pendingThrow) this.releaseGrenade();
       if (this.throwT > 0.7) this.throwT = -1;
     }
-    S.think(this, dt);
+    const crews = S.ctx.vehicles && S.ctx.vehicles.crews;
+    const mode = crews ? crews.step(this, dt) : 0;                  // 0 = normal, 1 = seated (handled), 2 = walking to a vehicle
+    if (mode === 1) return;
+    if (mode === 0) S.think(this, dt);
     this.turn(dt);
     this.moveStep(dt);
     this.body.update(dt, this, S.camPos);

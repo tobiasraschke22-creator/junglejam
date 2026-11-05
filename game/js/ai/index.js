@@ -15,6 +15,7 @@ import { createBotLights } from './botlights.js';
 import { createNavQueue } from './nav-queue.js';
 import { createTowerNav } from './nav-tower.js';
 import { createOrders } from './orders.js';
+import { createPosts } from './floors.js';
 import { createMemory, memoryEnabled } from './memory.js';
 import { clearRecall } from './recall.js';
 
@@ -111,6 +112,7 @@ export function createAI(ctx) {
   S.objective = ctx.match.conquest ? createObjective(S) : null;
   if (memoryEnabled()) S.memory = createMemory(S);   // Ausbaustufe 9: memory grid + recall + free goals (off with ?aimem=0)
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
+  S.posts = createPosts(S);                   // Ausbaustufe 8 E5: upper-floor fighting posts (floors.js)
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;
@@ -158,6 +160,7 @@ export function createAI(ctx) {
         for (const b of bots) b.replan = true;
       }
       navQueue.flush(bots);
+      S.posts.update();
       if (ctx.match.over) return;
       paths.update();
       S.ragdolls.update(dt);

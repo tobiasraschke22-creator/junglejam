@@ -15,6 +15,7 @@ function buildGame(root) {
   const grid = el('div', 'opt-grid');
   grid.appendChild(segField('Wetter', [['random', 'Zufall'], ['clear', 'Sonne'], ['rain', 'Gewitter']], opts.weather, (v) => { opts.weather = v; commit(); }));
   grid.appendChild(segField('Tageszeit', [['day', 'Tag'], ['dusk', 'Abend'], ['night', 'Nacht']], opts.timeOfDay, (v) => { opts.timeOfDay = v; commit(); }));
+  grid.appendChild(segField('Bots fahren Fahrzeuge', [[true, 'An'], [false, 'Aus']], opts.botVehicles, (v) => { opts.botVehicles = v; commit(); }));
   root.appendChild(grid);
   const f = el('label', 'field sens');
   const val = el('span', 'sens-val', opts.sensitivity.toFixed(1));

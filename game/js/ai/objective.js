@@ -52,7 +52,7 @@ export function createObjective(S) {
     plan() { if (conq()) { planTeam('A'); planTeam('B'); } },
     update() {
       if (!conq()) return;
-      if (dirty || S.time > nextEval) { dirty = false; nextEval = S.time + REEVAL; api.plan(); for (const b of S.bots) if (b.alive && b.objRole && b.objRole !== 'roam' && b.goalMode !== 'objective') b.goalActive = false; }
+      if (dirty || S.time > nextEval) { dirty = false; nextEval = S.time + REEVAL; api.plan(); for (const b of S.bots) if (b.alive && b.objRole && b.objRole !== 'roam' && b.goalMode !== 'objective' && b.goalMode !== 'post') b.goalActive = false; }
     },
     onSpawn(bot) { if (conq()) { dirty = true; bot.objRole = bot.role === 'rifle' ? bot.objRole : 'roam'; } },
 

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ExtraKit } from '../../world/extras-kit.js';
 import { RIVER, FLAGS } from './plan.js';
 import { spread } from './villages.js';
+import { buildDecorHard } from './decor-hard.js';
 
 const riverX = (z) => RIVER.baseX + RIVER.amp * Math.sin(z / RIVER.period);
 const STEEL = [0.42, 0.45, 0.5];
@@ -69,5 +70,6 @@ export function buildExtras(ctx, mats) {
   const k = new ExtraKit(ctx, mats);
   bridge(k);
   powerLine(k);
+  buildDecorHard(k);
   return k.finish();
 }

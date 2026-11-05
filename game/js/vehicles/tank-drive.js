@@ -61,6 +61,7 @@ export function createTankDrive(ctx) {
       }
       if (ctx.audio) ctx.audio.engine(v.engineKey, v.rpm, v.load || 0, 1, 0.55);
     },
+    fire,
     shells: fire.shells,
     updateShells: fire.update,
   };

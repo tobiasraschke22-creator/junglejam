@@ -71,7 +71,7 @@ export function think(bot, dt, S) {
   updateBias(bot, dt);
 }
 
-function updateBias(bot, dt) {
+export function updateBias(bot, dt) {
   bot.biasT -= dt;
   if (bot.biasT > 0) return;
   bot.biasT = 0.16 + Math.random() * 0.18;
@@ -156,6 +156,7 @@ function combat(bot, e, dt, S) {
       bot.coverCd = now + 2.5;
     }
   }
+  if (S.posts && S.posts.holding(bot, e)) return;                  // at an upper-floor post: keep it, shoot from the window
   // enemy on a roof / temple top: some bots climb toward him (path via stairs) while shooting what they can see
   const ey = elevatedY(S, e.position.x, e.position.y, e.position.z);
   if (ey !== undefined && ey - bot.position.y > 2 && bot.aggr > 0.35 && now > bot.climbCd) {
