@@ -2,6 +2,7 @@
 import { WAYPOINTS, LANES, BASES, SPAWN_YAW } from '../world/layout.js';
 import { navTo, lookYaw, WALK, SPRINT } from './move.js';
 import { flankGoal } from './tactics.js';
+import { memoryGoal } from './goals-free.js';
 
 /** Progress toward the enemy base along the axis between the two bases (jungle / Berlin: just +-z). */
 function forwardOf(team, x, z) {
@@ -34,6 +35,8 @@ export function pickGoal(bot, S) {
   const px = bot.position.x, pz = bot.position.z;
   const od = S.orders && S.orders.goalFor(bot);                 // player's team command (keys 5-7), see orders.js
   if (od) { setGoal(bot, od.x, od.z, od.mode, S, od.y); return; }
+  const mg = S.memory && memoryGoal(bot, S);                    // own recall (seen / heard) or remembered hot spot, see goals-free.js
+  if (mg) { setGoal(bot, mg.x, mg.z, mg.mode, S, mg.y); bot.goalYaw = mg.yaw; return; }
   if (S.objective && bot.role === 'rifle' && S.objective.pickGoal(bot)) return;         // conquest: play the objective
   // sniper: go to a nest
   if (bot.role === 'sniper') {
@@ -81,6 +84,7 @@ export function pickGoal(bot, S) {
       s *= Math.exp(-Math.abs(dist - 55) / 70);
       // keep teams spread: avoid waypoints already crowded by teammates
       s *= 1 / (1 + S.crowd(bot, w.x, w.z) * 0.6);
+      if (S.memory) s *= (1 + 0.5 * S.memory.presence(bot.team, w.x, w.z)) / (1 + 0.35 * (1 - bot.aggr) * S.memory.danger(bot.team, w.x, w.z));   // remembered enemies attract, remembered losses repel the careful
     }
     scores[i] = s; total += s;
   }
@@ -110,7 +114,7 @@ export function patrol(bot, dt, S) {
     bot.goalActive = false;
     const nest = bot.goalMode === 'nest';
     bot.holdT = nest ? 18 + Math.random() * 22 : bot.goalMode === 'objective' ? (bot.objRole === 'defend' ? 3 + Math.random() * 5 : 1 + Math.random() * 2.5) : (1.5 + Math.random() * 6) * (1.2 - D.accuracy * 0.5);
-    bot.holdYaw = SPAWN_YAW[bot.team] + (Math.random() - 0.5) * 1.0;
+    bot.holdYaw = (bot.goalMode === 'recall' || bot.goalMode === 'hotspot') && bot.goalYaw !== undefined ? bot.goalYaw : SPAWN_YAW[bot.team] + (Math.random() - 0.5) * 1.0;   // recall: keep looking where the sound / enemy was
     bot.holdCrouch = nest || (Math.random() < 0.15 + D.accuracy * 0.35);
     if (bot.goalMode === 'flank') { bot.flanker = false; bot.holdT = 0.5; }
     if (S.orders) S.orders.onArrive(bot);

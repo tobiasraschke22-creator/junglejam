@@ -1,5 +1,6 @@
 // Perception: periodic scans (FOV cone + line of sight + foliage + accumulated spotting), hearing, damage reactions.
 import * as THREE from 'three';
+import { noteHeard, noteSeen } from './recall.js';
 
 const _eye = new THREE.Vector3(), _chest = new THREE.Vector3(), _head = new THREE.Vector3();
 
@@ -64,6 +65,7 @@ function scan(bot, step, S) {
       if (e.isPlayer && D.accuracy < 0.3) rate *= 0.6;   // beginner friendly
       if (bot.target === e) rate *= 3;
       spot = Math.min(1.2, spot + rate * step);
+      if (S.memory && spot >= 0.6) { noteSeen(bot, e, now); S.memory.addPresence(bot.team, e.position.x, e.position.z, 0.25); }   // recall + memory grid
       if (bot.target === e || spot >= 1) {
         if (spot >= 0.99) {
           const score = dist * (bot.target === e ? 0.6 : 1) * (e.vehicle ? 0.35 : 1);   // enemy drivers first
@@ -110,6 +112,7 @@ export function hearShot(S, shooter, origin, weaponId) {
     if (!b.alive || b.team === shooter.team) continue;
     const dx = origin.x - b.position.x, dz = origin.z - b.position.z;
     if (dx * dx + dz * dz > r2) continue;
+    if (S.memory) noteHeard(b, origin.x, origin.z, S.time);   // short memory (bearing + blurred position)
     if (b.target && S.time - b.targetSeenT < 1.5) continue;   // busy
     onHeard(b, origin.x, origin.z, S, origin.y - 1.7);
   }
@@ -144,4 +147,5 @@ export function onDamaged(S, ev) {
     if (!b.target) b.target = a;
   }
   b.relocateHint = true;
+  if (S.memory) noteSeen(b, a, S.time);
 }

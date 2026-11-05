@@ -15,6 +15,8 @@ import { createBotLights } from './botlights.js';
 import { createNavQueue } from './nav-queue.js';
 import { createTowerNav } from './nav-tower.js';
 import { createOrders } from './orders.js';
+import { createMemory, memoryEnabled } from './memory.js';
+import { clearRecall } from './recall.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -31,7 +33,7 @@ export function createAI(ctx) {
     contact: { A: null, B: null },
     sniperSpots: { A: null, B: null },
     scoreBuf: new Float32Array(WAYPOINTS.length),
-    BotClass: Bot,
+    BotClass: Bot, memory: null,
     _enemy: { A: [], B: [] }, _count: -1,
   };
 
@@ -81,6 +83,7 @@ export function createAI(ctx) {
       bot.position.set(_n.x, _n.y + 0.05, _n.z);         // spawned inside a prop footprint (tower legs...)
     }
     if (S.objective) S.objective.onSpawn(bot);
+    clearRecall(bot); bot.fp = null;                   // short memory starts empty on every life
   };
 
   S.onStuck = (bot) => {
@@ -106,6 +109,7 @@ export function createAI(ctx) {
   S.hazards = createHazards(S);
   S.botRender = createBotRenderer(S, material);
   S.objective = ctx.match.conquest ? createObjective(S) : null;
+  if (memoryEnabled()) S.memory = createMemory(S);   // Ausbaustufe 9: memory grid + recall + free goals (off with ?aimem=0)
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
 
   // ------------------------------------------------------------------ events

@@ -129,10 +129,10 @@ Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Link und .exe 
 
 ## 11. Bauplan Ausbaustufe 9 (intuitivere Bots, erstellt 2026-11-05)
 Festgelegt: Bots orientieren sich an Gesehenem und Gehörtem und merken sich Treffer- und Feindorte pro Runde (verblassen nach Zeit). Das bestehende Routennetz bleibt Basis; Bots dürfen für Deckung, Flanke oder Brennpunkt davon abweichen.
-- [ ] E1 Wahrnehmung: kurzes Gedächtnis für gehörte Schüsse und gesehene Gegner (letzte Position, Zeit), fließt ins nächste Ziel [sonnet-gruendlich] (ai/perception.js, ai/brain.js)
-- [ ] E2 Erinnerungskarte: Gitter pro Runde mit Gefahr und Feindpräsenz je Bereich, aus Treffern und Abschüssen gespeist, Abklingen über 60–120 s, dient zur Wahl von Deckung und Flankenpunkten [sonnet-gruendlich] (neu: ai/memory.js)
-- [ ] E3 Freie Ziele: Deckung und Angriffspunkte per Punktwertung nahe Positionen (Erinnerungskarte + Sichtlinie), nicht nur Routenpunkte [sonnet-gruendlich] (ai/tactics.js, ai/goals.js)
-- [ ] E4 Freie Wege: Bots verlassen das Routennetz innerhalb eines Limits zu einem nahen Deckungspunkt, lokaler Weg über das bestehende Navigationsgitter [sonnet-standard] (ai/move.js, ai/nav.js)
+- [x] E1 Wahrnehmung: kurzes Gedächtnis für gehörte Schüsse und gesehene Gegner (letzte Position, Zeit), fließt ins nächste Ziel [sonnet-gruendlich] (ai/perception.js, ai/brain.js) – fertig: `ai/recall.js` (gehörte Schüsse mit unscharfer Position + Peilung 15 s, gesehene Gegner mit Letzt-Position/Tempo 25 s), gefüttert in `perception.js`, speist `goals.js pickGoal` (Modus `recall`).
+- [x] E2 Erinnerungskarte: Gitter pro Runde mit Gefahr und Feindpräsenz je Bereich, aus Treffern und Abschüssen gespeist, Abklingen über 60–120 s, dient zur Wahl von Deckung und Flankenpunkten [sonnet-gruendlich] (neu: ai/memory.js) – fertig: `ai/memory.js` (8-m-Raster je Team, Gefahr + Feindpräsenz, träges Abklingen τ 40/25 s, Reset bei matchStart, `?aimem=0` schaltet alles ab).
+- [x] E3 Freie Ziele: Deckung und Angriffspunkte per Punktwertung nahe Positionen (Erinnerungskarte + Sichtlinie), nicht nur Routenpunkte [sonnet-gruendlich] (ai/tactics.js, ai/goals.js) – fertig: `ai/goals-free.js` (`freeCover`/`freeAttack`/`memoryGoal`, max. 12 Stichproben je Entscheidung), eingebaut in `brain.js`, `brain-cover.js` (hunt), `goals.js`.
+- [x] E4 Freie Wege: Bots verlassen das Routennetz innerhalb eines Limits zu einem nahen Deckungspunkt, lokaler Weg über das bestehende Navigationsgitter [sonnet-standard] (ai/move.js, ai/nav.js) – fertig: `ai/move-free.js` `navToLocal` (≤ 25 m, Pfad ≤ 50 m, kein Wasser, nie vom Kartenrand) + `nav.isSafeAt` in `nav-queries.js`.
 - [ ] E5 Prüfung: pruefer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E6 Test: Bots auf beiden Karten, 120 s Simulationszeit; Abschüsse, Festhänger und Anteil der Entscheidungen abseits der Routen melden [sonnet-standard]
 

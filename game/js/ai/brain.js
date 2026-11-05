@@ -5,6 +5,7 @@ import { updatePerception } from './perception.js';
 import { navTo, setWant, lookAtPoint, WALK } from './move.js';
 import { patrol, investigate, hold, elevatedY } from './goals.js';
 import { findCover } from './tactics.js';
+import { freeCover } from './goals-free.js';
 import { rpgPick, rpgStep, rocketReady } from './rpg.js';
 import { jeepDodge, dodgeStep, jeepGrenade } from './vehicles.js';
 import { aimAt, distTo } from './brain-aim.js';
@@ -142,10 +143,13 @@ function combat(bot, e, dt, S) {
     const use = Math.min(1, Math.max(0, (D.accuracy - 0.15) * 1.5));
     const hurt = now - bot.lastHitT < 2 && Math.random() < use * 0.6;
     const lowAmmo = bot.mags[bot.weapon] < 7 && Math.random() < use;
-    if (hurt || lowAmmo) {
-      const spot = findCover(bot, e.position, S);
+    const hot = !!S.memory && S.memory.danger(bot.team, bot.position.x, bot.position.z) > 1.5 && Math.random() < use * 0.5;   // standing where we keep losing people
+    if (hurt || lowAmmo || hot) {
+      let spot = findCover(bot, e.position, S);
+      const M = S.memory;                                  // E3/E4: no cover found, or it lies where we keep losing people -> free point off the route
+      if (M && (!spot || M.danger(bot.team, spot.x, spot.z) + M.presence(bot.team, spot.x, spot.z) > 1)) spot = freeCover(bot, e.position, S) || spot;
       if (spot) {
-        bot.cs = 1; bot.csT = 0; bot.cx = spot.x; bot.cz = spot.z; bot.cycles = 0;
+        bot.cs = 1; bot.csT = 0; bot.cx = spot.x; bot.cz = spot.z; bot.cycles = 0; bot.cfree = !!spot.free;
         bot.firePosX = bot.position.x; bot.firePosZ = bot.position.z;
         return;
       }

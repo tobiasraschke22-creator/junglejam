@@ -7,6 +7,8 @@ import { navTo, lookAtPoint, WALK, SPRINT } from './move.js';
 import { elevatedY } from './goals.js';
 import { lobVelocity } from './tactics.js';
 import { aimAt } from './brain-aim.js';
+import { huntFree } from './goals-free.js';
+import { navToLocal } from './move-free.js';
 
 const _from = new THREE.Vector3(), _to = new THREE.Vector3();
 const _free = { x: 0, z: 0 };
@@ -17,7 +19,7 @@ export function coverStep(bot, e, seen, dt, S) {
   bot.aimRaised = 1;
   if (bot.cs === 1) {                                       // run to cover
     if (seen) lookAtPoint(bot, e.position.x, e.position.y + 1.2, e.position.z);
-    const arrived = navTo(bot, bot.cx, bot.cz, SPRINT, S, 1.0);
+    const arrived = bot.cfree ? navToLocal(bot, bot.cx, bot.cz, SPRINT, S, 1.0) : navTo(bot, bot.cx, bot.cz, SPRINT, S, 1.0);   // cfree: free point off the route (move-free.js limits)
     if (arrived || bot.csT > 6 || bot.pathFail) {
       bot.cs = 2; bot.csT = 0;
       bot.waitT = (0.8 + Math.random() * 1.4) * (1.3 - Math.min(1, D.accuracy) * 0.6);
@@ -94,6 +96,7 @@ export function hunt(bot, dt, S) {
     bot.holdCrouch = false;
     return;
   }
+  if (S.memory && ey === undefined && huntFree(bot, S)) return;      // E3/E4: first to a free attack point near the last known spot
   const speed = D.reaction < 0.4 ? SPRINT * 0.8 : WALK;
   navTo(bot, lk.x, lk.z, speed, S, 5, false, ey);
   if (bot.pathFail) { bot.pathFail = false; bot.huntUntil = 0; }

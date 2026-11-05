@@ -1,4 +1,5 @@
 // Grid queries (blocked cells, nearest free node, highest ground, straight terrain walks); mixed into NavGrid (nav-grid.js).
+import { MAP } from '../config.js';
 import { K } from './nav-base.js';
 
 export const queries = {
@@ -9,6 +10,12 @@ export const queries = {
     const c = this.cellZ(z) * this.n + this.cellX(x);
     for (let k = 0; k < this.sn[c]; k++) if (this.sg[c * K + k]) return false;
     return true;
+  },
+
+  /** Dry terrain ground at least `margin` m inside the map edge (free goals of ai/goals-free.js never use anything else). */
+  isSafeAt(x, z, margin = 3) {
+    if (x < -this.half + margin || x > this.half - margin || z < -this.half + margin || z > this.half - margin) return false;
+    return !this.isBlockedAt(x, z) && this.ph.heightAt(x, z) >= MAP.waterLevel - 0.2;
   },
 
   /**
