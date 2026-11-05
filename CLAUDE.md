@@ -137,3 +137,12 @@ Festgelegt: Bots fahren Fahrzeuge, schießen (Panzerkanone und MG, vom Fahrersit
 - [ ] E6 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E7 Test: Leistungsprüfung beider Karten mit fahrenden Bots, Zahlen melden [sonnet-standard]
 Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Link und .exe aktualisieren, Sicherheits-Stand vermerken.
+
+## 11. Bauplan Ausbaustufe 9 (intuitivere Bots, erstellt 2026-11-05)
+Festgelegt: Bots orientieren sich an Gesehenem und Gehörtem und merken sich Treffer- und Feindorte pro Runde (verblassen nach Zeit). Das bestehende Routennetz bleibt Basis; Bots dürfen für Deckung, Flanke oder Brennpunkt davon abweichen.
+- [ ] E1 Wahrnehmung: kurzes Gedächtnis für gehörte Schüsse und gesehene Gegner (letzte Position, Zeit), fließt ins nächste Ziel [sonnet-gruendlich] (ai/perception.js, ai/brain.js)
+- [ ] E2 Erinnerungskarte: Gitter pro Runde mit Gefahr und Feindpräsenz je Bereich, aus Treffern und Abschüssen gespeist, Abklingen über 60–120 s, dient zur Wahl von Deckung und Flankenpunkten [sonnet-gruendlich] (neu: ai/memory.js)
+- [ ] E3 Freie Ziele: Deckung und Angriffspunkte per Punktwertung nahe Positionen (Erinnerungskarte + Sichtlinie), nicht nur Routenpunkte [sonnet-gruendlich] (ai/tactics.js, ai/goals.js)
+- [ ] E4 Freie Wege: Bots verlassen das Routennetz innerhalb eines Limits zu einem nahen Deckungspunkt, lokaler Weg über das bestehende Navigationsgitter [sonnet-standard] (ai/move.js, ai/nav.js)
+- [ ] E5 Prüfung: pruefer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
+- [ ] E6 Test: Bots auf beiden Karten, 120 s Simulationszeit; Abschüsse, Festhänger und Anteil der Entscheidungen abseits der Routen melden [sonnet-standard]
