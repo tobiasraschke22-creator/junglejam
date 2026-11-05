@@ -20,6 +20,7 @@ export class Physics {
     this.actors = [];            // set by match: all combatants (have position, height, radius, alive)
     this._stamp = 0;
     this._nextId = 1;
+    this.flood = null;           // dam flood (levolution/dam/flood.js api: active, blockAt, deepAt) or null
     this.maxTerrain = -Infinity;
     for (const h of grid.data) if (h > this.maxTerrain) this.maxTerrain = h;
     this.limit = MAP.size / 2 - MAP.border;
@@ -67,6 +68,7 @@ export class Physics {
   }
 
   normalAt(x, z, out = new THREE.Vector3()) {
+    if (this.flood?.active && this.flood.deepAt(x, z)) return out.set(0.97, 0.24, 0);   // deep flood water counts as a wall for walking and navigation
     const s = 0.75;
     const hl = this.heightAt(x - s, z), hr = this.heightAt(x + s, z);
     const hd = this.heightAt(x, z - s), hu = this.heightAt(x, z + s);

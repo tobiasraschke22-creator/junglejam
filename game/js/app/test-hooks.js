@@ -13,6 +13,7 @@ export function installTestHooks(ctx) {
       ctx.destruct.update(step);
       ctx.rb.update(step);
       ctx.levolution?.update(step);
+      ctx.levoEvent?.update(step);
       ctx.vehicles.update(step);
       ctx.match.update(step);
       ctx.input.endFrame();

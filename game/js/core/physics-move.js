@@ -28,6 +28,17 @@ export class PhysicsMove {
       p.z += v.z * sdt;
       this._pushOut(body, cand, stepHeight);
 
+      // deep flood water (dam event) refuses to be entered or to get deeper; shallow water is just wading
+      const fl = this.flood;
+      if (fl && fl.active) {
+        const d0 = fl.blockAt(ox, oz, p.y);
+        if (fl.blockAt(p.x, p.z, p.y) > d0) {
+          if (fl.blockAt(p.x, oz, p.y) <= d0) p.z = oz;
+          else if (fl.blockAt(ox, p.z, p.y) <= d0) p.x = ox;
+          else { p.x = ox; p.z = oz; }
+        }
+      }
+
       // steep terrain: refuse to climb walls of rock
       const gNew = this.heightAt(p.x, p.z);
       if (gNew - p.y > stepHeight) {
@@ -69,7 +80,7 @@ export class PhysicsMove {
         body.onGround = true;
       }
     }
-    body.inWater = p.y < MAP.waterLevel - 0.25;
+    body.inWater = p.y < MAP.waterLevel - 0.25 || (this.flood?.active && p.y < this.flood.surfaceAt(p.x, p.z) - 0.25);
     return body;
   }
 

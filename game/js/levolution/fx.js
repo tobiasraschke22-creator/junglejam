@@ -38,7 +38,8 @@ const CSS = `
 #levo-hp i{display:block;height:5px;margin-top:3px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35)}
 #levo-hp i u{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff7a2a,#ffd35a);transform-origin:left}`;
 
-export function createLevoFx(ctx) {
+/** opts.title = label of the small health bar (default Fernsehturm). */
+export function createLevoFx(ctx, opts = {}) {
   registerSounds();
   // ---------------------------------------------------------------- DOM
   const st = document.createElement('style');
@@ -50,7 +51,7 @@ export function createLevoFx(ctx) {
   document.body.appendChild(banner);
   const hp = document.createElement('div');
   hp.id = 'levo-hp';
-  hp.innerHTML = 'FERNSEHTURM<i><u></u></i>';
+  hp.innerHTML = (opts.title || 'FERNSEHTURM') + '<i><u></u></i>';
   document.body.appendChild(hp);
   let hpT = 0;
 

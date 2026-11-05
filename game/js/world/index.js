@@ -26,6 +26,7 @@ import { buildCityWorld } from './city-world.js';
 import { createAmbientFx } from './ambient-fx.js';
 import { createDustVeil } from '../render/dustveil.js';
 import { updateWalkers, updateWind } from '../render/fxuniforms.js';
+import { damConfig } from '../levolution/dam/config.js';
 
 export async function buildWorld(ctx) {
   if (MAP_ID === 'berlin') return buildCityWorld(ctx);
@@ -36,7 +37,7 @@ export async function buildWorld(ctx) {
 
   const atmo = buildAtmosphere(ctx, uTime);
   const terrain = buildTerrain(ctx);
-  const water = FEATURES.water === false ? null : buildWater(ctx, atmo, uTime);
+  const water = FEATURES.water === false && !damConfig() ? null : buildWater(ctx, atmo, uTime);   // the dam flood shares the river material
   const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
   const vegMat = makeVegMaterial(atlas, q, uTime);
   const barkTex = buildBarkTexture(q.key === 'low' ? 256 : 512, aniso);

@@ -48,19 +48,19 @@ export function buildFallsWater(k) {
     const z = FALLS_Z - 2.1 + (i / 12) * 3.6, rx = gorgeX(z), y = Math.max(bedAt(z) + 0.22, WATER_Y - 0.1);
     fall.push({ x0: rx - 2.9, x1: rx + 2.9, y, z, v: i / 12 * 1.4 });
   }
-  const fm = new THREE.Mesh(strip(fall), mk(tex, 0xe6f6ff, 0.88)); fm.renderOrder = 6; fm.frustumCulled = false;
+  const fm = new THREE.Mesh(strip(fall), mk(tex, 0xe6f6ff, 0.88)); fm.renderOrder = 6; fm.frustumCulled = false; fm.name = 'falls-sheet';   // names: the levolution event dries them up
   k.add(fm);
   // creek above the fall
   const creek = [];
   for (let z = -112; z <= FALLS_Z - 2.1; z += 2) { const rx = gorgeX(z); creek.push({ x0: rx - 3.3, x1: rx + 3.3, y: CREEK_Y + 0.1, z, v: z / 5 }); }
-  const cm = new THREE.Mesh(strip(creek), mk(tex2, 0x7fb6c2, 0.7)); cm.renderOrder = 6; cm.frustumCulled = false;
+  const cm = new THREE.Mesh(strip(creek), mk(tex2, 0x7fb6c2, 0.7)); cm.renderOrder = 6; cm.frustumCulled = false; cm.name = 'falls-creek';
   k.add(cm);
   // spray clouds at the foot of the fall
   const sprayMat = new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false });
   const sprays = [];
   for (let i = 0; i < 6; i++) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), sprayMat), z = FALLS_Z + 1.8 + (i % 2) * 0.7, rx = gorgeX(z);
-    m.position.set(rx + (i - 2.5) * 0.95, WATER_Y + 0.35, z); m.renderOrder = 7;
+    m.position.set(rx + (i - 2.5) * 0.95, WATER_Y + 0.35, z); m.renderOrder = 7; m.name = 'falls-spray';
     sprays.push(m); k.add(m);
   }
   let t = 0;

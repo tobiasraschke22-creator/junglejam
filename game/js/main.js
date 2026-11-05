@@ -5,7 +5,7 @@ import { Events } from './core/events.js';
 import { Physics } from './core/physics.js';
 import { Match } from './core/match.js';
 import { buildHeightGrid } from './world/terrain-height.js';
-import { PROPS, applyMap, FEATURES } from './world/layout.js';
+import { PROPS, applyMap, FEATURES, MAP_VARIANT } from './world/layout.js';
 import { loadMap } from './maps/index.js';
 import { createRenderer } from './render/renderer.js';
 import { pickQuality } from './render/quality.js';
@@ -28,6 +28,7 @@ import { showError, installErrorBox } from './app/errors.js';
 import { readSettings, applyParamsToMenu, settingsQuery } from './app/menu.js';
 import { installTestHooks } from './app/test-hooks.js';
 import { showEnd } from './app/end-screen.js';
+import { damConfig } from './levolution/dam/config.js';
 
 const $ = (id) => document.getElementById(id);
 installErrorBox();
@@ -101,6 +102,8 @@ async function start(settings) {
   const { createAI } = await import('./ai/index.js');   // lazy: the nav grid sizes itself for the chosen map
   ctx.ai = createAI(ctx);
   if (FEATURES.tower) ctx.levolution = (await import('./levolution/index.js')).createLevolution(ctx);   // Fernsehturm event
+  else if (damConfig()) ctx.levolution = (await import('./levolution/dam/index.js')).createDam(ctx);   // Staudamm + Flutung (Karte gebirge)
+  ctx.levoEvent = await (await import('./levolution/events/index.js')).createMapEvent(ctx, MAP_VARIANT);   // one small event per map, once per round
 
   ctx.player = new Player({ name: 'Du', team: 'A' });
   ctx.match.add(ctx.player);
@@ -169,6 +172,7 @@ function tick(dt) {
     c.match.update(dt); pm.t();
     c.world.update(dt); pm.t();
     c.levolution?.update(dt);
+    c.levoEvent?.update(dt);
     c.audio.update(dt);
     c.render.followShadow(c.player.position);
   }

@@ -23,6 +23,8 @@ import { buildWaterTower } from './b-wtower.js';
 import { buildTree } from './b-tree.js';
 import { buildTower } from './b-tower.js';
 import { MAP_ID } from '../world/layout.js';
+import { buildDam } from './b-dam.js';
+import { damConfig } from '../levolution/dam/config.js';
 import { createCity } from './city-mat.js';
 import { buildApartment } from './b-city-building.js';
 import { buildCityProp } from './b-city-street.js';
@@ -40,9 +42,9 @@ export function createDestruct(ctx) {
   for (let r = 0; r < REGION_N * REGION_N; r++) {
     pools[`wood@${r}`] = new Pool(`wood@${r}`, G.unitBox(), m.wood, 70);
     pools[`stone@${r}`] = new Pool(`stone@${r}`, G.unitBox(), m.stone, 60);
+    pools[`adobe@${r}`] = new Pool(`adobe@${r}`, G.unitBox(), m.adobe, 60);
     pools[`sandbag@${r}`] = new Pool(`sandbag@${r}`, G.sandbagGeometry(low), m.sandbag, 30);
     pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8, low), m.bamboo, 30);
-    pools[`adobe@${r}`] = new Pool(`adobe@${r}`, G.unitBox(), m.adobe, 60);
     pools[`crate@${r}`] = new Pool(`crate@${r}`, G.unitBox(), m.crate, 12);
     pools[`thatch@${r}`] = new Pool(`thatch@${r}`, G.unitBox(), m.thatch, 24);
     pools[`barrel@${r}`] = new Pool(`barrel@${r}`, G.barrelGeometry(low ? 8 : 14), m.barrel, 6);
@@ -78,14 +80,15 @@ export function createDestruct(ctx) {
             case 'tower': buildTower(S, p, rnd); break;
             case 'house2': buildHouse2(S, p, rnd); break;
             case 'bunker': buildBunker(S, p, rnd); break;
+            case 'adobe': buildAdobe(S, p, rnd); break;
             case 'gastank': buildGasTank(S, p, rnd); break;
             case 'watertower': buildWaterTower(S, p, rnd); break;
-            case 'adobe': buildAdobe(S, p, rnd); break;
             case 'apt': buildApartment(S, p, rnd); break;
             default: if (!buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
           }
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
+      if (damConfig()) { try { buildDam(S, damConfig(), mulberry32(4711)); } catch (e) { console.error('[destruct] dam failed', e); } }   // Staudamm (levolution/dam/)
       if (MAP_ID === 'berlin') { try { addCityClutter(S); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass
       for (const k in pools) pools[k].finalize(ctx.scene);
       S.breakables.init();
