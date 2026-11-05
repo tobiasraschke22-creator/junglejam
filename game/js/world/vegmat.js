@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { FX, BEND_GLSL } from '../render/fxuniforms.js';
+import { FEATURES } from './layout.js';
 
 export function makeVegMaterial(atlas, quality, uTime) {
   const m = new THREE.MeshLambertMaterial({
@@ -54,6 +55,7 @@ export function makeGrass(count, quality, terrain, uTime) {
     uTime, uCam: { value: new THREE.Vector3() }, uR: { value: R },
     tH: { value: terrain.dataTex }, uHalf: { value: MAP.size / 2 }, uN: { value: MAP.size + 1 },
     uWalk: FX.walk,
+    uGT: { value: new THREE.Vector3(...(FEATURES.grassTint || [1, 1, 1])) },   // map hook: dry steppe colour (Gebirge)
   };
   const bend = quality.key !== 'low';
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffffff });
@@ -63,7 +65,7 @@ export function makeGrass(count, quality, terrain, uTime) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aInst; attribute float aVar;
-uniform float uTime, uR, uHalf, uN; uniform vec3 uCam; uniform highp sampler2D tH;
+uniform float uTime, uR, uHalf, uN; uniform vec3 uCam, uGT; uniform highp sampler2D tH;
 varying vec3 vGC;${bend ? BEND_GLSL : ''}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `
@@ -85,7 +87,7 @@ vec3 transformed = vec3(base.x + ca * position.x * 0.05 * (1.0 - y * 0.55) + sa 
                         base.y - sa * position.x * 0.05 * (1.0 - y * 0.55) + ca * (y * y * 0.16 * aVar + sway));
 ${bend ? `vec2 jb = jsBend(vec3(base.x, hm.x, base.y), y * y * 1.3 + y * 0.4);
 transformed.x += jb.x; transformed.z += jb.y; transformed.y -= length(jb) * 0.35;` : ''}
-vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.07, 0.14, 0.025), vec3(0.13, 0.20, 0.04), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0));
+vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.07, 0.14, 0.025), vec3(0.13, 0.20, 0.04), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0)) * uGT;
 `);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGC;')

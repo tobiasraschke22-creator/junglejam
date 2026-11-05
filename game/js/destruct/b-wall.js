@@ -3,6 +3,7 @@ import { groundRange, tint } from './util.js';
 
 const SPEC = {
   stone:   { pool: 'stone',   bw: 0.72, bh: 0.36, bd: 0.58, hp: 240, cellW: 2, cellRows: 3, mat: 'stone',   frag: 3, col: [1, 1, 1], ruin: 0.28 },
+  adobe:   { pool: 'adobe',   bw: 1.0,  bh: 0.5,  bd: 0.5,  hp: 190, cellW: 2, cellRows: 3, mat: 'stone',   frag: 3, col: [1, 1, 1], ruin: 0.22 },   // mud-brick (Gebirge villages)
   sandbag: { pool: 'sandbag', bw: 0.62, bh: 0.27, bd: 0.42, hp: 85,  cellW: 3, cellRows: 3, mat: 'sandbag', frag: 0, col: [1, 0.98, 0.93], ruin: 0 },
 };
 

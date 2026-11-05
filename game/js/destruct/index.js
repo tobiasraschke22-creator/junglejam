@@ -17,6 +17,7 @@ import { buildWall, buildFence } from './b-wall.js';
 import { buildHut } from './b-hut.js';
 import { buildHouse2 } from './b-house2.js';
 import { buildBunker } from './b-bunker.js';
+import { buildAdobe } from './b-adobe.js';
 import { buildGasTank } from './b-gas.js';
 import { buildWaterTower } from './b-wtower.js';
 import { buildTree } from './b-tree.js';
@@ -41,6 +42,7 @@ export function createDestruct(ctx) {
     pools[`stone@${r}`] = new Pool(`stone@${r}`, G.unitBox(), m.stone, 60);
     pools[`sandbag@${r}`] = new Pool(`sandbag@${r}`, G.sandbagGeometry(low), m.sandbag, 30);
     pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8, low), m.bamboo, 30);
+    pools[`adobe@${r}`] = new Pool(`adobe@${r}`, G.unitBox(), m.adobe, 60);
     pools[`crate@${r}`] = new Pool(`crate@${r}`, G.unitBox(), m.crate, 12);
     pools[`thatch@${r}`] = new Pool(`thatch@${r}`, G.unitBox(), m.thatch, 24);
     pools[`barrel@${r}`] = new Pool(`barrel@${r}`, G.barrelGeometry(low ? 8 : 14), m.barrel, 6);
@@ -78,6 +80,7 @@ export function createDestruct(ctx) {
             case 'bunker': buildBunker(S, p, rnd); break;
             case 'gastank': buildGasTank(S, p, rnd); break;
             case 'watertower': buildWaterTower(S, p, rnd); break;
+            case 'adobe': buildAdobe(S, p, rnd); break;
             case 'apt': buildApartment(S, p, rnd); break;
             default: if (!buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
           }

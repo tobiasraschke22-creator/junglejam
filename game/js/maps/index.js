@@ -9,6 +9,7 @@ const LOADERS = {
   'jungle-swamp': async () => (await import('./jungle-swamp/index.js')).JUNGLE_SWAMP,
   'jungle-caves': async () => (await import('./jungle-caves/index.js')).JUNGLE_CAVES,
   quick: async () => (await import('./quick/index.js')).QUICK,
+  gebirge: async () => (await import('./gebirge/index.js')).GEBIRGE,
   berlin: async () => (await import('./berlin/layout.js')).BERLIN,
   'berlin-hof': async () => (await import('./berlin-hof/layout.js')).BERLIN_HOF,
   'berlin-park': async () => (await import('./berlin-park/layout.js')).BERLIN_PARK,

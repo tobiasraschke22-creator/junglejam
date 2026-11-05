@@ -48,7 +48,8 @@ export async function buildWorld(ctx) {
   const flagFx = buildFlags(ctx); // Conquest only (null otherwise)
   const extras = FEATURES.extras ? await (await FEATURES.extras()).buildExtras(ctx, { stoneMat, woodMat, vegMat, uTime }) : null; // map-specific structures (maps/<id>/extras.js)
   const flagKeep = (flagFx?.spots || []).map((s) => ({ x: s.x, z: s.z, r: 2.5 }));
-  const veg = buildVegetation(ctx, terrain, vegMat, barkMat, [...temple.keepOut, ...walks.keepOut, ...flagKeep, ...(extras?.keepOut || [])]);
+  const keep = [...temple.keepOut, ...walks.keepOut, ...flagKeep, ...(extras?.keepOut || [])];
+  const veg = FEATURES.vegetation ? (await FEATURES.vegetation()).buildVegetation(ctx, terrain, vegMat, barkMat, keep) : buildVegetation(ctx, terrain, vegMat, barkMat, keep);   // map hook: own vegetation (Gebirge)
 
   let grass = null;
   if (q.grassBlades > 0) {

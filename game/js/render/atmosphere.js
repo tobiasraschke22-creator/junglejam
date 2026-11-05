@@ -2,7 +2,7 @@
 // light tuning and an underwater tint. Tropical late-morning look.
 import * as THREE from 'three';
 import { MAP } from '../config.js';
-import { RIVER, riverDist, MAP_ID } from '../world/layout.js';
+import { RIVER, riverDist, MAP_ID, FEATURES } from '../world/layout.js';
 import { getGrade, installChunkGrade } from './grade.js';
 import { createBlobShadows } from './blobshadow.js';
 
@@ -88,7 +88,7 @@ export function buildAtmosphere(ctx, uTime) {
   const q = ctx.quality;
 
   const todKey = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
-  const P = MAP_ID === 'berlin' ? { ...TOD[todKey], ...CITY_TOD[todKey] } : TOD[todKey];
+  const P = MAP_ID === 'berlin' ? { ...TOD[todKey], ...CITY_TOD[todKey] } : { ...TOD[todKey], ...(FEATURES.tod?.[todKey] || {}) };   // FEATURES.tod: per-map sky / light overrides (Gebirge)
   const sunDir = new THREE.Vector3(...P.dir).normalize();
   const horizon = new THREE.Color(P.horizon);
   const zenith = new THREE.Color(P.zenith);

@@ -2,6 +2,7 @@
 // world-scale UVs in the vertex shader so scaled instances never stretch their textures.
 import * as THREE from 'three';
 import { createTextures } from './textures.js';
+import { adobeTexture } from './adobe-mat.js';
 import { buildLeafAtlas, buildBarkTexture } from '../world/leafatlas.js';
 import { lumaRough } from './rough.js';
 import { getWorldEnv, applyWorldEnv } from '../render/envmap.js';
@@ -101,6 +102,7 @@ export function createMaterials(ctx) {
     wood: patch(std({ map: t.wood, roughness: 0.86, ...withBump(t.wood, 1.6) }), BOX_UV, 1.0),
     stone: patch(std({ map: t.stone, roughness: 0.95, ...withBump(t.stone, 2.2) }), BOX_UV, 0.8),
     concrete: patch(std({ map: t.concrete, roughness: 0.97, ...withBump(t.concrete, 1.6) }), BOX_UV, 0.9),
+    adobe: patch(std({ map: adobeTexture(aniso), roughness: 0.98, ...withBump(t.concrete, 1.2) }), BOX_UV, 0.9),
     drum: patch(std({ map: t.stone, roughness: 0.95, ...withBump(t.stone, 2.2) }), CYL_UV, 0.8),
     thatch: patch(std({ map: t.thatch, roughness: 1.0, ...withBump(t.thatch, 2.0) }), BOX_UV, 0.7),
     bamboo: patch(std({ map: t.bamboo, roughness: 0.55, ...withBump(t.bamboo, 0.8) }), CYL_UV, 1.0),
@@ -111,7 +113,7 @@ export function createMaterials(ctx) {
     barrel: std({ map: t.barrel, roughness: 0.5, metalness: 0.45, ...withBump(t.barrel, 1.0) }),
     foliage: foliageMaterial(ctx, aniso, uTime),
   };
-  for (const k of ['wood', 'stone', 'concrete', 'drum', 'thatch', 'crate', 'sandbag']) lr(M[k]);
+  for (const k of ['wood', 'stone', 'concrete', 'adobe', 'drum', 'thatch', 'crate', 'sandbag']) lr(M[k]);
   lr(M.tank, 0.7, 1.15); lr(M.barrel, 0.6, 1.2); lr(M.bamboo, 0.85, 1.05);
   if (bump) { // medium/high: glossy materials reflect a small tinted sky probe (no extra draw call or pass)
     const sd = ctx.render?.sun ? ctx.render.sun.position.clone().normalize() : new THREE.Vector3(0.8, 0.58, -0.18).normalize();

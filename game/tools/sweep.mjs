@@ -19,7 +19,7 @@ const maxList = parseInt(opt('max', '20'), 10);
 /** Runs inside the page. */
 function sweepInPage(step) {
   const g = window.__game, ph = g.physics;
-  const R = 114;                                          // playable half size
+  const R = Math.floor(g.physics.limit);                  // playable half size (114 on 240 m maps, 234 on the Gebirge)
   const P = { radius: 0.4, height: 1.8, step: 0.45 };
   const out = [], total = { points: 0 };
   const cand = [], V = g.player.position.constructor;   // THREE.Vector3

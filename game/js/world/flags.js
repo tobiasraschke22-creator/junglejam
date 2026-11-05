@@ -12,7 +12,7 @@ const SHRINE = /^(roof|roofcomb|shrine|altar|lintel|parapet)/;
 
 const RING_V = /* glsl */`
 attribute float aFlag; attribute float aAng; attribute float aEdge; attribute float aVis;
-uniform vec3 uCol[3]; uniform float uA[3]; uniform float uTime; uniform vec3 uCam;
+uniform vec3 uCol[5]; uniform float uA[5]; uniform float uTime; uniform vec3 uCam;
 varying vec3 vCol; varying float vA; varying vec2 vP;
 void main() {
   int k = int(aFlag + 0.5);
@@ -108,14 +108,14 @@ export function buildFlags(ctx) {
   const cg = cb.toGeometry(false);
   cg.setAttribute('aFlag', new THREE.Float32BufferAttribute(flagIdx, 1));
   cg.setAttribute('aW', new THREE.Float32BufferAttribute(clothW, 1));
-  const pad = (f) => Array.from({ length: Math.max(3, flags.length) }, f);   // shader arrays hold 3 entries (maps with fewer flags)
+  const pad = (f) => Array.from({ length: Math.max(5, flags.length) }, f);   // shader arrays hold 5 entries (maps with fewer flags)
   const uCol = pad(() => new THREE.Color(0xc8c8c0)), uLift = pad(() => 0);
   const uTime = { value: 0 };
   const clothMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffffff, emissive: 0x151515 });
   clothMat.onBeforeCompile = (sh) => {
     sh.uniforms.uCol = { value: uCol }; sh.uniforms.uLift = { value: uLift }; sh.uniforms.uTime = uTime;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFlag; attribute float aW; uniform vec3 uCol[3]; uniform float uLift[3]; uniform float uTime; varying vec3 vFC;')
+      .replace('#include <common>', '#include <common>\nattribute float aFlag; attribute float aW; uniform vec3 uCol[5]; uniform float uLift[5]; uniform float uTime; varying vec3 vFC;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 int fk = int(aFlag + 0.5);
 vFC = uCol[fk];

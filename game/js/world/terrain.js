@@ -29,6 +29,7 @@ export function classify(x, z, h, ny, rd, pd) {
   // lane surroundings are a bit more open and grassy; deep jungle is soil-heavy
   const open = 1 - smoothstep(3, 14, pd);
   grass = clamp(grass * (0.75 + open * 0.5), 0, 1); soil = clamp(1 - grass, 0, 1);
+  if (sf && sf.soil !== undefined) soil *= sf.soil;   // map hook: dry steppe has no leaf-litter soil (Gebirge)
 
   let dirt = 1 - smoothstep(0.7, 2.4 + (n2 - 0.5) * 2.4, pd);
   for (const B of [BASES.A, BASES.B]) {
@@ -57,7 +58,7 @@ vSplat = aSplat; vDirt = aDirt; vScorch = aScorch; vWPos = position; vWN = norma
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
-uniform float uWet;
+uniform float uWet; uniform vec3 uGrassTint, uRockTint;
 varying float vScorch;
 varying vec4 vSplat; varying float vDirt; varying vec3 vWPos; varying vec3 vWN;
 float gH;
@@ -79,6 +80,7 @@ vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
       .replace('#include <map_fragment>', `
 vec2 wp = vWPos.xz;
 vec4 cg = dual(tGrass, wp), cs = dual(tSoil, wp + 17.0), cm = dual(tMud, wp * 0.8), cd = dual(tDirt, wp * 1.1);
+cg.rgb *= uGrassTint;
 vec3 wn = normalize(vWN);
 vec4 cr;
 {
@@ -86,6 +88,7 @@ vec4 cr;
   vec4 ry = ${hi ? 'texture2D(tRock, vWPos.xz * 0.27)' : 'rx'};
   vec3 bw = pow(abs(wn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
   cr = rx * bw.x + ry * bw.y + rz * bw.z;
+  cr.rgb *= uRockTint;
 }
 float macro = texture2D(tMacro, vWPos.xz * 0.0063).r;
 float steep = 1.0 - smoothstep(0.66, 0.86, wn.y);
@@ -127,7 +130,7 @@ export function buildTerrain(ctx) {
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
   const g = ctx.grid, half = g.half, n = g.n;
   const step = q.key === 'high' ? 1 : 2; // 2 m mesh on phones (physics height differs by a few cm)
-  const CH = q.key === 'low' ? 1 : 2; // chunks per side (fewer draw calls)
+  const CH = Math.max(1, Math.round(MAP.size / (q.key === 'low' ? 240 : 120))); // chunks per side (fewer draw calls): 240 m chunks on low, 120 m otherwise
   const per = MAP.size / CH; // metres per chunk
 
   // ---- classification on the full 1 m grid (also feeds grass + vegetation)
@@ -152,6 +155,8 @@ export function buildTerrain(ctx) {
   const uniforms = {
     tGrass: { value: T.grass }, tSoil: { value: T.soil }, tMud: { value: T.mud },
     tRock: { value: T.rock }, tDirt: { value: T.dirt }, tMacro: { value: T.macro }, uWet: { value: 0 },
+    uGrassTint: { value: new THREE.Vector3(...(FEATURES.grassTint || [1, 1, 1])) },
+    uRockTint: { value: new THREE.Vector3(...(FEATURES.rockTint || [1, 1, 1])) },   // map hook: sandstone instead of dark jungle rock   // map hook: dry steppe grass (Gebirge) instead of jungle green
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   patchMaterial(mat, T, q, uniforms);

@@ -1,6 +1,7 @@
 // The active map: live bindings read by terrain, world, destruct, ai, render and ui (re-exported by world/layout.js).
 // They start with the jungle (default map); applyMap(def) swaps in another map BEFORE the height grid and the world
 // are built (main.js). def (maps/<id>/) may contain any of the names below plus id and height(x, z) (terrain height).
+import { MAP } from '../config.js';
 import { riverXOf, pathDistIn } from './paths.js';
 import { JUNGLE } from './jungle/index.js';
 
@@ -31,6 +32,11 @@ export let FLAGS = JUNGLE.FLAGS;
 /** Extra boardwalks [{pts: [[x,z],...], width, lift, rails}] built by world/boardwalks.js (swamp walkways). */
 export let WALKWAYS = JUNGLE.WALKWAYS || [];
 
+/** Dam / reservoir / valley data of the Gebirge map (maps/gebirge/dam.js), null on every other map. */
+export let DAM = null;
+export let RESERVOIR = null;
+export let VALLEY = null;
+
 export function riverX(z) { return riverXOf(RIVER, z); }
 export function riverDist(x, z) { return Math.abs(x - riverX(z)); }
 /** Distance from (x,z) to the nearest lane/path of the active map. */
@@ -38,6 +44,7 @@ export function pathDist(x, z) { return pathDistIn(ALL_PATHS, x, z); }
 
 export function applyMap(def) {
   if (!def) return;
+  MAP.size = def.SIZE || 240;            // playable-area edge length (m); only the Gebirge is bigger than the 240 m default
   MAP_VARIANT = def.id || MAP_VARIANT;
   MAP_ID = def.family || def.id || MAP_ID;
   CITY = def.CITY || null;
@@ -56,4 +63,5 @@ export function applyMap(def) {
   if (def.PROPS) PROPS = def.PROPS;
   if (def.FLAGS) FLAGS = def.FLAGS;
   WALKWAYS = def.WALKWAYS || [];
+  DAM = def.DAM || null; RESERVOIR = def.RESERVOIR || null; VALLEY = def.VALLEY || null;
 }

@@ -4,6 +4,7 @@
 // module moves the player with the vehicle and sets the camera (third-person chase).
 import * as THREE from 'three';
 import { PLAYER, MAP } from '../config.js';
+import { BASES } from '../world/layout.js';
 import { Jeep, MAX_HP } from './jeep.js';
 import { createChaseCam } from './chase-cam.js';
 import { Tank, MAX_HP as TANK_HP } from './tank.js';
@@ -32,15 +33,15 @@ export function createVehicles(ctx) {
 
   /** Flat, prop-free ground near the team's base, away from the spawn rings and other jeeps. */
   function findSpot(team, taken) {
-    const sg = team === 'A' ? -1 : 1;
+    const sg = team === 'A' ? -1 : 1, B = BASES[team] || { x: 0, z: sg * 96 };   // search window is relative to the team base (jungle: z 70..104)
     const P = ctx.physics, cands = [];
-    for (let x = -30; x <= 30; x += 2) {
-      for (let k = 70; k <= 104; k += 2) {
-        const z = sg * k;
+    for (let x = B.x - 30; x <= B.x + 30; x += 2) {
+      for (let off = -8; off <= 26; off += 2) {
+        const z = B.z - sg * off;
         let mn = 1e9, mx = -1e9;
         for (const [dx, dz] of FOOT) { const h = P.heightAt(x + dx, z + dz); if (h < mn) mn = h; if (h > mx) mx = h; }
         if (mx - mn > 0.45 || mn < -0.5) continue;
-        const dsp = Math.hypot(x, z - sg * 98);
+        const dsp = Math.hypot(x - B.x, z - (B.z + sg * 2));
         if (dsp < 9) continue;
         if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 6)) continue;
         const gy = P.heightAt(x, z);
@@ -50,11 +51,11 @@ export function createVehicles(ctx) {
         const z2 = z - sg * 10;
         const ahead = P.query(x - 1.6, Math.min(z, z2), x + 1.6, Math.max(z, z2), []);
         if (ahead.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.25)) continue;
-        cands.push([x, z, Math.hypot(x, z - sg * 96)]);
+        cands.push([x, z, Math.hypot(x - B.x, z - B.z)]);
       }
     }
     cands.sort((p, q) => p[2] - q[2]);
-    return cands.length ? cands[0] : [(taken.length ? 6 : -6) + 0, sg * 76, 0];
+    return cands.length ? cands[0] : [B.x + (taken.length ? 6 : -6), B.z - sg * 20, 0];
   }
   const FOOT = [[-1, -2], [1, -2], [-1, 2], [1, 2], [0, 0], [-1, 0], [1, 0], [0, -2], [0, 2]];
 
@@ -63,7 +64,7 @@ export function createVehicles(ctx) {
   const spots = [];
   const takenBy = { A: [], B: [] };
   for (const team of ['A', 'B']) {
-    for (let i = 0; i < (low ? 1 : 2); i++) {
+    for (let i = 0; i < (low ? 1 : 2) + (MAP.size > 300 ? 1 : 0); i++) {   // the big Gebirge map gets one more jeep per team
       const s = findSpot(team, takenBy[team]);
       takenBy[team].push(s);
       const sp = { team, x: s[0], z: s[1] };
