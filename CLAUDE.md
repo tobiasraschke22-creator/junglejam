@@ -81,28 +81,17 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - Test: NODE_PATH=$(npm root -g) node game/tools/smoke.mjs [--seconds N] [--query "…"] [--eval js] [--shot pfad.png]
 
 ## 5. Status
-- Fertig: Ausbaustufen 1–3. Dschungel und Berlin, Gefecht, Eroberung, Sandkasten, Klassen, Panzer, Jeeps, Realismus-Modus, Nacht und Taschenlampe, Wetter, FPS-Tracker, Windows-Version.
-- Ausbaustufe 4 (gestartet 2026-11-04 02:41 UTC, 5 h Arbeitszeit): fertig sind Waffen-Animation (Magazinwechsel, Ziehen, Inspect), Figuren-Animation (Lauf, Zielen, Kopfdrehung, Lean), Welt-Animation (Vögel, Glühwürmchen, Tauben, Ampeln, Rauch, Wellen) und Levolution Berlin (Fernsehturm).
-- Offen Ausbaustufe 4: Grafik-Feinschliff unvollständig (Helfer am Limit gestoppt, Reset 2026-11-04 07:30 UTC). Teilstand liegt als WIP-Commit vor. Bot-Waffenmodelle für SMG und Karabiner bewusst nicht gebaut (zusätzliche Zeichenaufrufe).
-- Offen allgemein: Prüfung nach Ausbaustufe 4 (Prüfer-Runde), Bot-Navigation in Berlin-Obergeschossen unbestätigt, Levolution-Sound ungehört, Lean im Live-Gefecht ungetestet, Glühwürmchen-Größe, Tank-Bots als Fahrer nicht umgesetzt.
-- Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH (Neu-Veröffentlichung: build-artifact.py, dann Datei-Liste ohne LICENSE, root = game).
-- Repository: tobiasraschke22-creator/junglejam, Hauptzweig main (umgezogen aus nfe-scan, volle Historie). Windows-Release: .../junglejam/releases/tag/desktop-latest.
+- Fertig: Ausbaustufen 1–3 (Dschungel, Berlin, Gefecht, Eroberung, Sandkasten, Klassen, Panzer, Jeeps, Realismus, Nacht, Wetter, FPS-Tracker, Windows-Version); Ausbaustufe 4 zum Teil, Grafik-Feinschliff offen.
+- Offen: Prüfung nach Ausbaustufe 4, Berlin-Obergeschosse-Navigation, Levolution-Sound, Lean live, Tank-Bots als Fahrer.
+- Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
 - 2026-10-30 08:30 UTC – Commit 1ef0acf (nfe-scan): stabiler Stand nach Prüfer-Runde 5.
 - 2026-11-04 – Ende Ausbaustufe 3 im Repository junglejam (Link Version 8, Commit-Stand vor Umzug in junglejam: 9dff798).
 - 2026-11-04 – Commit 52970e4 (WIP Ausbaustufe 4), letzter Commit vor der Architektur v4.0.
 
-## 7. Bauplan Ausbaustufe 5 (Feinschliff & Abschluss, erstellt 2026-11-04)
-Ausführung komplett, Etappe für Etappe abhaken. Nach jeder Etappe: sonnet-pruefer, dann Commit [skip ci].
-- E1 Mobilversion entfernen (sonnet-gruendlich). Läuft seit 10:00 UTC. Prüfen: keine Touch-Reste, Desktop-Test ohne Konsolenfehler. [x] – erledigt, geprüft.
-- E2 Grafik-Feinschliff abschließen (sonnet-gruendlich). Läuft. Low unverändert billig, Medium/High max. +2 Zeichenaufrufe. [ ]
-- E3 Gesamt-Prüfrunde (sonnet-pruefer): beide Karten × Gefecht, Eroberung, Sandkasten; alle Klassen; Panzer; Realismus; Nacht; Menü. [ ]
-- E4 Berlin-Navigation: Bots in Obergeschossen und im U-Bahnhof bestätigen, Fehler beheben (sonnet-gruendlich). [ ]
-- E5 Levolution-Feinschliff: Tonkontrolle, Kamera-Beben, Trümmer-Anzahl (sonnet-standard). [ ]
-- E6 Realismus live prüfen: Lehnen an Wänden, Ausdauer-Anzeige, Respawn (sonnet-standard). [ ]
-- E7 Abschluss: Artifact neu veröffentlichen (Version 9), Windows-Build über Push auslösen, Sicherheits-Stand, Status aktualisieren (haiku-scout). [ ]
-Nicht möglich ohne echte Grafikkarte: Leistungsmessung. Das wird dem Auftraggeber als offener Punkt gemeldet.
+## 7. Bauplan Ausbaustufe 5 (Feinschliff, erstellt 2026-11-04)
+Ausbaustufe 5: E1 erledigt; E2–E7 (Grafik, Gesamtprüfung, Berlin-Navigation, Levolution, Realismus, Abschluss) offen. Leistungsmessung ohne echte Grafikkarte nicht möglich.
 
 ## 8. Bauplan Ausbaustufe 6 (Fernsehturm begehbar, erstellt 2026-11-04)
 Ziel: Fernsehturm auf der Berlin-Karte von innen begehbar. Feste Entscheidungen des Auftraggebers: Der Aufzug fährt automatisch (Taste an der Aufzugtür einmal drücken, die Kabine fährt nach oben, der Spieler fährt mit). Der Fallschirm öffnet per Leertaste, den Zeitpunkt wählt der Spieler. Stürzt der Turm ein, während jemand drin ist, stirbt diese Person (normaler Tod, kein Abschuss-Punkt für den Angreifer).
@@ -146,3 +135,15 @@ Festgelegt: Bots orientieren sich an Gesehenem und Gehörtem und merken sich Tre
 - [ ] E4 Freie Wege: Bots verlassen das Routennetz innerhalb eines Limits zu einem nahen Deckungspunkt, lokaler Weg über das bestehende Navigationsgitter [sonnet-standard] (ai/move.js, ai/nav.js)
 - [ ] E5 Prüfung: pruefer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E6 Test: Bots auf beiden Karten, 120 s Simulationszeit; Abschüsse, Festhänger und Anteil der Entscheidungen abseits der Routen melden [sonnet-standard]
+
+## 12. Bauplan Ausbaustufe 10 (Gebirgskarte, Staudamm, Ereignisse, erstellt 2026-11-05)
+Gebirge: 4–5× Dschungel-Fläche, lange Wege, Fahrzeuge wichtig. Damm bricht bei Schaden oder nach fester Spielzeit (so gewählt, dass es im normalen Match passiert).
+Jede Karte ohne Ereignis bekommt eines: einmal pro Runde, HUD auf Deutsch, blockiert nie. Basis: levolution/ (Turm-Muster). Nach jeder Etappe pruefer.
+- [ ] E1 Gebirgskarte Terrain und Layout: Höhenfunktion, Täler, Pässe, Straßen, Dörfer, Flaggen, Spawns, Bot-Wege (maps/gebirge/, Welt-Terrain) [sonnet-gruendlich]
+- [ ] E2 Gebirgskarte Vegetation und Deko: Gras, Gebüsch, Felsen, wenige Bäume am Hang, Dörfer mit Häusern, Zisternen, Strommasten; Instancing, wenige Zeichenaufrufe [sonnet-standard]
+- [ ] E3 Staudamm: Schadenspunkte an der Betonmauer, Zerstörung, Geräusch, Kamera-Beben, HUD-Meldung, einmal pro Runde (Muster aus levolution/ Turm) [sonnet-gruendlich]
+- [ ] E4 Flutung: Wasser steigt über ca. 60 s im Tal, flaches Wasser begehbar, tiefes blockiert, Navigation aktualisiert (navChanged), keine Leistungseinbuße (water.js nutzen) [sonnet-gruendlich]
+- [ ] E5 Ereignisse Dschungel: jungle (Tempeleinsturz oder Flussdamm-Überlauf, einfachste Variante), jungle-falls (Wasserfall versiegt oder Felsrutsch), jungle-village (Dorffeuer breitet sich aus), jungle-swamp (Steg bricht), jungle-caves (Höhlendecke stürzt ein), quick (Arena-Falle, Kran oder Wand); je ein Modul levolution/events/<karte>.js [sonnet-gruendlich]
+- [ ] E6 Ereignisse Berlin: berlin-hof, berlin-park, berlin-site, berlin-winter, berlin-spree, je ein kleines Ereignis (z. B. Kranfall, Brückeneinsturz, Ladengasleck, Baumfällwelle, Flutung durch brechende Kaikante) [sonnet-gruendlich]
+- [ ] E7 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
+- [ ] E8 Test: smoke auf allen neuen und geänderten Karten ohne Konsolenfehler, zeitgesteuerter Dammbruch-Test, nächtlicher Schnelltest [sonnet-standard]
