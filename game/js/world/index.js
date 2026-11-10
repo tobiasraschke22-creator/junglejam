@@ -50,7 +50,7 @@ export async function buildWorld(ctx) {
   const extras = FEATURES.extras ? await (await FEATURES.extras()).buildExtras(ctx, { stoneMat, woodMat, vegMat, uTime }) : null; // map-specific structures (maps/<id>/extras.js)
   const flagKeep = (flagFx?.spots || []).map((s) => ({ x: s.x, z: s.z, r: 2.5 }));
   const keep = [...temple.keepOut, ...walks.keepOut, ...flagKeep, ...(extras?.keepOut || [])];
-  const detailFn = FEATURES.detail ? (await FEATURES.detail()).default : null;   // map hook: extra decoration (maps/<id>/detail.js)
+  const detailFn = FEATURES.detail && !/[?&]detail=0\b/.test(location.search) ? (await FEATURES.detail()).default : null;   // map hook: extra decoration (maps/<id>/detail.js), ?detail=0 switches it off (A/B test)
   const veg = FEATURES.vegetation ? (await FEATURES.vegetation()).buildVegetation(ctx, terrain, vegMat, barkMat, keep) : buildVegetation(ctx, terrain, vegMat, barkMat, keep, detailFn);   // map hook: own vegetation (Gebirge)
 
   let grass = null;

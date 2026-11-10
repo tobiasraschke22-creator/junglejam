@@ -52,6 +52,10 @@ export function curtain(e, pts, density = 1) {
       const yb = p.bot + i * s + s / 2;
       const [x, z] = p.ray ? slopeAt(e, p.ray, yb) : [p.x, p.z];
       P.card(b, 'liana', x + nn[0] * 0.14, yb, z + nn[1] * 0.14, [ax[0], 0, ax[1]], [0, 1, 0], 0.7 + e.rng() * 0.25, s / 2, [nn[0], 0.35, nn[1]], [g, g, g * 0.9], 0.1 + 0.1 * (i / n), 0.85);
+      if (e.rng() < 0.6) {                                                  // ivy patch beside the strand (reads from afar)
+        const o = (e.rng() - 0.5) * 1.6, k = 0.8 + e.rng() * 0.3;
+        P.card(b, 'bush', x + ax[0] * o + nn[0] * 0.22, yb, z + ax[1] * o + nn[1] * 0.22, [ax[0], 0, ax[1]], [0, 1, 0], 0.9 + e.rng() * 0.5, s * 0.5, [nn[0], 0.3, nn[1]], [k * 0.9, k, k * 0.8], 0.1, 0.8);
+      }
     }
   }
 }
