@@ -126,7 +126,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     plants.push({ type: 'tuft', x, y: h, z, r: 0.5, parts, alive: true });
   });
 
-  addDetail({ q, low, V, rng, hAt, phys, nrm, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track });
+  addDetail({ low, V, rng, hAt, phys, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track });
 
   // ---- bake meshes -----------------------------------------------------------------------------
   const group = new THREE.Group();

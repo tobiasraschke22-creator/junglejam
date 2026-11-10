@@ -26,7 +26,7 @@ export function tone(x, z) {
 export function warm(b, v0) { for (let i = v0; i < b.count; i++) { b.col[i * 3] *= WARM[0]; b.col[i * 3 + 1] *= WARM[1]; b.col[i * 3 + 2] *= WARM[2]; } }
 
 export function addDetail(E) {
-  const { q, low, V, rng, hAt, phys, nrm, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track } = E;
+  const { low, V, rng, hAt, phys, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track } = E;
   const dens = Math.min(1, V + 0.3);
   const rockAt = (x, z, size, mossy = 0.15) => {
     const b = B(lowT, x, z), v0 = b.count, y = hAt(x, z), r = P.rock(b, THREE, x, y, z, rng, size, mossy);
@@ -74,11 +74,11 @@ export function addDetail(E) {
   // rock outcrops on the slopes: a big block with smaller ones around it
   scatter(low ? 30 : 22, (x, z) => {
     const h = hAt(x, z);
-    if (h < 8 || h > 42 || rng() > 0.5 * dens || !clear(x, z, { pd: 6, prop: 5, ny: 0.55, solid: 2.4, water: 1.0, maxH: 44 })) return;
+    if (h < 8 || h > 42 || rng() > 0.5 * dens || !clear(x, z, { pd: 6, prop: 5, ny: 0.7, solid: 2.4, water: 1.0, maxH: 44 })) return;
     rockAt(x, z, 1.1 + rng() * 1.5);
     for (let i = 0, n = 3 + Math.floor(rng() * 4); i < n; i++) {
       const a = rng() * 6.28, d = 1.6 + rng() * 3, rx = x + Math.cos(a) * d, rz = z + Math.sin(a) * d;
-      if (clear(rx, rz, { pd: 4, prop: 4, ny: 0.5, solid: 0.6, water: 0.6, maxH: 46 })) rockAt(rx, rz, 0.4 + Math.pow(rng(), 1.5) * 1.1);
+      if (clear(rx, rz, { pd: 4, prop: 4, ny: 0.62, solid: 0.6, water: 0.6, maxH: 46 })) rockAt(rx, rz, 0.4 + Math.pow(rng(), 1.5) * 1.1);
     }
   });
 
