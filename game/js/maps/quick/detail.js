@@ -32,6 +32,8 @@ function ring(e) {
     const ray = [c * 47.2, s * 47.2, c, s, 4.2];
     const topY = e.hAt(c * 51, s * 51) - 0.3, bot = Math.max(e.hAt(ray[0], ray[1]) + 0.3, topY - 6 - e.rng() * 12);
     out.push({ x: ray[0], z: ray[1], top: topY, bot, ray });
+    const low = e.hAt(ray[0], ray[1]);                                                  // short strands from the foot up (visible from the plaza)
+    out.push({ x: ray[0], z: ray[1], top: low + 4 + e.rng() * 8, bot: low + 0.3, ray });
   }
   return out;
 }

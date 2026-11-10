@@ -108,7 +108,8 @@ function add(e, type, x, y, z, r, b, build) {
 
 /** Run all layers. env: see world/vegetation.js (the object passed to the detail hook). */
 export function applyDetail(e, layers, curtains) {
-  const dens = e.q.key === 'low' ? 0.55 : e.q.key === 'medium' ? 1 : 1.25;
+  const dens = e.q.key === 'low' ? 0.42 : e.q.key === 'medium' ? 0.7 : 1;   // triangle budget: veg tris of a map +40..60 % at most
+  const hits = {};
   for (const L of layers) {
     if (L.min === 'medium' && e.q.key === 'low') continue;
     const build = BUILD[L.kind];
@@ -121,7 +122,9 @@ export function applyDetail(e, layers, curtains) {
       const y = e.hAt(x, z);
       if (L.wet && (y < L.wet[0] || y > L.wet[1])) return;
       build(e, x, y, z, L);
+      hits[L.kind] = (hits[L.kind] || 0) + 1;
     });
   }
+  console.log('[detail] ' + JSON.stringify(hits));
   if (curtains) curtain(e, curtains(e), e.q.key === 'low' ? 0.6 : 1);
 }

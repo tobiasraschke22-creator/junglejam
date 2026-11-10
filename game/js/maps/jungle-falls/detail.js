@@ -12,7 +12,7 @@ const wet = (x, z) => near(x, z) * noFall(z);
 
 const LAYERS = [
   ...floorLayers(1),
-  { kind: 'fern', cell: 1.7, p: 0.85, mask: wet, scale: [1.0, 1.7], pd: 1.8 },
+  { kind: 'fern', cell: 2.0, p: 0.85, mask: wet, scale: [1.0, 1.7], pd: 1.8 },
   { kind: 'broad', cell: 4.5, p: 0.7, mask: wet },
   { kind: 'banana', cell: 8, p: 0.75, mask: wet, min: 'medium' },
   { kind: 'flower', cell: 5, p: 0.6, mask: wet },
