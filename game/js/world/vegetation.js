@@ -9,7 +9,7 @@ import * as P from './plants.js';
 
 const BARK_TILE = 120;
 
-export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
+export function buildVegetation(ctx, terrain, material, barkMat, keepOut, detailFn = null) {
   const q = ctx.quality;
   const V = q.vegetation;
   const detail = q.key === 'low' ? 0.5 : q.key === 'medium' ? 0.75 : 1;
@@ -70,7 +70,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   function clear(x, z, o) {
     if (Math.abs(x) > half - 3 || Math.abs(z) > half - 3) return false;
     if (pdAt(x, z) < o.pd) return false;
-    if (FEATURES.noVeg && FEATURES.noVeg(x, z)) return false;
+    if (!o.any && FEATURES.noVeg && FEATURES.noVeg(x, z)) return false;
     if (baseD(x, z) < o.base) return false;
     if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < o.temple) return false;
     if (Math.hypot(x - WEST_RUINS.x, z - WEST_RUINS.z) < o.ruins) return false;
@@ -213,6 +213,9 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     const { parts } = track([lb], () => P.tuft(lb, x, y, z, rng, 0.9 + rng() * 0.5)); stats.tuft++;
     plants.push({ type: 'tuft', x, y, z, r: 0.5, parts, alive: true });
   });
+
+  // map detail hook (maps/<id>/detail.js via world/detail-kit.js): extra decoration into the same tile meshes
+  if (detailFn) detailFn({ q, detail, rng, scatter, clear, U, B, BB, low, hAt, pdAt, track, plants, canopyN, underN, riverDist, nearTree: (x, z, d) => hNear(treeH, x, z, d) });
 
   // ---- bake meshes -------------------------------------------------------------------------
   const group = new THREE.Group();

@@ -8,5 +8,5 @@ export const QUICK = defineVariant({
   description: 'Kurze, schnelle Runden: ein gepflasterter Platz in der Mitte, zwei Spawns, eine Flagge.',
   layout: QUICK_LAYOUT,
   terrain: QUICK_TERRAIN,
-  features: { temple: false, water: false, bridges: false, piers: false, swamp: false, surface: quickSurface, noVeg: quickNoVeg, extras: () => import('./extras.js') },
+  features: { temple: false, water: false, bridges: false, piers: false, swamp: false, surface: quickSurface, noVeg: quickNoVeg, extras: () => import('./extras.js'), detail: () => import('./detail.js') },
 });

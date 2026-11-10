@@ -8,5 +8,5 @@ export const JUNGLE_FALLS = defineVariant({
   description: 'Eine Schlucht mit Wasserfall, Becken und einer Steinbrücke. Flaggen an beiden Ufern und auf der Brücke.',
   layout: FALLS_LAYOUT,
   terrain: FALLS_TERRAIN,
-  features: { temple: false, bridges: false, piers: false, swamp: false, surface: fallsSurface, extras: () => import('./extras.js') },
+  features: { temple: false, bridges: false, piers: false, swamp: false, surface: fallsSurface, extras: () => import('./extras.js'), detail: () => import('./detail.js') },
 });

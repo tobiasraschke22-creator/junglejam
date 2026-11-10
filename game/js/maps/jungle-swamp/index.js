@@ -8,6 +8,6 @@ export const JUNGLE_SWAMP = defineVariant({
   description: 'Flaches Sumpfwasser mit Schilf. Holzstege führen zu zwei trockenen Inseln und zur Plattform in der Mitte.',
   layout: SWAMP_LAYOUT,
   terrain: SWAMP_TERRAIN,
-  features: { temple: false, bridges: false, piers: false, swamp: false, surface: swampSurface, extras: () => import('./extras.js') },
+  features: { temple: false, bridges: false, piers: false, swamp: false, surface: swampSurface, extras: () => import('./extras.js'), detail: () => import('./detail.js') },
   walkways: WALKWAYS,
 });

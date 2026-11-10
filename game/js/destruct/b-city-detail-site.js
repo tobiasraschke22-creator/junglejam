@@ -25,7 +25,7 @@ export function addSiteDetail(K) {
   if (D.pallets) for (const [x, z, rot] of D.pallets) {
     if (!free(x, z) || !free(x + 1, z + 1)) continue;
     const o = H.here('pallet', x, z, rot);
-    for (const dx of [-0.5, 0, 0.5]) H.part(o, 'wood@0' && 'wood', 'wood', [dx, 0.05, 0], [0.12, 0.1, 1.1], c(PAL, 0.9 + R() * 0.2));
+    for (const dx of [-0.5, 0, 0.5]) H.part(o, 'wood', 'wood', [dx, 0.05, 0], [0.12, 0.1, 1.1], c(PAL, 0.9 + R() * 0.2));
     H.part(o, 'wood', 'wood', [0, 0.12, 0], [1.2, 0.04, 1.1], c(PAL, 0.85 + R() * 0.2));
     if (R() < 0.7) {                                                                              // bricks / bags stacked on it
       const brick = R() < 0.5;

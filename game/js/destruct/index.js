@@ -29,6 +29,7 @@ import { createCity } from './city-mat.js';
 import { buildApartment } from './b-city-building.js';
 import { buildCityProp } from './b-city-street.js';
 import { addCityClutter } from './b-city-clutter.js';
+import { addCityDetail } from './b-city-detail.js';
 
 export function createDestruct(ctx) {
   const VIS_DIST = Math.min(ctx.quality?.viewDist || 160, 165);
@@ -89,7 +90,7 @@ export function createDestruct(ctx) {
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
       if (damConfig()) { try { buildDam(S, damConfig(), mulberry32(4711)); } catch (e) { console.error('[destruct] dam failed', e); } }   // Staudamm (levolution/dam/)
-      if (MAP_ID === 'berlin') { try { addCityClutter(S); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass
+      if (MAP_ID === 'berlin') { try { addCityDetail(S, addCityClutter(S)); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass + per-map detail (CITY.detail)
       for (const k in pools) pools[k].finalize(ctx.scene);
       S.breakables.init();
     },

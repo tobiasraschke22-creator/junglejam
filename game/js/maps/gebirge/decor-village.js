@@ -57,11 +57,11 @@ VILLAGES.forEach((v, vi) => {
   const w = place(3, 12, (x, z) => fits(x, z, 1.4, 1.4, 0, 0.8, 2.8) && !blocked(x, z, 2.2), 60);
   if (w) WELLS.push({ x: w[0], z: w[1] });
   if (v.n >= 5) {
-    const s = place(5, 11, (x, z) => fits(x, z, 2, 1.6, 0, 0.6, 3.5) && !blocked(x, z, 3.2), 40);
+    const s = place(4, 14, (x, z) => fits(x, z, 2, 1.6, 0, 0.6, 3.5) && !blocked(x, z, 3.2) && !(w && Math.hypot(x - w[0], z - w[1]) < 6.5), 200);
     if (s) STALLS.push({ x: s[0], z: s[1], yaw: Math.atan2(v.x - s[0], v.z - s[1]), c1: AWN[Math.floor(rnd() * 5)], c2: AWN[Math.floor(rnd() * 5)] });
   }
   if (vi < 6 && vi !== 2) {                                                    // parked trucks (one rusty wreck at the south-west village)
-    const yw = rnd() * 3.14, t = place(8, v.r - 3, (x, z) => fits(x, z, 3, 1.5, yw, 0.7, 3.2) && !blocked(x, z, 3.6), 60);
+    const yw = rnd() * 3.14, t = place(6, v.r,  (x, z) => fits(x, z, 3, 1.5, yw, 0.7, 3.2) && !blocked(x, z, 3.6) && [...STALLS, ...WELLS].every((o) => Math.hypot(o.x - x, o.z - z) > 7), 250);
     if (t) TRUCKS.push({ x: t[0], z: t[1], yaw: yw, col: TRUCK_COL[vi % 4], wreck: vi === 3 });
   }
 

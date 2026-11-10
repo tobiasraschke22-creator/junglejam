@@ -1,6 +1,7 @@
 // Dschungel Dorf structures: fire pit with flickering flames, log benches and four market stalls around the clearing.
 import * as THREE from 'three';
 import { ExtraKit } from '../../world/extras-kit.js';
+import { buildClutter } from './clutter.js';
 
 const CANOPY = [[1.25, 0.45, 0.35], [0.4, 0.95, 0.5], [1.15, 0.9, 0.35], [0.4, 0.6, 1.1]];
 
@@ -54,5 +55,6 @@ export function buildExtras(ctx, mats) {
   const k = new ExtraKit(ctx, mats);
   firePit(k, 0, 0);
   [[-10, -9, 0.3], [10, -9, -0.3], [-10, 9, Math.PI - 0.3], [10, 9, Math.PI + 0.3]].forEach(([x, z, yaw], i) => stall(k, x, z, yaw, CANOPY[i]));
+  buildClutter(k);
   return k.finish();
 }

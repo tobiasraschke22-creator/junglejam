@@ -3,6 +3,7 @@
 import { ExtraKit } from '../../world/extras-kit.js';
 import { G0, MESA_H, ROOF_Y } from './layout.js';
 import { SYSTEMS, caveSd } from './terrain.js';
+import { buildInterior } from './interior.js';
 
 const SIDE = 0.8;                                          // slabs reach this far into the cave walls (seals the gap to the terrain)
 
@@ -48,5 +49,6 @@ export function buildExtras(ctx, mats) {
     cliffWalls(k, s);
     for (const c of s.caves) for (let x = c[0]; x <= c[1]; x += 4) for (let z = c[2]; z <= c[3]; z += 4) k.keep(x, z, 3.5);
   }
+  buildInterior(k);
   return k.finish();
 }

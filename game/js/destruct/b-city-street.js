@@ -45,7 +45,9 @@ function tlight(S, p, rnd) {
 function bollard(S, p, rnd) {
   const g = groundRange(S.physics, p.x, p.z, 0.2, 0.2, 0);
   const obj = S.obj('bollard', p, g.min - 0.02), { part, cell } = helpers(S, rnd, obj);
-  cell(part('cmetal', [0, 0.45, 0], [0.22, 0.9, 0.22], 160, 'metal', [0.3, 0.32, 0.36], { frag: 0 }), { material: 'metal' });
+  const post = part('cmetal', [0, 0.45, 0], [0.22, 0.9, 0.22], 160, 'metal', [0.3, 0.32, 0.36], { frag: 0 });
+  cell(post, { material: 'metal' });
+  if (CITY?.snow) { const sn = part('cpanel', [0, 0.95, 0], [0.3, 0.1, 0.3], 20, 'concrete', { r: 1.6, g: 1.65, b: 1.7 }, { frag: 0 }); sn.phys = false; S.link(sn, [post], 1); }   // winter: snow cap
 }
 
 function bench(S, p, rnd) {
@@ -56,6 +58,9 @@ function bench(S, p, rnd) {
   const back = part('wood', [0, 0.78, -0.2], [1.8, 0.36, 0.05], 45, 'wood', [0.75, 0.6, 0.42], { frag: 2 });
   S.link(seat, legs, 1); S.link(back, legs, 1);
   legs.forEach((l) => cell(l, { material: 'metal' })); cell(seat, { material: 'wood' }); cell(back, { material: 'wood' });
+  if (CITY?.snow) for (const [at, size, par] of [[[0, 0.51, 0], [1.8, 0.07, 0.42], seat], [[0, 0.98, -0.2], [1.8, 0.07, 0.07], back]]) {   // winter: snow on seat and backrest
+    const sn = part('cpanel', at, size, 20, 'concrete', { r: 1.6, g: 1.65, b: 1.7 }, { frag: 0 }); sn.phys = false; S.link(sn, [par], 1);
+  }
 }
 
 function planter(S, p, rnd) {

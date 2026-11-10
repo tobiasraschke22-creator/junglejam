@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { groundRange, tint } from './util.js';
 import { makeWobble } from './car-wobble.js';
+import { CITY } from '../world/layout.js';
 
 const DARK = { r: 0.05, g: 0.05, b: 0.055 };
 // real-world parked-car colours: silver, white, black, taxi cream, dark blue/green/red, brown, grey (muted, not toy-bright)
@@ -27,7 +28,9 @@ export function buildCar(S, p, rnd) {
   ];
   const detail = (pool, at, size, tn) => { const q = mk(pool, at, size, 'metal', tn); q.phys = false; return q; };
   const lamp = (x, z, tn) => detail('cglow', [x, 0.62, z], [0.03, 0.1, 0.26], tn);
-  const all = [body, cab, ...wheels, ...glass,
+  const SNOW = { r: 1.6, g: 1.65, b: 1.7 };                                                                    // winter: snow on roof, bonnet and boot
+  const snow = CITY?.snow ? [detail('cpanel', [-0.25, 1.38, 0], [2.2, 0.1, 1.5], SNOW), detail('cpanel', [1.4, 0.93, 0], [1.3, 0.07, 1.65], SNOW), detail('cpanel', [-1.65, 0.93, 0], [1.0, 0.07, 1.65], SNOW)] : [];
+  const all = [body, cab, ...wheels, ...glass, ...snow,
     detail('cplaster', [-2.16, 0.46, 0], [0.02, 0.12, 0.5], { r: 0.9, g: 0.9, b: 0.85 }),                                                  // rear plate
     lamp(-2.16, 0.68, { r: 0.55, g: 0.04, b: 0.03 }), lamp(-2.16, -0.68, { r: 0.55, g: 0.04, b: 0.03 })];                                 // tail lights
   const hs = { hp: 260, state: 0, glassGone: false };

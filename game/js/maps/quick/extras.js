@@ -1,5 +1,6 @@
 // Schnell-Karte structures: a stepped stone dais around the centre flag, four stone pillars as cover and an invisible ring wall at the cliffs.
 import { ExtraKit } from '../../world/extras-kit.js';
+import { buildWear } from './wear.js';
 
 export function buildExtras(ctx, mats) {
   const k = new ExtraKit(ctx, mats);
@@ -18,5 +19,6 @@ export function buildExtras(ctx, mats) {
     const a = ((i + 0.5) / N) * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
     k.wall(x, k.h(x, z) + 12, z, Math.PI * R / N + 0.2, 20, 0.5, Math.atan2(-Math.cos(a), -Math.sin(a)));
   }
+  buildWear(k);
   return k.finish();
 }

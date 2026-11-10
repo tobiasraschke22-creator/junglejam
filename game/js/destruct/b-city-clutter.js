@@ -2,6 +2,7 @@
 // leaning on facades, litter, street-name / parking signs on lamp poles, poster columns, cables between lamp poles, extra
 // planters with trees, grass tufts in pavement cracks and shrubs (pool 'cgreen' = one draw call).
 // Everything goes into EXISTING instanced pools; bins and columns get a collider, the rest is visual only.
+// Per-map extras (puddles, cones, snowmen ...) come from b-city-detail.js, which reuses the helpers returned here.
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise.js';
 import { PROPS, CITY } from '../world/layout.js';
@@ -120,4 +121,5 @@ export function addCityClutter(S, rnd0) {
   for (const p of STREET_PROPS.filter((q) => q.type === 'planter').concat((C.corners ?? CORNERS).map(([x, z]) => ({ x, z })))) {
     for (let i = 0; i < 3; i++) { const a = R() * 6.28; green(p.x + Math.cos(a) * 1.0, p.z + Math.sin(a) * 1.0, 0.7 + R() * 0.6, 0.5 + R() * 0.5, GREEN[Math.floor(R() * 5)]); }
   }
+  return { here, part, green, litter, R };   // helpers for b-city-detail.js
 }
