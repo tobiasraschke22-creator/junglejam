@@ -8,6 +8,7 @@ import { PROPS, RIVER, FEATURES, riverX } from './layout.js';
 import { MeshBuilder } from './meshbuild.js';
 import * as P from './plants.js';
 import * as M from './mountain-plants.js';
+import { addDetail, tone, warm } from './mountain-detail.js';
 
 const BARK_TILE = 120;
 
@@ -92,7 +93,8 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
 
   // ---- boulders and scree ----------------------------------------------------------------------
   const addRock = (x, z, size) => {
-    const y = hAt(x, z), r = P.rock(B(lowT, x, z), THREE, x, y, z, rng, size, 0);
+    const rb = B(lowT, x, z), v0 = rb.count, y = hAt(x, z), r = P.rock(rb, THREE, x, y, z, rng, size, 0);
+    warm(rb, v0);
     if (size >= 0.8) phys.addBox(x, r.cy, z, r.hx, r.hy, r.hz, r.yaw, { static: true, material: 'stone' });
     hAdd(solidH, x, z, size * 0.9); stats.rock++;
   };
@@ -109,7 +111,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (rng() > 0.55 * shrubN(x, z) * (1 - smoothstep(26, 40, h))) return;
     if (!clear(x, z, { pd: 3, prop: 3, ny: 0.74, water: 0.4, maxH: 42 }) || hNear(treeH, x, z, 1.4)) return;
     const s = 0.8 + rng() * 0.7, lb = U(x, z);
-    const { out, parts } = track([lb], () => M.thornBush(lb, x, h, z, rng, s));
+    const { out, parts } = track([lb], () => M.thornBush(lb, x, h, z, rng, s, tone(x, z)));
     const blob = { x, z, r: out.r, h: out.h, y: h };
     blobs.push(blob); stats.bush++;
     plants.push({ type: 'bush', x, y: h, z, r: out.r, parts, blob, alive: true });
@@ -120,9 +122,11 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     if (rng() > tuftP * (0.35 + 0.65 * V) * grassN(x, z) * (1 - smoothstep(30, 44, h)) * smoothstep(0.5, 2.5, pdAt(x, z))) return;
     if (!clear(x, z, { pd: 0.9, prop: 2.4, ny: 0.68, water: 0.3, solid: 1.0, maxH: 46 })) return;
     const lb = U(x, z);
-    const { parts } = track([lb], () => M.dryTuft(lb, x, h, z, rng, 0.9 + rng() * 0.5)); stats.tuft++;
+    const { parts } = track([lb], () => M.dryTuft(lb, x, h, z, rng, 0.9 + rng() * 0.5, tone(x, z))); stats.tuft++;
     plants.push({ type: 'tuft', x, y: h, z, r: 0.5, parts, alive: true });
   });
+
+  addDetail({ q, low, V, rng, hAt, phys, nrm, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track });
 
   // ---- bake meshes -----------------------------------------------------------------------------
   const group = new THREE.Group();

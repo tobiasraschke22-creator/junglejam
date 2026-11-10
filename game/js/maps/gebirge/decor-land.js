@@ -38,7 +38,7 @@ for (const f of FLAGS) {
 function spot(x, z, maxR) {
   for (let r = 0; r <= maxR; r += 3) for (let k = 0; k < Math.max(1, r * 1.2); k++) {
     const a = k * 2.4 + r, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    if (spread(px, pz, 2.6, 2.6, 0) < 1.5 && pathDistIn(ROADS, px, pz) > 12 && !propNear(px, pz, 6)) return [px, pz];
+    if (spread(px, pz, 2.6, 2.6, 0) < 2.3 && pathDistIn(ROADS, px, pz) > 12 && !propNear(px, pz, 6)) return [px, pz];
   }
   return null;
 }

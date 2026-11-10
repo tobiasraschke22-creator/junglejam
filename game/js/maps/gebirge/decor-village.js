@@ -29,20 +29,21 @@ VILLAGES.forEach((v, vi) => {
   const rnd = mulberry32(7100 + vi * 31);
   const houses = near(v, PROPS.filter((p) => p.type === 'adobe'), v.r + 4);
 
-  // ring wall at the inner edge of the terrace, gaps at roads and every few segments (gate pillars where a road crosses)
-  const R = v.r - 2.6, N = Math.round((Math.PI * 2 * R) / 5.4);
-  for (let i = 0; i < N; i++) {
-    const a = v.rot + ((i + 0.5) / N) * Math.PI * 2, x = v.x + Math.cos(a) * R, z = v.z + Math.sin(a) * R;
-    const yaw = Math.atan2(-Math.cos(a), -Math.sin(a)), skip = i % 7 === 3 || rnd() < 0.22;
-    const onRoad = roadGap(x, z) < 6.5;
-    if (onRoad) {
-      const at = (s) => [x + s * Math.cos(yaw) * 4.3, z - s * Math.sin(yaw) * 4.3];
-      const ok = [-1, 1].every((s) => { const [qx, qz] = at(s); return roadGap(qx, qz) > 3.4 && fits(qx, qz, 0.6, 0.6, 0, 1.2, 0); });
-      if (ok && !blocked(x, z, 2)) GATES.push({ x, z, yaw, off: 4.3 });
-      continue;
+  // ring walls (two rings at the terrace edge), gaps at roads and every few segments (gate pillars where a road crosses)
+  for (const R of [v.r - 2.6, v.r + 2.2]) {
+    const N = Math.round((Math.PI * 2 * R) / 5.4);
+    for (let i = 0; i < N; i++) {
+      const a = v.rot + ((i + 0.5) / N) * Math.PI * 2, x = v.x + Math.cos(a) * R, z = v.z + Math.sin(a) * R;
+      const yaw = Math.atan2(-Math.cos(a), -Math.sin(a)), skip = i % 7 === 3 || rnd() < 0.22;
+      if (roadGap(x, z) < 6.5) {
+        const at = (s) => [x + s * Math.cos(yaw) * 4.3, z - s * Math.sin(yaw) * 4.3];
+        const ok = [-1, 1].every((s) => { const [qx, qz] = at(s); return roadGap(qx, qz) > 3.4 && fits(qx, qz, 0.6, 0.6, 0, 1.2, 0); });
+        if (ok && R < v.r && !blocked(x, z, 2)) GATES.push({ x, z, yaw, off: 4.3 });
+        continue;
+      }
+      if (skip || !fits(x, z, 2.7, 0.4, yaw, 1.4, 3.5) || blocked(x, z, 1.6)) continue;
+      WALLS.push({ x, z, yaw, len: 5.2, h: 1.1 + rnd() * 0.9 });
     }
-    if (skip || !fits(x, z, 2.7, 0.4, yaw, 0.9, 3.5) || blocked(x, z, 2.6)) continue;
-    WALLS.push({ x, z, yaw, len: 5.2, h: 1.1 + rnd() * 0.9 });
   }
 
   // well + stall near the centre (n >= 5 villages get a stall)
@@ -53,7 +54,7 @@ VILLAGES.forEach((v, vi) => {
     }
     return null;
   };
-  const w = place(4, 9, (x, z) => fits(x, z, 1.4, 1.4, 0, 0.5, 3.5) && !blocked(x, z, 2.2), 30);
+  const w = place(3, 12, (x, z) => fits(x, z, 1.4, 1.4, 0, 0.8, 2.8) && !blocked(x, z, 2.2), 60);
   if (w) WELLS.push({ x: w[0], z: w[1] });
   if (v.n >= 5) {
     const s = place(5, 11, (x, z) => fits(x, z, 2, 1.6, 0, 0.6, 3.5) && !blocked(x, z, 3.2), 40);
@@ -74,7 +75,7 @@ VILLAGES.forEach((v, vi) => {
   // laundry lines between two near houses (roof height)
   for (let i = 0; i < houses.length; i++) for (let j = i + 1; j < houses.length; j++) {
     const a = houses[i], b = houses[j], d = Math.hypot(a.x - b.x, a.z - b.z);
-    if (d < 6.5 || d > 10.5 || rnd() > 0.5 || roadGap((a.x + b.x) / 2, (a.z + b.z) / 2) < 3) continue;
-    LAUNDRY.push({ a: [a.x, H(a.x, a.z) + 3.4, a.z], b: [b.x, H(b.x, b.z) + 3.4, b.z], drop: 0.9 + rnd() * 0.3 });
+    if (d < 6.5 || d > 14 || rnd() > 0.5 || roadGap((a.x + b.x) / 2, (a.z + b.z) / 2) < 3) continue;
+    LAUNDRY.push({ a: [a.x, H(a.x, a.z) + 3.4, a.z], b: [b.x, H(b.x, b.z) + 3.4, b.z], drop: 0.9 + rnd() * 0.3, sag: 0.5 + d * 0.03 });
   }
 });

@@ -49,5 +49,7 @@ export function gebirgeSurface(x, z, h) {
   // goat tracks: thin winding bare lines across the slopes (ridged noise), not in fields
   const tr = 1 - smoothstep(0.012, 0.038, Math.abs(fbm2(x * 0.011 + 2, z * 0.011 - 6, 2, 297)));
   dirt = Math.max(dirt, tr * 0.7 * smoothstep(6, 12, h) * (1 - smoothstep(34, 44, h)) * (1 - fb));
+  // rock strata: horizontal bands of earth colour across the bare slopes
+  dirt = Math.max(dirt, smoothstep(0.5, 0.95, Math.sin(h * 1.9 + fbm2(x * 0.04, z * 0.04, 2, 305) * 4) * 0.5 + 0.5) * rock * 0.95);
   return { rock: r, dirt, soil, mud };
 }

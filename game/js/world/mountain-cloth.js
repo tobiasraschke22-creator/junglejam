@@ -30,7 +30,7 @@ export function addCloth(B, hAt) {
   }
   for (const s of LAUNDRY) {
     const b = B((s.a[0] + s.b[0]) / 2, (s.a[2] + s.b[2]) / 2);
-    along(s.a, s.b, 1.15, 0.35, (x, y, z, dx, dz, i) => put(b, x, y - s.drop * 0.4, z, dx, dz, 0.32 + (i % 3) * 0.08, s.drop * 0.4, WASH[(i * 2 + 1) % 5], 0.2));
+    along(s.a, s.b, 1.15, s.sag, (x, y, z, dx, dz, i) => put(b, x, y - s.drop * 0.4, z, dx, dz, 0.32 + (i % 3) * 0.08, s.drop * 0.4, WASH[(i * 2 + 1) % 5], 0.2));
   }
   for (const s of STALLS) {
     const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), b = B(s.x, s.z);
