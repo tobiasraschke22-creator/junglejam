@@ -175,3 +175,16 @@ Frontlinie behält die Zerstörung (Wände, Posten, Bunker zerstörbar).
 - [ ] E7 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E8 Test: Helikopter fliegen (Pilot und Bot), alle neuen Waffen feuern, Aufsätze wirken, Zerstörung in Frontlinie, Leistungszahlen; Ergebnis melden [sonnet-standard]
 Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Sicherheits-Stand vermerken.
+
+## 15. Frontlinie-Karte und Kommandanten-Karte (Konzept, erstellt 2026-11-11)
+Festgelegt: Karte ca. 1000 × 1000 m, Platz für 64 Spieler (32 gegen 32), Bots füllen auf. Gelände gemischt: Ackerland mit Scheunen, Kleinstadt mit begehbaren Häusern, Berge, Wald. Fluss trennt die Wege, 3–4 Brücken und Furten. 3 Stützpunkte, Basen an beiden Enden. Tageszeit Tag, Wetter wechselt zufällig. Zerstörung: alles (Gebäude, Mauern, Felsen, Bäume). Deckung normal, Fahrzeuge dürfen überall fahren, Hindernisse sind Gebäude, Fels und Hänge. Je Team ein Hubschrauber. Bots verteilen sich über die Karte und nehmen Befehle an.
+Stimmung: auf der Stadtseite eng und angespannt, auf der Ackerseite offen und weit; wechselt im Verlauf des Matches.
+Detailtiefe wie Berlin und Dschungel (Zäune, Kleinkram, Vegetation, bewohnter Eindruck), Vergleich per Screenshot (imgdiff).
+Kommandanten-Karte: Vollbild-Draufsicht per Taste. Nur der Kommandant des Teams setzt Punkte; markierte Punkte schicken seine Trupps dorthin, Unterstützung kann dort platziert werden. Eigenes Design, eigene Namen und Texturen, das Vorbild dient nur als Konzept.
+- [ ] E1 Kartenkonzept als Datei (Größe, Zonen, Stützpunkte, Basen, Brücken, Furten, Hubschrauberplätze, Tageszeit, Wetter) [sonnet-gruendlich]
+- [ ] E2 Gelände und Landschaft: Farmland, Kleinstadt, Berge, Wald, Fluss mit Brücken und Furten [sonnet-gruendlich]
+- [ ] E3 Bebauung: Scheunen, Kleinstadt mit begehbaren Häusern (Treppen, Etagen) [sonnet-gruendlich]
+- [ ] E4 Detailtiefe wie Berlin und Dschungel (Vegetation, Zaun, Kleinkram, Gebäudedetails), mit Screenshot-Vergleich [sonnet-standard]
+- [ ] E5 Kommandanten-Vollbildkarte: Taste öffnet die Karte, Klick auf Punkt setzt Befehl für den Trupp, nur der Kommandant [sonnet-gruendlich]
+- [ ] E6 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
+- [ ] E7 Test: 64 Spieler (32 gegen 32) mit Bots auf der Karte, Leistungszahlen und Fehler melden [sonnet-standard]
