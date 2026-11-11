@@ -5,6 +5,7 @@ import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 import { createConquestHud } from './hud-conquest.js';
 import { createFrontlineHud } from './hud-frontline.js';
+import { createCmdMap } from './cmd-map.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -90,6 +91,7 @@ export function createHUD(ctx) {
   const cq = ctx.match.conquest || null;       // conquest (flags + tickets, hud-conquest.js); null in the other modes
   const conquest = cq ? createConquestHud(ctx, root, E, text, flag) : null;
   const frontline = ctx.match.frontline ? createFrontlineHud(ctx, root, E, text, flag) : null;   // Frontlinie: Stützpunkte (hud-frontline.js)
+  if (ctx.match.frontline) ctx.cmdMap = createCmdMap(ctx);   // Kommandokarte, Taste M (cmd-map.js)
 
   const fx = createFx(ctx, root);
   const map = createMinimap(ctx, q('.h-map'));

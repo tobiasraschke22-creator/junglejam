@@ -1,6 +1,7 @@
 // Team commands from the player (keys 5-7): Angriff / Deckung / Sammeln. Bots of the commanding team follow the
 // last command for ORDER_TIME seconds. goals.js asks `goalFor(bot)` whenever a bot needs a new goal and calls
 // `onArrive(bot)` after it reached one. Bots that are fighting (have a target) finish the fight first.
+import { MAP } from '../config.js';
 import { BASES } from '../world/layout.js';
 import { findCover } from './tactics.js';
 import { targetGoal, followGoal, FOLLOW_MODE } from './orders-target.js';
@@ -9,13 +10,12 @@ export const ORDER_TIME = 20;
 export const ORDER_KINDS = ['', 'attack', 'cover', 'rally'];
 export const ORDER_LABEL = { attack: 'ANGRIFF', cover: 'DECKUNG', rally: 'SAMMELN' };
 const MODE = { attack: 'orderAttack', cover: 'orderCover', rally: 'orderRally' };
-const LIMIT = 105;
 
 export function createOrders(S) {
   const cur = { A: null, B: null };
   const squad = new Map();                          // Frontlinie: Trupp-Befehle (key 'A0', 'B2' …) gehen vor Team-Befehlen
   const ph = S.ctx.physics;
-  const clamp = (v) => Math.max(-LIMIT, Math.min(LIMIT, v));
+  const clamp = (v) => { const L = Math.max(105, MAP.size / 2 - 10); return Math.max(-L, Math.min(L, v)); };
 
   /** Where did this team last see the enemy (recent contact), or null. */
   const contactOf = (team) => { const c = S.contact[team]; return c && S.time - c.t < 40 ? c : null; };

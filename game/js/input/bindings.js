@@ -38,6 +38,7 @@ export const ACTIONS = [
   { id: 'supportArtillery', label: 'Unterstützung: Artillerie', note: 'Frontlinie', sec: 3, def: 'Digit8' },
   { id: 'supportSmoke', label: 'Unterstützung: Rauch', note: 'Frontlinie', sec: 3, def: 'Digit9' },
   { id: 'supportSupply', label: 'Unterstützung: Versorgung', note: 'Frontlinie', sec: 3, def: 'Digit0' },
+  { id: 'commandMap', label: 'Kommandokarte', note: 'Frontlinie', sec: 3, def: 'KeyM' },
   { id: 'pause', label: 'Pause', sec: 3, def: 'Escape' },
 ];
 

@@ -1,0 +1,26 @@
+/* Kommandokarte (js/ui/cmd-map.js): Vollbild-Overlay der Frontlinie + Touch-Knopf KARTE */
+#cmd-map { display: none; position: fixed; inset: 0; z-index: 45; flex-direction: column; gap: 6px; box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 12px);
+  background: #0b140e; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+#cmd-map.on { display: flex; }
+#cmd-map .cm-top { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 1.5px; }
+#cmd-map .cm-top b { font-weight: 800; }
+#cmd-map .cm-state { flex: 1; font-size: 11px; letter-spacing: 1px; color: #7bd389; }
+#cmd-map .cm-state.view { color: #9aa4b0; }
+#cmd-map .cm-x { width: 44px; height: 36px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; font-size: 16px; }
+#cmd-map .cm-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#cmd-map .cm-cv { display: block; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .25); touch-action: none; cursor: crosshair; }
+#cmd-map .cm-msg { min-height: 16px; text-align: center; font-size: 12px; letter-spacing: .5px; color: #ffd45e; }
+#cmd-map .cm-msg.bad { color: #ff8a7a; }
+#cmd-map .cm-bar { display: flex; flex-direction: column; gap: 6px; }
+#cmd-map .cm-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+#cmd-map .cm-row.off { opacity: .35; pointer-events: none; }
+#cmd-map button.cm-t, #cmd-map button.cm-s { min-height: 40px; padding: 0 10px; border-radius: 9px; border: 2px solid rgba(111, 182, 255, .7); background: rgba(8, 14, 10, .7); color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: .4px; touch-action: manipulation; }
+#cmd-map button.cm-t.sup { border-color: rgba(255, 157, 46, .75); }
+#cmd-map button.cm-t i { display: block; font-style: normal; font-size: 9px; font-weight: 700; color: #7bd389; }
+#cmd-map button.cm-t.wait i { color: #ff8a7a; }
+#cmd-map button.cm-s { min-width: 44px; padding: 0 8px; border-color: var(--c, rgba(255, 255, 255, .6)); }
+#cmd-map button.sel { background: rgba(244, 201, 93, .85); color: #000; }
+#cmd-map button.sel i { color: #000; }
+#touch-cmdmap { display: none; position: fixed; z-index: 11; left: calc(env(safe-area-inset-left, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 150px); width: 56px; height: 40px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .5); background: rgba(8, 14, 10, .6); color: #fff; font: 800 10px system-ui, sans-serif; letter-spacing: .3px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.touch-ui #hud.frontline:not(.hidden) ~ #touch-cmdmap { display: block; }

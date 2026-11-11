@@ -1,7 +1,9 @@
 // Frontlinie E5: Ziele für Befehle mit Zielpunkt (Trupp- und Team-Befehle des Kommandanten) und das Folgen des
 // Truppführers, wenn kein Befehl gilt. Gelesen von ai/orders.js (goalFor / onArrive).
-const LIMIT = 105;
-const clamp = (v) => Math.max(-LIMIT, Math.min(LIMIT, v));
+import { MAP } from '../config.js';
+
+/** Karten-Grenze für Befehlsziele (105 m auf dem Dschungel, größer auf den großen Karten). */
+const clamp = (v) => { const L = Math.max(105, MAP.size / 2 - 10); return Math.max(-L, Math.min(L, v)); };
 export const FOLLOW_MODE = 'squadFollow';
 
 /** Goal {x, z, y?, mode} around the order target (Angriff: Streuung 8 m; Deckung: Ring 3-10 m; Sammeln: Ring 3-8 m). */

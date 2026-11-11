@@ -44,15 +44,24 @@ export function createCommand(fl) {
     },
 
     /** Spieler-Unterstützung (Tasten 8/9/0) auf den anvisierten Punkt. */
-    playerSupport(kind) {
+    playerSupport(kind, at) {
       const p = ctx.player, ui = gui(), team = p && p.team;
       if (!p || !p.alive || fl.match.over || fl.squads.commanderOf(team) !== p) return false;
       if (!fl.support.ready(team)) { if (ui) ui.toast(`UNTERSTÜTZUNG IN ${Math.ceil(fl.support.left(team))} s`, '#9aa4b0'); return false; }
-      const pt = aim();
+      const pt = at || aim();
       if (!pt) { if (ui) ui.toast('ZIEL ANVISIEREN', '#ffd45e'); return false; }
       if (!fl.support.call(team, kind, pt, p)) return false;
       if (ui) ui.toast(`${SUPPORT_LABEL[kind]} ANGEFORDERT`, '#ff9a4a');
       return true;
+    },
+
+    /** Kommandokarte (ui/cmd-map.js): Befehl auf Kartenpunkt `pt`, für einen Trupp (`squadKey`) oder alle. Nur der Kommandant. */
+    mapOrder(kind, pt, squadKey) {
+      const p = ctx.player, O = orders();
+      if (!p || !O || fl.match.over || fl.squads.commanderOf(p.team) !== p) return null;
+      const o = O.issue(p.team, kind, p.position.clone(), { time: R.orderTime, target: { x: pt.x, z: pt.z }, post: nearestPost(pt, 25), squad: squadKey || null });
+      if (o && !squadKey) O.clearSquads(p.team);
+      return o;
     },
 
     update() {
