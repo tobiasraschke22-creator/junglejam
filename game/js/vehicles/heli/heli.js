@@ -73,6 +73,8 @@ export class Heli {
     else if (this.dead) this.crashStep(dt);
     else this.flightStep(dt);
     this.tickGuns(dt);
+    // nobody at the controls in the air (pilot killed): the machine falls
+    if (!this.driver && !this.dead && !this.grounded && this.agl > 4) { this.emptyT = (this.emptyT || 0) + dt; if (this.emptyT > 1.2) this.takeDamage(MAX_HP * 2, null); } else this.emptyT = 0;
     // rotor: spins up while somebody sits in it, winds down otherwise
     const on = (this.driver || this.passenger) && !this.dead;
     const rate = on ? 1 / FLIGHT.spinUp : -1 / (this.dead && !this.wreck ? 18 : FLIGHT.spinDown);

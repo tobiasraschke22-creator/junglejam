@@ -12,6 +12,7 @@ import { findRoute, markRouteDirty } from './route.js';
 import { newGun, tankGunStep } from './gunner-tank.js';
 import { seatGunStep } from './gunner-seat.js';
 import { botVehiclesEnabled } from '../../settings.js';
+import { assignHeli, newHeliDrive, heliPilotStep, heliGunnerStep, heliStats, groundNow } from '../heli/index.js';
 
 const ASSIGN_EVERY = 1.0;
 const BOARD_R = 3.3;                       // m to the vehicle (minus its reach) at which a bot climbs in
@@ -40,7 +41,7 @@ export function createCrews(ctx, { list, eject, fire }) {
     bot.vehTask = null; bot.drive = null; bot.gun = null; bot.vehCd = Math.max(bot.vehCd || 0, ctx.time + 20);
     if (v.reserved === bot) v.reserved = null;
     if (v.reservedPass === bot) v.reservedPass = null;
-    if (ctx.audio && role === 'driver') ctx.audio.engineStop(v.isTank ? v.engineKey : 'jeep' + v.id);
+    if (ctx.audio && role === 'driver' && !v.isHeli) ctx.audio.engineStop(v.isTank ? v.engineKey : 'jeep' + v.id);
     if (role === 'driver' && v.passenger && !v.passenger.isPlayer) eject(v.passenger, true);
   }
   ctx.events.on('vehicleExit', (e) => { if (e && e.actor && !e.actor.isPlayer && e.actor.vehRole) afterExit(e.actor, e.vehicle); });
@@ -73,7 +74,7 @@ export function createCrews(ctx, { list, eject, fire }) {
     if (d < BOARD_R && Math.abs(p.y - bot.position.y) < 3) {
       if (t.role === 'pass' && !ensurePassengerSeat(v)) { cancel(bot); return 0; }
       seatBot(ctx, v, bot, t.role);
-      if (t.role === 'driver') { bot.drive = newDrive(v, t.gx, t.gz, now, t.route); bot.gun = v.isTank ? newGun() : null; stats.started++; }
+      if (t.role === 'driver') { bot.drive = v.isHeli ? newHeliDrive(v, t.gx, t.gz, now) : newDrive(v, t.gx, t.gz, now, t.route); bot.gun = v.isTank ? newGun() : null; stats.started++; }
       else stats.rode++;
       stats.boarded++;
       bot.vehTask = null;
@@ -89,7 +90,8 @@ export function createCrews(ctx, { list, eject, fire }) {
   function seated(bot, dt) {
     const v = bot.vehicle, s = bot.S, role = bot.vehRole;
     if (bot.body.tag) bot.body.tag.visible = false;
-    if (ctx.match.over || v.dead || v.wreck) { leave(bot, true); return; }
+    if (ctx.match.over || v.wreck || (v.dead && !v.isHeli)) { leave(bot, true); return; }   // a falling helicopter keeps its crew until the impact
+    if (v.isHeli) { (role === 'driver' ? heliPilotStep : heliGunnerStep)(ctx, s, bot, v, dt, leave); return; }
     if (role === 'driver') {
       const r = driveStep(ctx, v, bot.drive, dt, ctx.time);
       if (r !== 'drive') { finish(bot, r); return; }
@@ -132,13 +134,14 @@ export function createCrews(ctx, { list, eject, fire }) {
         if (!v) continue;
         if (!bot.alive) { leave(bot, true); continue; }
         syncSeat(v, bot, bot.vehRole);
-        if (bot.vehRole === 'driver') engineSound(v);
+        if (bot.vehRole === 'driver' && !v.isHeli) engineSound(v);
       }
       assignT -= dt;
-      if (assignT <= 0) { assignT = ASSIGN_EVERY; assignCrews(ctx, s, list, ctx.time); }
+      if (assignT <= 0) { assignT = ASSIGN_EVERY; assignCrews(ctx, s, list, ctx.time); for (const v of list) if (v.isHeli) assignHeli(ctx, s, v, ctx.time, startTask); }
     },
     /** Give a bot a trip by hand (tests): bot walks to the vehicle and drives to (gx, gz). */
     command(bot, v, gx, gz) {
+      if (v.isHeli) { startTask(bot, v, 'driver', gx, gz, ctx.time, null); return true; }
       const p = v.body.position, route = findRoute(ctx, v.isTank ? 'tank' : 'jeep', p.x, p.z, gx, gz);
       if (route) startTask(bot, v, 'driver', gx, gz, ctx.time, route);
       return route;
@@ -153,7 +156,10 @@ export function createCrews(ctx, { list, eject, fire }) {
     releaseAll() {
       const s = S();
       if (!s) return;
-      for (const bot of s.bots) { if (bot.vehicle) { idle(bot.vehicle); eject(bot, true); } cancel(bot); }
+      for (const bot of s.bots) { if (bot.vehicle) { if (bot.vehicle.isHeli) groundNow(bot.vehicle); else idle(bot.vehicle); eject(bot, true); } cancel(bot); }
     },
+    /** Tell a helicopter pilot (bot) to finish the sortie and land at its parking spot. */
+    heliLand(v) { v.landOrder = true; },
+    heliStats,
   };
 }

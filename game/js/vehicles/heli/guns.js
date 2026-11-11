@@ -9,7 +9,7 @@ import { CANNON, PODS, DOOR } from './consts.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _l = new THREE.Vector3();
-const _qi = new THREE.Quaternion();
+const _qi = new THREE.Quaternion(), _ang = { yaw: 0, pitch: 0 };
 
 function spread(d, s) {
   _r.set(d.z, 0, -d.x).normalize(); _u.crossVectors(d, _r);
@@ -57,15 +57,19 @@ export class HeliGuns {
     this.gun.pitch = clamp(pitch, DOOR.pitchMin, DOOR.pitchMax);
   }
 
-  /** Swing the door gun toward a world point (bots): limited turn rate. */
-  aimDoorAt(point, dt) {
+  /** Gun angles (local yaw from the nose toward the right, pitch) that point the door gun at a world point. */
+  doorAnglesTo(point, out) {
     _qi.copy(this.body.quaternion).invert();
     _l.copy(point).sub(this.body.position).applyQuaternion(_qi);
-    const px = DOOR.pivot[0], py = DOOR.pivot[1], pz = DOOR.pivot[2];
-    const dx = _l.x - px, dy = _l.y - py, dz = _l.z - pz;
-    const wy = Math.atan2(dx, -dz), wp = Math.atan2(dy, Math.hypot(dx, dz));
-    const t = DOOR.turn * dt;
-    this.aimDoor(this.gun.yaw + clamp(wy - this.gun.yaw, -t, t), this.gun.pitch + clamp(wp - this.gun.pitch, -t, t));
+    const dx = _l.x - DOOR.pivot[0], dy = _l.y - DOOR.pivot[1], dz = _l.z - DOOR.pivot[2];
+    out.yaw = Math.atan2(dx, -dz); out.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    return out;
+  }
+
+  /** Swing the door gun toward a world point (bots): limited turn rate. */
+  aimDoorAt(point, dt) {
+    const a = this.doorAnglesTo(point, _ang), t = DOOR.turn * dt;
+    this.aimDoor(this.gun.yaw + clamp(a.yaw - this.gun.yaw, -t, t), this.gun.pitch + clamp(a.pitch - this.gun.pitch, -t, t));
   }
 
   /** World muzzle position and direction of the door gun (out vectors). */
