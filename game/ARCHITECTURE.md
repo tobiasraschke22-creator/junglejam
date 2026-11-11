@@ -206,3 +206,16 @@ Neue Fahrzeugart `isHeli` in `ctx.vehicles.list`; gleiche Duck-Typing-Schnittste
 - Anbindung: `vehicles/index.js` (nearest/enter/eject/drive/hudInfo), `vehicles/bot/assign.js` überspringt Helikopter, `input/state.js jumpHeld`, `config.js WEAPONS.heli_cannon/heli_mg`, `weapons/rocket.js` Pool 12.
 - **Bot-Besatzung (E3)** `bot-assign.js` (ca. 1×/s aus `vehicles/bot/index.js update`: freier Bot in 60 m wird Pilot `v.reserved`, danach zweiter Bot Türschütze `v.reservedPass`; nur mit lebenden Gegnern, nach der Landung `v.crewCd` 45 s Pause), `bot-pilot.js` (Zustände spin → climb → fly → attack → return → land; fliegt zum dichtesten Gegnerhaufen / feindlichen Flagge, kreist in ~50 m, Nase aufs Ziel für Kanone + Raketen, mit Schütze wechselt er alle 5–7 s seitlich für die Türwaffe; Landung bei `v.landOrder` (`crews.heliLand(v)`), 150 s Einsatz oder < 30 % HP), `bot-gunner.js` (Ziel im Schwenkbereich, `aimDoorAt` + `fireDoor`), `bot-target.js` (Sicht, Zielwahl, Flug-Ziel), `bot-fly.js` (Steuerhilfen: Welt-Geschwindigkeit → `v.input`, Höhe mit Dach-/Gelände-Vorausschau, Hindernis-Strahl, kontrolliertes Sinken). Anbindung `vehicles/bot/index.js` (`seated` ruft Pilot/Schütze, `command(bot, heli, gx, gz)`, `commandPass`, `heliLand`, `heliStats`), `bot/seat.js` (Sitzpunkte aus `SEAT`). Pilot stirbt in der Luft → `heli.js` lässt die leere Maschine nach 1,2 s abstürzen; Besatzung verlässt nur am Boden oder stirbt beim Aufschlag. `guns.js doorAnglesTo(point,out)` neu.
 - Test: `ctx.simulate(s)` + `__game.vehicles.spawnHeli(...)`, Eingabe über `__game.input.state` (use, jumpHeld, moveY, lookX, fire, aim).
+
+## Arsenal (Ausbaustufe 12 E4) – acht neue Waffen
+Werte in `config.js WEAPONS`, Modelle `weapons/models-arsenal.js` (lmg, shotgun, dmr, pdw) + `models-arsenal2.js` (ltr, glauncher, atl, thrown), Posen/Reload-Zuordnung `weapons/viewmodel-arsenal.js` (`ARSENAL_SET`). Noch in **keinem** Klassen-Loadout (E6); Test: `__game.weapons.debug.setWeapon(id)`. Neue Felder: `pellets`/`pelletSpread` (Schrot, `ballistics.js fireBullet` → `fireOne`), `projectile` (fliegt wie Rakete, `rocket.js launch(owner,o,dir,id)`, auch `weapons.fireRocket(.., id)`), `bolt` (kein taktisches Nachladen), `moveMul` (Lauftempo), `sound` (vorhandenes Klangrezept), `model` (Bot-Körper nutzt Gewehrmodell, `WEAPON_MODEL` wird daraus gefüllt), `noTracer`, `scale` (Geschoss-Größe).
+| ID | Name | Rolle | Reichweite (Abfall ab) | Kern |
+|---|---|---|---|---|
+| `lmg` | Hammerfeuer | Dauerfeuer, Unterdrückung | 170 m (45) | 100 Schuss, 720/min, langsam, Nachladen 4,6 s |
+| `shotgun` | Streuer | Nahkampf, Häuserkampf | 45 m (9) | 9 Kugeln à 11, Pumpe 70/min |
+| `dmr` | Adler Präzisionsgewehr | Halbautomat mittlere Distanz | 280 m (110) | 48 Schaden, Zielfernrohr 32° |
+| `pdw` | Wespe PDW | schnell, kompakt | 45 m (11) | 950/min, 40 Schuss, schneller laufen |
+| `ltr` | Falke Weitschussgewehr | Repetierer, größte Distanz | 600 m (450) | 120 Schaden, Zoom 10°, durchschlägt 2 dünne Wände |
+| `glauncher` | Kobold Granatwerfer | Flächenschaden, Bogenschuss | 200 m | 3 Schuss, Radius 5,5 m, Flugbahn gekrümmt |
+| `atl` | Brecher Panzerabwehr | Fahrzeuge, Gebäude | 420 m | 320 Schaden, Radius 7 m, Bauwerk 1100, 1 Schuss + 2 |
+| `thrown` | Wurfbeil | Nah/Mitte, lautlos | 38 m (24) | 82 Schaden Treffer sofort, 3 Beile |
