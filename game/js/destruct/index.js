@@ -19,6 +19,8 @@ import { buildHouse2 } from './b-house2.js';
 import { buildBunker } from './b-bunker.js';
 import { buildAdobe } from './b-adobe.js';
 import { buildOutpost } from './b-outpost.js';
+import { buildTownhouse } from './b-town.js';
+import { buildBarn } from './b-barn.js';
 import { buildGasTank } from './b-gas.js';
 import { buildWaterTower } from './b-wtower.js';
 import { buildTree } from './b-tree.js';
@@ -84,6 +86,8 @@ export function createDestruct(ctx) {
             case 'bunker': buildBunker(S, p, rnd); break;
             case 'adobe': buildAdobe(S, p, rnd); break;
             case 'outpost': buildOutpost(S, p, rnd); break;
+            case 'townhouse': buildTownhouse(S, p, rnd); break;
+            case 'barn': buildBarn(S, p, rnd); break;
             case 'gastank': buildGasTank(S, p, rnd); break;
             case 'watertower': buildWaterTower(S, p, rnd); break;
             case 'apt': buildApartment(S, p, rnd); break;

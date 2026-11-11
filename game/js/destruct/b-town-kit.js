@@ -22,7 +22,7 @@ export function makeCtx(S, obj, rnd, cfg, levels) {
     L: (k) => B.F0 + k * K.H,
     levelParts: Array.from({ length: levels + 1 }, () => []),
     tiles: Array.from({ length: levels + 1 }, () => []),
-    groups: new Map(),
+    groups: new Map(), ext: [],
     group(key, nrm) {
       let gr = B.groups.get(key);
       if (!gr) {
@@ -63,7 +63,9 @@ export function makeRun(B) {
       S.cell(obj, [part]);
       const g = B.group(`${k}|${o.id}|${opi >> 1}`, ext ? o.nrm : null);
       part.group = g; g.members.push(part);
+      part.lvl = k;
       B.levelParts[k].push(part);
+      if (ext) B.ext.push(part);
       if (k >= 1) { const t = B.tileAt(k, ...(ax ? [m, o.fixed] : [o.fixed, m])); if (t) S.link(part, [t.part], 1); }
       return part;
     };
@@ -75,7 +77,7 @@ export function makeRun(B) {
       seq.push({ solid: ps.filter(Boolean) });
     };
     const ledge = (op, sill) => {                                       // white sill board outside the window (visual, falls with the sill)
-      const off = o.th / 2 + 0.07, y = y0 + 0.99;
+      const off = o.th / 2 + 0.07, y = y0 + (op.sill ?? 0.95) + 0.04;
       const at = ax ? [op.c, y, o.fixed + o.nrm[1] * off] : [o.fixed + o.nrm[0] * off, y, op.c];
       const size = ax ? [op.ow + 0.3, 0.08, 0.16] : [0.16, 0.08, op.ow + 0.3];
       const l = S.part(obj, { pool: 'wood', at, size, hp: 25, mat: 'wood', tint: tint(rnd, [1.5, 1.45, 1.35], 0.05), frag: 1, kind: 'ledge' });
@@ -87,7 +89,7 @@ export function makeRun(B) {
       solid(cur, a);
       const win = op.kind === 'win';
       const top = op.top ?? (win ? 2.1 : op.kind === 'gate' ? 3.0 : 2.2);
-      const item = { lintel: mk(a, b, top, Hh, 'lintel'), sill: win ? mk(a, b, 0, 0.95, 'sill') : null };
+      const item = { lintel: mk(a, b, top, Hh, 'lintel'), sill: win ? mk(a, b, 0, op.sill ?? 0.95, 'sill') : null };
       if (win && ext && item.sill) ledge(op, item.sill);
       seq.push(item);
       opi++;
