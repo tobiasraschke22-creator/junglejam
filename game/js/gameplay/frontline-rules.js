@@ -75,6 +75,17 @@ export const FRONTLINE = {
     artilleryShots: 5,          // Serie wie bei der vorhandenen Artillerie
     smokeSeconds: 25,
     orderCooldown: 10,          // Sekunden zwischen zwei Befehlen des Kommandanten
+    orderTime: 45,              // so lange gilt ein Befehl mit Zielpunkt (Trupp- oder Team-Befehl)
+    aimRange: 220,              // so weit darf der Kommandant (Spieler) einen Punkt anvisieren
+    support: {
+      delay: 3,                 // Sekunden zwischen Ruf und Wirkung (Pfeifen / Rauchgranate / Absetzen)
+      radius: 12,               // Streuradius der Artillerie, Rauchwolke 8, Versorgung 7
+      smokeRadius: 8,
+      supplyRadius: 7,
+      supplyLife: 40,           // Sekunden, die der Versorgungsabwurf liegen bleibt
+      botMinEnemies: 3,         // Bot-Kommandant ruft Artillerie ab so vielen Gegnern auf engem Raum
+      keys: { artillery: 'Digit8', smoke: 'Digit9', supply: 'Digit0' },   // Spieler als Kommandant
+    },
     squadLeadersFight: true,    // Führer kämpfen mit
   },
 };

@@ -3,6 +3,7 @@
 // `onArrive(bot)` after it reached one. Bots that are fighting (have a target) finish the fight first.
 import { BASES } from '../world/layout.js';
 import { findCover } from './tactics.js';
+import { targetGoal, followGoal, FOLLOW_MODE } from './orders-target.js';
 
 export const ORDER_TIME = 20;
 export const ORDER_KINDS = ['', 'attack', 'cover', 'rally'];
@@ -12,6 +13,7 @@ const LIMIT = 105;
 
 export function createOrders(S) {
   const cur = { A: null, B: null };
+  const squad = new Map();                          // Frontlinie: Trupp-Befehle (key 'A0', 'B2' …) gehen vor Team-Befehlen
   const ph = S.ctx.physics;
   const clamp = (v) => Math.max(-LIMIT, Math.min(LIMIT, v));
 
@@ -28,26 +30,36 @@ export function createOrders(S) {
   const O = {
     current: cur,
     /** Issue a command for a team. kind: 1..3 or 'attack' | 'cover' | 'rally'. Returns the order or null. */
-    issue(team, kind, commander) {
+    issue(team, kind, commander, opts) {
       const k = typeof kind === 'number' ? ORDER_KINDS[kind] : kind;
       if (!MODE[k]) return null;
-      const o = { kind: k, team, t: S.time, until: S.time + ORDER_TIME, commander: commander || null };
-      cur[team] = o;
+      const o = { kind: k, team, t: S.time, until: S.time + (opts && opts.time || ORDER_TIME), commander: commander || null, target: opts && opts.target || null, post: opts && opts.post || null, squad: opts && opts.squad || null };
+      if (o.squad) squad.set(o.squad, o); else cur[team] = o;
       for (const b of S.bots) {                       // everybody not busy re-plans right away
         if (b.team !== team || !b.alive || b.role === 'sniper' || b.target) continue;
+        if (o.squad && b.squadKey !== o.squad) continue;
         b.goalActive = false; b.hasGoal = false; b.path = null; b.holdT = 0; b.alertT = -99;
         if (k === 'attack') b.flanker = false;
       }
       return o;
     },
     /** Active order for this bot or null. */
-    activeFor(bot) { const o = cur[bot.team]; return o && S.time < o.until ? o : null; },
+    activeFor(bot) {
+      const so = bot.squadKey && squad.get(bot.squadKey);
+      if (so && S.time < so.until) return so;
+      const o = cur[bot.team]; return o && S.time < o.until ? o : null;
+    },
+    /** Active squad order ('A0' …) or null (Frontlinie, commander chain). */
+    squadOrder(key) { const o = squad.get(key); return o && S.time < o.until ? o : null; },
+    clearSquads() { squad.clear(); },
     secondsLeft(team) { const o = cur[team]; return o ? Math.max(0, o.until - S.time) : 0; },
 
     /** Goal {x, z, y?, mode} following the active order, or null (no order, sniper in its nest). */
     goalFor(bot) {
+      if (bot.role === 'sniper') return null;
       const o = O.activeFor(bot);
-      if (!o || bot.role === 'sniper') return null;
+      if (!o) return followGoal(bot, S);
+      if (o.target) return targetGoal(bot, o, S, MODE[o.kind]);
       const px = bot.position.x, pz = bot.position.z;
       if (o.kind === 'attack') {
         const cq = S.ctx.match.conquest || S.ctx.match.frontline;
@@ -78,6 +90,7 @@ export function createOrders(S) {
 
     /** After a bot arrived at an order goal: how long it stays. Returns true if it handled the bot. */
     onArrive(bot) {
+      if (bot.goalMode === FOLLOW_MODE) { bot.holdT = 1.5 + Math.random() * 2.5; bot.holdCrouch = false; return true; }
       const o = O.activeFor(bot);
       if (!o || bot.goalMode !== MODE[o.kind]) return false;
       if (o.kind === 'cover') { bot.holdT = Math.max(2, o.until - S.time); bot.holdCrouch = true; }
