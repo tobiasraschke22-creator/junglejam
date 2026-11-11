@@ -77,7 +77,7 @@ export const WEAPONS = {
     name: 'Raketenwerfer', slot: 4, auto: false, damage: 190, headMul: 1, rpm: 40,
     mag: 1, reserve: 1, reload: 2.8, range: 320, falloffStart: 320,
     spread: 0.006, spreadMove: 0.02, spreadAim: 0.0015, recoil: 0.06, aimFov: 52,
-    speed: 58, gravity: 3.2, blastRadius: 9, structureDamage: 520, crater: 1.1,
+    speed: 58, gravity: 3.2, blastRadius: 9, structureDamage: 520, crater: 1.1, projectile: true,
   },
   // Arsenal (Ausbaustufe 12 E4): eight more weapons. Not in any class loadout yet (E6); `sound` = existing audio recipe,
   // `pellets` = shots per trigger pull (damage is per pellet), `projectile` = flies like a rocket (rocket.js), `model` = bot body model.
@@ -140,6 +140,26 @@ export const WEAPONS = {
     mag: 999, reserve: 0, reload: 0, range: 260, falloffStart: 90,
     spread: 0.02, spreadMove: 0.02, spreadAim: 0.02, recoil: 0, aimFov: 60,
   },
+};
+
+// Weapon attachments (Ausbaustufe 12 E5): three slots per weapon, one option each. All numbers are multipliers on the weapon values above
+// (weapons/attachments-stats.js applies them). `info` = menu text. A weapon not listed in `slotsFor` has all three slots.
+export const ATTACHMENTS = {
+  slots: ['sight', 'barrel', 'mag'],
+  slotNames: { sight: 'Visier', barrel: 'Lauf', mag: 'Magazin' },
+  sight: {
+    red:   { name: 'Rotpunkt', info: 'Schnelleres Zielen, ruhigerer Schuss beim Zielen.', adsTime: 0.75, spreadAim: 0.85 },
+    scope: { name: 'Zielfernrohr', info: 'Starker Zoom, dafür langsameres Zielen.', adsTime: 1.3, spreadAim: 0.8, zoom: 0.5, zoomBuiltIn: 0.75 },
+  },
+  barrel: {
+    suppressor: { name: 'Schalldämpfer', info: 'Leiser, kaum Mündungsfeuer, Bots hören dich schlechter. Etwas weniger Reichweite und Schaden.', range: 0.88, damage: 0.95, soundVol: 0.35, flash: 0.15, hear: 0.4 },
+    brake:      { name: 'Mündungsbremse', info: 'Deutlich weniger Rückstoß, dafür lauter und mehr Mündungsfeuer.', recoil: 0.7, spread: 0.92, soundVol: 1.2, flash: 1.3, hear: 1.25 },
+  },
+  mag: {
+    big:  { name: 'Großes Magazin', info: 'Die Hälfte mehr Schuss im Magazin, dafür längeres Nachladen.', mag: 1.5, reload: 1.15 },
+    fast: { name: 'Schnellmagazin', info: 'Nachladen um ein knappes Drittel schneller.', reload: 0.7 },
+  },
+  slotsFor: { rpg: ['sight', 'mag'], glauncher: ['sight', 'mag'], atl: ['sight', 'mag'], thrown: ['mag'] },
 };
 
 export const GRENADE = {

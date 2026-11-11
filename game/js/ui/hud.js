@@ -1,5 +1,5 @@
 // HUD: scores/timer, health, weapon/ammo, crosshair, death screen. Effects in hud-fx.js, map in minimap.js.
-import { TEAMS } from '../config.js';
+import { TEAMS, WEAPONS } from '../config.js';
 import { codeLabel } from '../input/bindings.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
@@ -138,7 +138,7 @@ export function createHUD(ctx) {
     text(E.wName, (info.name || '').toUpperCase());
     text(E.aMag, String(info.ammo ?? 0));
     text(E.aRes, '/ ' + (info.reserve === Infinity ? '∞' : (info.reserve ?? 0)));
-    text(E.unit, info.weaponId === 'rpg' ? 'RAKETEN' : '');
+    text(E.unit, WEAPONS[info.weaponId]?.projectile ? 'RAKETEN' : '');
     flag(E.ammo, 'low', info.mag > 0 && (info.ammo ?? 1) <= Math.ceil(info.mag * 0.25));
     flag(E.reload, 'on', !!info.reloading);
     if (info.reloading) E.rBar.style.width = (Math.max(0, Math.min(1, info.reloadProgress || 0)) * 100).toFixed(0) + '%';
