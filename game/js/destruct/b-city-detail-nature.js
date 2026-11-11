@@ -1,7 +1,8 @@
 // Park, river-bank and winter detail (berlin-park / berlin-spree / berlin-winter), part of b-city-detail.js. Visual only.
 // detail keys: beds [[x,z]] (flower beds), picnics [[x,z,rot]], signs [[x,z,rot]], moor [[x,z]] (mooring bollards),
-// rings [[x,z,rot]] (life-ring posts), poles [[x,z]] (lamp posts on the bridge deck), snowmen [[x,z]], drifts n (snow banks per facade).
+// meadow n (wild flowers + tall grass scattered over the lawn), rings [[x,z,rot]] (life-ring posts), poles [[x,z]] (lamp posts on the bridge deck), snowmen [[x,z]], drifts n (snow banks per facade).
 import * as THREE from 'three';
+import { CITY } from '../world/layout.js';
 
 const BLOSSOM = [[0.95, 0.2, 0.25], [0.98, 0.85, 0.2], [0.75, 0.35, 0.9], [0.96, 0.96, 0.92], [0.98, 0.5, 0.15]];
 const BLANKET = [[0.85, 0.2, 0.2], [0.25, 0.45, 0.8], [0.9, 0.8, 0.3], [0.3, 0.65, 0.4]];
@@ -17,6 +18,15 @@ export function addNatureDetail(K) {
       const a = (i / 6) * 6.28 + R(), r = 0.3 + R() * 0.7;
       H.green(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5 + R() * 0.3, 0.35 + R() * 0.25, [0.8, 1.0, 0.65]);
       if (!low) { const o = H.here('bloom', x + Math.cos(a) * r, z + Math.sin(a) * r, 0); H.part(o, 'cplaster', 'plaster', [0, 0.36 + R() * 0.12, 0], [0.16, 0.1, 0.16], c(col, 0.9 + R() * 0.2)); }
+    }
+  }
+  if (D.meadow) {                                                                                 // flowers and tall grass in the lawn (not on the paths)
+    const L = (CITY.lawn || [])[0], sq = CITY.SQUARES || [];
+    for (let i = 0, n = low ? D.meadow >> 2 : D.meadow; L && i < n; i++) {
+      const x = L.x0 + R() * (L.x1 - L.x0), z = L.z0 + R() * (L.z1 - L.z0);
+      if (sq.some((q) => x > q.x0 - 1 && x < q.x1 + 1 && z > q.z0 - 1 && z < q.z1 + 1) || !free(x, z)) continue;
+      H.green(x, z, 0.35 + R() * 0.3, 0.4 + R() * 0.4, [0.8, 1.05, 0.6]);
+      if (!low && R() < 0.55) { const o = H.here('bloom', x + 0.1, z, 0); H.part(o, 'cplaster', 'plaster', [0, 0.42 + R() * 0.25, 0], [0.11, 0.08, 0.11], c(K.pick(BLOSSOM), 0.9 + R() * 0.2)); }
     }
   }
   if (D.picnics && !low) for (const [x, z, rot] of D.picnics) {

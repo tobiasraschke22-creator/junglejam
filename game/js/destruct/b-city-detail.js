@@ -2,12 +2,13 @@
 // clutter (b-city-clutter.js hands over its helpers H = { here, part, green, litter, R }), only into EXISTING instanced pools
 // (cmetal, cplaster, cpanel, cglow, drum, wood, cgreen ...) so the draw call count does not grow. Everything is visual only
 // (no colliders, low and thin) and a spot is skipped when something solid is already there (ray from above).
-// detail keys handled here: puddles, litter, bikes, festoon, weeds, edging, cables are in the clutter; the rest in -site / -nature.
+// detail keys handled here: puddles, litter, bikes, festoon, weeds, edging; the rest in -site / -nature / -street (facade extras: b-city-decor-extra.js).
 import * as THREE from 'three';
 import { CITY } from '../world/layout.js';
 import { buildBike } from './b-city-bike.js';
 import { addSiteDetail } from './b-city-detail-site.js';
 import { addNatureDetail } from './b-city-detail-nature.js';
+import { addStreetDetail } from './b-city-detail-street.js';
 
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3(), _dn = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3();
 export const rgbOf = (a, k = 1) => ({ r: a[0] * k, g: a[1] * k, b: a[2] * k });
@@ -42,6 +43,7 @@ export function addCityDetail(S, H0) {
   if (D.edging) for (const e of D.edging) edging(K, ...e);
   addSiteDetail(K);
   addNatureDetail(K);
+  addStreetDetail(K);
 }
 
 const GREEN = [[0.85, 1.0, 0.7], [0.7, 0.95, 0.6], [1.05, 1.0, 0.6], [0.6, 0.85, 0.55], [0.95, 1.05, 0.75]];

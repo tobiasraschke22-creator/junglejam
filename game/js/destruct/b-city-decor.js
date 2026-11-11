@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise.js';
 import { K } from './b-city-wall.js';
+import { createDecorExtra } from './b-city-decor-extra.js';
 
 const PASTEL = [[0.95, 0.9, 0.78], [0.8, 0.88, 0.8], [0.85, 0.82, 0.9], [0.95, 0.85, 0.82], [0.96, 0.96, 0.94], [0.7, 0.62, 0.5]];
 const SHUTTER = [[0.22, 0.4, 0.26], [0.42, 0.28, 0.18], [0.25, 0.33, 0.45], [0.5, 0.2, 0.17], [0.82, 0.8, 0.72]];
@@ -30,10 +31,12 @@ export function createDecor(B, seed) {
     return p;
   }
   const yawOf = (o) => Math.atan2(o.nrm[0], o.nrm[1]);
+  const extra = createDecorExtra(B, put, seed);                  // per-map extras (flower boxes, damage, snow ledges), null on plain Berlin
   const jit = (c, v = 0.08) => { const k = 1 + (R() - 0.5) * v * 2; return [c[0] * k, c[1] * k, c[2] * k]; };
 
   return {
     window(o, k, a, b, sill, top, grp) {
+      if (extra) extra.window(o, k, a, b, sill, top, grp);
       const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
       if (low && r < 0.24) { /* no small window detail on low */ }
       else if (r < 0.14) {                                        // mullion (+ transom)
@@ -86,6 +89,7 @@ export function createDecor(B, seed) {
       }
     },
     pier(o, a, b, grp, k) {                                       // poster / tag / ivy on ground-floor wall pieces
+      if (extra) extra.pier(o, a, b, grp, k);
       const len = b - a, c = (a + b) / 2, y0 = B.L(k), r = R();
       if (len < 1.1 || k > 0) return;
       if (r < 0.1) put(o, grp, 'cplaster', 'plaster', c + (R() - 0.5) * 0.4, y0 + 1.5, 0.5 + R() * 0.3, 0.7 + R() * 0.3, 0.012, TO / 2 + 0.008, pick(R, POSTER));
