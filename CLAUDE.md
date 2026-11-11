@@ -147,3 +147,16 @@ Jede Karte ohne Ereignis bekommt eines: einmal pro Runde, HUD auf Deutsch, block
 - [x] E6 Ereignisse Berlin: berlin-hof, berlin-park, berlin-site, berlin-winter, berlin-spree, je ein kleines Ereignis (z. B. Kranfall, Brückeneinsturz, Ladengasleck, Baumfällwelle, Flutung durch brechende Kaikante) [sonnet-gruendlich] – fertig: hof Wäscheleine + Mülltonnenbrand 20 s, park Baum sperrt Weg 60 s, site Kranausleger stürzt, winter Dachlawine, spree Geländer bricht + Kai 30 s überflutet; Aufbau in `game/ARCHITECTURE.md`, Abschnitt „Karten-Ereignisse“.
 - [ ] E7 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E8 Test: smoke auf allen neuen und geänderten Karten ohne Konsolenfehler, zeitgesteuerter Dammbruch-Test, nächtlicher Schnelltest [sonnet-standard]
+
+## 13. Bauplan Ausbaustufe 11 (eigener Großkampf-Modus, erstellt 2026-11-11)
+Arbeitsname des Modus: „Frontlinie“ (Menü-Zeile, URL `m=frontlinie`). Eigene Ideen, eigene Namen, Karten und Texte; nichts aus fremden Spielen übernehmen.
+Festgelegt: bis 32 gegen 32 (einstellbar ab 8 gegen 8), Bots füllen auf. Trupps zu 4 (ein Truppführer), je 4 Trupps bilden einen Zug. Je Team ein Kommandant (Spieler oder Bot), der Befehle gibt und alle 3 Minuten eine Unterstützung ruft (Artilleriemarkierung, Rauch, Versorgungsabwurf). Führer kämpfen mit. 3 Stützpunkte je Karte mit Eroberungsleiste (füllt sich, solange der Angreifer mehr Leute im Radius hat). Gehaltene Stützpunkte geben Punkte und verschieben den vorderen Spawn. Sabotageziel: Sprengladung, 30 s Timer, Verteidiger müssen halten, Timer pausiert beim Entschärfen. Transportziel (optional, später): Panzerfahrzeug zu einem Punkt. Spawn am nächsten eigenen Vorposten; ein zerstörter Vorposten (zerstörbares Prop) entfernt dessen Spawn. Sieg: Punktelimit oder mehr Punkte nach 25 Minuten. Nutzt Team-, Bot- und Kartensysteme; neuer Code in `game/js/gameplay/` und `game/js/core/` (nur Moduswechsel).
+- [ ] E1 Konzept und Regeln als Datendatei (Ziele, Zeiten, Punkte, Spawns, Spielerzahl) [sonnet-gruendlich]
+- [ ] E2 Modus im Spielmodus-Auswahl (Menü-Zeile, Modus „frontlinie“, URL m=frontlinie), Spielstand-Anzeige [sonnet-standard]
+- [ ] E3 Eroberungs-Leiste und vorgeschobene Posten (Spawn-Logik, Zerstörung von Posten) [sonnet-gruendlich]
+- [ ] E4 Sprengziel mit Zeitlimit und Entschärfung [sonnet-standard]
+- [ ] E5 Befehlsketten: Truppführer, Kommandant, Unterstützung in 3 Minuten, Bot-Reaktion auf Befehle (vorhandene Befehlsschicht gameplay/commands erweitern) [sonnet-gruendlich]
+- [ ] E6 Karte „Frontlinie Nord“: 3 Stützpunkte, Spawns, Deckung und Wege; Einordnung nach den Kartenregeln (game/js/maps/<id>/) [sonnet-gruendlich]
+- [ ] E7 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
+- [ ] E8 Test: 32 gegen 32 mit Bots, 10 Minuten Simulationszeit; Leistung (Zeichenaufrufe, Trümmer, KI-Zeit) und Fehler melden [sonnet-standard]
+Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Sicherheits-Stand vermerken.
