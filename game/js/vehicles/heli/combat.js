@@ -46,12 +46,13 @@ export class HeliCombat {
     this.wreck = true; this.deadT = 0; this.dead = true;
     b.velocity.set(0, 0, 0);
     b.position.y = Math.min(Math.max(b.position.y, gy + 0.6), gy + 1.2);
+    this.agl = b.position.y - gy;
     this.pitch = -0.12; this.roll = Math.max(-0.5, Math.min(0.5, this.roll % 0.8));
     const pos = new THREE.Vector3(b.position.x, b.position.y + 0.4, b.position.z);
     const killer = this.lastAttacker && this.lastAttacker.alive !== undefined ? this.lastAttacker : null;
     const crew = [this.driver, this.passenger];
     for (const a of crew) if (a) ctx.vehicles.eject(a, true);
-    ctx.weapons.explode(pos, 8, 150, killer, { structure: 320, crater: 0.5, impulse: 70, lift: 1.2, shake: 1.3 });
+    ctx.weapons.explode(pos, 8, 150, killer, { structure: 320, crater: 0.5, impulse: 70, lift: 1.2, shake: 1.3, weapon: 'heli' });
     for (const a of crew) if (a && a.alive) ctx.match.applyDamage(a, 9999, killer, { weapon: 'explosion', explosive: true });
     if (this.collider) { this.collider.data.vehicle = null; this.ctx.physics.update(this.collider); }   // plain cover from now on
     this.model.disc.visible = false;
