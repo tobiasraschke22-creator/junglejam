@@ -8,9 +8,9 @@ import { normalizeBindings } from './bindings.js';
 export function createInput(ctx) {
   const state = createInputState();
   if (!ctx.settings.keys) ctx.settings.keys = normalizeBindings(null);
-  attachTouch(state);
   const bindings = () => ctx.settings.keys;
   const desktop = attachDesktop(state, ctx.renderer.domElement, () => ctx.settings.sensitivity, bindings);
+  attachTouch(state, desktop.refresh);
 
   return {
     state,
