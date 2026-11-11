@@ -181,8 +181,8 @@ Festgelegt: Karte ca. 1000 × 1000 m, Platz für 64 Spieler (32 gegen 32), Bots 
 Stimmung: auf der Stadtseite eng und angespannt, auf der Ackerseite offen und weit; wechselt im Verlauf des Matches.
 Detailtiefe wie Berlin und Dschungel (Zäune, Kleinkram, Vegetation, bewohnter Eindruck), Vergleich per Screenshot (imgdiff).
 Kommandanten-Karte: Vollbild-Draufsicht per Taste. Nur der Kommandant des Teams setzt Punkte; markierte Punkte schicken seine Trupps dorthin, Unterstützung kann dort platziert werden. Eigenes Design, eigene Namen und Texturen, das Vorbild dient nur als Konzept.
-- [ ] E1 Kartenkonzept als Datei (Größe, Zonen, Stützpunkte, Basen, Brücken, Furten, Hubschrauberplätze, Tageszeit, Wetter) [sonnet-gruendlich]
-- [ ] E2 Gelände und Landschaft: Farmland, Kleinstadt, Berge, Wald, Fluss mit Brücken und Furten [sonnet-gruendlich]
+- [x] E1 Kartenkonzept als Datei (Größe, Zonen, Stützpunkte, Basen, Brücken, Furten, Hubschrauberplätze, Tageszeit, Wetter) [sonnet-gruendlich] – fertig: `game/js/maps/frontline-nord/CONCEPT.md` (960×960 m, Zonen, 3 Stützpunkte Weidenhof/Flussmühle/Marktplatz, Basen West/Ost, 3 Brücken + 2 Furten, 4 Heli-Plätze, Tag, Wetter zufällig).
+- [x] E2 Gelände und Landschaft: Farmland, Kleinstadt, Berge, Wald, Fluss mit Brücken und Furten [sonnet-gruendlich] – fertig: `maps/frontline-nord/` (plan, zones, terrain mit 3-m-Gitter-Cache, surface, layout, extras = 3 Holzbrücken, index); Karte nur über `?map=frontline-nord` (versteckter Eintrag in index.html); `world/mountain-veg.js` bekam Haken treeDensity/treeCell/vegTone/noDetail; Test `smoke.mjs --query "map=frontline-nord&m=frontlinie"` ohne Fehler, `tools/frontline-nav.mjs` (54 Wege erreicht, alle 3 Posten von Bots erreicht und erobert); Lane-Namen west=Nordroute/center/east=Südroute.
 - [ ] E3 Bebauung: Scheunen, Kleinstadt mit begehbaren Häusern (Treppen, Etagen) [sonnet-gruendlich]
 - [ ] E4 Detailtiefe wie Berlin und Dschungel (Vegetation, Zaun, Kleinkram, Gebäudedetails), mit Screenshot-Vergleich [sonnet-standard]
 - [ ] E5 Kommandanten-Vollbildkarte: Taste öffnet die Karte, Klick auf Punkt setzt Befehl für den Trupp, nur der Kommandant [sonnet-gruendlich]
