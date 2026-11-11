@@ -160,3 +160,18 @@ Festgelegt: bis 32 gegen 32 (einstellbar ab 8 gegen 8), Bots füllen auf. Trupps
 - [ ] E7 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E8 Test: 32 gegen 32 mit Bots, 10 Minuten Simulationszeit; Leistung (Zeichenaufrufe, Trümmer, KI-Zeit) und Fehler melden [sonnet-standard]
 Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Sicherheits-Stand vermerken.
+
+## 14. Bauplan Ausbaustufe 12 (Kampfhelikopter, mehr Waffen, Aufsätze, erstellt 2026-11-11)
+Festgelegt: Kampfhelikopter mit einem Piloten (feste Bordkanone, Raketen) und optionalem zweiten Platz für einen Schützen mit Türwaffe. Spieler und Bots können fliegen und schießen. Verfügbar im Modus Frontlinie und als Fahrzeug auf den großen Karten (Gebirge, Berlin). Zerstörbar; Bodenfeuer kann ihn beschädigen; ein zerstörter Helikopter stürzt ab und brennt.
+Etwa 8 neue Waffen über alle Modi (leichtes MG, Schrotflinte, Präzisionsgewehr, Granatwerfer, kompakte PDW, Weitschussgewehr, schwerer Panzerabwehrwerfer, Wurfwaffe). Eigene Namen und Modelle, auf vorhandenem Waffencode und Modellen aufgebaut, keine Kopien.
+Aufsätze: drei Plätze je Waffe in allen Modi (Visier: Rotpunkt oder Zielfernrohr; Lauf: Schalldämpfer oder Mündungsbremse; Magazin: größer oder schnelleres Nachladen). Freischaltung per Stufe, kaufbar über das bestehende Geld- und Loadout-System.
+Frontlinie behält die Zerstörung (Wände, Posten, Bunker zerstörbar).
+- [ ] E1 Helikopter Fahrzeugmodell und Flug (Steigen, Vorwärts, Drehen, Schwebe, Absturz) als neue Fahrzeugart im bestehenden vehicles/-System [sonnet-gruendlich]
+- [ ] E2 Helikopter Bewaffnung: Bordkanone, Raketen, optionaler Schütze mit Türwaffe; Schaden und Zerstörung, Absturz mit Feuer [sonnet-gruendlich]
+- [ ] E3 Helikopter für Bots: Pilot-KI (Ziel anfliegen, Kreisen, Feuern), Schütze-Platz [sonnet-gruendlich]
+- [ ] E4 Acht neue Waffen: Modelle und Werte in den bestehenden Waffen-Daten (config.js WEAPONS, weapons/models*), mit Rollen und Reichweiten [sonnet-standard]
+- [ ] E5 Aufsatz-System: drei Plätze je Waffe (Visier, Lauf, Magazin), Werte, Anzeige im Menü und in der Waffe [sonnet-gruendlich]
+- [ ] E6 Auswahl in allen Modi: Loadout-Menü zeigt neue Waffen und Aufsätze, Freischaltung per Stufe, alte Speicherstände bleiben gültig (neue Felder mit Standard) [sonnet-standard]
+- [ ] E7 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
+- [ ] E8 Test: Helikopter fliegen (Pilot und Bot), alle neuen Waffen feuern, Aufsätze wirken, Zerstörung in Frontlinie, Leistungszahlen; Ergebnis melden [sonnet-standard]
+Ablauf: Nach jedem Schritt Prüfer, Funde sofort beheben. Am Ende Sicherheits-Stand vermerken.
