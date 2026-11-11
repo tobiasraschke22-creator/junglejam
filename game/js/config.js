@@ -79,6 +79,50 @@ export const WEAPONS = {
     spread: 0.006, spreadMove: 0.02, spreadAim: 0.0015, recoil: 0.06, aimFov: 52,
     speed: 58, gravity: 3.2, blastRadius: 9, structureDamage: 520, crater: 1.1,
   },
+  // Arsenal (Ausbaustufe 12 E4): eight more weapons. Not in any class loadout yet (E6); `sound` = existing audio recipe,
+  // `pellets` = shots per trigger pull (damage is per pellet), `projectile` = flies like a rocket (rocket.js), `model` = bot body model.
+  lmg: {
+    name: 'Hammerfeuer', slot: 1, auto: true, damage: 22, headMul: 2.0, rpm: 720,
+    mag: 100, reserve: 200, reload: 4.6, range: 170, falloffStart: 45, sound: 'rifle', model: 'rifle',
+    spread: 0.016, spreadMove: 0.05, spreadAim: 0.006, recoil: 0.022, aimFov: 58, moveMul: 0.88,
+  },
+  shotgun: {
+    name: 'Streuer', slot: 1, auto: false, damage: 11, headMul: 1.6, rpm: 70, pellets: 9, pelletSpread: 0.05,
+    mag: 6, reserve: 30, reload: 3.0, range: 45, falloffStart: 9, sound: 'sniper', model: 'rifle',
+    spread: 0.012, spreadMove: 0.03, spreadAim: 0.008, recoil: 0.05, aimFov: 60,
+  },
+  dmr: {
+    name: 'Adler Präzisionsgewehr', slot: 2, auto: false, damage: 48, headMul: 2.2, rpm: 200,
+    mag: 10, reserve: 40, reload: 2.5, range: 280, falloffStart: 110, sound: 'rifle', model: 'rifle',
+    spread: 0.014, spreadMove: 0.05, spreadAim: 0.001, recoil: 0.035, aimFov: 32, scope: true,
+  },
+  pdw: {
+    name: 'Wespe PDW', slot: 1, auto: true, damage: 15, headMul: 1.9, rpm: 950,
+    mag: 40, reserve: 160, reload: 1.7, range: 45, falloffStart: 11, sound: 'smg', model: 'rifle',
+    spread: 0.02, spreadMove: 0.042, spreadAim: 0.008, recoil: 0.01, aimFov: 62, moveMul: 1.05,
+  },
+  ltr: {
+    name: 'Falke Weitschussgewehr', slot: 2, auto: false, damage: 120, headMul: 2.5, rpm: 28, bolt: true,
+    mag: 4, reserve: 16, reload: 3.6, range: 600, falloffStart: 450, sound: 'sniper', model: 'rifle',
+    spread: 0.07, spreadMove: 0.14, spreadAim: 0.0003, recoil: 0.1, aimFov: 10, scope: true, moveMul: 0.9,
+  },
+  glauncher: {
+    name: 'Kobold Granatwerfer', slot: 4, auto: false, damage: 105, headMul: 1, rpm: 70, projectile: true,
+    mag: 3, reserve: 9, reload: 3.2, range: 200, falloffStart: 200, sound: 'rpg', model: 'rifle',
+    spread: 0.008, spreadMove: 0.02, spreadAim: 0.003, recoil: 0.04, aimFov: 55,
+    speed: 34, gravity: 9, blastRadius: 5.5, structureDamage: 260, crater: 0.5, scale: 0.55,
+  },
+  atl: {
+    name: 'Brecher Panzerabwehr', slot: 4, auto: false, damage: 320, headMul: 1, rpm: 20, projectile: true,
+    mag: 1, reserve: 2, reload: 4.2, range: 420, falloffStart: 420, sound: 'rpg', model: 'rifle',
+    spread: 0.004, spreadMove: 0.03, spreadAim: 0.001, recoil: 0.09, aimFov: 40, scope: false, moveMul: 0.85,
+    speed: 82, gravity: 1.4, blastRadius: 7, structureDamage: 1100, crater: 1.5, scale: 1.2,
+  },
+  thrown: {
+    name: 'Wurfbeil', slot: 3, auto: false, damage: 82, headMul: 2.4, rpm: 90, noTracer: true,
+    mag: 3, reserve: 9, reload: 1.1, range: 38, falloffStart: 24, sound: 'pistol', model: 'rifle',
+    spread: 0.006, spreadMove: 0.015, spreadAim: 0.002, recoil: 0.012, aimFov: 64, moveMul: 1.1,
+  },
   // Tank coax machine gun (fired by js/vehicles/tank-fire.js through fireBullet; not a player weapon slot).
   tank_mg: {
     name: 'Panzer-MG', slot: 99, vehicleOnly: true, auto: true, damage: 15, headMul: 1.8, rpm: 700,
@@ -119,3 +163,4 @@ export const BOT_NAMES = [
 
 // Bot bodies (ai/body.js) still borrow the rifle model for these; first person has own models (weapons/models-class.js).
 export const WEAPON_MODEL = { smg: 'rifle', carbine: 'rifle' };
+for (const id in WEAPONS) if (WEAPONS[id].model) WEAPON_MODEL[id] = WEAPONS[id].model;

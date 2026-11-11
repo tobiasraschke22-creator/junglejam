@@ -60,17 +60,36 @@ export function createBallistics(ctx, fx) {
     return { type: 'debris', distance: r.distance, point: r.point, normal: n, body, collider: null, actor: null, part: null };
   }
 
+  const _pd = new THREE.Vector3();
+  /** One trigger pull: weapons with `pellets` (shotgun) fire that many rays in a cone, effects and sound only once. */
   function fireBullet(shooter, origin, dir, weaponId, muzzle) {
     const w = WEAPONS[weaponId];
     if (!w || !shooter) return null;
+    if (!(w.pellets > 1)) return fireOne(shooter, origin, dir, weaponId, muzzle, true);
+    let best = null;
+    for (let i = 0; i < w.pellets; i++) {
+      const a = w.pelletSpread * Math.sqrt(Math.random()), ph = Math.random() * 6.2832;
+      _pd.set(dir.x, dir.y, dir.z);
+      _pd.x += Math.cos(ph) * a; _pd.y += Math.sin(ph) * a; _pd.z += Math.cos(ph + 1.3) * a;
+      _pd.normalize();
+      const h = fireOne(shooter, origin, _pd, weaponId, muzzle, i === 0);
+      if (h && (!best || h.type === 'actor')) best = h;
+    }
+    return best;
+  }
+
+  function fireOne(shooter, origin, dir, weaponId, muzzle, first0) {
+    const w = WEAPONS[weaponId];
     const isPlayer = !!shooter.isPlayer;
-    const maxPen = weaponId === 'sniper' ? 2 : weaponId === 'rpg' ? 0 : 1;
+    const maxPen = weaponId === 'sniper' || weaponId === 'ltr' ? 2 : w.projectile ? 0 : weaponId === 'shotgun' ? 0 : 1;
     const from = muzzle || origin;
 
     // --- muzzle effects and sound
-    if (!isPlayer) fx.worldFlash(from, FLASH_SIZE[weaponId] || 0.6);
-    play(weaponId, isPlayer ? null : from);
-    ctx.events.emit('shot', { shooter, weapon: weaponId, origin, dir });
+    if (first0) {
+      if (!isPlayer) fx.worldFlash(from, FLASH_SIZE[weaponId] || 0.6);
+      play(w.sound || weaponId, isPlayer ? null : from);
+      ctx.events.emit('shot', { shooter, weapon: weaponId, origin, dir: dir.clone() });
+    }
 
     // --- trace (possibly through thin soft props)
     let o = origin, rem = w.range, traveled = 0, mul = 1, pens = 0, skip = null, first = null, hit = null, skippedRagdoll = 0;
@@ -113,7 +132,7 @@ export function createBallistics(ctx, fx) {
 
     // --- tracer to the final impact point
     if (hit) _end.copy(hit.point); else _end.copy(o).addScaledVector(dir, Math.min(rem, 220));
-    if (!isPlayer || (tracerCount++ % 3) === 0) fx.tracer(from, _end, 420, isPlayer ? 0.012 : 0.018);
+    if (!w.noTracer && (!isPlayer || (tracerCount++ % 3) === 0)) fx.tracer(from, _end, 420, isPlayer ? 0.012 : 0.018);
 
     // --- bullet whizz for the player
     const pl = ctx.player;

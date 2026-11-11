@@ -76,7 +76,7 @@ export function createPlayerUpdate(W) {
     st.meleeCd -= dt;
     const meleeKey = st.meleeReq; st.meleeReq = false;
     if (st.meleeT < 0 && st.meleeCd <= 0 && st.swPhase !== 1 && st.throwT < 0 && !ctx.match.over
-        && (meleeKey || (inp.fire && st.id !== 'rpg' && melee.find(pl)))) {
+        && (meleeKey || (inp.fire && !w.projectile && melee.find(pl)))) {
       st.meleeT = 0; st.meleeDone = false; st.meleeCd = MELEE_CD; st.reloading = false; st.queuedT = 0;
       st.cd = Math.max(st.cd, 0.25);
       play('knife_swoosh', null, { delay: 0.08 });
@@ -127,7 +127,7 @@ export function createPlayerUpdate(W) {
     const aimTime = (w.scope ? 0.22 : 0.15) * (real ? 1.6 : 1);
     st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
-    pl.moveSpeedMul = 1 - 0.45 * aimEase;
+    pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase);
     const fov = BASE_FOV + (w.aimFov - BASE_FOV) * aimEase;
     if (Math.abs(fov - st.fov) > 0.02) { st.fov = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
     const scoped = !!w.scope && st.aimT > 0.93;

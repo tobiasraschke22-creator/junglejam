@@ -29,15 +29,15 @@ export function createActions(W) {
     _up.set(0, 1, 0).applyQuaternion(cam.quaternion);
     const ang = st.spread * Math.sqrt(Math.random()), phi = Math.random() * 6.2832;
     _dir.copy(_fwd).addScaledVector(_right, Math.cos(phi) * ang).addScaledVector(_up, Math.sin(phi) * ang).normalize();
-    if (st.id === 'rpg') {
+    if (w.projectile) {
       // rocket: leaves the tube ahead of the camera, backblast + strong shake
       _origin.addScaledVector(_fwd, 0.9).addScaledVector(_right, 0.08).addScaledVector(_up, -0.06);
       const h = ctx.physics.raycast(cam.position, _fwd, 0.95, { actors: false });
       if (h) _origin.copy(cam.position);
-      rockets.launch(pl, _origin, _dir);
+      rockets.launch(pl, _origin, _dir, st.id);
       fx.puff(_probe.copy(cam.position).addScaledVector(_fwd, -0.6).addScaledVector(_up, -0.1), _probe2.copy(_fwd).negate(), 9, 1.0);
       fx.puff(_probe.copy(_origin).addScaledVector(_fwd, 0.5), _fwd, 6, 0.7);
-      gren.kick(0.7);
+      gren.kick(st.id === 'rpg' ? 0.7 : st.id === 'atl' ? 0.9 : 0.35);
     } else {
       ballistics.fireBullet(pl, _origin, _dir, st.id, muzzleW);
     }

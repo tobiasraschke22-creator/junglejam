@@ -81,7 +81,7 @@ export function createWeapons(ctx) {
     if (st.reloading || st.swPhase || st.throwT >= 0 || st.meleeT >= 0 || a.mag >= w.mag || a.reserve <= 0) return;
     st.reloading = true; st.rt = 0; st.inspectT = -1;
     st.reloadEmpty = a.mag <= 0;
-    const magFed = st.id !== 'sniper' && st.id !== 'rpg';
+    const magFed = !w.bolt && !w.projectile && st.id !== 'sniper' && st.id !== 'shotgun';
     st.rdur = w.reload * (magFed && !st.reloadEmpty ? TACTICAL_RELOAD : 1);
     play('reload', null, { scale: st.rdur / 2.2 });
     void pl;
@@ -103,7 +103,7 @@ export function createWeapons(ctx) {
     ammo,
     /** Earned artillery strike state for the HUD. */
     special() { return art.info(); },
-    fireRocket(shooter, origin, dir) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr); },
+    fireRocket(shooter, origin, dir, id) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr, id); },
     explode: gren.explode,
     /** Fill every weapon to a full magazine and full reserve (supply crate, kill-streak reward). True if anything was missing. */
     refillAmmo() {

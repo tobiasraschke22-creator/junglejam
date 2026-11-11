@@ -10,7 +10,6 @@ const _dir = new THREE.Vector3();
 const _z = new THREE.Vector3(0, 0, -1);
 
 export function createRockets(ctx, fx, materials, explode) {
-  const W = WEAPONS.rpg;
   const play = (n, p, o) => { if (ctx.audio) ctx.audio.play(n, p, o); };
   const template = buildRocket(materials);
   const pool = [];
@@ -18,32 +17,37 @@ export function createRockets(ctx, fx, materials, explode) {
     const mesh = template.clone();
     mesh.visible = false;
     ctx.scene.add(mesh);
-    pool.push({ mesh, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0 });
+    pool.push({ mesh, id: 'rpg', W: WEAPONS.rpg, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0 });
   }
   let next = 0;
 
-  function launch(owner, origin, dir) {
+  /** id = projectile weapon (rpg default; glauncher, atl) - its WEAPONS entry gives speed, gravity, blast. */
+  function launch(owner, origin, dir, id = 'rpg') {
     const r = pool[next]; next = (next + 1) % MAX;
+    r.id = WEAPONS[id] && WEAPONS[id].projectile ? id : 'rpg'; r.W = WEAPONS[r.id];
+    r.mesh.scale.setScalar(r.W.scale || 1);
     r.active = true; r.owner = owner; r.life = 0; r.dist = 0;
     r.pos.copy(origin);
-    r.vel.copy(dir).multiplyScalar(W.speed);
+    r.vel.copy(dir).multiplyScalar(r.W.speed);
     r.mesh.visible = true;
     r.mesh.position.copy(r.pos);
     r.mesh.quaternion.setFromUnitVectors(_z, _dir.copy(dir).normalize());
-    play('rpg', owner && owner.isPlayer ? null : origin);
-    ctx.events.emit('shot', { shooter: owner, weapon: 'rpg', origin: origin.clone(), dir: dir.clone() });
+    play(r.W.sound || 'rpg', owner && owner.isPlayer ? null : origin);
+    ctx.events.emit('shot', { shooter: owner, weapon: r.id, origin: origin.clone(), dir: dir.clone() });
   }
 
   function detonate(r, point) {
     r.active = false;
     r.mesh.visible = false;
-    explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 160, lift: 1.8, shake: 1.5, weapon: 'rpg' });
+    const W = r.W;
+    explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 160, lift: 1.8, shake: 1.5, weapon: r.id });
   }
 
   function update(dt) {
     for (const r of pool) {
       if (!r.active) continue;
       r.life += dt;
+      const W = r.W;
       const n = Math.max(1, Math.ceil(dt / 0.016));
       const h = dt / n;
       for (let i = 0; i < n && r.active; i++) {
