@@ -188,3 +188,4 @@ Kommandanten-Karte: Vollbild-Draufsicht per Taste. Nur der Kommandant des Teams 
 - [ ] E5 Kommandanten-Vollbildkarte: Taste öffnet die Karte, Klick auf Punkt setzt Befehl für den Trupp, nur der Kommandant [sonnet-gruendlich]
 - [ ] E6 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [ ] E7 Test: 64 Spieler (32 gegen 32) mit Bots auf der Karte, Leistungszahlen und Fehler melden [sonnet-standard]
+- [ ] E8 Levolution-Momente auf der Frontlinie-Karte: Brückeneinsturz (Brücke fällt, Furt bleibt), Silo-Einsturz auf dem Farmland (Staub, Trümmer, Schaden im Radius), Wasserturm stürzt in die Kleinstadt (Gebäudeteile zerstört); je einmal pro Runde mit deutschem Banner, nach dem Muster levolution/events/<karte>.js [sonnet-gruendlich]
