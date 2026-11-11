@@ -8,9 +8,10 @@ import { PROPS, RIVER, FEATURES, riverX } from './layout.js';
 import { MeshBuilder } from './meshbuild.js';
 import * as P from './plants.js';
 import * as M from './mountain-plants.js';
-import { addDetail, tone, warm } from './mountain-detail.js';
+import { addDetail, tone as toneDry, warm } from './mountain-detail.js';
 
 const BARK_TILE = 120;
+const tone = (x, z) => (FEATURES.vegTone ? FEATURES.vegTone(x, z) : toneDry(x, z));   // map hook: plant tint (Gebirge: dry steppe)
 
 export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const q = ctx.quality, V = q.vegetation, low = q.key === 'low';
@@ -61,7 +62,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   const scatter = (cs, fn) => { for (let gz = -half; gz < half; gz += cs) for (let gx = -half; gx < half; gx += cs) fn(gx + rng() * cs, gz + rng() * cs); };
   const grassN = (x, z) => 0.3 + 0.7 * smoothstep(-0.5, 0.35, fbm2(x * 0.03 + 3, z * 0.03, 3, 311));      // patchy cover
   const shrubN = (x, z) => smoothstep(-0.2, 0.45, fbm2(x * 0.022 - 5, z * 0.022 + 9, 3, 331));
-  const treeN = (x, z) => smoothstep(0.0, 0.5, fbm2(x * 0.018 + 7, z * 0.018 - 3, 3, 351));
+  const treeN = (x, z) => (FEATURES.treeDensity ? FEATURES.treeDensity(x, z) : smoothstep(0.0, 0.5, fbm2(x * 0.018 + 7, z * 0.018 - 3, 3, 351)));   // map hook: forest cover
 
   const addTree = (kind, x, z) => {
     const y = hAt(x, z), bt = B(tall, x, z), bk = BB(x, z);
@@ -72,7 +73,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
   };
 
   // ---- trees: slopes (noise clusters), village orchards, poplar rows along the river -------------
-  scatter(11, (x, z) => {
+  scatter(FEATURES.treeCell || 11, (x, z) => {
     if (rng() > 0.42 * treeN(x, z) * V) return;
     const h = hAt(x, z);
     if (h < 4 || h > 30 || !clear(x, z, { pd: 5, prop: 5, ny: 0.84, solid: 3, water: 1.5 }) || hNear(treeH, x, z, 6)) return;
@@ -126,7 +127,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     plants.push({ type: 'tuft', x, y: h, z, r: 0.5, parts, alive: true });
   });
 
-  addDetail({ low, V, rng, hAt, phys, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track });
+  if (!FEATURES.noDetail) addDetail({ low, V, rng, hAt, phys, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track });
 
   // ---- bake meshes -----------------------------------------------------------------------------
   const group = new THREE.Group();
