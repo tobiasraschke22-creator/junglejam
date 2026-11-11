@@ -233,3 +233,12 @@
 #touch-use { display: none; position: fixed; z-index: 11; right: calc(env(safe-area-inset-right, 0px) + 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 170px); width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(8, 14, 10, 0.6); color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: 0.5px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 #touch-use.on { background: rgba(244, 201, 93, 0.75); color: #000; }
 .touch-ui #hud:not(.hidden) ~ #touch-use { display: block; }
+
+/* touch orders (js/input/touch-orders.js): Frontlinie only, above BENUTZEN; landscape: left of it */
+#touch-orders { display: none; position: fixed; z-index: 11; right: calc(env(safe-area-inset-right, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 256px); flex-direction: column; gap: 6px; touch-action: none; }
+.touch-ui #hud.frontline:not(.hidden) ~ #touch-orders { display: flex; }
+#touch-orders .to-row { display: flex; gap: 5px; justify-content: flex-end; }
+#touch-orders button { width: 62px; height: 40px; padding: 0; border-radius: 10px; border: 2px solid rgba(111, 182, 255, 0.7); background: rgba(8, 14, 10, 0.6); color: #fff; font: 800 9px system-ui, sans-serif; letter-spacing: 0.3px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#touch-orders .sup button { border-color: rgba(255, 157, 46, 0.75); }
+#touch-orders button.on { background: rgba(244, 201, 93, 0.75); color: #000; }
+@media (max-height: 500px) { #touch-orders { right: calc(env(safe-area-inset-right, 0px) + 108px); bottom: calc(env(safe-area-inset-bottom, 0px) + 170px); } }

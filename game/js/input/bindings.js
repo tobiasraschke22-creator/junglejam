@@ -35,6 +35,9 @@ export const ACTIONS = [
   { id: 'orderAttack', label: 'Befehl: Angriff', sec: 3, def: 'Digit5' },
   { id: 'orderCover', label: 'Befehl: Deckung', sec: 3, def: 'Digit6' },
   { id: 'orderRally', label: 'Befehl: Sammeln', sec: 3, def: 'Digit7' },
+  { id: 'supportArtillery', label: 'Unterstützung: Artillerie', note: 'Frontlinie', sec: 3, def: 'Digit8' },
+  { id: 'supportSmoke', label: 'Unterstützung: Rauch', note: 'Frontlinie', sec: 3, def: 'Digit9' },
+  { id: 'supportSupply', label: 'Unterstützung: Versorgung', note: 'Frontlinie', sec: 3, def: 'Digit0' },
   { id: 'pause', label: 'Pause', sec: 3, def: 'Escape' },
 ];
 

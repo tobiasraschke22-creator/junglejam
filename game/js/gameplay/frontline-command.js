@@ -64,6 +64,8 @@ export function createCommand(fl) {
         botOrders(team, c, O);
         botSupport(fl, team, c);
       }
+      const st = ctx.input && ctx.input.state;          // Touch-Knöpfe (input/touch-orders.js)
+      if (st && st.support && !ctx.paused) api.playerSupport(st.support);
       hudChip();
     },
   };
@@ -112,10 +114,11 @@ export function createCommand(fl) {
   }
 
   // Tasten 8/9/0 (Spieler als Kommandant); Tasten 5/6/7 laufen über gameplay/commands.js
-  const keys = R.support.keys;
+  const ACT = { artillery: 'supportArtillery', smoke: 'supportSmoke', supply: 'supportSupply' };
   document.addEventListener('keydown', (e) => {
-    if (e.repeat || ctx.paused) return;
-    for (const kind of Object.keys(keys)) if (e.code === keys[kind]) api.playerSupport(kind);
+    if (e.repeat || ctx.paused || document.querySelector('.keybtn.wait')) return;   // Umbelegung läuft: nichts auslösen
+    const b = ctx.settings.keys || {};
+    for (const kind of Object.keys(ACT)) if (e.code === (b[ACT[kind]] ?? R.support.keys[kind])) api.playerSupport(kind);
   });
   return api;
 }

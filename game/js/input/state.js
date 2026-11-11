@@ -24,6 +24,7 @@ export function createInputState() {
     ability: false,    // edge: class ability (Z key FÄHIGKEIT) – js/classes
     charge: false,     // edge: place an explosive charge (T key) – js/gameplay
     order: 0,          // edge: team command 1 Angriff, 2 Deckung, 3 Sammeln (keys 5-7) – js/gameplay
+    support: '',       // edge: Frontlinie support call from the touch buttons ('artillery'|'smoke'|'supply') – js/input/touch-orders.js
     lean: 0,           // realism: -1 lean left, +1 lean right (held; default Q/E)
     realism: false,    // set by main.js (settings.realism === 'tactical'): Q/E lean, Tab = next weapon, F = use
     useTouch: false,   // held: touch button "Benutzen" (js/input/touch.js)
@@ -46,4 +47,5 @@ export function endFrame(s) {
   s.lamp = false;
   s.charge = false;
   s.order = 0;
+  s.support = '';
 }

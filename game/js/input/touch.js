@@ -1,8 +1,11 @@
 // Touch "Benutzen" button (#touch-use): holds state.useTouch while pressed (sabotage plant/defuse, revive, repair).
 // Visible only on touch devices (pointer: coarse) or with ?touch=1; styles in css/hud.css.
+import { attachTouchOrders } from './touch-orders.js';
+
 export function attachTouch(state, refresh) {
   const btn = document.getElementById('touch-use');
   if (!btn) return;
+  attachTouchOrders(state);
   let coarse = false;
   try { coarse = matchMedia('(pointer: coarse)').matches || /[?&]touch=1/.test(location.search); } catch { /* ignore */ }
   if (coarse) document.body.classList.add('touch-ui');
