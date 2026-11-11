@@ -1,13 +1,14 @@
-// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel.
+// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze.
 // Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
 import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
 import { buildGraphics } from './options-graphics.js';
 import { buildKeys, cancelCapture, controlsHint } from './options-keys.js';
 import { loadLayoutLabels } from '../input/bindings.js';
 import { el, segField } from './options-ui.js';
+import { buildAttach } from './options-attach.js';
 
 const $ = (id) => document.getElementById(id);
-const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel']];
+const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel'], ['att', 'Aufsätze']];
 let tab = 'gfx', inGame = false;
 
 function buildGame(root) {
@@ -41,6 +42,7 @@ function redraw() {
   const col = el('div', 'opt-narrow');
   body.appendChild(col);
   if (tab === 'gfx') buildGraphics(col, { inGame, redraw });
+  else if (tab === 'att') buildAttach(col, { inGame, redraw });
   else buildGame(col);
 }
 

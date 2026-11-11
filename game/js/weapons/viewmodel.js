@@ -13,6 +13,7 @@ import { newAnim, reset, rifleReload, sniperReload, pistolReload, rpgReload, ins
 import { animateParts, animateHands } from './viewmodel-parts.js';
 import { motion, newMotion, LAND } from './viewmodel-motion.js';
 import { buildArsenal, ARSENAL_SET, arsenalReload, arsenalInspect } from './viewmodel-arsenal.js';
+import { createAttachView } from './attachments-view.js';
 
 const S = 0.25;
 const TAN_BASE = Math.tan((75 * Math.PI) / 360);
@@ -29,7 +30,8 @@ const SET = {
   ...ARSENAL_SET,   // viewmodel-arsenal.js
 };
 
-export function createViewmodel(ctx) {
+/** att = weapon attachments (attachments.js): shown on the model, muzzle flash follows a suppressor / brake. */
+export function createViewmodel(ctx, att) {
   const env = makeEnvMap(ctx.renderer);
   const M = makeMaterials(env);
   const matList = Object.values(M).filter((m) => m.isMeshStandardMaterial);
@@ -80,6 +82,7 @@ export function createViewmodel(ctx) {
     sprint: 0, fov: 75, shade: 1,
     ld: 0, ldv: 0, prevLand: 0, meleeAlt: 1, prevMelee: -1, insp: 0, inspP: 0, strafe: 0, drawT: 0, ...newMotion(),
   };
+  const attachView = createAttachView(M);
   let cur = models.rifle;
   const hands = { st, rig, throwRig, handGrenade, knifeRig };
   let flashHome = null;
@@ -93,6 +96,13 @@ export function createViewmodel(ctx) {
     flashHome = cur.muzzle;
     flash.visible = false;
     st.flashT = 0;
+    applyAttach();
+  }
+  /** Redraw the attachments of the current weapon (weapon change or new choice). */
+  function applyAttach() {
+    flash.position.z = -attachView.apply(cur, st.id, att ? att.choice(st.id) : null, -SET[st.id].ads[1]);
+    st.flashMul = att ? att.stats(st.id).flashMul || 1 : 1;
+    st.attV = att ? att.version : 0;
   }
   setWeapon('rifle');
 
@@ -117,7 +127,7 @@ export function createViewmodel(ctx) {
       st.flashT = 0.055;
       star.rotation.z = Math.random() * 6.28;
       const k = c.fk != null ? c.fk : st.id === 'rpg' ? 2.2 : st.id === 'sniper' ? 1.5 : st.id === 'pistol' ? 0.75 : st.id === 'smg' ? 0.8 : 1;
-      flash.scale.setScalar(k * (0.75 + Math.random() * 0.5));
+      flash.scale.setScalar(k * (st.flashMul || 1) * (0.75 + Math.random() * 0.5));
       flash.visible = !st.hidden;
       if (cur.slide) cur.slide.userData.kick = 1;
       if (cur.bolt) cur.bolt.userData.cycle = 0.0001;
@@ -140,6 +150,7 @@ export function createViewmodel(ctx) {
      */
     update(dt, s) {
       st.t += dt;
+      if (att && att.version !== st.attV) applyAttach();
       const cfg = SET[st.id];
       const aim = s.aimT * s.aimT * (3 - 2 * s.aimT);
       reset(A);

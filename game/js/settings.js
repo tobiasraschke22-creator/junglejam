@@ -20,7 +20,7 @@ export const PARAM = {
 export const DEFAULTS = {
   difficulty: 'medium', teamSize: 5, mode: 'tdm', map: 'jungle', realism: 'off',
   quality: 'auto', sensitivity: 1, weather: 'random', timeOfDay: 'day',
-  cls: 'assault', botVehicles: true,
+  cls: 'assault', botVehicles: true, attachments: {},
 };
 
 /** URL parameters of this page load. */
@@ -33,3 +33,10 @@ let botVehicles = DEFAULTS.botVehicles;
 /** Current value: false = bots never enter, drive, ride or shoot from vehicles. */
 export const botVehiclesEnabled = () => botVehicles;
 export const setBotVehicles = (on) => { botVehicles = on !== false; };
+
+// Chosen weapon attachments { weaponId: { sight, barrel, mag } } (option ids or null/missing = none). options-store.js keeps it current,
+// weapons/attachments.js reads it at every spawn. Old saves have no field: nothing attached.
+let attachments = {};
+/** Current choice (live object, do not mutate outside options-store.js). */
+export const attachmentChoice = () => attachments;
+export const setAttachmentChoice = (v) => { attachments = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };

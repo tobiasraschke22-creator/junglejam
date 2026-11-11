@@ -37,3 +37,8 @@
 
 @media (max-width: 1100px) { .keys-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 720px) { .opt-grid { grid-template-columns: 1fr; } }
+
+/* attachments tab (options-attach.js) */
+.att-info { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid rgba(255, 157, 46, 0.25); border-radius: 6px; background: rgba(20, 30, 18, 0.6); }
+.att-sum { margin: 2px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.opt-body .field select { max-width: 100%; }

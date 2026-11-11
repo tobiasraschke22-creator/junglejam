@@ -6,7 +6,7 @@ import { createActions } from './player-actions.js';
 
 /** W: shared weapon state from createWeapons (index.js). Returns update(dt). */
 export function createPlayerUpdate(W) {
-  const { ctx, st, ammo, fx, vm, scope, gren, melee, rockets, art, flash, play, muzzleW, startRaise, startSwitch, startReload } = W;
+  const { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, play, muzzleW, startRaise, startSwitch, startReload } = W;
   const { shoot, shadeUpdate, throwNow } = createActions(W);
   const sandbox = !!(ctx.settings && ctx.settings.mode === 'sandbox');
   let gTimer = 0;
@@ -49,7 +49,7 @@ export function createPlayerUpdate(W) {
     }
     if (!st.lastAlive) { st.lastAlive = true; vm.setHidden(false); }
 
-    const w = WEAPONS[st.id], a = ammo[st.id];
+    const w = attach.stats(st.id), a = ammo[st.id];
     st.sinceShot += dt;
     st.cd -= dt;
     pl.weapon = st.id;
@@ -124,7 +124,7 @@ export function createPlayerUpdate(W) {
     // --- aim
     const canAim = !st.reloading && st.swPhase === 0 && st.throwT < 0 && st.meleeT < 0 && !pl.sprinting;
     const real = ctx.settings.realism === 'tactical';
-    const aimTime = (w.scope ? 0.22 : 0.15) * (real ? 1.6 : 1);
+    const aimTime = (w.scope ? 0.22 : 0.15) * (w.adsTime || 1) * (real ? 1.6 : 1);
     st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
     pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase);

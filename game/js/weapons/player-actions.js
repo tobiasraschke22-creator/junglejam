@@ -1,7 +1,7 @@
 // Player weapon handling: firing one shot (bullet or rocket, recoil, spread bloom), throwing a grenade,
 // and the viewmodel shade (darker when the sun is blocked). Used by player-update.js.
 import * as THREE from 'three';
-import { WEAPONS, GRENADE } from '../config.js';
+import { GRENADE } from '../config.js';
 
 const _dir = new THREE.Vector3();
 const _right = new THREE.Vector3();
@@ -16,10 +16,10 @@ const _probe2 = new THREE.Vector3();
 
 /** W: shared weapon state from createWeapons (index.js). */
 export function createActions(W) {
-  const { ctx, st, ammo, fx, vm, gren, rockets, ballistics, muzzleW } = W;
+  const { ctx, st, ammo, fx, vm, attach, gren, rockets, ballistics, muzzleW } = W;
 
   function shoot(pl, aimEase) {
-    const w = WEAPONS[st.id], a = ammo[st.id];
+    const w = attach.stats(st.id), a = ammo[st.id];
     a.mag--;
     // direction: camera forward + random cone
     const cam = ctx.camera;

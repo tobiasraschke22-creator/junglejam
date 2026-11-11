@@ -3,7 +3,7 @@
 // so nothing else in it is lost and old saves (without the new fields) load with defaults.
 // URL parameters (q, w, tod, s) still win over saved values for the session, as before.
 import { defaultBindings, normalizeBindings } from '../input/bindings.js';
-import { PARAM, DEFAULTS, setBotVehicles } from '../settings.js';
+import { PARAM, DEFAULTS, setBotVehicles, setAttachmentChoice } from '../settings.js';
 import { normalizeGfx, presetValues } from '../render/custom-quality.js';
 
 const KEY = 'js-settings';
@@ -14,7 +14,7 @@ const QUALITIES = ['auto', 'low', 'medium', 'high', 'custom'];
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
-  gfx: { ...presetValues('medium') }, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles,
+  gfx: { ...presetValues('medium') }, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {},
 };
 const listeners = new Set();
 /** Called after every change made in the options screen (main.js uses it to update a running game). */
@@ -53,15 +53,19 @@ export function loadOptions() {
   const bv = params.has(PARAM.botVehicles) ? params.get(PARAM.botVehicles) !== '0' : saved.botVehicles;
   opts.botVehicles = typeof bv === 'boolean' ? bv : DEFAULTS.botVehicles;   // old saves: default
   setBotVehicles(opts.botVehicles);
+  // weapon attachments: kept as saved (cleaned only when used, so locked / unknown entries never vanish); old saves: none
+  opts.attachments = saved.attachments && typeof saved.attachments === 'object' && !Array.isArray(saved.attachments) ? saved.attachments : {};
+  setAttachmentChoice(opts.attachments);
 }
 
 /** Save the options (merge). Weather 'random' is stored as "no field", like the main menu always did. */
 export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
-    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, botVehicles: opts.botVehicles,
+    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, botVehicles: opts.botVehicles, attachments: opts.attachments,
   });
   setBotVehicles(opts.botVehicles);
+  setAttachmentChoice(opts.attachments);
 }
 
 loadOptions();

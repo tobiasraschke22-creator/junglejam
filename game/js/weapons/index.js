@@ -11,6 +11,7 @@ import { createMelee } from './melee.js';
 import { createRockets } from './rocket.js';
 import { createArtillery } from './artillery.js';
 import { createFlashlight } from './flashlight.js';
+import { createAttachments } from './attachments.js';
 import { ORDER, DEFAULT_LOADOUT, BASE_FOV, TACTICAL_RELOAD, clamp } from './player-consts.js';
 import { createPlayerUpdate } from './player-update.js';
 
@@ -18,7 +19,8 @@ const _fr = new THREE.Vector3();
 
 export function createWeapons(ctx) {
   const fx = createEffects(ctx);
-  const vm = createViewmodel(ctx);
+  const attach = createAttachments();     // attachment values per weapon (attachments.js), refreshed at every spawn
+  const vm = createViewmodel(ctx, attach);
   const scope = createScope();
   const ballistics = createBallistics(ctx, fx);
   const gren = createGrenades(ctx, fx, vm.materials);
@@ -31,7 +33,7 @@ export function createWeapons(ctx) {
   const ammo = {};
   const refill = () => {
     const rk = ctx.settings.realism === 'tactical' ? 0.6 : 1;
-    for (const id of ORDER) ammo[id] = { mag: WEAPONS[id].mag, reserve: Math.round(WEAPONS[id].reserve * rk) };
+    for (const id of ORDER) ammo[id] = { mag: attach.stats(id).mag, reserve: Math.round(WEAPONS[id].reserve * rk) };
   };
   refill();
 
@@ -46,11 +48,12 @@ export function createWeapons(ctx) {
   };
   const muzzleW = new THREE.Vector3();
   // shared state for player-update.js / player-actions.js (W.loadout changes with the class at every spawn)
-  const W = { ctx, st, ammo, fx, vm, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, startRaise, startSwitch, startReload };
+  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, startRaise, startSwitch, startReload };
 
   function startRaise() { st.swPhase = 2; st.sw = 0; st.lower = 1; }
 
   function onSpawn(pl) {
+    attach.refresh();
     refill();
     const lo = ctx.classes && ctx.classes.loadout && ctx.classes.loadout();
     W.loadout = lo && lo.length ? lo.filter((id) => WEAPONS[id]) : DEFAULT_LOADOUT.slice();
@@ -77,7 +80,7 @@ export function createWeapons(ctx) {
   }
 
   function startReload(pl) {
-    const w = WEAPONS[st.id], a = ammo[st.id];
+    const w = attach.stats(st.id), a = ammo[st.id];
     if (st.reloading || st.swPhase || st.throwT >= 0 || st.meleeT >= 0 || a.mag >= w.mag || a.reserve <= 0) return;
     st.reloading = true; st.rt = 0; st.inspectT = -1;
     st.reloadEmpty = a.mag <= 0;
@@ -99,6 +102,8 @@ export function createWeapons(ctx) {
     get fx() { return fx; },
     /** Weapon ids the player can currently carry (class loadout). */
     get loadout() { return W.loadout; },
+    /** Weapon attachments: stats(id) = effective values, choice(id), refresh() (see attachments.js). */
+    attach,
     /** Ammo state of the player's weapons ({ id: { mag, reserve } }) for class abilities / HUD. */
     ammo,
     /** Earned artillery strike state for the HUD. */
@@ -110,7 +115,7 @@ export function createWeapons(ctx) {
       const rk = ctx.settings.realism === 'tactical' ? 0.6 : 1;
       let missing = false, curMissing = false;
       for (const id of ORDER) {
-        const mag = WEAPONS[id].mag, res = Math.round(WEAPONS[id].reserve * rk), a = ammo[id];
+        const mag = attach.stats(id).mag, res = Math.round(WEAPONS[id].reserve * rk), a = ammo[id];
         if (a.mag < mag || a.reserve < res) { missing = true; if (id === st.id) curMissing = true; }
         a.mag = mag; a.reserve = Math.max(a.reserve, res);
       }
@@ -118,7 +123,7 @@ export function createWeapons(ctx) {
       return missing;
     },
     hudInfo() {
-      const w = WEAPONS[st.id], a = ammo[st.id];
+      const w = attach.stats(st.id), a = ammo[st.id];
       const pl = ctx.player;
       return {
         weaponId: st.id, name: w.name, ammo: a.mag, mag: w.mag, reserve: sandbox ? Infinity : a.reserve,

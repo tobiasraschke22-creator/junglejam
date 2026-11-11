@@ -25,6 +25,8 @@ export function materialOf(collider) {
 
 export function createBallistics(ctx, fx) {
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
+  /** Weapon values for this shooter: the player's attachments count, everyone else uses the plain WEAPONS entry. */
+  const statsOf = (shooter, id) => (shooter.isPlayer && ctx.weapons && ctx.weapons.attach ? ctx.weapons.attach.stats(id) : WEAPONS[id]);
   let tracerCount = 0;
 
   /** Thin props made of soft material let bullets through (reduced damage). */
@@ -63,8 +65,9 @@ export function createBallistics(ctx, fx) {
   const _pd = new THREE.Vector3();
   /** One trigger pull: weapons with `pellets` (shotgun) fire that many rays in a cone, effects and sound only once. */
   function fireBullet(shooter, origin, dir, weaponId, muzzle) {
-    const w = WEAPONS[weaponId];
-    if (!w || !shooter) return null;
+    if (!shooter) return null;
+    const w = statsOf(shooter, weaponId);
+    if (!w) return null;
     if (!(w.pellets > 1)) return fireOne(shooter, origin, dir, weaponId, muzzle, true);
     let best = null;
     for (let i = 0; i < w.pellets; i++) {
@@ -79,16 +82,16 @@ export function createBallistics(ctx, fx) {
   }
 
   function fireOne(shooter, origin, dir, weaponId, muzzle, first0) {
-    const w = WEAPONS[weaponId];
+    const w = statsOf(shooter, weaponId);
     const isPlayer = !!shooter.isPlayer;
     const maxPen = weaponId === 'sniper' || weaponId === 'ltr' ? 2 : w.projectile ? 0 : weaponId === 'shotgun' ? 0 : 1;
     const from = muzzle || origin;
 
     // --- muzzle effects and sound
     if (first0) {
-      if (!isPlayer) fx.worldFlash(from, FLASH_SIZE[weaponId] || 0.6);
-      play(w.sound || weaponId, isPlayer ? null : from);
-      ctx.events.emit('shot', { shooter, weapon: weaponId, origin, dir: dir.clone() });
+      if (!isPlayer) fx.worldFlash(from, (FLASH_SIZE[weaponId] || 0.6) * (w.flashMul || 1));
+      play(w.sound || weaponId, isPlayer ? null : from, w.soundVol ? { volume: w.soundVol } : undefined);
+      ctx.events.emit('shot', { shooter, weapon: weaponId, origin, dir: dir.clone(), hear: w.hearMul || 1 });
     }
 
     // --- trace (possibly through thin soft props)

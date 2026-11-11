@@ -116,7 +116,7 @@ export function createAI(ctx) {
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;
-  ev.on('shot', (e) => { if (e && e.shooter && e.origin) hearShot(S, e.shooter, e.origin, e.weapon); });
+  ev.on('shot', (e) => { if (e && e.shooter && e.origin) hearShot(S, e.shooter, e.origin, e.weapon, e.hear); });
   ev.on('damage', (e) => onDamaged(S, e));
   const navQueue = createNavQueue(S, nav, ctx.quality && ctx.quality.key === 'low');
   ev.on('navChanged', (r) => navQueue.add(r));

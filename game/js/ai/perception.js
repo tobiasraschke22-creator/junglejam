@@ -99,12 +99,12 @@ function acquire(bot, e, S) {
 }
 
 /** A shot was fired somewhere. Bots of the other team within earshot turn / investigate. */
-export function hearShot(S, shooter, origin, weaponId) {
+export function hearShot(S, shooter, origin, weaponId, hearMul) {
   const stamp = S.time;
   if (shooter._heardStamp === stamp) return;       // de-dup (own call + 'shot' event)
   shooter._heardStamp = stamp;
   S.shotTime.set(shooter.id, stamp);
-  const range = weaponId === 'sniper' ? 150 : weaponId === 'pistol' ? 45 : 62;
+  const range = (weaponId === 'sniper' ? 150 : weaponId === 'pistol' ? 45 : 62) * (hearMul || 1);   // hearMul: suppressor < 1, muzzle brake > 1
   const r2 = range * range;
   const bots = S.bots;
   for (let i = 0; i < bots.length; i++) {

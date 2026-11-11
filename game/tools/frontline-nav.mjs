@@ -63,6 +63,7 @@ try {
       posts: posts.map((p) => `${p.name}:${p.owner || '-'}(${p.progress.toFixed(2)})`).join(' '),
       reached: Object.fromEntries(Object.entries(near).map(([k, v]) => [k, v.size])),
       stillMax: Math.max(0, ...Object.values(still)), stillBots: Object.keys(still).length, ticks,
+      stuck: c.match.actors.filter((a) => still[a.name] >= 8).map((a) => `${a.name} ${a.team} at ${a.position.x.toFixed(0)},${a.position.z.toFixed(0)} still ${still[a.name]}x5s goal ${a.goal ? a.goal.mode : '-'}`),
       score: { ...c.match.score }, kills: c.match.actors.reduce((s, a) => s + (a.kills || 0), 0),
     };
   }, seconds);
