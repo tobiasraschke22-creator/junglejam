@@ -1,16 +1,17 @@
 // Quick team commands: keys 5 / 6 / 7 = Angriff / Deckung / Sammeln. The bots of the player's team follow the last
 // command for ORDER_TIME seconds (ai/orders.js). Cooldown 1 s against key mashing.
-import { ORDER_KINDS, ORDER_LABEL, ORDER_TIME } from '../ai/orders.js';
+import { ORDER_KINDS, ORDER_LABEL } from '../ai/orders.js';
 
 export function createCommands(ctx, ui, play) {
   const C = { last: null, cd: 0 };
   C.issue = (kind) => {
     const p = ctx.player;
     if (!p || !p.alive || ctx.match.over || C.cd > 0 || !ctx.ai || !ctx.ai.S.orders) return false;
-    const o = ctx.ai.S.orders.issue(p.team, kind, p.position.clone());
+    const fl = ctx.match.frontline;                    // Frontlinie: Kommandanten-Befehl auf den anvisierten Punkt (frontline-command.js)
+    const o = fl ? fl.command.playerOrder(kind) : ctx.ai.S.orders.issue(p.team, kind, p.position.clone());
     if (!o) return false;
     C.last = o; C.cd = 1;
-    ui.toast(`BEFEHL: ${ORDER_LABEL[o.kind]} (${ORDER_TIME} s)`, '#6fb6ff');
+    ui.toast(`BEFEHL: ${ORDER_LABEL[o.kind]} (${Math.round(o.until - ctx.ai.S.time)} s)`, '#6fb6ff');
     play('order_radio');
     return true;
   };

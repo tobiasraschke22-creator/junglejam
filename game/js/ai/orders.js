@@ -51,7 +51,7 @@ export function createOrders(S) {
     },
     /** Active squad order ('A0' …) or null (Frontlinie, commander chain). */
     squadOrder(key) { const o = squad.get(key); return o && S.time < o.until ? o : null; },
-    clearSquads() { squad.clear(); },
+    clearSquads(team) { for (const k of [...squad.keys()]) if (!team || k[0] === team) squad.delete(k); },
     secondsLeft(team) { const o = cur[team]; return o ? Math.max(0, o.until - S.time) : 0; },
 
     /** Goal {x, z, y?, mode} following the active order, or null (no order, sniper in its nest). */

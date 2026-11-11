@@ -1,4 +1,4 @@
-// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze.
+// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze / Ausrüstung.
 // Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
 import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
 import { buildGraphics } from './options-graphics.js';
@@ -6,9 +6,10 @@ import { buildKeys, cancelCapture, controlsHint } from './options-keys.js';
 import { loadLayoutLabels } from '../input/bindings.js';
 import { el, segField } from './options-ui.js';
 import { buildAttach } from './options-attach.js';
+import { buildLoadout } from './options-loadout.js';
 
 const $ = (id) => document.getElementById(id);
-const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel'], ['att', 'Aufsätze']];
+const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel'], ['att', 'Aufsätze'], ['load', 'Ausrüstung']];
 let tab = 'gfx', inGame = false;
 
 function buildGame(root) {
@@ -43,6 +44,7 @@ function redraw() {
   body.appendChild(col);
   if (tab === 'gfx') buildGraphics(col, { inGame, redraw });
   else if (tab === 'att') buildAttach(col, { inGame, redraw });
+  else if (tab === 'load') buildLoadout(col, { inGame, redraw });
   else buildGame(col);
 }
 

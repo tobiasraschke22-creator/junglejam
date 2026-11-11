@@ -10,6 +10,8 @@ import { playerSpot } from './recon.js';
 import { createBotDuty } from './botduty.js';
 import { createClassUI } from './ui.js';
 import { CLASS_KEY, PARAM, DEFAULTS, params } from '../settings.js';
+import { addKill } from '../progress.js';
+import { loadoutFor } from '../weapons/unlocks.js';
 
 const _o = new THREE.Vector3(), _f = new THREE.Vector3(), _v = new THREE.Vector3();
 
@@ -57,7 +59,12 @@ export function createClasses(ctx) {
     else if (target === pl) toast(`WIEDERBELEBT VON ${medic ? medic.name.toUpperCase() : 'EINEM SANITÄTER'}`);
   });
 
-  const loadoutOf = () => CLASSES[ctx.player && ctx.player.classId ? ctx.player.classId : K.pending].weapons.slice();
+  const loadoutOf = () => loadoutFor(ctx.player && ctx.player.classId ? ctx.player.classId : K.pending);
+  ctx.events.on('kill', ({ killer, victim }) => {   // player kills raise the level that unlocks weapons and attachments
+    if (!killer || !killer.isPlayer || !victim || victim === killer || victim.team === killer.team) return;
+    const up = addKill();
+    if (up) toast(`STUFE ${up}: NEUE AUSRÜSTUNG FREIGESCHALTET`);
+  });
 
   // ---------------------------------------------------------------- player abilities
   function useAbility(pl) {

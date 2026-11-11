@@ -4,6 +4,7 @@ import { WEAPONS, ATTACHMENTS } from '../config.js';
 import { opts, saveOptions, notifyOptions } from './options-store.js';
 import { slotsFor, cleanChoice, isUnlocked, summary } from '../weapons/attachments-stats.js';
 import { el } from './options-ui.js';
+import { attachmentLevel } from '../weapons/unlocks.js';
 
 const IDS = Object.keys(WEAPONS).filter((k) => !WEAPONS[k].vehicleOnly).sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
 let sel = IDS[0];
@@ -11,11 +12,11 @@ let sel = IDS[0];
 function slotRow(slot, choice, onPick) {
   const f = el('div', 'field');
   f.appendChild(el('span', 'fl', ATTACHMENTS.slotNames[slot]));
-  const seg = el('div', 'seg');
+  const seg = el('div', 'seg wrap');
   const items = [[null, 'Ohne'], ...Object.keys(ATTACHMENTS[slot]).map((k) => [k, ATTACHMENTS[slot][k].name])];
   for (const [v, text] of items) {
     const locked = v && !isUnlocked(sel, slot, v);
-    const b = el('button', (v || null) === (choice[slot] || null) ? 'on' : '', locked ? text + ' (gesperrt)' : text);
+    const b = el('button', (v || null) === (choice[slot] || null) ? 'on' : '', locked ? text + ' (Stufe ' + attachmentLevel(v) + ')' : text);
     b.type = 'button'; b.dataset.v = String(v); b.disabled = !!locked;
     b.addEventListener('click', () => onPick(slot, v));
     seg.appendChild(b);

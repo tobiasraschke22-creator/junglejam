@@ -1,11 +1,13 @@
 // Weapon attachments, pure rules (no game state): which slots a weapon has, cleaning a saved choice, the effective weapon values and the
 // menu summary. Numbers live in config.js ATTACHMENTS. Used by weapons/attachments.js (game) and ui/options-attach.js (menu).
 import { WEAPONS, ATTACHMENTS } from '../config.js';
+import { level } from '../progress.js';
+import { attachmentLevel } from './unlocks.js';
 
 const SLOTS = ATTACHMENTS.slots;
 
-/** Unlock gate (E6 replaces `check` with the level / money rule). check(weaponId, slot, optionId) -> boolean. */
-export const gate = { check: () => true };
+/** Unlock gate: an option is free from its player level on (weapons/unlocks.js ATTACHMENT_LEVEL). check(weaponId, slot, optionId) -> boolean. */
+export const gate = { check: (id, slot, opt) => level() >= attachmentLevel(opt) };
 export const isUnlocked = (id, slot, opt) => !!gate.check(id, slot, opt);
 
 /** Slots a weapon has, e.g. ['sight','barrel','mag']. Unknown weapon: none. */

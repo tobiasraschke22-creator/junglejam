@@ -51,6 +51,7 @@ function scan(bot, step, S) {
         _head.set(e.position.x, e.position.y + eh - 0.2, e.position.z);
         if (ph.lineOfSight(_eye, _chest)) { visible = true; bot.seePoint = 0; }
         else if (ph.lineOfSight(_eye, _head)) { visible = true; bot.seePoint = 1; }
+        if (visible && S.ctx.match.frontline && S.ctx.match.frontline.support.smokeBlocks(_eye, _chest)) visible = false;   // Frontlinie: Rauchwolke
         if (visible) dens = foliage(S, _eye, _chest);
       }
     }
