@@ -6,8 +6,8 @@
 #options { z-index: 70; background: radial-gradient(ellipse at 30% 40%, #14301a, #050c07); }
 .opt-panel { max-width: 1200px; max-height: 100%; gap: 12px; padding: 18px 24px; }
 .opt-panel h2 { margin: 0; font-size: 22px; }
-.opt-tabs { display: flex; gap: 6px; }
-.opt-tabs button { flex: 1; min-height: 42px; padding: 8px 4px; font-size: 14px; color: #c8d6c0; background: rgba(30, 44, 26, 0.85); }
+.opt-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt-tabs button { flex: 1; min-height: 42px; padding: 8px 2px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; color: #c8d6c0; background: rgba(30, 44, 26, 0.85); }
 .opt-tabs button.on { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b1004; border-color: #ffd08a; }
 .opt-body { display: flex; flex-direction: column; gap: 10px; min-height: min(430px, 56vh); overflow-y: auto; padding-right: 2px; } /* fixed height: the tab bar does not jump between tabs */
 .opt-narrow { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 880px; margin: 0 auto; }

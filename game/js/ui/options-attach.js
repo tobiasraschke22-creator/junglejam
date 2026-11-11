@@ -17,7 +17,7 @@ function slotRow(slot, choice, onPick) {
   for (const [v, text] of items) {
     const locked = v && !isUnlocked(sel, slot, v);
     const b = el('button', (v || null) === (choice[slot] || null) ? 'on' : '', locked ? text + ' (Stufe ' + attachmentLevel(v) + ')' : text);
-    b.type = 'button'; b.dataset.v = String(v); b.disabled = !!locked;
+    b.type = 'button'; b.style.flex = '1 1 30%'; b.dataset.v = String(v); b.disabled = !!locked;
     b.addEventListener('click', () => onPick(slot, v));
     seg.appendChild(b);
   }
