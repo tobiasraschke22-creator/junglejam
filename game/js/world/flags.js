@@ -32,7 +32,7 @@ void main() {
 }`;
 
 export function buildFlags(ctx) {
-  const flags = ctx.match?.conquest?.flags;
+  const flags = (ctx.match?.conquest || ctx.match?.frontline)?.flags;   // Eroberung: Flaggen, Frontlinie: Stützpunkte
   if (!flags?.length) return null;
   const phys = ctx.physics;
   const down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3();

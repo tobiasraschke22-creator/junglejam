@@ -1,0 +1,116 @@
+// Sabotageziel der Frontlinie (E4). Zahlen: FRONTLINE.sabotage in frontline-rules.js.
+// Ein Sprengziel steht an einem gehaltenen Stützpunkt (Verteidiger = Besitzer). Ein Angreifer legt die Ladung
+// (Benutzen-Taste halten, armTime), danach läuft der Zünder (fuse). Verteidiger im Radius entschärfen (Benutzen-Taste
+// halten, defuseTime); solange jemand entschärft, steht der Zünder still. Sprengung: Granatenschaden (Bauwerke ×2) und
+// pointsDetonate für die Angreifer; Entschärfung: pointsDefuse für die Verteidiger. Danach pauseAfter Sekunden Ruhe.
+// Spieler müssen die Benutzen-Taste halten; Bots zählen, solange sie im Radius stehen (ai/objective.js schickt sie hin).
+import * as THREE from 'three';
+import { FRONTLINE } from './frontline-rules.js';
+import { GRENADE } from '../config.js';
+import { createSabView } from './frontline-sab-view.js';
+
+const R = FRONTLINE.sabotage;
+const STRUCT_MUL = 2;                                   // wie die Sprengladung (gameplay/charges.js)
+const other = (t) => (t === 'A' ? 'B' : 'A');
+
+export function createSabotage(fl) {
+  const ctx = fl.match.ctx, ph = ctx.physics, ev = ctx.events;
+  const play = (n, pos) => ctx.audio?.play?.(n, pos);
+  let view = null, beep = 0, clock = 0;
+  const S = {
+    wait: R.startDelay, active: false, armed: false, post: null, x: 0, y: 0, z: 0,
+    attacker: null, defender: null, plant: 0, fuse: 0, defuse: 0, defusing: false, planting: false, planter: null,
+    near: { att: 0, def: 0 },           // Zahl der Angreifer / Verteidiger im Radius (für HUD)
+  };
+
+  function near(a) {
+    return a.alive && !a.vehicle && Math.hypot(a.position.x - S.x, a.position.z - S.z) <= R.radius && Math.abs(a.position.y - S.y) <= 2.5;
+  }
+  /** Spieler müssen die Benutzen-Taste halten, Bots zählen allein durchs Dastehen. */
+  const acting = (a) => (a === ctx.player ? !!ctx.input?.state.useHeld : true);
+
+  function create() {
+    const posts = fl.posts.filter((p) => p.owner);
+    if (!posts.length) return false;
+    const post = posts[Math.floor(Math.random() * posts.length)];
+    let spot = null;
+    for (let i = 0; i < 14 && !spot; i++) {
+      const a = Math.random() * Math.PI * 2, r = R.siteRing * (0.7 + Math.random() * 0.5);
+      const x = post.x + Math.cos(a) * r, z = post.z + Math.sin(a) * r, y = ph.heightAt(x, z);
+      if (y > -0.8 && !ph.overlapSphere(x, y + 0.5, z, 0.6).length) spot = { x, y, z };
+    }
+    spot = spot || { x: post.x + R.siteRing, y: ph.heightAt(post.x + R.siteRing, post.z), z: post.z };
+    Object.assign(S, { active: true, armed: false, post, plant: 0, fuse: 0, defuse: 0, defusing: false, planting: false, planter: null, ...spot });
+    S.defender = post.owner; S.attacker = other(post.owner);
+    view = createSabView(ctx.scene, S.x, S.y, S.z);
+    ev.emit('sabotageSpawned', { post, attacker: S.attacker });
+    return true;
+  }
+
+  function finish(kind) {
+    view?.dispose(); view = null;
+    S.active = false; S.armed = false; S.wait = R.pauseAfter;
+    S.plant = 0; S.defuse = 0; S.defusing = false; S.planting = false;
+    ev.emit(kind, { post: S.post, team: kind === 'sabotageDetonated' ? S.attacker : S.defender });
+  }
+
+  function detonate() {
+    const pos = { x: S.x, y: S.y + 0.25, z: S.z };
+    const planter = S.planter?.team === S.attacker ? S.planter : fl.match.actors.find((a) => a.team === S.attacker) || null;
+    fl.match.score[S.attacker] += R.pointsDetonate;
+    finish('sabotageDetonated');
+    ctx.weapons.explode(new THREE.Vector3(pos.x, pos.y, pos.z), GRENADE.radius, GRENADE.damage, planter, { structure: GRENADE.structureDamage * STRUCT_MUL });
+  }
+
+  S.update = (dt) => {
+    clock += dt;
+    if (fl.match.over || ctx.settings.mode === 'sandbox') return;
+    if (!S.active) {
+      S.wait -= dt;
+      if (S.wait <= 0 && !create()) S.wait = 2;          // noch kein Stützpunkt im Besitz: später erneut versuchen
+      return;
+    }
+    if (!S.armed) {                                      // Besitzer gewechselt: Rollen neu; neutral = Ziel entfällt
+      const o = S.post.owner;
+      if (!o) { view?.dispose(); view = null; S.active = false; S.wait = 5; return; }
+      if (o !== S.defender) { S.defender = o; S.attacker = other(o); S.plant = 0; }
+    }
+    let att = 0, def = 0, lead = null, defActing = false;
+    for (const a of fl.match.actors) {
+      if (!near(a)) continue;
+      if (a.team === S.attacker) { att++; if (acting(a)) { lead = a; } }
+      else { def++; if (acting(a)) defActing = true; }
+    }
+    S.near.att = att; S.near.def = def;
+    if (!S.armed) {
+      S.planting = !!lead;
+      if (lead) { S.planter = lead; S.plant = Math.min(1, S.plant + dt / R.armTime); }
+      else S.plant = Math.max(0, S.plant - dt / R.armTime * 0.5);
+      if (S.plant >= 1) {
+        S.armed = true; S.fuse = R.fuse; S.defuse = 0; S.planting = false; beep = 0;
+        play('charge_plant', S); ev.emit('sabotageArmed', { post: S.post, team: S.attacker });
+      }
+    } else {
+      S.defusing = defActing;
+      if (defActing) S.defuse = Math.min(1, S.defuse + dt / R.defuseTime);
+      else S.defuse = Math.max(0, S.defuse - dt / R.defuseTime * 0.5);
+      if (!(defActing && R.pauseWhileDefusing)) S.fuse -= dt;
+      beep -= dt;
+      if (beep <= 0) { beep = Math.max(0.15, S.fuse * 0.05); play('charge_beep', S); }
+      if (S.defuse >= 1) { fl.match.score[S.defender] += R.pointsDefuse; finish('sabotageDefused'); return; }
+      if (S.fuse <= 0) { detonate(); return; }
+    }
+    view?.set(S.armed ? (S.defusing ? 'defusing' : 'armed') : 'idle', clock, S.fuse);
+  };
+
+  /** Ziel für einen Objective-Bot am Stützpunkt f: Angreifer zum Legen, Verteidiger zum Entschärfen (sonst null). */
+  S.botGoal = (bot, f) => {
+    if (!S.active || f !== S.post) return null;
+    const go = (bot.team === S.attacker && !S.armed) || (bot.team === S.defender && S.armed);
+    return go ? { x: S.x + (Math.random() - 0.5) * 1.6, z: S.z + (Math.random() - 0.5) * 1.6, y: S.y } : null;
+  };
+
+  S.dispose = () => { view?.dispose(); view = null; };
+  ev.on('matchEnd', S.dispose);
+  return S;
+}

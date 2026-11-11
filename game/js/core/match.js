@@ -65,7 +65,7 @@ export class Match {
   }
 
   respawn(actor) {
-    const p = this.conquest?.pickFlagSpawn(actor.team) || this.pickSpawn(actor.team);
+    const p = this.conquest?.pickFlagSpawn(actor.team) || this.frontline?.pickSpawn(actor.team) || this.pickSpawn(actor.team);
     const y = this.ctx.physics.heightAt(p.x, p.z) + 0.05;
     actor.spawn(p.x, y, p.z, SPAWN_YAW[actor.team] + (Math.random() - 0.5) * 0.4);
     actor.protectTimer = MATCH.spawnProtection;

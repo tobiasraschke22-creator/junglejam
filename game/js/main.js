@@ -96,7 +96,7 @@ async function start(settings) {
   ctx.world = await buildWorld(ctx);
   ctx.rb = createRigidWorld(ctx);
   ctx.destruct = createDestruct(ctx);
-  ctx.destruct.build(PROPS);
+  ctx.destruct.build(ctx.match.frontline ? [...PROPS, ...ctx.match.frontline.outpostProps()] : PROPS);   // Frontlinie: + Vorposten
   ctx.classes = createClasses(ctx);       // before weapons / bots: it applies the class at every spawn
   ctx.weapons = createWeapons(ctx);
   const { createAI } = await import('./ai/index.js');   // lazy: the nav grid sizes itself for the chosen map

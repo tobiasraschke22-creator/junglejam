@@ -50,7 +50,7 @@ export function createOrders(S) {
       if (!o || bot.role === 'sniper') return null;
       const px = bot.position.x, pz = bot.position.z;
       if (o.kind === 'attack') {
-        const cq = S.ctx.match.conquest;
+        const cq = S.ctx.match.conquest || S.ctx.match.frontline;
         if (cq) {                                      // conquest: nearest flag that is not ours
           let best = null, bd = Infinity;
           for (const f of cq.flags) { if (f.owner === bot.team) continue; const d = Math.hypot(f.x - px, f.z - pz); if (d < bd) { bd = d; best = f; } }

@@ -52,11 +52,13 @@ export const FRONTLINE = {
   // ---- Sabotageziel (E4) -----------------------------------------------------------------------
   sabotage: {
     count: 1,             // gleichzeitig aktive Sabotageziele
-    armTime: 5,           // Sekunden, die der Angreifer die Sprengladung legen muss
+    startDelay: 60,       // Sekunden nach Rundenstart, bis das erste Sabotageziel erscheint
+    armTime: 4,           // Sekunden, die der Angreifer die Sprengladung legen muss (Benutzen-Taste halten)
     fuse: 30,             // Zünderlaufzeit (s); danach Sprengung
-    defuseTime: 6,        // Sekunden, die ein Verteidiger zum Entschärfen halten muss
+    defuseTime: 6,        // Sekunden, die ein Verteidiger zum Entschärfen halten muss (Benutzen-Taste halten)
     pauseWhileDefusing: true,   // Zünder steht still, solange jemand entschärft
     radius: 3,            // Reichweite zum Legen / Entschärfen (m)
+    siteRing: 4.5,        // Abstand des Sprengziels zur Stützpunkt-Fahne (m, muss im Eroberungsradius liegen)
     pointsDetonate: 40,   // Punkte für den Angreifer bei Sprengung
     pointsDefuse: 20,     // Punkte für den Verteidiger bei Entschärfung
     pauseAfter: 60,       // Sekunden Pause, bevor das nächste Sabotageziel erscheint

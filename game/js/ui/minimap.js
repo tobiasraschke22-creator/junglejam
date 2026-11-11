@@ -117,7 +117,7 @@ export function createMinimap(ctx, root) {
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     const rr = Math.max(2.4, size * 0.026) / sc;
 
-    const cq = ctx.match.conquest;
+    const cq = ctx.match.conquest || ctx.match.frontline;
     if (cq) {
       for (const f of cq.flags) {
         const col = f.owner ? TEAMS[f.owner].css : '#9aa39a';
@@ -133,6 +133,12 @@ export function createMinimap(ctx, root) {
         g.font = `bold ${R * 1.15}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(f.id, 0, R * 0.05);
         g.restore();
+      }
+      const sab = ctx.match.frontline?.sabotage;                 // Frontlinie: Sprengziel (amber = frei, rot = scharf)
+      if (sab?.active) {
+        const R = Math.max(3.5, size * 0.035) / sc;
+        g.fillStyle = sab.armed ? '#ff3b2a' : '#ffb030'; g.strokeStyle = '#000'; g.lineWidth = 1.4 / sc;
+        g.fillRect(sab.x - R, sab.z - R, R * 2, R * 2); g.strokeRect(sab.x - R, sab.z - R, R * 2, R * 2);
       }
     }
 

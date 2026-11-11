@@ -8,7 +8,7 @@ const TIER = [0, 2.4, 4.8, 7.2];   // temple tier heights above its base
 export function createObjective(S) {
   const ctx = S.ctx;
   let nextEval = 0, dirty = true;
-  const conq = () => ctx.match.conquest;
+  const conq = () => ctx.match.conquest || ctx.match.frontline;   // Frontlinie: `flags` = Stützpunkte
 
   ctx.events.on('flagCaptured', () => { dirty = true; });
   ctx.events.on('flagNeutral', () => { dirty = true; });
@@ -60,6 +60,8 @@ export function createObjective(S) {
     pickGoal(bot) {
       const f = bot.objFlag;
       if (!f || bot.objRole === 'roam') return false;
+      const sg = ctx.match.frontline?.sabotage.botGoal(bot, f);          // Frontlinie: Sprengziel legen / entschärfen
+      if (sg) { setGoal(bot, sg.x, sg.z, 'objective', S, sg.y); return true; }
       const ph = ctx.physics;
       const rMax = bot.objRole === 'attack' ? 9 : 10.5, rMin = bot.objRole === 'attack' ? 0 : 3;
       let best = null, bestScore = -1;

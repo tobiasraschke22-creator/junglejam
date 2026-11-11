@@ -118,7 +118,7 @@ export function createHUD(ctx) {
     text(E.nA, String(cq ? Math.ceil(cq.tickets.A) : m.score.A));
     text(E.nB, String(cq ? Math.ceil(cq.tickets.B) : m.score.B));
     if (conquest) conquest.update(p);
-    if (frontline) frontline.update();
+    if (frontline) frontline.update(p);
     const t = Math.max(0, Math.ceil(m.timeLeft));
     text(E.timer, Number.isFinite(t) ? String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : '∞');
     flag(E.timer, 'warn', t <= 30);

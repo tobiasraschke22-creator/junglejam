@@ -109,7 +109,7 @@ export function createAI(ctx) {
   S.ragdolls = createRagdolls(S);
   S.hazards = createHazards(S);
   S.botRender = createBotRenderer(S, material);
-  S.objective = ctx.match.conquest ? createObjective(S) : null;
+  S.objective = ctx.match.conquest || ctx.match.frontline ? createObjective(S) : null;
   if (memoryEnabled()) S.memory = createMemory(S);   // Ausbaustufe 9: memory grid + recall + free goals (off with ?aimem=0)
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
   S.posts = createPosts(S);                   // Ausbaustufe 8 E5: upper-floor fighting posts (floors.js)
