@@ -19,7 +19,7 @@ export function forestMask(x, z) {
     const d = Math.hypot((x - f.x) / f.rx, (z - f.z) / f.rz) + wob;
     if (d < 1.25) m = Math.max(m, 1 - smoothstep(0.7, 1.15, d));
   }
-  return m;
+  return m * (1 - townMask(x, z));   // no forest hills inside the town block
 }
 
 /** Mountains: the north and south bands plus the east / west rim, with a wobbly edge. */

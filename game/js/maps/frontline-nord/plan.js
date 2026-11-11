@@ -40,13 +40,14 @@ export const FORESTS = [
 
 const rot = (pts) => pts.map(([x, z]) => [-x, -z]);
 
-/** Lane polylines (bots route along them, the terrain flattens them into roads). main = straight over the middle bridge. */
+/** Lane polylines (bots route along them, the terrain flattens them into roads). center = straight over the middle bridge. */
 const NORTH = [[-392, -24], [-350, -90], [-300, -150], [-240, -200], [-170, -232], [-100, -244], [-44, -250], [30, -238], [110, -210], [180, -170], [240, -110], [300, -50], [350, -4], [392, 24]];
 const MAIN_A = [[-392, -24], [-340, -12], [-280, 10], [-215, 30], [-150, 26], [-90, 14], [-45, 4], [0, 0]];
+// The AI knows the lane names west / center / east only: here west = north route, center = main road, east = south route.
 export const LANES = {
-  main: [...MAIN_A, ...rot(MAIN_A).reverse().slice(1)],
-  north: NORTH,
-  south: rot(NORTH).reverse(),
+  center: [...MAIN_A, ...rot(MAIN_A).reverse().slice(1)],
+  west: NORTH,
+  east: rot(NORTH).reverse(),
 };
 const FORD_N = [[-240, -200], [-190, -170], [-120, -150], [-60, -135], [-33, -125], [20, -120], [80, -135], [140, -160], [180, -170]];
 const LINK_W = [[-215, 30], [-230, -60], [-210, -130], [-190, -170]];
@@ -54,4 +55,4 @@ const LINK_T = [[150, -26], [190, -60], [240, -110]];
 export const CROSS_PATHS = [FORD_N, rot(FORD_N), LINK_W, rot(LINK_W), LINK_T, rot(LINK_T)];
 
 /** Mountain ridges as soft bands (terrain.js): north and south edge, east and west rim (the rim is lower around the bases). */
-export const MOUNTAIN = { startZ: 300, fullZ: 390, rimStart: 410, rimFull: 455 };
+export const MOUNTAIN = { startZ: 330, fullZ: 410, rimStart: 425, rimFull: 465 };
