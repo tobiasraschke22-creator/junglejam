@@ -53,6 +53,12 @@ function useKeyLabel(ctx) {
   return codeLabel(ctx.input?.state.realism ? k.use : (k.use2 || k.use) || 'KeyE');
 }
 
+/** Key labels for vehicle hints that bring their own text (helicopter). */
+function hintKeys(ctx, use) {
+  const k = ctx.settings.keys || {};
+  return { use, fire: codeLabel(k.fire || 'Mouse0'), aim: codeLabel(k.aim || 'Mouse2'), jump: codeLabel(k.jump || 'Space'), crouch: codeLabel(k.crouch || 'KeyC'), next: codeLabel(k.nextWeapon || 'KeyQ') };
+}
+
 export function createHUD(ctx) {
   const useKey = () => useKeyLabel(ctx);
   const root = document.getElementById('hud');
@@ -173,7 +179,7 @@ export function createHUD(ctx) {
       if (hasRel) { E.vRel.style.width = (Math.max(0, Math.min(1, vi.reload)) * 100).toFixed(0) + '%'; flag(E.vRel, 'rdy', vi.reload >= 1); }
       vehCross = !!vi.crosshair;
       const uk = useKey();
-      text(E.vHint, hasRel ? `${uk} – Aussteigen · ${codeLabel(ctx.settings.keys?.fire || 'Mouse0')} Kanone · ${codeLabel(ctx.settings.keys?.aim || 'Mouse2')} MG` : `${uk} – Aussteigen`);
+      text(E.vHint, typeof vi.hint === 'function' ? vi.hint(hintKeys(ctx, uk)) : hasRel ? `${uk} – Aussteigen · ${codeLabel(ctx.settings.keys?.fire || 'Mouse0')} Kanone · ${codeLabel(ctx.settings.keys?.aim || 'Mouse2')} MG` : `${uk} – Aussteigen`);
     }
     let near = false;
     if (!driving && p.alive) { try { near = !!ctx.vehicles?.nearest?.(p, 3); } catch (e) { near = false; } }
