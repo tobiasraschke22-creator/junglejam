@@ -72,6 +72,7 @@ export function createBlobShadows(ctx) {
           if (dx * dx + dz * dz > 14400) continue;
           _q.set(q.x, q.y, q.z, q.w);
           _e.setFromQuaternion(_q, 'YXZ');
+          if (v.isHeli && v.agl > 20) continue;
           const tank = !!v.isTank;
           put(n++, b.x, H(b.x, b.z) + 0.05, b.z, tank ? 4.6 : 3.0, tank ? 8.2 : 5.2, _e.y);
         }

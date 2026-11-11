@@ -16,7 +16,7 @@ export function addNatureDetail(K) {
     const col = K.pick(BLOSSOM);
     for (let i = 0; i < (low ? 3 : 6); i++) {
       const a = (i / 6) * 6.28 + R(), r = 0.3 + R() * 0.7;
-      H.green(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5 + R() * 0.3, 0.35 + R() * 0.25, [0.8, 1.0, 0.65]);
+      K.green(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5 + R() * 0.3, 0.35 + R() * 0.25, [0.8, 1.0, 0.65]);
       if (!low) { const o = H.here('bloom', x + Math.cos(a) * r, z + Math.sin(a) * r, 0); H.part(o, 'cplaster', 'plaster', [0, 0.36 + R() * 0.12, 0], [0.16, 0.1, 0.16], c(col, 0.9 + R() * 0.2)); }
     }
   }
@@ -25,7 +25,7 @@ export function addNatureDetail(K) {
     for (let i = 0, n = low ? D.meadow >> 2 : D.meadow; L && i < n; i++) {
       const x = L.x0 + R() * (L.x1 - L.x0), z = L.z0 + R() * (L.z1 - L.z0);
       if (sq.some((q) => x > q.x0 - 1 && x < q.x1 + 1 && z > q.z0 - 1 && z < q.z1 + 1) || !free(x, z)) continue;
-      H.green(x, z, 0.35 + R() * 0.3, 0.4 + R() * 0.4, [0.8, 1.05, 0.6]);
+      K.green(x, z, 0.35 + R() * 0.3, 0.4 + R() * 0.4, [0.8, 1.05, 0.6]);
       if (!low && R() < 0.55) { const o = H.here('bloom', x + 0.1, z, 0); H.part(o, 'cplaster', 'plaster', [0, 0.42 + R() * 0.25, 0], [0.11, 0.08, 0.11], c(K.pick(BLOSSOM), 0.9 + R() * 0.2)); }
     }
   }

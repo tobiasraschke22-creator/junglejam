@@ -26,7 +26,8 @@ export function addCityDetail(S, H0) {
     _d.set(B.x - A.x, B.y - A.y, B.z - A.z); const l = _d.length(); _d.normalize(); _q.setFromUnitVectors(_z, _d);
     H.part(o, pool, mat, [(A.x + B.x) / 2 - o.x, (A.y + B.y) / 2, (A.z + B.z) / 2 - o.z], [th, th, l], tn, { q: _q.clone(), hp: 10 });
   };
-  const K = { S, H, D, R, low, free, seg, glow: GLOW[S.ctx.settings?.timeOfDay] || 0.3, c: rgbOf, pick: (a) => a[Math.floor(R() * a.length) % a.length] };
+  const green = (x, z, w, h, tn) => { if (CITY.clutter?.green === false) return; H.part(H.here('green', x, z, R() * 6.28), 'cgreen', 'leaf', [0, 0.02, 0], [w, h, w], rgbOf(tn), { hp: 1e9 }); };   // pool-safe version of the clutter's green()
+  const K = { S, H, D, R, low, free, seg, green, glow: GLOW[S.ctx.settings?.timeOfDay] || 0.3, c: rgbOf, pick: (a) => a[Math.floor(R() * a.length) % a.length] };
 
   if (D.puddles) puddles(K, D.puddles);
   if (D.litter) for (const [x0, x1, z0, z1, n] of D.litter) for (let i = 0; i < n; i++) {
@@ -38,7 +39,7 @@ export function addCityDetail(S, H0) {
   }
   if (D.festoon && !low) for (const f of D.festoon) festoon(K, ...f);
   if (D.weeds) for (const [x0, z0, x1, z1, n] of D.weeds) for (let i = 0; i < (low ? n >> 1 : n); i++) {
-    const t = R(); H.green(x0 + (x1 - x0) * t + (R() - 0.5) * 0.5, z0 + (z1 - z0) * t + (R() - 0.5) * 0.5, 0.3 + R() * 0.4, 0.2 + R() * 0.3, K.pick(GREEN));
+    const t = R(); green(x0 + (x1 - x0) * t + (R() - 0.5) * 0.5, z0 + (z1 - z0) * t + (R() - 0.5) * 0.5, 0.3 + R() * 0.4, 0.2 + R() * 0.3, K.pick(GREEN));
   }
   if (D.edging) for (const e of D.edging) edging(K, ...e);
   addSiteDetail(K);
