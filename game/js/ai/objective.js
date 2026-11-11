@@ -12,6 +12,10 @@ export function createObjective(S) {
 
   ctx.events.on('flagCaptured', () => { dirty = true; });
   ctx.events.on('flagNeutral', () => { dirty = true; });
+  // Frontlinie: Sprengziel erscheint / wird scharf -> Bots dieses Stützpunkts holen sich sofort ein neues Ziel (frontline-sabotage.js botGoal)
+  const renewGoals = ({ post }) => { for (const b of S.bots) if (b.alive && b.objFlag === post && b.goalMode === 'objective') b.goalActive = false; };
+  ctx.events.on('sabotageSpawned', renewGoals);
+  ctx.events.on('sabotageArmed', renewGoals);
 
   function planTeam(team) {
     const c = conq();
