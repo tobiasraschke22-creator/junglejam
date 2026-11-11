@@ -2,11 +2,13 @@
 // Key bindings live in ctx.settings.keys (see bindings.js); the options menu edits that object while the game runs.
 import { createInputState, endFrame } from './state.js';
 import { attachDesktop } from './desktop.js';
+import { attachTouch } from './touch.js';
 import { normalizeBindings } from './bindings.js';
 
 export function createInput(ctx) {
   const state = createInputState();
   if (!ctx.settings.keys) ctx.settings.keys = normalizeBindings(null);
+  attachTouch(state);
   const bindings = () => ctx.settings.keys;
   const desktop = attachDesktop(state, ctx.renderer.domElement, () => ctx.settings.sensitivity, bindings);
 

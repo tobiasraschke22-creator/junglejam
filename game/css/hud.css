@@ -228,3 +228,8 @@
 .sab-t { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; white-space: nowrap; }
 .sab-bar { height: 6px; margin-top: 4px; background: rgba(255, 255, 255, 0.15); border-radius: 3px; overflow: hidden; }
 .sab-bar i { display: block; height: 100%; width: 0; }
+
+/* touch "Benutzen" button (js/input/touch.js): above the streak panel, right edge, clear of weapon/health HUD */
+#touch-use { display: none; position: fixed; z-index: 11; right: calc(env(safe-area-inset-right, 0px) + 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 170px); width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(8, 14, 10, 0.6); color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: 0.5px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#touch-use.on { background: rgba(244, 201, 93, 0.75); color: #000; }
+.touch-ui #hud:not(.hidden) ~ #touch-use { display: block; }

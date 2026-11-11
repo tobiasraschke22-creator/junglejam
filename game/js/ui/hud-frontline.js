@@ -45,7 +45,7 @@ export function createFrontlineHud(ctx, root, E, text, flag) {
   ev.on('sabotageArmed', ({ post, team }) => toast(mine(team) ? `Ladung bei ${post.id} scharf – 30 s halten!` : `Ladung bei ${post.id} – entschärfen!`, '#ff6a5a'));
   ev.on('sabotageDefused', ({ post, team }) => toast(mine(team) ? `Ladung bei ${post.id} entschärft!` : `Ladung bei ${post.id} entschärft`, TEAMS[team].css));
   ev.on('sabotageDetonated', ({ post, team }) => toast(mine(team) ? `Sprengung bei ${post.id} gelungen!` : `Sprengung bei ${post.id}!`, TEAMS[team].css));
-  const useKey = () => { const k = ctx.settings.keys || {}; return codeLabel(ctx.input?.state.realism ? k.use : (k.use2 || k.use) || 'KeyE'); };
+  const useKey = () => { const k = ctx.settings.keys || {}; return codeLabel(ctx.input?.state.realism ? (k.use || 'KeyF') : (k.use2 || k.use) || 'KeyE'); };
 
   function updateSab(p) {
     const s = fl.sabotage, on = s.active;

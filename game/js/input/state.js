@@ -26,6 +26,7 @@ export function createInputState() {
     order: 0,          // edge: team command 1 Angriff, 2 Deckung, 3 Sammeln (keys 5-7) – js/gameplay
     lean: 0,           // realism: -1 lean left, +1 lean right (held; default Q/E)
     realism: false,    // set by main.js (settings.realism === 'tactical'): Q/E lean, Tab = next weapon, F = use
+    useTouch: false,   // held: touch button "Benutzen" (js/input/touch.js)
     useHeld: false,    // held: E/F key (revive / repair)
   };
 }

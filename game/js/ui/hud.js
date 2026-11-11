@@ -50,7 +50,7 @@ const HTML = `
 /** Label of the key that enters / leaves vehicles (second use key without Realismus, as before: E). */
 function useKeyLabel(ctx) {
   const k = ctx.settings.keys || {};
-  return codeLabel(ctx.input?.state.realism ? k.use : (k.use2 || k.use) || 'KeyE');
+  return codeLabel(ctx.input?.state.realism ? (k.use || 'KeyF') : (k.use2 || k.use) || 'KeyE');
 }
 
 /** Key labels for vehicle hints that bring their own text (helicopter). */

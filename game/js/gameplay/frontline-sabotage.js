@@ -56,7 +56,7 @@ export function createSabotage(fl) {
 
   function detonate() {
     const pos = { x: S.x, y: S.y + 0.25, z: S.z };
-    const planter = S.planter?.team === S.attacker ? S.planter : fl.match.actors.find((a) => a.team === S.attacker) || null;
+    const planter = S.planter?.team === S.attacker ? S.planter : fl.match.actors.find((a) => a.team === S.attacker && a.alive) || null;
     fl.match.score[S.attacker] += R.pointsDetonate;
     finish('sabotageDetonated');
     ctx.weapons.explode(new THREE.Vector3(pos.x, pos.y, pos.z), GRENADE.radius, GRENADE.damage, planter, { structure: GRENADE.structureDamage * STRUCT_MUL });
