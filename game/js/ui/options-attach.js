@@ -29,7 +29,7 @@ export function buildAttach(root, { inGame, redraw }) {
   const choice = cleanChoice(sel, opts.attachments[sel]);
   const pick = el('label', 'field');
   pick.appendChild(el('span', 'fl', 'Waffe'));
-  const select = el('select');
+  const select = el('select', 'pick');
   for (const id of IDS) { const o = el('option', '', WEAPONS[id].name); o.value = id; o.selected = id === sel; select.appendChild(o); }
   select.addEventListener('change', () => { sel = select.value; redraw(); });
   pick.appendChild(select);
