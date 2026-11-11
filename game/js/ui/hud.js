@@ -4,6 +4,7 @@ import { codeLabel } from '../input/bindings.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 import { createConquestHud } from './hud-conquest.js';
+import { createFrontlineHud } from './hud-frontline.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -82,6 +83,7 @@ export function createHUD(ctx) {
 
   const cq = ctx.match.conquest || null;       // conquest (flags + tickets, hud-conquest.js); null in the other modes
   const conquest = cq ? createConquestHud(ctx, root, E, text, flag) : null;
+  const frontline = ctx.match.frontline ? createFrontlineHud(ctx, root, E, text, flag) : null;   // Frontlinie: Stützpunkte (hud-frontline.js)
 
   const fx = createFx(ctx, root);
   const map = createMinimap(ctx, q('.h-map'));
@@ -110,6 +112,7 @@ export function createHUD(ctx) {
     text(E.nA, String(cq ? Math.ceil(cq.tickets.A) : m.score.A));
     text(E.nB, String(cq ? Math.ceil(cq.tickets.B) : m.score.B));
     if (conquest) conquest.update(p);
+    if (frontline) frontline.update();
     const t = Math.max(0, Math.ceil(m.timeLeft));
     text(E.timer, Number.isFinite(t) ? String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : '∞');
     flag(E.timer, 'warn', t <= 30);

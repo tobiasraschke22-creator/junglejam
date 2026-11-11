@@ -68,7 +68,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - `yml` – 53 Zeilen. Android-Workflow aus dem alten Projekt – unangetastet, liegt falsch
 
 ## 4. Lexikon (Namen exakt so verwenden)
-- Einstellungen (localStorage 'js-settings'): difficulty (easy/medium/hard/elite), teamSize, quality (low/medium/high/auto), sensitivity, map (jungle/berlin/berlin-hof/berlin-park/berlin-site/berlin-winter/berlin-spree und Dschungel-Varianten), mode (tdm/conquest/capture/sandbox), weather, timeOfDay, realism (off/tactical).
+- Einstellungen (localStorage 'js-settings'): difficulty (easy/medium/hard/elite), teamSize, quality (low/medium/high/auto), sensitivity, map (jungle/berlin/berlin-hof/berlin-park/berlin-site/berlin-winter/berlin-spree und Dschungel-Varianten), mode (tdm/conquest/capture/sandbox/frontlinie), weather, timeOfDay, realism (off/tactical).
 - Menü-Elemente: opt-map, opt-realism, opt-mode, opt-difficulty, opt-teamsize, opt-quality, opt-weather, opt-time, opt-sens.
 - URL-Parameter (Test): map, real=tactical, cls (Klasse), tod, m, q, d, t, w, autostart.
 - Laufzeit-Objekt ctx (main.js): settings, quality, events, physics, grid, renderer, scene, camera, render, match, player, input, world, destruct, weapons, ai, hud, rb, vehicles, classes, audio, levolution, perfmon, paused, time. Test-Zugriff: window.__game.
@@ -151,8 +151,8 @@ Jede Karte ohne Ereignis bekommt eines: einmal pro Runde, HUD auf Deutsch, block
 ## 13. Bauplan Ausbaustufe 11 (eigener Großkampf-Modus, erstellt 2026-11-11)
 Arbeitsname des Modus: „Frontlinie“ (Menü-Zeile, URL `m=frontlinie`). Eigene Ideen, eigene Namen, Karten und Texte; nichts aus fremden Spielen übernehmen.
 Festgelegt: bis 32 gegen 32 (einstellbar ab 8 gegen 8), Bots füllen auf. Trupps zu 4 (ein Truppführer), je 4 Trupps bilden einen Zug. Je Team ein Kommandant (Spieler oder Bot), der Befehle gibt und alle 3 Minuten eine Unterstützung ruft (Artilleriemarkierung, Rauch, Versorgungsabwurf). Führer kämpfen mit. 3 Stützpunkte je Karte mit Eroberungsleiste (füllt sich, solange der Angreifer mehr Leute im Radius hat). Gehaltene Stützpunkte geben Punkte und verschieben den vorderen Spawn. Sabotageziel: Sprengladung, 30 s Timer, Verteidiger müssen halten, Timer pausiert beim Entschärfen. Transportziel (optional, später): Panzerfahrzeug zu einem Punkt. Spawn am nächsten eigenen Vorposten; ein zerstörter Vorposten (zerstörbares Prop) entfernt dessen Spawn. Sieg: Punktelimit oder mehr Punkte nach 25 Minuten. Nutzt Team-, Bot- und Kartensysteme; neuer Code in `game/js/gameplay/` und `game/js/core/` (nur Moduswechsel).
-- [ ] E1 Konzept und Regeln als Datendatei (Ziele, Zeiten, Punkte, Spawns, Spielerzahl) [sonnet-gruendlich]
-- [ ] E2 Modus im Spielmodus-Auswahl (Menü-Zeile, Modus „frontlinie“, URL m=frontlinie), Spielstand-Anzeige [sonnet-standard]
+- [x] E1 Konzept und Regeln als Datendatei (Ziele, Zeiten, Punkte, Spawns, Spielerzahl) [sonnet-gruendlich] – fertig: `gameplay/frontline-rules.js` (`FRONTLINE`: Teamgröße 8–32/16, Trupps zu 4, 3 Stützpunkte mit Leiste, Vorposten-Spawns, Sprengziel 30 s, Kommandant alle 180 s, 25 min/500 Punkte).
+- [x] E2 Modus im Spielmodus-Auswahl (Menü-Zeile, Modus „frontlinie“, URL m=frontlinie), Spielstand-Anzeige [sonnet-standard] – fertig: Modus-Knopf + Teamgrößen 16/24/32 nur in diesem Modus, `gameplay/frontline.js` (`ctx.match.frontline`, von `core/match.js` angelegt), HUD `ui/hud-frontline.js` (zwei Punktestände + „STÜTZPUNKTE a : b“ + Abzeichen).
 - [ ] E3 Eroberungs-Leiste und vorgeschobene Posten (Spawn-Logik, Zerstörung von Posten) [sonnet-gruendlich]
 - [ ] E4 Sprengziel mit Zeitlimit und Entschärfung [sonnet-standard]
 - [ ] E5 Befehlsketten: Truppführer, Kommandant, Unterstützung in 3 Minuten, Bot-Reaktion auf Befehle (vorhandene Befehlsschicht gameplay/commands erweitern) [sonnet-gruendlich]

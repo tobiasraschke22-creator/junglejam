@@ -12,6 +12,7 @@ export function createInputState() {
     sprint: false,     // held
     crouch: false,     // held / toggled
     jump: false,       // edge
+    jumpHeld: false,   // held (helicopter: climb)
     reload: false,     // edge
     grenade: false,    // edge
     nextWeapon: false, // edge

@@ -1,7 +1,9 @@
-// Match rules: damage, kills, score, respawns, timer (team deathmatch; conquest via conquest.js).
+// Match rules: damage, kills, score, respawns, timer (team deathmatch; conquest via conquest.js; Frontlinie via gameplay/frontline.js).
 import { MATCH } from '../config.js';
 import { SPAWNS, SPAWN_YAW } from '../world/layout.js';
 import { Conquest, CONQUEST } from './conquest.js';
+import { Frontline } from '../gameplay/frontline.js';
+import { FRONTLINE } from '../gameplay/frontline-rules.js';
 
 export class Match {
   constructor(ctx) {
@@ -21,6 +23,13 @@ export class Match {
       this.conquest = new Conquest(this);
       this.scoreLimit = Infinity;
       this.timeLeft = CONQUEST.timeLimit;
+    }
+    // Frontlinie: Punkte (Abschüsse + gehaltene Stützpunkte) bis Limit oder Zeit; Regeln in gameplay/frontline-rules.js
+    this.frontline = null;
+    if (this.mode === 'frontlinie') {
+      this.frontline = new Frontline(this);
+      this.scoreLimit = FRONTLINE.match.scoreLimit;
+      this.timeLeft = FRONTLINE.match.timeLimit;
     }
   }
 
@@ -93,7 +102,7 @@ export class Match {
     const scoring = this.mode !== 'capture';
     if (killer && killer !== victim) {
       killer.kills++;
-      if (scoring) this.score[killer.team]++;
+      if (scoring) this.score[killer.team] += this.frontline ? FRONTLINE.match.killPoints : 1;
     } else if (this.ctx.settings.mode !== 'sandbox' && !info?.noScore && scoring) {
       // suicide: point for the other team (not in the sandbox, which keeps no score)
       this.score[victim.team === 'A' ? 'B' : 'A']++;
@@ -117,6 +126,7 @@ export class Match {
     this.timeLeft -= dt;
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
     this.conquest?.update(dt);
+    this.frontline?.update(dt);
     if (this.over) return;
     for (const a of this.actors) {
       if (a.protectTimer > 0) a.protectTimer -= dt;

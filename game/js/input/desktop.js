@@ -14,6 +14,7 @@ export function attachDesktop(state, canvas, getSensitivity, getBindings) {
     state.moveX = (down('right') ? 1 : 0) - (down('left') ? 1 : 0);
     state.sprint = down('sprint');
     state.crouch = down('crouch');
+    state.jumpHeld = down('jump');
     state.fire = down('fire');
     state.aim = down('aim');
     state.useHeld = down('use') || (!state.realism && down('use2'));

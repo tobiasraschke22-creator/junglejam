@@ -176,13 +176,15 @@ export const RECIPES = {
 
   ...RECIPES_WORLD,   // impacts, feedback, movement, destruction (recipes-world.js)
 };
+RECIPES.heli_cannon = { ...RECIPES.tank_mg, vol: 1.0, ref: 18, max: 380 };   // helicopter guns share the tank MG sound (Ausbaustufe 12)
+RECIPES.heli_mg = { ...RECIPES.tank_mg, vol: 0.8, ref: 14 };
 
 // Loudness calibration (measured offline: peak after master/compressor -> target peak).
 const NORM = {
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,
-  tank_fire: 1.3, tank_mg: 2, tank_tracks: 2.2, rpg: 1.8, artillery_whistle: 1.2, artillery_boom: 0.9, water_burst: 1.8, gas_hiss: 1.6, thunder: 1.0, tire_skid: 3, vehicle_crash: 3.1, vehicle_door: 3, debris_impact_heavy: 1.6, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
+  tank_fire: 1.3, tank_mg: 2, heli_cannon: 2, heli_mg: 2, tank_tracks: 2.2, rpg: 1.8, artillery_whistle: 1.2, artillery_boom: 0.9, water_burst: 1.8, gas_hiss: 1.6, thunder: 1.0, tire_skid: 3, vehicle_crash: 3.1, vehicle_door: 3, debris_impact_heavy: 1.6, debris_impact_light: 3.5, knife_swoosh: 2.2, knife_hit: 3.0, jump: 3.4, land: 2.9, sandbag_hit: 4.2, metal_hit: 1.9, wood_break: 2.1, stone_break: 2.2, tree_fall: 1.6, debris: 2.6,
 };
 
 export function getRecipe(name) {

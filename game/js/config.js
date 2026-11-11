@@ -85,6 +85,17 @@ export const WEAPONS = {
     mag: 999, reserve: 0, reload: 0, range: 230, falloffStart: 80,
     spread: 0.012, spreadMove: 0.012, spreadAim: 0.012, recoil: 0, aimFov: 60,
   },
+  // Attack helicopter (js/vehicles/heli/): fixed chin cannon and the door gun, fired through fireBullet; not player weapon slots.
+  heli_cannon: {
+    name: 'Heli-Kanone', slot: 98, vehicleOnly: true, auto: true, damage: 24, headMul: 1.4, rpm: 780,
+    mag: 999, reserve: 0, reload: 0, range: 340, falloffStart: 110,
+    spread: 0.016, spreadMove: 0.016, spreadAim: 0.016, recoil: 0, aimFov: 60,
+  },
+  heli_mg: {
+    name: 'Tür-MG', slot: 97, vehicleOnly: true, auto: true, damage: 17, headMul: 1.8, rpm: 640,
+    mag: 999, reserve: 0, reload: 0, range: 260, falloffStart: 90,
+    spread: 0.02, spreadMove: 0.02, spreadAim: 0.02, recoil: 0, aimFov: 60,
+  },
 };
 
 export const GRENADE = {

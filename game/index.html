@@ -64,14 +64,15 @@
         </div>
         </div>
         <div class="field"><span class="fl">Modus</span>
-          <div class="seg" data-for="opt-mode">
-            <button type="button" data-v="tdm">Gefecht</button><button type="button" data-v="conquest">Eroberung</button><button type="button" data-v="capture">Gefangennahme</button><button type="button" data-v="sandbox">Sandkasten</button>
+          <div class="seg wrap" data-for="opt-mode">
+            <button type="button" data-v="tdm">Gefecht</button><button type="button" data-v="conquest">Eroberung</button><button type="button" data-v="capture">Gefangennahme</button><button type="button" data-v="sandbox">Sandkasten</button><button type="button" data-v="frontlinie">Frontlinie</button>
           </div>
           <select id="opt-mode">
             <option value="tdm" selected>Gefecht</option>
             <option value="conquest">Eroberung</option>
             <option value="capture">Gefangennahme</option>
             <option value="sandbox">Sandkasten</option>
+            <option value="frontlinie">Frontlinie</option>
           </select>
         </div>
         <div class="field"><span class="fl">Bot-Schwierigkeit</span>
@@ -87,12 +88,15 @@
         </div>
         <div class="field"><span class="fl">Spieler pro Team</span>
           <div class="seg" data-for="opt-teamsize">
-            <button type="button" data-v="3">3 : 3</button><button type="button" data-v="5">5 : 5</button><button type="button" data-v="8">8 : 8</button>
+            <button type="button" data-v="3" data-cls="std">3 : 3</button><button type="button" data-v="5" data-cls="std">5 : 5</button><button type="button" data-v="8">8 : 8</button><button type="button" data-v="16" data-cls="fl">16 : 16</button><button type="button" data-v="24" data-cls="fl">24 : 24</button><button type="button" data-v="32" data-cls="fl">32 : 32</button>
           </div>
           <select id="opt-teamsize">
             <option value="3">3 gegen 3</option>
             <option value="5" selected>5 gegen 5</option>
             <option value="8">8 gegen 8</option>
+            <option value="16">16 gegen 16</option>
+            <option value="24">24 gegen 24</option>
+            <option value="32">32 gegen 32</option>
           </select>
         </div>
         <button id="btn-play" class="big">SPIELEN</button>

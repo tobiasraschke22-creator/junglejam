@@ -213,3 +213,9 @@
 .h-toast2 { left: 50%; top: 18%; transform: translateX(-50%); opacity: 0; white-space: nowrap; font-size: 20px; font-weight: 900; letter-spacing: 1.5px; padding: 5px 16px; background: var(--panel); border-radius: 6px; }
 .h-toast2.go { animation: toast 3s ease-out; }
 #hud.conquest .sc small { font-size: 8px; }
+
+/* Frontlinie: Stützpunkt-Abzeichen + Zählzeile unter dem Kopf */
+#hud.frontline .h-flags { display: flex; top: calc(var(--st) + 68px); }
+#hud.frontline .h-cap { top: calc(var(--st) + 108px); }
+.h-fcount { position: absolute; left: 50%; top: calc(var(--st) + 50px); transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.h-fcount small { font-size: 9px; letter-spacing: 1.5px; opacity: 0.75; }

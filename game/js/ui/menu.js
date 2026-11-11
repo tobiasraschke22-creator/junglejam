@@ -5,6 +5,18 @@ function syncSeg(seg) {
   for (const b of seg.children) b.classList.toggle('on', b.dataset.v === sel.value);
 }
 
+// Frontlinie: 8 bis 32 pro Team (Knöpfe data-cls="fl"), alle anderen Modi: 3 / 5 / 8 (data-cls="std")
+function syncTeamSizes(modeChanged) {
+  const mode = document.getElementById('opt-mode'), size = document.getElementById('opt-teamsize');
+  if (!mode || !size) return;
+  const fl = mode.value === 'frontlinie', n = parseInt(size.value, 10);
+  if (fl && !(n >= 8 && n <= 32)) size.value = '16';                 // Standard der Frontlinie
+  else if (!fl && n > 8) size.value = '5';                           // zurück zum normalen Standard
+  const seg = document.querySelector('.seg[data-for="opt-teamsize"]');
+  for (const b of seg.children) b.hidden = (b.dataset.cls === 'fl' && !fl) || (b.dataset.cls === 'std' && fl);
+  syncSeg(seg);
+}
+
 function paintBackdrop(cv) {
   const w = cv.width = Math.ceil(window.innerWidth / 2), h = cv.height = Math.ceil(window.innerHeight / 2);
   const g = cv.getContext('2d');
@@ -44,9 +56,11 @@ function init() {
       sel.value = b.dataset.v;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
       syncSeg(seg);
+      if (sel.id === 'opt-mode') syncTeamSizes();
     });
     syncSeg(seg);
   }
+  syncTeamSizes();
   const cv = document.getElementById('menu-bg');
   if (cv) { paintBackdrop(cv); let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => paintBackdrop(cv), 150); }); }
 }

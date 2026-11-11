@@ -157,6 +157,9 @@ button.big { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b10
 .field input[type=range] { flex: 0 0 55%; max-width: 55%; accent-color: var(--warm); }
 .seg { display: flex; gap: 4px; }
 .seg button { flex: 1; padding: 10px 4px; font-size: 14px; min-height: 42px; color: #c8d6c0; background: rgba(30, 44, 26, 0.85); }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { flex: 1 1 30%; }
+.seg button[hidden] { display: none; }
 .seg button.on { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b1004; border-color: #ffd08a; }
 #btn-play { margin-top: 4px; font-size: 22px; letter-spacing: 5px; }
 .menu-panel .hint { font-size: 11px; }

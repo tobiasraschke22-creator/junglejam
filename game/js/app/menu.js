@@ -3,18 +3,20 @@
 // options screen (ui/options-store.js `opts`, saved immediately). Both end up in one settings object per match.
 import { opts } from '../ui/options-store.js';
 import { STORAGE_KEY, PARAM, DEFAULTS, params, TEST } from '../settings.js';
+import { frontlineTeamSize } from '../gameplay/frontline-rules.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function readSettings() {
+  const mode = $('opt-mode').value, size = parseInt($('opt-teamsize').value, 10);
   return {
     difficulty: $('opt-difficulty').value,
-    teamSize: parseInt($('opt-teamsize').value, 10),
+    teamSize: mode === 'frontlinie' ? frontlineTeamSize(size) : size,   // Frontlinie: 8 bis 32, sonst 16
     quality: opts.quality,
     gfx: { ...opts.gfx },
     sensitivity: opts.sensitivity,
     weather: opts.weather === 'random' ? undefined : opts.weather,
-    mode: $('opt-mode').value,
+    mode,
     timeOfDay: opts.timeOfDay,
     map: $('opt-map').value,
     realism: $('opt-realism').value,

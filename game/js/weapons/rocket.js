@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { WEAPONS } from '../config.js';
 import { buildRocket } from './models-rpg.js';
 
-const MAX = 4;
+const MAX = 12;   // 4 for the player's launcher + helicopter pods (vehicles/heli)
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _dir = new THREE.Vector3();
