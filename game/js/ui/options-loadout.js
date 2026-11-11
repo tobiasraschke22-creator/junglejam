@@ -27,7 +27,7 @@ export function buildLoadout(root, { inGame, redraw }) {
   (CHOICES[sel] || []).forEach((list, i) => {
     const f = el('div', 'field');
     f.appendChild(el('span', 'fl', SLOT_NAMES[i] || 'Waffe'));
-    const seg = el('div', 'seg');
+    const seg = el('div', 'seg wrap');
     for (const id of list) {
       const locked = !weaponUnlocked(id);
       const b = el('button', id === cur[i] ? 'on' : '', WEAPONS[id].name + (locked ? ' (Stufe ' + weaponLevel(id) + ')' : ''));
