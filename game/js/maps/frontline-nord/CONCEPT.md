@@ -32,4 +32,10 @@ Eigene Karte für den Modus „Frontlinie“ (`?map=frontline-nord&m=frontlinie`
 - Tageszeit Tag (eigene klare Himmelsfarben in `FEATURES.tod.day`). Wetter wechselt zufällig (Standard `weather: random`, kein Eingriff der Karte).
 
 ## Offen für spätere Etappen
-- E3 Scheunen und Stadthäuser, E4 Zäune/Kleinkram/Vegetationsdichte, E8 Ereignisse. Sichtweite (`viewDist` 110..230 m) ist für 960 m knapp; Entscheidung bei E4/E7. Die Karte steht noch nicht in der Kartenliste (versteckter Eintrag in index.html).
+- E4 Zäune/Kleinkram/Vegetationsdichte, E8 Ereignisse. Sichtweite (`viewDist` 110..230 m) ist für 960 m knapp; Entscheidung bei E4/E7. Die Karte steht noch nicht in der Kartenliste (versteckter Eintrag in index.html).
+
+## Bebauung (E3, `buildings.js`)
+- Stadthäuser (`townhouse`, `destruct/b-town*.js`): 12 x 8 / 12 x 10 / 14 x 8 m, zwei Stockwerke, Putzwände (Adobe-Pool getönt), Eingangstür, Fenster mit Sims, Treppenhaus (gerade Treppe an der Rückwand, Treppenloch mit Geländer), Trennwand mit Tür (Nebenraum), Satteldach. Wände, Böden, Dach hängen per Stützverbindung zusammen und stürzen physikalisch ein.
+- Scheunen (`barn`, `destruct/b-barn.js`): 14 x 8 m, 4,8 m hohe Holzwände, breites Tor, Hintertür, hohe Luken, Heuboden über der Osthälfte mit Treppe, Heuballen.
+- Verteilung: ca. 40 Häuser im Stadtblock (Raster 28 x 30 m, jedes Haus schaut zur nächsten Straße), Gehöfte (Haus + 1-2 Scheunen um einen Hof) im Ackerland (Weidenhof, Hofsiedlungen, Mühle am Mittelfluss, Ostrand). Jeder Platz wird gegen Gelände (flach, trocken), Straßen, Fluss, Stützpunkte, Heli-Plätze, Basen und Überlappung geprüft.
+- Navigation (K = 4 Flächen je Zelle): Wandflächen auf geraden Weltkoordinaten (Zellmitten ungerade), Treppenanfang und Trennwand auf geraden Koordinaten, Tür- und Treppenachsen auf ungeraden, Fundament mindestens 0,55 m über dem höchsten Boden (sonst liegen Bodenknoten im Fundament). Test: `node game/tools/town-walk.mjs` (Läufer + Bot-Wegsuche zu Treppenkopf, Nebenraum, Heuboden).

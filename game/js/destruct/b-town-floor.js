@@ -52,7 +52,7 @@ export function rail(B, k, ax, az, bx, bz) {
 
 /**
  * Straight stair flight from level k to k+1 along local +x. The foot is at x = xa, the axis at z = zs, steps are solid down to
- * level k (RISE 0.4, RUN 0.9, 6 boxes: the 7th riser is the slab). Returns the x where the flight ends.
+ * level k (RISE 0.4, RUN 0.7, 6 boxes: the 7th riser is the slab). Returns the x where the flight ends.
  */
 export function buildStairs(B, k, xa, zs) {
   const { S, obj, rnd } = B, n = Math.round(K.H / K.RISE) - 1, L0 = B.L(k);
@@ -70,12 +70,12 @@ export function buildStairs(B, k, xa, zs) {
 export function entrySteps(B, dx, zf, w = 2.0) {
   const { S, obj, rnd } = B, ph = S.physics;
   const gRel = (lz) => { const p = obj.toWorld(dx, 0, lz); return ph.heightAt(p.x, p.z) - obj.y; };
-  const total = B.F0 - gRel(zf + 1.2);
+  const total = B.F0 - gRel(zf + 1.6);
   if (total < 0.3) return;
   const n = Math.ceil(total / 0.34), sh = total / n;
   for (let j = 0; j < n - 1; j++) {
     const top = B.F0 - (j + 1) * sh, bottom = Math.min(gRel(zf + 0.5 + j * 0.5) - 0.2, top - 0.2);
-    const part = S.part(obj, { pool: 'stone', at: [dx, (top + bottom) / 2, zf + 0.5 + j * 0.5], size: [w, top - bottom, 0.55], hp: 200, mat: 'stone', tint: tint(rnd, [0.8, 0.8, 0.78], 0.06), frag: 2, kind: 'step' });
+    const part = S.part(obj, { pool: 'concrete', at: [dx, (top + bottom) / 2, zf + 0.5 + j * 0.5], size: [w, top - bottom, 0.55], hp: 200, mat: 'concrete', tint: tint(rnd, [1.0, 1.0, 0.98], 0.06), frag: 2, kind: 'step' });
     S.cell(obj, [part]);
   }
 }

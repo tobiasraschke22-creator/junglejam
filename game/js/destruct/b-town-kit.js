@@ -4,7 +4,7 @@
 import { tint } from './util.js';
 
 /** H storey height, T slab thickness, HW wall height of one storey, TH exterior / WI interior wall thickness, DW door width. */
-export const K = { H: 2.8, T: 0.2, HW: 2.6, TH: 0.3, WI: 0.14, DW: 1.5, SW: 1.4, RISE: 0.4, RUN: 0.9 };
+export const K = { H: 2.8, T: 0.2, HW: 2.6, TH: 0.3, WI: 0.14, DW: 1.5, SW: 1.4, RISE: 0.4, RUN: 0.7 };
 const odd = (v) => 2 * Math.round((v - 1) / 2) + 1;
 
 /** Local coordinate -> nearest local value whose world coordinate is odd (= centre of a 2 m AI nav cell). rot is a multiple of 90 deg. */

@@ -1,11 +1,12 @@
 // Frontlinie Nord layout data for applyMap(): bases, posts (= flags), waypoints, spawns and the props of the ground-floor version
-// (base camps, post cover). Farms, barns and the town houses follow in E3. Team A camps in the west and faces +x, team B is the
+// (base camps, post cover) plus the farms, barns and town houses of buildings.js. Team A camps in the west and faces +x, team B is the
 // point-symmetric copy in the east (rot180). Every prop is checked against the analytic terrain (flat, off roads, off the river).
 import { mulberry32 } from '../../core/noise.js';
 import { spawnsFor, FAR_PAD, NO_RIVER } from '../variant.js';
 import { pathDistIn } from '../paths.js';
 import { SIZE, RIVER, BASES, FLAGS, LANES, CROSS_PATHS, BRIDGES, FORDS, HELI_PADS } from './plan.js';
 import { frontlineNordHeight as hAt } from './terrain.js';
+import { BUILDINGS } from './buildings.js';
 
 export { SIZE, RIVER, BASES, FLAGS, LANES, CROSS_PATHS, FAR_PAD, NO_RIVER, HELI_PADS };
 
@@ -47,7 +48,7 @@ function fits(p) {
 }
 
 const HALF = BASE_HALF.filter(fits);
-export const PROPS = [...HALF, ...HALF.map(rot180), ...POST_COVER.filter(fits)];
+export const PROPS = [...HALF, ...HALF.map(rot180), ...POST_COVER.filter(fits), ...BUILDINGS];   // + farms and town houses (buildings.js)
 
 const wp = (id, x, z, weight = 1) => ({ id, x, z, weight });
 const bankPoints = (list) => list.flatMap((c) => [wp(c.id + 'W', riverX(c.z) - 30, c.z, 1.2), wp(c.id + 'O', riverX(c.z) + 30, c.z, 1.2)]);
