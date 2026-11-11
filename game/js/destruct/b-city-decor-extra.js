@@ -6,6 +6,7 @@
 import { mulberry32 } from '../core/noise.js';
 import { CITY } from '../world/layout.js';
 import { K } from './b-city-wall.js';
+import { NODET } from './b-city-detail.js';
 
 const BLOOM = [[0.95, 0.2, 0.25], [0.98, 0.85, 0.2], [0.75, 0.35, 0.9], [0.96, 0.96, 0.92], [0.98, 0.5, 0.15]];
 const SNOW = [1.6, 1.65, 1.7];
@@ -14,7 +15,7 @@ const pick = (R, a) => a[Math.floor(R() * a.length) % a.length];
 /** put = decor placement helper (o, grp, pool, mat, along, y, w, h, t, off, tint, opt); returns null when nothing is configured. */
 export function createDecorExtra(B, put0, seed) {
   const D = CITY.detail || {}, snow = CITY.snow > 0;
-  if (!D.boxes && !D.damage && !snow) return null;
+  if (NODET || (!D.boxes && !D.damage && !snow)) return null;
   const R = mulberry32(((seed | 0) ^ 0x5bd1e995) >>> 0), { TO } = K, low = B.S.ctx.quality?.key === 'low';
   // a pool that has no instance in this region yet would become one more draw call: such pieces go into cplaster instead
   const put = (o, grp, pool, ...rest) => put0(o, grp, B.S.pools[B.S.poolKey(pool, B.obj)]?.n > 0 ? pool : 'cplaster', ...rest);

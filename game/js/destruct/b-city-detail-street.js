@@ -43,8 +43,8 @@ export function addStreetDetail(K) {
       const x = r.alongZ ? (r.x0 + r.x1) / 2 + s * ex : (r.x0 + r.x1) / 2 + mid, z = r.alongZ ? (r.z0 + r.z1) / 2 + mid : (r.z0 + r.z1) / 2 + s * ex;
       t += len + gap;
       if (R() > D.slush || Math.abs(x) > LIM || Math.abs(z) > LIM || !free(x, z)) continue;
-      const o = H.here('slush', x, z, r.alongZ ? 0 : Math.PI / 2), g = 0.5 + R() * 0.12;
-      H.part(o, 'cpanel', 'concrete', [0, 0.05, 0], [0.7 + R() * 0.4, 0.1, len], c([g, g, g + 0.03]), { hp: 1e9 });
+      const o = H.here('slush', x, z, r.alongZ ? 0 : Math.PI / 2), g = 0.85 + R() * 0.15;
+      H.part(o, 'cpanel', 'concrete', [0, 0.04, 0], [0.7 + R() * 0.4, 0.08, len], c([g, g, g + 0.04]), { hp: 1e9 });
     }
   }
 
@@ -59,7 +59,7 @@ export function addStreetDetail(K) {
       const t = (i + 0.5) / n, side = i % 2 ? 1 : -1, x = x0 + (x1 - x0) * t + Math.cos(yaw) * 0.12 * side, z = z0 + (z1 - z0) * t - Math.sin(yaw) * 0.12 * side;
       if (!free(x, z)) continue;
       const o = H.here('print', x, z, yaw + (R() - 0.5) * 0.3);
-      H.part(o, 'cpanel', 'concrete', [0, 0.012, 0], [0.12, 0.012, 0.3], c([0.62, 0.64, 0.68]), { hp: 1e9 });
+      H.part(o, 'cpanel', 'concrete', [0, 0.012, 0], [0.12, 0.012, 0.3], c([0.7, 0.72, 0.78]), { hp: 1e9 });
     }
   }
 

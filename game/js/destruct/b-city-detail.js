@@ -12,11 +12,15 @@ import { addStreetDetail } from './b-city-detail-street.js';
 
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3(), _dn = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3();
 export const rgbOf = (a, k = 1) => ({ r: a[0] * k, g: a[1] * k, b: a[2] * k });
+// A/B switch for measurements: ?nodet=1 leaves out the second detail wave (keys below + facade extras)
+export const NODET = typeof location !== 'undefined' && /[?&]nodet=1\b/.test(location.search);
+const NEW_KEYS = ['manholes', 'doorpots', 'slush', 'lampsnow', 'tracks', 'pbins', 'bags', 'chalk', 'cafe', 'barrows', 'rebar', 'notices', 'lights', 'ruts', 'meadow', 'boxes', 'damage'];
 const GLOW = { night: 3.2, dusk: 1.7 };
 
 export function addCityDetail(S, H0) {
   const D = CITY.detail;
   if (!D) return;
+  if (NODET) for (const k of NEW_KEYS) delete D[k];
   // A pool that has no instance in this region yet would become one more draw call: such pieces go into cmetal instead.
   const H = { ...H0, part: (o, pool, ...rest) => { const P = S.pools[S.poolKey(pool, o)]; return H0.part(o, P && P.n > 0 ? pool : 'cmetal', ...rest); } };
   const R = H.R, low = S.ctx.quality?.key === 'low', P = S.physics;
