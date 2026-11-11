@@ -7,7 +7,7 @@ export function attachTouch(state, refresh) {
   try { coarse = matchMedia('(pointer: coarse)').matches || /[?&]touch=1/.test(location.search); } catch { /* ignore */ }
   if (coarse) document.body.classList.add('touch-ui');
   const set = (v) => { state.useTouch = v; btn.classList.toggle('on', v); if (refresh) refresh(); };
-  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ } set(true); });
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ } set(true); state.use = true; });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(t, () => set(false));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
