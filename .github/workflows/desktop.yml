@@ -43,7 +43,9 @@ jobs:
         shell: bash
         run: ls -la dist
 
+      # Optional copy: the release below is the real delivery, so a full artifact quota must not block it.
       - name: Upload workflow artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: JungleStrike-Windows
