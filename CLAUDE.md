@@ -82,16 +82,25 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 
 ## 5. Status
 - Fertig: Ausbaustufen 1–3 (Dschungel, Berlin, Gefecht, Eroberung, Sandkasten, Klassen, Panzer, Jeeps, Realismus, Nacht, Wetter, FPS-Tracker, Windows-Version); Ausbaustufe 4 zum Teil, Grafik-Feinschliff offen.
-- Offen: Prüfung nach Ausbaustufe 4, Berlin-Obergeschosse-Navigation, Levolution-Sound, Lean live, Tank-Bots als Fahrer.
+- Erledigt: Berlin-Obergeschosse-Navigation, Levolution-Sound, Lean live, Tank-Bots als Fahrer, Helikopter-Startplätze.
+- Offen: Gesamtprüfung nach Stufe 12 (Ausbaustufe 5 E3), Abschluss Ausbaustufe 5 (Link auf neue Version, Sicherheits-Stand).
 - Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
 - 2026-10-30 08:30 UTC – Commit 1ef0acf (nfe-scan): stabiler Stand nach Prüfer-Runde 5.
 - 2026-11-04 – Ende Ausbaustufe 3 im Repository junglejam (Link Version 8, Commit-Stand vor Umzug in junglejam: 9dff798).
 - 2026-11-04 – Commit 52970e4 (WIP Ausbaustufe 4), letzter Commit vor der Architektur v4.0.
+- 2026-11-12 – Stand ff1fb5b: Windows-Version 1.0.8 im Release desktop-latest, Ausbaustufe 5 weitgehend abgeschlossen.
 
 ## 7. Bauplan Ausbaustufe 5 (Feinschliff, erstellt 2026-11-04)
-Ausbaustufe 5: E1 erledigt; E2–E7 (Grafik, Gesamtprüfung, Berlin-Navigation, Levolution, Realismus, Abschluss) offen. Leistungsmessung ohne echte Grafikkarte nicht möglich.
+Ausbaustufe 5: E1 erledigt.
+- [x] E2 Grafik – fertig: alle Punkte aus Stufe 7 E3 umgesetzt (Spiegelung/Wasserringe, Regentropfen, Dreck, Graffiti, Kontaktschatten, Berlin-Goldlicht, Rauch, Staubschleier, nasse Straße, Normalmaps); Hoch-Stufe und echte FPS nicht gemessen.
+- [ ] E3 Gesamtprüfung nach Stufe 12 – offen (keine Gesamtprüfung nach den Stufen 11/12 dokumentiert).
+- [x] E4 Berlin-Navigation – fertig: Obergeschosse über `ai/floors.js` und `ai/nav-tower.js` (Obergeschoss-Anteil 7 %), 36 Gebäude ohne Festhänger; Fenstersprung der Bots nicht umgesetzt.
+- [x] E5 Levolution inkl. Sound – fertig: Turm mit Sound `levolution/sounds.js`, Dammbruch, 12 Kartenereignisse, Frontlinie-Momente; Hörtest durch Menschen steht noch aus.
+- [x] E6 Realismus (Lean, Tank-Bots) – fertig: Lean live für Spieler und Bots, Tank-Bots als Fahrer (`vehicles/bot/`, `gunner-tank.js`); Touch-Lean nur von Hand testbar.
+- [ ] E7 Abschluss – offen: Artifact-Link auf Version 8 neu bauen, Sicherheits-Stand, Prüfer-Haken. Windows-Build 1.0.8 steht im Release desktop-latest (Stand ff1fb5b).
+Leistungsmessung ohne echte Grafikkarte nicht möglich.
 
 ## 8. Bauplan Ausbaustufe 6 (Fernsehturm begehbar, erstellt 2026-11-04)
 Ziel: Fernsehturm auf der Berlin-Karte von innen begehbar. Feste Entscheidungen des Auftraggebers: Der Aufzug fährt automatisch (Taste an der Aufzugtür einmal drücken, die Kabine fährt nach oben, der Spieler fährt mit). Der Fallschirm öffnet per Leertaste, den Zeitpunkt wählt der Spieler. Stürzt der Turm ein, während jemand drin ist, stirbt diese Person (normaler Tod, kein Abschuss-Punkt für den Angreifer).
