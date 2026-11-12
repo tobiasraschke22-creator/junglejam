@@ -201,7 +201,7 @@ Kommandanten-Karte: Vollbild-Draufsicht per Taste. Nur der Kommandant des Teams 
 
 ## 16. Bauplan Multiplayer (Online, erstellt 2026-11-12)
 Festgelegt: Zusammenfinden per Freundes-Code (Raum mit kurzem Code erstellen, Freunde treten bei). Erster Schritt ohne Server, direkt zwischen Geräten (WebRTC). Später optional ein eigener kleiner Server (Relay per WebSocket). Die Verbindungsschicht wird so gebaut, dass beide Wege austauschbar sind. Umfang: alle Modi (Team-Deathmatch, Eroberung, Gefangennahme/Sandkasten je nach Sinnhaftigkeit, Frontlinie) mit Menschen, fehlende Plätze füllen Bots. Host hat die Autorität über den Spielstand.
-- [ ] E1 Verbindungsschicht (Raum, Code, WebRTC-Verbindung zwischen zwei Browsern) [sonnet-gruendlich]
+- [x] E1 Verbindungsschicht (Raum, Code, WebRTC-Verbindung zwischen zwei Browsern) [sonnet-gruendlich] – fertig: `game/js/net/` (`transport.js` Schnittstelle Transport/Room, `rtc.js` WebRTC mit Kanälen rel/fast + Ping, `room-code.js` Raum-Code mit 5 Zeichen + Verbindungs-Text, `index.js`); Signalisierung per Kopieren von Einladungs- und Antwort-Text (ca. 600 Zeichen), weil sie ohne Server, ohne Fremddienst und ohne Datenabfluss funktioniert und testbar ist; öffentlicher Dienst später als Zusatz möglich. Nur STUN, kein TURN (strenge NATs: Relay E8). Test `game/tools/net-test.mjs` (zwei Browser, beide Richtungen, Abbruch) 15/15 OK, smoke Dschungel 20 s 0 Fehler; Aufbau in `game/ARCHITECTURE.md`
 - [ ] E2 Synchronisation Spielerpositionen, Schüsse, Treffer, Tod (Host-Autorität) [sonnet-gruendlich]
 - [ ] E3 Raum-Ablauf im Menü (Raum erstellen, Code anzeigen, beitreten, Lobby, Start) [sonnet-standard]
 - [ ] E4 Team-Deathmatch über Netz mit Bots als Auffüllung [sonnet-gruendlich]

@@ -232,6 +232,13 @@ Werte `config.js ATTACHMENTS` (Plätze `sight`/`barrel`/`mag`, je Option Multipl
 ## Einführung vor dem Start (Frontlinie, Sandkasten)
 `ui/intro.js` (`showIntro(settings)`, von `main.js` vor der Klassenwahl aufgerufen) + `ui/intro-text.js` (deutsche Texte, `introPages(mode, phone)`: Frontlinie = Regeln + Steuerung PC/Handy, Sandkasten = Kurz-Steuerung) + `css/intro.css`. Überspringen per Knopf, Esc oder Enter. Einmal pro Seitensitzung und Modus (sessionStorage `js-intro-seen`, daher nicht bei „Nochmal“). Häkchen „Nicht mehr zeigen“ speichert `hideIntro { frontlinie?: true, sandbox?: true }` in `js-settings` (`settings.js DEFAULTS.hideIntro`, fehlend = zeigen). Test: `?test` überspringt sie, außer mit `intro=1`; `intro=0` schaltet sie überall ab.
 
+## Netz-Schicht (`js/net/`, Multiplayer E1)
+- Einstieg `net/index.js`. Spiellogik kennt nur die Schnittstellen aus `transport.js`: `Transport` (`send(msg, {reliable})`, `close`, Events `open/message/close/error`, `rtt`) und `Room` (`code`, `role` host/guest, `peers`, `send(peerId,msg)`, `broadcast`, Events `peer/peerleave/message/close`). Host-Sicht: Gaeste `p1`,`p2`..., Gast-Sicht: Gegenueber `host`.
+- `rtc.js`: WebRTC ohne eigenen Server (`createRoom()` Host, `joinRoom(einladungsText)` Gast). Zwei Datenkanaele: `rel` (zuverlaessig) und `fast` (darf verlieren, Positionen). Ping misst `rtt`; Abbruch nach 8 s `disconnected` oder `failed`.
+- Signalisierung ohne Server = Kopieren: Host `room.invite()` -> `text` an Freund; Freund `joinRoom(text)` -> `answerText` zurueck; Host `inv.accept(answerText)`. Texte `JS1.O/A.<CODE>.<Z|R>.<Daten>.<Pruefsumme>` (ca. 600 Zeichen, deflate-raw), Raum-Code 5 Zeichen (`room-code.js`). Je Freund eine Einladung.
+- STUN: `DEFAULT_ICE` (Google, Cloudflare), per `{ iceServers }` ueberschreibbar; `[]` = nur lokales Netz. Kein TURN: hinter strengen NATs kann die Verbindung scheitern (dann Relay, E8).
+- Relay (E8) wird als zweite Implementierung von `Transport`/`Room` eingesteckt, ohne Aenderung der Spiellogik. Test: `node game/tools/net-test.mjs` (zwei Browser-Kontexte).
+
 ## So erweiterst du das Spiel
 **Neue Karte**
 - Ordner `js/maps/<id>/` mit `index.js` (Definition: SIZE, Terrain, Layout, Flaggen, Spawns), Vorbild `maps/jungle-falls/` oder `maps/berlin-hof/`.
