@@ -13,7 +13,7 @@ export const AUTOSTART_KEY = 'js-autostart';
 export const PARAM = {
   difficulty: 'd', teamSize: 't', mode: 'm', map: 'map', realism: 'real',
   quality: 'q', sensitivity: 's', weather: 'w', timeOfDay: 'tod',
-  cls: 'cls', autostart: 'autostart', test: 'test', hw: 'hw', botVehicles: 'bv',
+  cls: 'cls', autostart: 'autostart', test: 'test', hw: 'hw', botVehicles: 'bv', intro: 'intro',
 };
 
 /** Default value of every settings field (also the preselected menu entries in index.html). */
@@ -21,6 +21,7 @@ export const DEFAULTS = {
   difficulty: 'medium', teamSize: 5, mode: 'tdm', map: 'jungle', realism: 'off',
   quality: 'auto', sensitivity: 1, weather: 'random', timeOfDay: 'day',
   cls: 'assault', botVehicles: true, attachments: {},
+  hideIntro: {},   // { frontlinie?: true, sandbox?: true }: "Nicht mehr zeigen" of the pre-match intro (ui/intro.js); missing = show
 };
 
 /** URL parameters of this page load. */

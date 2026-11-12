@@ -21,6 +21,7 @@ import { createInput } from './input/index.js';
 import { createHUD } from './ui/hud.js';
 import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
+import { showIntro } from './ui/intro.js';
 import { createAudio } from './audio/index.js';
 import { Player } from './player/player.js';
 import { AUTOSTART_KEY, PARAM, params, TEST } from './settings.js';
@@ -121,6 +122,7 @@ async function start(settings) {
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');
+  await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
   await ctx.classes.chooseFirst(TEST);
   ctx.match.start();
   ctx.audio.unlock();
