@@ -2,7 +2,6 @@
 // turret / gun aiming and the gun vectors.
 import * as THREE from 'three';
 import { TURRET_PIVOT } from './tank-model.js';
-import { charModel } from './jeep-model.js';
 import { MASS } from './tank-chassis.js';
 
 export const MAX_HP = 1500;
@@ -47,25 +46,12 @@ export class TankCombat {
     this.takeDamage(radius * radius * 8 * (1 - d / radius), owner, _v.set(dx, dy, dz));
   }
 
-  repair(amount) {
-    if (this.dead || amount <= 0) return 0;
-    const before = this.hp;
-    this.hp = Math.min(MAX_HP, this.hp + amount);
-    return this.hp - before;
-  }
-
   explodeNow() {
     const ctx = this.ctx, p = this.body.position;
     this.dead = true; this.wreck = true; this.deadT = 0; this.input.throttle = 0; this.input.steer = 0;
     const pos = new THREE.Vector3(p.x, p.y + 0.8, p.z);
-    const killer = this.lastAttacker && this.lastAttacker.alive !== undefined ? this.lastAttacker : null;
-    const drv = this.driver;
-    if (drv) ctx.vehicles.eject(drv, true);
-    ctx.weapons.explode(pos, 7.5, 140, killer, { structure: 420, crater: 0.5, impulse: 90, lift: 1.2, shake: 1.6 });
-    if (drv && drv.alive) ctx.match.applyDamage(drv, 9999, killer, { weapon: 'explosion', explosive: true });
-    if (this.collider) this.collider.data.vehicle = null;          // plain cover from now on
-    charModel(this.model);
-    this.model.driver.visible = false;
+    this.blast(pos, 7.5, 140, { structure: 420, crater: 0.5, impulse: 90, lift: 1.2, shake: 1.6 }, [this.driver]);
+    this.becomeWreck(false);                                       // plain cover from now on
     const m = this.model; m.turret.rotation.z = (Math.random() - 0.5) * 0.3; m.turret.position.y = TURRET_PIVOT.y + 0.18;
     m.gun.rotation.x = 0.28; m.barrel.position.z = 0;
     const b = this.body;

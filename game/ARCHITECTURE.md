@@ -241,7 +241,8 @@ Werte `config.js ATTACHMENTS` (Plätze `sight`/`barrel`/`mag`, je Option Multipl
 
 **Neues Fahrzeug**
 - Ordner `js/vehicles/<art>/` nach Vorbild `vehicles/heli/` (Modell, Fahren, Waffen, Wrack).
-- Anmeldung in `js/vehicles/index.js` (spawn, enter/eject, `nearest`, `hudInfo`).
+- Klasse von `vehicles/base.js` `VehicleBase` ableiten (Team, `hp/maxHp`, Fahrer, `repair`, `board/leave`, `blast` + `becomeWreck` fürs Wrack, `disposeBase`), `kind` setzen, `takeDamage` und `onExplosion` selbst liefern.
+- Anmeldung in `js/vehicles/kinds.js` (Tabelle `make/reset/drive/hud/rams`) und Plätze/Wrack-Neustart/`nearest` in `js/vehicles/index.js`.
 - Bot-Fahrer/Besatzung in `vehicles/bot/` (Aufträge, Sitze); Schaden nur über `ctx.match.applyDamage`.
 - Spawn auf der Karte über das Kartenlayout (Fahrzeugplätze).
 

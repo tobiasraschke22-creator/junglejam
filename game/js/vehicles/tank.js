@@ -8,20 +8,19 @@ import { HULL_BOXES, footprintTop, onTerrainChanged } from './tank-ground.js';
 import { TankCombat, MAX_HP } from './tank-combat.js';
 import { poseDriver } from './driver-pose.js';
 import { mixin } from '../core/mixin.js';
+import { VehicleBase } from './base.js';
 
 export { MAX_HP };
 
 const _q = new THREE.Quaternion();
 const _P = new THREE.Vector3(), _off = new THREE.Vector3();
 
-export class Tank {
+export class Tank extends VehicleBase {
   constructor(ctx, team, x, z, yaw, id) {
-    this.ctx = ctx; this.team = team; this.id = id; this.isTank = true;
-    this.spot = { x, z, yaw };
-    this.hp = MAX_HP; this.maxHp = MAX_HP; this.dead = false; this.wreck = false; this.deadT = 0; this.frozen = false;
-    this.driver = null; this.lastAttacker = null;
+    super(ctx, team, x, z, yaw, id, MAX_HP, 'tank');
+    this.isTank = true; this.frozen = false;
     this.input = { throttle: 0, steer: 0, hand: 0 };
-    this.cmd = [0, 0]; this.speed = 0; this.fwdSpeed = 0; this.rpm = 0; this.load = 0; this.yaw = yaw;
+    this.cmd = [0, 0];
     // interface constants read by index.js / ai
     this.reach = 3.2; this.respawnTime = 60; this.engineKey = 'tank' + id;
     this.runDims = { x: 2.3, z: 4.0 }; this.runMin = 2.0; this.runWeapon = 'tank'; this.dodgeR = 4.4;
@@ -59,8 +58,6 @@ export class Tank {
     this.sync(0);
   }
 
-  get alive() { return !this.dead; }
-  get pos() { return this.body.position; }
   // ------------------------------------------------------------------ per frame (after rb.update)
   update(dt) {
     const ctx = this.ctx, fx = ctx.weapons.fx;
@@ -142,13 +139,12 @@ export class Tank {
     this.updateGunVectors();
   }
 
-  setDriver(actor) {
-    this.driver = actor;
+  /** Driver seat: hatch opens while somebody sits in. */
+  seatChanged(actor) {
     const open = !!actor && !this.wreck;
     this.model.driver.visible = open;
     this.model.hatch.rotation.x = open ? -1.4 : 0;
     this.model.hatch.position.y = open ? 1.0 : 0.95;
-    if (!actor) { this.input.throttle = 0; this.input.steer = 0; this.input.hand = 0; }
   }
 
   dispose() {
@@ -156,9 +152,7 @@ export class Tank {
     ctx.rb.world.removeEventListener('preStep', this.pre);
     if (this.offTerrain) this.offTerrain();
     ctx.rb.remove(this.body);
-    if (this.collider) ctx.physics.remove(this.collider);
-    ctx.scene.remove(this.model.root);
-    this.model.root.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.shared) o.geometry.dispose(); });
+    this.disposeBase();
   }
 }
 mixin(Tank, TankCombat);   // zone, takeDamage, onBullet, onExplosion, repair, explodeNow, ram, onCollide, trackGun, updateGunVectors

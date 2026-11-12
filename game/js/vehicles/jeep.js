@@ -1,11 +1,12 @@
 // One drivable jeep: cannon chassis body (rb world) + custom suspension / tyre forces, hull collider for
 // bullets and walkers, damage / burn / explode / wreck lifecycle. Driving physics: jeep-drive.js.
 import * as THREE from 'three';
-import { buildJeep, charModel, MOUNTS, WHEEL_R } from './jeep-model.js';
+import { buildJeep, MOUNTS, WHEEL_R } from './jeep-model.js';
 import { REST, MASS, MAX_SPEED, HULL, MAX_HP } from './jeep-consts.js';
 import { JeepDrive } from './jeep-drive.js';
 import { mixin } from '../core/mixin.js';
 import { poseDriver } from './driver-pose.js';
+import { VehicleBase } from './base.js';
 
 export { MAX_HP } from './jeep-consts.js';
 
@@ -14,15 +15,12 @@ const _q = new THREE.Quaternion();
 const _P = new THREE.Vector3();
 const _off = new THREE.Vector3();
 
-export class Jeep {
+export class Jeep extends VehicleBase {
   constructor(ctx, team, x, z, yaw, id) {
-    this.ctx = ctx; this.team = team; this.id = id;
-    this.spot = { x, z, yaw };
-    this.hp = MAX_HP; this.dead = false; this.burn = 0; this.deadT = 0; this.wreck = false;
-    this.driver = null; this.lastAttacker = null;
+    super(ctx, team, x, z, yaw, id, MAX_HP, 'jeep');
+    this.burn = 0;
     this.input = { throttle: 0, steer: 0, hand: 0 };
     this.steer = 0; this.ramT = 0; this.ramSp = 0; this.ramHit = new Set(); this.crashCd = 0; this.skidCd = 0; this.dustT = 0; this.flipT = 0; this.ramT = 0;
-    this.speed = 0; this.fwdSpeed = 0; this.rpm = 0;
     const rb = ctx.rb, C = rb.CANNON;
     this.C = C;
     const y = ctx.physics.heightAt(x, z) + 0.7;
@@ -51,9 +49,6 @@ export class Jeep {
     this.sync(0);
   }
 
-  get alive() { return !this.dead; }
-  get pos() { return this.body.position; }
-
   // ------------------------------------------------------------------ damage
   takeDamage(amount, attacker) {
     if (this.dead || amount <= 0) return;
@@ -62,28 +57,19 @@ export class Jeep {
     if (this.hp <= 0) { this.hp = 0; this.dead = true; this.burn = 2.6; this.input.throttle = 0; this.input.steer = 0; }
   }
 
-  /** Engineers (js/classes): restore hit points of an intact vehicle. */
-  repair(amount) {
-    if (this.dead || this.wreck || amount <= 0) return 0;
-    const before = this.hp;
-    this.hp = Math.min(MAX_HP, this.hp + amount);
-    return this.hp - before;
+  /** Explosions hurt jeeps a lot (index.js asks every vehicle). */
+  onExplosion(position, radius, owner) {
+    const p = this.body.position;
+    const d = Math.hypot(p.x - position.x, p.y - position.y, p.z - position.z);
+    if (d < radius + 2) this.takeDamage(radius * 55 * (1 - d / (radius + 2)), owner);
   }
 
-  get maxHp() { return MAX_HP; }
-
   explodeNow() {
-    const ctx = this.ctx, p = this.body.position;
+    const p = this.body.position;
     this.burn = 0; this.wreck = true; this.deadT = 0;
     const pos = new THREE.Vector3(p.x, p.y + 0.3, p.z);
-    const killer = this.lastAttacker && this.lastAttacker.alive !== undefined ? this.lastAttacker : null;
-    const drv = this.driver;
-    if (drv) ctx.vehicles.eject(drv, true);
-    ctx.weapons.explode(pos, 6.5, 120, killer, { structure: 260, crater: 0.35, impulse: 55, lift: 1.0, shake: 1 });
-    if (drv && drv.alive) ctx.match.applyDamage(drv, 9999, killer, { weapon: 'explosion', explosive: true });
-    if (this.collider) this.collider.data.vehicle = null;
-    charModel(this.model);
-    this.model.driver.visible = false;
+    this.blast(pos, 6.5, 120, { structure: 260, crater: 0.35, impulse: 55, lift: 1.0, shake: 1 }, [this.driver]);
+    this.becomeWreck(false);
     const C = this.C, b = this.body;
     b.applyImpulse(new C.Vec3((Math.random() - 0.5) * 2000, MASS * 9, (Math.random() - 0.5) * 2000), new C.Vec3((Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.5));
     b.angularVelocity.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 5);
@@ -170,19 +156,11 @@ export class Jeep {
     }
   }
 
-  setDriver(actor) {
-    this.driver = actor;
-    this.model.driver.visible = !!actor && !this.wreck;
-    if (!actor) { this.input.throttle = 0; this.input.steer = 0; this.input.hand = 0; }
-  }
-
   dispose() {
     const ctx = this.ctx;
     ctx.rb.world.removeEventListener('preStep', this.pre);
     ctx.rb.remove(this.body);
-    if (this.collider) ctx.physics.remove(this.collider);
-    ctx.scene.remove(this.model.root);
-    this.model.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    this.disposeBase();
   }
 }
 mixin(Jeep, JeepDrive);   // preStep, onCollide, hullHit, ram

@@ -2,7 +2,6 @@
 // at 0 hp the machine loses its rotor power and falls (flight.js crashStep), the impact explodes (damaging everything near,
 // killing the crew) and leaves a burning wreck. Engineers repair an intact helicopter through repair().
 import * as THREE from 'three';
-import { charModel } from '../jeep-model.js';
 import { MAX_HP, BULLET, BLAST } from './consts.js';
 
 const _P = new THREE.Vector3();
@@ -32,13 +31,6 @@ export class HeliCombat {
     this.takeDamage(radius * radius * BLAST * (1 - d / radius), owner);
   }
 
-  repair(amount) {
-    if (this.dead || this.wreck || amount <= 0) return 0;
-    const before = this.hp;
-    this.hp = Math.min(MAX_HP, this.hp + amount);
-    return this.hp - before;
-  }
-
   /** Impact of the falling machine: blast, crew dies, charred wreck stays as cover. */
   explodeNow() {
     if (this.wreck) return;
@@ -49,15 +41,10 @@ export class HeliCombat {
     this.agl = b.position.y - gy;
     this.pitch = -0.12; this.roll = Math.max(-0.5, Math.min(0.5, this.roll % 0.8));
     const pos = new THREE.Vector3(b.position.x, b.position.y + 0.4, b.position.z);
-    const killer = this.lastAttacker && this.lastAttacker.alive !== undefined ? this.lastAttacker : null;
-    const crew = [this.driver, this.passenger];
-    for (const a of crew) if (a) ctx.vehicles.eject(a, true);
-    ctx.weapons.explode(pos, 8, 150, killer, { structure: 320, crater: 0.5, impulse: 70, lift: 1.2, shake: 1.3, weapon: 'heli' });
-    for (const a of crew) if (a && a.alive) ctx.match.applyDamage(a, 9999, killer, { weapon: 'explosion', explosive: true });
-    if (this.collider) { this.collider.data.vehicle = null; this.ctx.physics.update(this.collider); }   // plain cover from now on
+    this.blast(pos, 8, 150, { structure: 320, crater: 0.5, impulse: 70, lift: 1.2, shake: 1.3, weapon: 'heli' }, [this.driver, this.passenger]);
     this.model.disc.visible = false;
-    charModel(this.model);
-    this.model.driver.visible = false; this.model.gunner.visible = false;
+    this.becomeWreck(true);                                  // plain cover from now on
+    this.model.gunner.visible = false;
     ctx.audio && ctx.audio.engineStop(this.engineKey);
   }
 

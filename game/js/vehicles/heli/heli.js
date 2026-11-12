@@ -3,6 +3,7 @@
 // Flight is arcade-kinematic (flight.js, no rb body), damage + crash (combat.js), guns (guns.js), player control (drive.js).
 import * as THREE from 'three';
 import { mixin } from '../../core/mixin.js';
+import { VehicleBase } from '../base.js';
 import { buildHeli } from './model.js';
 import { MAX_HP, HULL, GROUND, FLIGHT, PODS, EXIT_SIDES, GUNNER_EXIT } from './consts.js';
 import { HeliFlight } from './flight.js';
@@ -12,19 +13,18 @@ import { HeliGuns } from './guns.js';
 export { MAX_HP };
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _off = new THREE.Vector3();
 
-export class Heli {
+export class Heli extends VehicleBase {
   constructor(ctx, team, x, z, yaw, id) {
-    this.ctx = ctx; this.team = team; this.id = id; this.isHeli = true;
-    this.spot = { x, z, yaw };
-    this.hp = MAX_HP; this.maxHp = MAX_HP; this.dead = false; this.wreck = false; this.deadT = 0;
-    this.driver = null; this.passenger = null; this.lastAttacker = null;
+    super(ctx, team, x, z, yaw, id, MAX_HP, 'heli');
+    this.isHeli = true;
+    this.passenger = null;
     this.reach = 3.0; this.respawnTime = 90; this.engineKey = 'heli' + id;
     this.exitSides = EXIT_SIDES;
     const y = this.groundUnder(x, z, yaw) + GROUND;
     this.body = { position: new THREE.Vector3(x, y, z), velocity: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
-    this.yaw = yaw; this.pitch = 0; this.roll = 0; this.yawRate = 0;
+    this.pitch = 0; this.roll = 0; this.yawRate = 0;
     this.rotor = 0; this.rotorAngle = 0; this.grounded = true; this.agl = GROUND;
-    this.speed = 0; this.fwdSpeed = 0; this.rpm = 0; this.load = 0; this.crashCd = 0; this.hitAt = new Map();
+    this.crashCd = 0; this.hitAt = new Map();
     // input: throttle / steer (strafe) / climb -1..1, yawCmd / pitchCmd absolute targets (player: mouse, bot: AI)
     this.input = { throttle: 0, steer: 0, climb: 0, yawCmd: yaw, pitchCmd: 0 };
     this._fwdV = new THREE.Vector3(0, 0, -1); this._upV = new THREE.Vector3(0, 1, 0);
@@ -35,9 +35,6 @@ export class Heli {
     this.collider = ctx.physics.addBox(x, y + HULL.oy, z, HULL.hx, HULL.hy, HULL.hz, yaw, { vehicle: this, material: 'metal', rbBody: true });
     this.sync(0);
   }
-
-  get alive() { return !this.dead; }
-  get pos() { return this.body.position; }
 
   /** Highest terrain under the skids (centre, nose, tail). */
   groundUnder(x, z, yaw) {
@@ -57,6 +54,10 @@ export class Heli {
     this.model.driver.visible = !!actor && !this.wreck && !(actor && actor.isPlayer && this.cockpitView);
     if (!actor) { const i = this.input; i.throttle = 0; i.steer = 0; i.climb = 0; i.yawCmd = this.yaw; i.pitchCmd = this.pitch; }
   }
+
+  /** Pilot seat first, then the door gun (own team only, see canBoardSecond). */
+  board(actor) { if (this.driver) this.setPassenger(actor); else this.setDriver(actor); }
+  canBoardSecond(actor) { return !this.passenger && !!this.driver && this.driver !== actor && this.driver.team === actor.team; }
 
   setPassenger(actor) {
     this.passenger = actor;
@@ -120,9 +121,7 @@ export class Heli {
   dispose() {
     const ctx = this.ctx;
     ctx.audio && ctx.audio.engineStop(this.engineKey);
-    if (this.collider) ctx.physics.remove(this.collider);
-    ctx.scene.remove(this.model.root);
-    this.model.root.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+    this.disposeBase();
     this.model.disc.material.dispose();
   }
 }
