@@ -50,12 +50,15 @@ async function check(mode) {
       for (const [label, lx, lz, lvl] of nodes) {
         const t = o.toWorld(lx, 0, lz), gy = o.y + I.F0 + lvl * K.H;
         let x = s0.x, z = s0.z, y = ph.heightAt(x, z), ok = false, hEnd = 0;
-        for (let i = 0; i < 6 && !ok; i++) {
+        // findPath has a 4 ms wall-clock deadline: a slow machine (SwiftShader) ends it early with a path to the closest explored node
+        // (partial = false). Bots simply plan again from there, so do the same; stop only when a re-plan makes no progress (really unreachable).
+        for (let i = 0; i < 16 && !ok; i++) {
           const p = nav.findPath(x, z, y, t.x, t.z, gy);
           if (!p || p.length < 2) break;
-          x = p[p.length - 2]; z = p[p.length - 1]; y = p.h ? p.h[p.h.length - 1] : y; hEnd = y;
+          const nx = p[p.length - 2], nz = p[p.length - 1], ny = p.h ? p.h[p.h.length - 1] : y, moved = Math.hypot(nx - x, nz - z) + Math.abs(ny - y);
+          x = nx; z = nz; y = ny; hEnd = y;
           ok = Math.hypot(t.x - x, t.z - z) < 1.6 && Math.abs(y - gy) < 0.7;
-          if (!p.partial) break;
+          if (moved < 0.05) break;
         }
         if (!ok) bad.push({ part: 'nav', b: bi, type: o.type, x: o.x, z: o.z, label, endAt: [+x.toFixed(1), +y.toFixed(2), +z.toFixed(1)], want: +gy.toFixed(2), got: +hEnd.toFixed(2) });
       }
@@ -64,11 +67,23 @@ async function check(mode) {
   return { n: blds.length, bad };
 }
 
+
+/** Wait for "nav grid settled": built, no queued rebuild, no flood running, grid version unchanged for 2 s of GAME time
+ *  (navChanged bursts are debounced ~0.75 s, so a quiet 2 s means none is still on its way). Game time runs slow under SwiftShader. */
+function waitNavSettled(page, timeout = 120000) {
+  return page.waitForFunction(() => {
+    const g = window.__game, n = g.ai.S.nav, w = (window.__navQuiet ||= { v: -1, t: 0 });
+    if (!n.built || n.pending || n.floodDirty) { w.t = g.time; return false; }
+    if (n.version !== w.v) { w.v = n.version; w.t = g.time; return false; }
+    return g.time - w.t >= 2;
+  }, null, { timeout, polling: 250 });
+}
+
 const g = await openGame({ query: `d=medium&t=5&q=low&map=${mapId}&m=frontlinie` });
 let code = 0;
 try {
   if (!(await g.waitStart())) throw new Error('game did not start: ' + g.errors[0]);
-  await g.page.evaluate(() => new Promise((r) => setTimeout(r, 4000)));              // let the nav grid finish its build
+  await waitNavSettled(g.page);                                                       // nav grid: no pending rebuild and no change for 2 game seconds
   const r = { n: 0, bad: [] };
   for (const m of only === 'both' ? ['nav', 'walk'] : [only]) {                       // separate evaluates: the walkers must not disturb the nav check
     const q = await g.page.evaluate(check, m);
