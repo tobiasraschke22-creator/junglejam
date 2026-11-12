@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { ExtraKit } from '../../world/extras-kit.js';
 import { RIVER, BRIDGES, FORDS } from './plan.js';
+import { buildFences } from './fences.js';
+import { buildClutter } from './clutter.js';
 
 const riverX = (z) => RIVER.baseX + RIVER.amp * Math.sin(z / RIVER.period);
 const WD = [0.95, 0.82, 0.68], RAIL = [0.85, 0.72, 0.6];
@@ -79,6 +81,9 @@ export function buildExtras(ctx, mats) {
   let extra = 0;
   for (const b of BRIDGES) { if (b.id === FALL_BRIDGE) extra = fallingBridge(ctx, mats, k, b.z); else bridge(k, b.z); }
   for (const f of FORDS) ford(k, f.z);
+  const low = ctx.quality.key === 'low';
+  buildFences(k, low);                          // E4 detail layer: fences, small props, lamps, flagpoles (merged into the two extras meshes)
+  buildClutter(k, low);
   const fin = k.finish();
   fin.tris += extra;
   return fin;

@@ -4,6 +4,7 @@
 import { fbm2, smoothstep, clamp } from '../../core/noise.js';
 import { RIVER, FLAGS } from './plan.js';
 import { farmMask, forestMask, townMask } from './zones.js';
+import { gravelAt } from './gravel.js';
 
 const riverX = (z) => RIVER.baseX + RIVER.amp * Math.sin(z / RIVER.period);
 const COS = Math.cos(0.38), SIN = Math.sin(0.38);
@@ -46,5 +47,7 @@ export function frontlineNordSurface(x, z, h) {
   }
   // trodden ground around the posts (plaza of the town, mill yard, farm yard)
   for (const f of FLAGS) dirt = Math.max(dirt, (1 - smoothstep(9, 17, Math.hypot(x - f.x, z - f.z))) * 0.75);
+  const gv = gravelAt(x, z);                                                                          // gravel yards and door paths (gravel.js)
+  if (gv > 0) { r = Math.max(r, gv * 0.4); dirt = Math.max(dirt, gv * 0.85); }
   return { rock: r, dirt: dirt * (1 - rock), soil, mud };
 }

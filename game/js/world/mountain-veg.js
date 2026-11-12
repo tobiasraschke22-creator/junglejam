@@ -127,7 +127,9 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut) {
     plants.push({ type: 'tuft', x, y: h, z, r: 0.5, parts, alive: true });
   });
 
-  if (!FEATURES.noDetail) addDetail({ low, V, rng, hAt, phys, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track });
+  const E = { low, V, rng, hAt, phys, clear, scatter, U, B, lowT, hNear, hAdd, treeH, solidH, plants, blobs, stats, track, addTree, pdAt };
+  if (!FEATURES.noDetail) addDetail(E);
+  if (FEATURES.vegDetail) FEATURES.vegDetail(E);                 // map hook: extra plants / cloth (Frontlinie Nord: maps/frontline-nord/veg-detail.js)
 
   // ---- bake meshes -----------------------------------------------------------------------------
   const group = new THREE.Group();

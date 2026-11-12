@@ -3,6 +3,8 @@
 import { frontlineNordHeight, frontlineNordNoVeg } from './terrain.js';
 import { frontlineNordSurface } from './surface.js';
 import { forestMask, mountainMask } from './zones.js';
+import { gravelAt } from './gravel.js';
+import { addFrontlineDetail } from './veg-detail.js';
 import { SIZE, RIVER, BASES, FLAGS, LANES, CROSS_PATHS, PROPS, WAYPOINTS, SPAWNS, SPAWN_YAW, FAR_PAD, HELI_PADS } from './layout.js';
 
 export const FRONTLINE_NORD = {
@@ -13,7 +15,8 @@ export const FRONTLINE_NORD = {
   HELI_PADS,   // helicopter starts (vehicles/heli/places.js: 'basis' pad per team)
   FEATURES: {
     temple: false, ruins: false, bridges: false, piers: false, swamp: false,
-    surface: frontlineNordSurface, noVeg: frontlineNordNoVeg,
+    surface: frontlineNordSurface, noVeg: (x, z) => frontlineNordNoVeg(x, z) || gravelAt(x, z) > 0.3,
+    vegDetail: addFrontlineDetail,                                      // E4: flowers, hedgerows, forest edge, orchards, cloth (veg-detail.js)
     vegetation: () => import('../../world/mountain-veg.js'),
     extras: () => import('./extras.js'),
     noDetail: true,                                                   // skip the Gebirge village / field decoration of mountain-veg
