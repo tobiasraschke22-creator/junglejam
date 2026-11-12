@@ -198,3 +198,17 @@ Kommandanten-Karte: Vollbild-Draufsicht per Taste. Nur der Kommandant des Teams 
 - [ ] E6 Prüfer nach jedem Schritt, dann Commit mit [skip ci] und Push [pruefer]
 - [x] E7 Test: 64 Spieler (32 gegen 32) mit Bots auf der Karte, Leistungszahlen und Fehler melden [sonnet-standard] – fertig (Schwer, Niedrig, `?map=frontline-nord&m=frontlinie&t=32`, 64 Akteure, 360 s Simulationszeit, 0 Konsolenfehler): KI ca. 3,3–4,9 ms pro 1/30-s-Tick (Anfang 4,9, danach ~3,5), Zeichenaufrufe 180–205, Dreiecke 226–234k, Starrkörper 32–153 (Spitze 153, fällt wieder), Punkte A 98 : B 136, Runde nicht beendet; Messung SwiftShader ohne Grafikkarte, echte FPS nicht belegt, Hoch nicht gemessen.
 - [x] E8 Levolution-Momente auf der Frontlinie-Karte: Brückeneinsturz (Brücke fällt, Furt bleibt), Silo-Einsturz auf dem Farmland (Staub, Trümmer, Schaden im Radius), Wasserturm stürzt in die Kleinstadt (Gebäudeteile zerstört); je einmal pro Runde mit deutschem Banner, nach dem Muster levolution/events/<karte>.js [sonnet-gruendlich] – fertig: `levolution/events/frontline-nord.js` (+ `fl-bridge.js`, `fl-structures.js`, `fl-crash.js`; drei Momente in zufälliger Reihenfolge ab 200 s alle 150 s, deutsche Banner „BRÜCKE BRICHT EIN!“, „SILO STÜRZT EIN!“, „WASSERTURM STÜRZT!“): Südbrücke bricht (Hälften klappen ins Wasser, Kollider weg + navChanged, Furten bleiben, `maps/frontline-nord/extras.js` +2 Zeichenaufrufe), neue Silos (`destruct/b-silo.js`, 3 neben Scheunen) und Wasserturm in der Kleinstadt (`maps/frontline-nord/landmarks.js`) kippen auf das nächste Haus, Quetschschaden noScore + Gebäudeteile zerstört; smoke 90 s + `trigger('all')` 0 Konsolenfehler; Aufbau in `game/ARCHITECTURE.md`
+
+## 16. Bauplan Multiplayer (Online, erstellt 2026-11-12)
+Festgelegt: Zusammenfinden per Freundes-Code (Raum mit kurzem Code erstellen, Freunde treten bei). Erster Schritt ohne Server, direkt zwischen Geräten (WebRTC). Später optional ein eigener kleiner Server (Relay per WebSocket). Die Verbindungsschicht wird so gebaut, dass beide Wege austauschbar sind. Umfang: alle Modi (Team-Deathmatch, Eroberung, Gefangennahme/Sandkasten je nach Sinnhaftigkeit, Frontlinie) mit Menschen, fehlende Plätze füllen Bots. Host hat die Autorität über den Spielstand.
+- [ ] E1 Verbindungsschicht (Raum, Code, WebRTC-Verbindung zwischen zwei Browsern) [sonnet-gruendlich]
+- [ ] E2 Synchronisation Spielerpositionen, Schüsse, Treffer, Tod (Host-Autorität) [sonnet-gruendlich]
+- [ ] E3 Raum-Ablauf im Menü (Raum erstellen, Code anzeigen, beitreten, Lobby, Start) [sonnet-standard]
+- [ ] E4 Team-Deathmatch über Netz mit Bots als Auffüllung [sonnet-gruendlich]
+- [ ] E5 Eroberung über Netz [sonnet-gruendlich]
+- [ ] E6 Frontlinie über Netz (Befehle, Stützpunkte, Sprengziel) [opus-experte]
+- [ ] E7 Gefangennahme/Sandkasten über Netz [sonnet-standard]
+- [ ] E8 Optionaler eigener Relay-Server (Anleitung und Code, nicht gehostet) [sonnet-gruendlich]
+- [ ] E9 Prüfung Verbindungsabbruch, Neuverbinden, Speicherstände unverändert, Handy-Ansicht [sonnet-pruefer]
+- [ ] E10 Test mit zwei Browsern (Playwright) [sonnet-standard]
+Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push. Offene Fragen an den Auftraggeber nur bei echter Entscheidung.
