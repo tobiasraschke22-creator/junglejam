@@ -27,7 +27,8 @@ export function createOrders(S) {
     return { x: dx / l, z: dz / l };
   }
 
-  const live = (o, bot) => bot.orderDone !== o && !(o.kind === 'attack' && o.post && o.postOwner !== bot.team && o.post.owner === bot.team);
+  const endsOnArrival = (o) => !!(S.ctx.match && S.ctx.match.frontline) && !!(o.squad || o.target);   // nur Frontlinie mit Trupp-/Kartenpunkt-Befehl
+  const live = (o, bot) => !(endsOnArrival(o) && bot.orderDone === o) &&!(o.kind === 'attack' && o.post && o.postOwner !== bot.team && o.post.owner === bot.team);
   S.ctx.events.on('matchStart', () => O.reset());
 
   const O = {
@@ -111,7 +112,7 @@ export function createOrders(S) {
       bot.holdCrouch = false;
       if (o.kind === 'cover') { bot.holdT = Math.max(2, o.until - S.time); bot.holdCrouch = true; }   // Halten bis Ablauf, danach wieder frei
       else if (o.kind === 'attack' && o.post && o.postOwner !== bot.team) bot.holdT = 0.4 + Math.random() * 0.8;   // Stützpunkt noch nicht unser: im Radius bleiben
-      else { bot.holdT = 3 + Math.random() * 3; bot.orderDone = o; }   // Punkt erreicht (Sammeln / Angriff auf Kartenpunkt): danach eigene Ziele
+      else { bot.holdT = 3 + Math.random() * 3; if (endsOnArrival(o)) bot.orderDone = o; }   // Punkt erreicht (Sammeln / Angriff auf Kartenpunkt): danach eigene Ziele
       return true;
     },
   };

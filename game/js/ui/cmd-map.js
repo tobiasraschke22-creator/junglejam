@@ -75,6 +75,7 @@ export function createCmdMap(ctx) {
   function refreshBar() {
     for (const b of toolsEl.children) {
       b.classList.toggle('sel', b.dataset.k === tool.k && b.dataset.kind === tool.kind);
+      if (b.dataset.k === 'c') b.hidden = !isCmdr();
       if (b.dataset.k === 's') { const left = fl.support.left(team()); b.querySelector('i').textContent = left > 0 ? mmss(left) : 'BEREIT'; b.classList.toggle('wait', left > 0); }
     }
     for (const b of squadsEl.children) b.classList.toggle('sel', b.dataset.sq === squad);
