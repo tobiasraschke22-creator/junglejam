@@ -173,3 +173,11 @@ button.big { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b10
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pair .seg button { padding-left: 2px; padding-right: 2px; font-size: 12px; letter-spacing: 0.5px; }
 
+/* phone portrait: main menu in one column, 16px side gutter, no sideways scroll */
+@media (max-width: 500px) {
+  #menu { padding: 16px; }
+  .menu-panel { width: 100%; max-width: 100%; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 16px; }
+  .menu-panel h1 { font-size: 46px; letter-spacing: 1px; }
+  .menu-panel h1 .w2 { letter-spacing: 5px; }
+}
+
