@@ -20,6 +20,11 @@ const LOADERS = {
 };
 
 /** Map definition for a settings.map value (unknown ids fall back to the jungle). */
-export function loadMap(id) {
-  return (LOADERS[id] || LOADERS.jungle)();
+export async function loadMap(id) {
+  try {
+    return await (LOADERS[id] || LOADERS.jungle)();
+  } catch (e) {
+    console.warn(`[maps] Karte "${id}" konnte nicht geladen werden, Rückfall auf Dschungel`, e);
+    return JUNGLE;
+  }
 }

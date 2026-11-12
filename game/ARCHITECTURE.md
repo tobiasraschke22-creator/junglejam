@@ -3,7 +3,7 @@
 Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `vendor/three`, Import-Map: `three`, `three/addons/...`). Kein Build-Schritt. Kein externes Netz zur Laufzeit (keine CDNs, keine Bilddateien von außen) – Texturen prozedural (Canvas/Shader), Sounds per WebAudio.
 
 ## Koordinaten
-- Y nach oben, Meter. Karte 240×240 m, Mitte (0,0). Spielbarer Bereich bis ±114.
+- Y nach oben, Meter. Kartengröße je Karte (`def.SIZE`, Dschungel 240×240 m, Gebirge 480×480 m, Frontlinie Nord 960×960 m), Mitte (0,0). Spielbarer Bereich bis ca. ±(Größe/2 − 6).
 - Team A (blau, „Jaguare“, Spieler) Basis bei z = −96, Team B (rot, „Kobras“) bei z = +96.
 - `yaw = 0` schaut nach −z. Vorwärts = (−sin yaw, 0, −cos yaw). Kamera-Rotation-Order `'YXZ'`.
 - `actor.position` = Fußpunkt.
@@ -13,7 +13,7 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 |---|---|
 | `settings` | `{ difficulty: 'easy'|'medium'|'hard'|'elite', teamSize, quality ('auto'|'low'|'medium'|'high'|'custom'), gfx (Einzelwerte, nur bei 'custom'), sensitivity, weather, mode, timeOfDay, map, realism, keys (Tasten-Belegung) }` |
 | `quality` | Preset aus `config.js QUALITY` + `{ key, auto }` |
-| `events` | Event-Bus (`on/off/emit`), Ereignisliste in `js/core/events.js` |
+| `events` | Event-Bus (`on/off/emit`), Ereignisliste + Protokoll (`events.log()`, letzte 200) in `js/core/events.js` |
 | `physics` | `js/core/physics.js` (Gelände, Kollider, Raycast, Sichtlinie) |
 | `grid` | Höhenraster (1 m), Rohdaten für Gelände-Mesh |
 | `renderer`, `scene`, `camera`, `render` | aus `js/render/renderer.js` (`render.sun`, `render.hemi`, `render.composer`) |
@@ -27,7 +27,7 @@ Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `ven
 | `hud` | `createHUD(ctx)` → `{ show(), hide(), update(dt) }` |
 | `rb` | `js/rb/index.js` `createRigidWorld(ctx)` – cannon-es Starrkörper-Welt (Trümmer, Einstürze, Ragdolls). Import: `import * as CANNON from 'cannon-es'` (lokal `vendor/cannon-es`). Wird vor `destruct` erzeugt, `rb.update(dt)` läuft nach `destruct.update` |
 | `vehicles` | `js/vehicles/index.js` `createVehicles(ctx)` → `{ list, update(dt), nearest(actor, maxDist), hudInfo() }`. Fährt der Spieler, ist `ctx.player.vehicle` gesetzt; `player.update` kehrt dann sofort zurück, das Fahrzeug bewegt Spieler + Kamera. Ein-/Aussteigen: `input.state.use` (Taste E/F) |
-| Modi | `ctx.settings.mode`: `'tdm'` (Gefecht), `'conquest'` (Eroberung), `'sandbox'` (Sandkasten). Eroberung: `ctx.match.conquest` (`js/core/conquest.js`) mit `flags[] {id, name, x, y, z, owner: 'A'|'B'|null, progress −1..1 (+ = Team A), contested, count {A,B}}`, `tickets {A,B}`, `inside(flag, actor)`. Events: `'flagCaptured' {flag, team}`, `'flagNeutral' {flag, lostBy}`. Spieler spawnen teils an eigenen Flaggen. |
+| Modi | `ctx.settings.mode`: `'tdm'` (Gefecht), `'conquest'` (Eroberung), `'capture'` (Gefangennahme), `'sandbox'` (Sandkasten), `'frontlinie'` (Großkampf). Eroberung: `ctx.match.conquest` (`js/core/conquest.js`) mit `flags[] {id, name, x, y, z, owner: 'A'|'B'|null, progress −1..1 (+ = Team A), contested, count {A,B}}`, `tickets {A,B}`, `inside(flag, actor)`. Events: `'flagCaptured' {flag, team}`, `'flagNeutral' {flag, lostBy}`. Spieler spawnen teils an eigenen Flaggen. |
 | `audio` | `createAudio(ctx)` → `{ unlock(), play(name, position?, opts?), update(dt) }` |
 | `time`, `paused` | |
 
@@ -231,3 +231,28 @@ Werte `config.js ATTACHMENTS` (Plätze `sight`/`barrel`/`mag`, je Option Multipl
 
 ## Einführung vor dem Start (Frontlinie, Sandkasten)
 `ui/intro.js` (`showIntro(settings)`, von `main.js` vor der Klassenwahl aufgerufen) + `ui/intro-text.js` (deutsche Texte, `introPages(mode, phone)`: Frontlinie = Regeln + Steuerung PC/Handy, Sandkasten = Kurz-Steuerung) + `css/intro.css`. Überspringen per Knopf, Esc oder Enter. Einmal pro Seitensitzung und Modus (sessionStorage `js-intro-seen`, daher nicht bei „Nochmal“). Häkchen „Nicht mehr zeigen“ speichert `hideIntro { frontlinie?: true, sandbox?: true }` in `js-settings` (`settings.js DEFAULTS.hideIntro`, fehlend = zeigen). Test: `?test` überspringt sie, außer mit `intro=1`; `intro=0` schaltet sie überall ab.
+
+## So erweiterst du das Spiel
+**Neue Karte**
+- Ordner `js/maps/<id>/` mit `index.js` (Definition: SIZE, Terrain, Layout, Flaggen, Spawns), Vorbild `maps/jungle-falls/` oder `maps/berlin-hof/`.
+- Eintrag in `LOADERS` in `js/maps/index.js` (dynamischer Import; bei Fehler fällt `loadMap` auf den Dschungel zurück).
+- Menü-Knopf in `index.html` (`opt-map`) und gültige ID in `js/settings.js`.
+- Prüfen: `smoke.mjs --query "map=<id>&m=conquest"`, `sweep.mjs --map <id>`, `berlin-stuck.mjs --map <id>`.
+
+**Neues Fahrzeug**
+- Ordner `js/vehicles/<art>/` nach Vorbild `vehicles/heli/` (Modell, Fahren, Waffen, Wrack).
+- Anmeldung in `js/vehicles/index.js` (spawn, enter/eject, `nearest`, `hudInfo`).
+- Bot-Fahrer/Besatzung in `vehicles/bot/` (Aufträge, Sitze); Schaden nur über `ctx.match.applyDamage`.
+- Spawn auf der Karte über das Kartenlayout (Fahrzeugplätze).
+
+**Neue Waffe**
+- Werte in `js/config.js` `WEAPONS` (Rolle, Schaden, Reichweite, Magazin), Modell in `weapons/models*.js`, Ego-Ansicht in `weapons/viewmodel*.js`.
+- Stufe/Klassenzuordnung in `weapons/unlocks.js`, Aufsätze in `config.js ATTACHMENTS`.
+- Schüsse laufen über `weapons.fireBullet`/`rocket.js`; Ton in `js/audio/`.
+- Prüfen: Waffe feuert und trifft (`smoke.mjs --eval`), keine Konsolenfehler.
+
+**Neuer Modus**
+- Regeln als Datendatei plus Logik in `js/gameplay/` (Vorbild `frontline-rules.js`, `frontline.js`).
+- Moduswechsel in `js/core/match.js` (legt `ctx.match.<modus>` an) und Gültigkeit in `js/settings.js`.
+- Menü-Knopf `opt-mode` in `index.html`, HUD-Teil in `js/ui/`.
+- Bot-Ziele über `ai/objective.js`; Test mit `smoke.mjs --query "m=<modus>"`.
