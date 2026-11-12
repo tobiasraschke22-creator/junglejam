@@ -93,3 +93,10 @@ export const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k
 
 /** Pick one entry of a list (Math.random, so every round differs). */
 export const pick = (list) => list[Math.floor(rnd() * list.length)];
+
+/** Fisher-Yates copy of a list (Math.random). */
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}

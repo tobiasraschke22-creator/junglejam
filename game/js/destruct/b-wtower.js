@@ -107,6 +107,8 @@ export function buildWaterTower(S, p, rnd) {
       S.fire?.extinguishArea(pos, 6.5);
       S.sound('wood_break', pos);
       S.sound('water_burst', pos);
+      obj.crashAt = { x: pos.x, y: S.physics.heightAt(pos.x, pos.z), z: pos.z };
+      obj.hooks.onCrash?.(obj.crashAt);   // levolution events (Frontlinie Nord) hook in here
     };
     S.anims.push((dt) => {
       if (done || !rec.body.world) return true;

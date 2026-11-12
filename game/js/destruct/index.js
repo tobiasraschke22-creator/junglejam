@@ -23,6 +23,7 @@ import { buildTownhouse } from './b-town.js';
 import { buildBarn } from './b-barn.js';
 import { buildGasTank } from './b-gas.js';
 import { buildWaterTower } from './b-wtower.js';
+import { buildSilo } from './b-silo.js';
 import { buildTree } from './b-tree.js';
 import { buildTower } from './b-tower.js';
 import { MAP_ID } from '../world/layout.js';
@@ -90,6 +91,7 @@ export function createDestruct(ctx) {
             case 'barn': buildBarn(S, p, rnd); break;
             case 'gastank': buildGasTank(S, p, rnd); break;
             case 'watertower': buildWaterTower(S, p, rnd); break;
+            case 'silo': buildSilo(S, p, rnd); break;
             case 'apt': buildApartment(S, p, rnd); break;
             default: if (!buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
           }

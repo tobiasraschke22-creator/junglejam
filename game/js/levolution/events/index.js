@@ -15,6 +15,7 @@ const LOADERS = {
   'berlin-site': () => import('./berlin-site.js'),
   'berlin-winter': () => import('./berlin-winter.js'),
   'berlin-spree': () => import('./berlin-spree.js'),
+  'frontline-nord': () => import('./frontline-nord.js'),
 };
 
 /** ctx.levoEvent for the given map id (null when the map has no registered event). */
