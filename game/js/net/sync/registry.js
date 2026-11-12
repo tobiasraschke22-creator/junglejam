@@ -50,6 +50,7 @@ export function createRegistry(ctx) {
     dispose() {
       for (const a of [...avatars]) api.removeAvatar(a.netId);
       if (renderer) { for (const k in renderer.meshes) { const m = renderer.meshes[k]; ctx.scene.remove(m); m.geometry.dispose(); m.dispose?.(); } renderer = null; }
+      if (ctx.player && ctx.player.netId) ctx.player.netId = null;
       byId.clear();
     },
   };

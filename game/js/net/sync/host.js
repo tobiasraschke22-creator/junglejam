@@ -6,13 +6,15 @@ import { playRemoteShot, shotMessage } from './fx-remote.js';
 import { createPoseTimer, broadcastPoses } from './poses.js';
 import { rosterEntry } from './roster.js';
 
+const MAX_SHOTS_PER_S = 20;   // Schuss-Meldungen pro Gast und Sekunde
+
 export function createHost(S) {
   const { ctx, room, reg } = S;
   const match = ctx.match;
   S.me = 'host';
   reg.setLocal('host', ctx.player);
   ctx.player.netId = 'host';
-  const guests = new Map();      // peerId -> { avatar, rateT, rateN }
+  const guests = new Map();      // peerId -> { avatar, rateT, rateN, shotT, shotN }
   let guestNo = 0, stateT = 0;
 
   const teamForNew = () => {
@@ -27,7 +29,7 @@ export function createHost(S) {
     if (g) return g;
     const team = teamForNew();
     const avatar = reg.addAvatar({ id: peerId, name: 'Gast ' + (++guestNo), team });
-    g = { avatar, rateT: 0, rateN: 0 };
+    g = { avatar, rateT: 0, rateN: 0, shotT: 0, shotN: 0 };
     guests.set(peerId, g);
     S.bcast({ t: MSG.join, p: rosterEntry(avatar) }, undefined, peerId);
     return g;
@@ -47,11 +49,17 @@ export function createHost(S) {
       case MSG.pose: {
         if (!g) break;
         const p = unpackPose(msg.p);
-        if (p && (g.avatar.alive || g.avatar.wantAlive)) { g.avatar.lastPose = msg.p; g.avatar.pushPose(S.now(), p); }
+        const av = g.avatar;
+        if (!p || !(av.alive || av.wantAlive)) break;
+        // kurz nach dem Respawn: noch unterwegs befindliche Posen vom Todesort verwerfen (kein Aufblitzen)
+        if (performance.now() - av.spawnMs < 1500 && Math.hypot(p.x - av.position.x, p.z - av.position.z) > 25) break;
+        av.lastPose = msg.p; av.pushPose(S.now(), p);
         break;
       }
       case MSG.shot:
         if (!g || !g.avatar.alive) break;
+        if (S.now() - g.shotT > 1) { g.shotT = S.now(); g.shotN = 0; }
+        if (++g.shotN > MAX_SHOTS_PER_S) break;        // Schuss-Meldungen begrenzen (wie Treffer-Meldungen)
         msg.id = peerId;
         if (playRemoteShot(ctx, g.avatar, msg)) S.bcast({ t: MSG.shot, ...msg }, undefined, peerId);
         break;

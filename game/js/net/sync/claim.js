@@ -20,13 +20,15 @@ export function applyClaim(S, peerId, msg, guest) {
   if (!byMe && target !== att) return 0;     // Umgebungsschaden darf nur den Gast selbst treffen
   let amount = Number(msg.a);
   if (!isFinite(amount) || amount <= 0) return 0;
-  amount = Math.min(amount, claimCap(msg.w, !!msg.ex));
+  const cap = claimCap(msg.w, !!msg.ex, byMe);
+  if (!(cap > 0)) return 0;                  // unbekannte Waffen-/Quellen-Kennung wird abgelehnt
+  amount = Math.min(amount, cap);
 
-  const w = WEAPONS[msg.w];
+  const w = Object.prototype.hasOwnProperty.call(WEAPONS, msg.w) ? WEAPONS[msg.w] : null;
   if (byMe && target !== att && w && w.range && !msg.ex) {
     const d = Math.hypot(att.position.x - target.position.x, att.position.z - target.position.z);
     if (d > w.range * 1.3 + 3) return 0;     // weiter weg als die Waffe reicht
   }
   const dir = Array.isArray(msg.d) && msg.d.length === 3 && msg.d.every(isFinite) ? new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]) : null;
-  return ctx.match.applyDamage(target, amount, byMe ? att : null, { weapon: typeof msg.w === 'string' ? msg.w : null, headshot: !!msg.hs, explosive: !!msg.ex, dir });
+  return ctx.match.applyDamage(target, amount, byMe ? att : null, { weapon: msg.w, headshot: !!msg.hs, explosive: !!msg.ex, dir });
 }

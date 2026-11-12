@@ -13,6 +13,8 @@ export class PoseBuffer {
   push(t, pose) {
     const L = this.list;
     if (L.length && t <= L[L.length - 1].t) t = L[L.length - 1].t + 0.001;
+    // Paketluecke > INTERP_DELAY: letzten Stand bis kurz vor dem neuen halten, damit die Figur ueber INTERP_DELAY angleicht statt zu springen
+    if (L.length && t - L[L.length - 1].t > INTERP_DELAY) L.push({ t: t - INTERP_DELAY, p: L[L.length - 1].p });
     L.push({ t, p: pose });
     if (L.length > MAX) L.shift();
   }

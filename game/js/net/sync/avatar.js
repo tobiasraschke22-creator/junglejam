@@ -18,6 +18,8 @@ export class RemoteAvatar extends Actor {
     if (this.body.tag) ctx.scene.add(this.body.tag);
     this.mesh.visible = false;
     this.buf = new PoseBuffer();
+    this.spawnMs = -1e9;          // Zeitpunkt des letzten Respawns (performance.now)
+    this.lastPose = null;         // zuletzt empfangene Rohpose (Host verteilt sie weiter); bei Tod/Respawn null
     this.wantAlive = false;       // Host sagt "lebt", aber es gibt noch keine Pose
     this.sprinting = false; this.aimRaised = 0.3; this.reloadFrac = 0;
     this.rpgT = 0; this.reviveT = 0; this.hasLook = false; this.lookX = 0; this.lookZ = 0;
@@ -41,6 +43,8 @@ export class RemoteAvatar extends Actor {
   spawn(x, y, z, yaw) {
     super.spawn(x, y, z, yaw);
     this.wantAlive = false;
+    this.lastPose = null;
+    this.spawnMs = performance.now();
     this.buf.clear();
     this.body.reset();
     this.mesh.visible = true;
@@ -49,6 +53,7 @@ export class RemoteAvatar extends Actor {
 
   die(info) {
     super.die(info);
+    this.lastPose = null;
     const d = info && info.dir;
     this.body.die(d ? d.x : 0, d ? d.z : 0, this.yaw);
     this.velocity.set(0, 0, 0);

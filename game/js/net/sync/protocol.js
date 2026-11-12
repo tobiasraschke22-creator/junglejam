@@ -53,10 +53,28 @@ export function unpackPose(p) {
   };
 }
 
-/** Obergrenze fuer eine Treffer-Meldung: Waffenwerte aus config.js (Schuss x Kopf-Faktor); Sprengstoff bis MAX_CLAIM; Unbekanntes (Sturz, Messer) bis 150. */
-export function claimCap(weapon, explosive) {
-  const w = WEAPONS[weapon];
-  if (explosive || (w && (w.projectile || w.vehicleOnly))) return MAX_CLAIM;
-  if (!w) return 150;
-  return w.damage * (w.headMul || 1) * 1.02;
+// Schadensquellen ausserhalb von WEAPONS, die der Code ausdruecklich mit eigener Kennung meldet:
+// cap = Obergrenze, env = darf den Gast selbst treffen (ohne Angreifer), atk = darf vom Gast ausgehen.
+const SOURCES = {
+  fall: { cap: 1000, env: true }, fire: { cap: 40, env: true, atk: true }, debris: { cap: 700, env: true, atk: true },
+  collapse: { cap: 1000, env: true }, explosion: { cap: MAX_CLAIM, env: true, atk: true }, heli: { cap: MAX_CLAIM, env: true, atk: true },
+  knife: { cap: 102, atk: true }, grenade: { cap: MAX_CLAIM, atk: true }, mine: { cap: MAX_CLAIM, atk: true },
+  artillery: { cap: MAX_CLAIM, atk: true }, tank: { cap: MAX_CLAIM, atk: true }, vehicle: { cap: 160, atk: true },
+};
+const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+
+/** Obergrenze fuer eine Treffer-Meldung (0 = ablehnen): Waffenwerte aus config.js (Schuss x Kopf-Faktor), Sprengstoff bis MAX_CLAIM,
+ *  bekannte Umgebungs-/Fahrzeugquellen aus SOURCES. Unbekannte oder fehlende Kennung wird abgelehnt. byMe: Gast hat geschossen/geworfen. */
+export function claimCap(weapon, explosive, byMe) {
+  if (own(WEAPONS, weapon)) {
+    if (!byMe) return 0;
+    const w = WEAPONS[weapon];
+    if (explosive || w.projectile || w.vehicleOnly) return MAX_CLAIM;
+    return w.damage * (w.headMul || 1) * 1.02;
+  }
+  if (own(SOURCES, weapon)) {
+    const s = SOURCES[weapon];
+    return (byMe ? s.atk : s.env) ? s.cap : 0;
+  }
+  return 0;
 }
