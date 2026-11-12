@@ -7,13 +7,14 @@
 //   const join = await joinRoom(einladungsText);  // Gast: join.answerText zurueckgeben, join.ready = Promise<Room>
 // Zwei Kanaele: 'rel' (zuverlaessig, geordnet) und 'fast' (darf Pakete verlieren, fuer Positionen).
 import { Transport, Room, encodeMessage, decodeMessage } from './transport.js';
-import { makeRoomCode, packSignal, unpackSignal } from './room-code.js';
+import { makeRoomCode, normalizeCode, packSignal, unpackSignal } from './room-code.js';
 
 export const DEFAULT_ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const GATHER_MS = 5000;
 const CONNECT_MS = 60000;
 const PING_MS = 3000;
 const DISCONNECT_GRACE_MS = 8000;
+const INVITE_TTL_MS = 10 * 60 * 1000;
 
 function waitGathered(pc, ms) {
   if (pc.iceGatheringState === 'complete') return Promise.resolve();
@@ -76,7 +77,7 @@ export class RtcTransport extends Transport {
     const msg = decodeMessage(data);
     if (msg === undefined) return;
     if (msg && msg.__p !== undefined) { // interner Ping/Pong
-      if (msg.r) this.rtt = Math.round(performance.now() - msg.__p);
+      if (msg.r) { const d = performance.now() - msg.__p; if (Number.isFinite(d)) this.rtt = Math.round(d); }
       else this._raw(this.ch.fast, { __p: msg.__p, r: 1 });
       return;
     }
@@ -116,7 +117,7 @@ export class RtcTransport extends Transport {
 /** Host-Raum. room.invite() erzeugt je Freund eine Einladung. */
 export class RtcHostRoom extends Room {
   constructor(opts = {}) {
-    super(opts.code || makeRoomCode(), 'host');
+    super(normalizeCode(opts.code) || makeRoomCode(), 'host');
     this.opts = opts;
     this.pending = new Set();
   }
@@ -127,12 +128,18 @@ export class RtcHostRoom extends Room {
     this.pending.add(t);
     try {
       const text = await packSignal('O', this.code, await t.createOffer());
-      const drop = () => this.pending.delete(t);
+      let used = false;
+      const stale = setTimeout(() => { if (!used) t.close('invite-expired'); }, INVITE_TTL_MS);
+      const drop = () => { clearTimeout(stale); this.pending.delete(t); };
       t.on('close', drop);
       const accept = async (answerText) => {
+        if (used) throw new Error('Diese Einladung wurde bereits angenommen.');
         const s = await unpackSignal(answerText);
         if (s.kind !== 'A') throw new Error('Das ist eine Einladung, keine Antwort.');
         if (s.code !== this.code) throw new Error('Die Antwort gehoert zu einem anderen Raum.');
+        if (used) throw new Error('Diese Einladung wurde bereits angenommen.');
+        used = true;
+        clearTimeout(stale);
         await t.acceptAnswer(s.desc);
         await this._whenOpen(t, this.opts.timeoutMs || CONNECT_MS);
         drop();

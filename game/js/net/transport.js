@@ -98,10 +98,13 @@ export class Room extends Emitter {
   }
   send(peerId, msg, opts) {
     const t = this.peers.get(peerId);
-    return !!t && t.state === 'open' && (t.send(msg, opts), true);
+    return !!t && t.state === 'open' && t.send(msg, opts || {});
   }
   broadcast(msg, opts, exceptId) {
-    for (const [id, t] of this.peers) if (id !== exceptId && t.state === 'open') t.send(msg, opts);
+    for (const [id, t] of this.peers) {
+      if (id === exceptId || t.state !== 'open') continue;
+      try { t.send(msg, opts || {}); } catch { /* ein Peer darf die anderen nicht stoppen */ }
+    }
   }
   close(reason = 'room-closed') {
     if (this.closed) return;

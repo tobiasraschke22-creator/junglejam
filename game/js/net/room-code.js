@@ -87,7 +87,7 @@ export async function unpackSignal(text) {
     const o = JSON.parse(new TextDecoder().decode(bytes));
     if (!o || typeof o.s !== 'string' || (o.t !== 'offer' && o.t !== 'answer')) throw new Error('bad');
     return { kind, code, desc: { type: o.t, sdp: o.s } };
-  } catch (e) {
-    throw new Error(e.message === 'bad' ? 'Verbindungs-Text unlesbar.' : e.message);
+  } catch {
+    throw new Error('Verbindungs-Text unlesbar.');
   }
 }
