@@ -273,3 +273,6 @@ Werte `config.js ATTACHMENTS` (Plätze `sight`/`barrel`/`mag`, je Option Multipl
 - Moduswechsel in `js/core/match.js` (legt `ctx.match.<modus>` an) und Gültigkeit in `js/settings.js`.
 - Menü-Knopf `opt-mode` in `index.html`, HUD-Teil in `js/ui/`.
 - Bot-Ziele über `ai/objective.js`; Test mit `smoke.mjs --query "m=<modus>"`.
+
+## Mehrspieler-Menü (`ui/net-lobby*.js`, Multiplayer E3)
+- Menü-Knopf `#btn-mp` öffnet Overlay `#net-lobby`. `net-lobby.js` (Ablauf Host/Gast), `net-lobby-core.js` (`createLobby(room, cb)`, Nachrichten `lb.hello/state/start`, `assignTeams` = Spiegel von `sync/host.js teamForNew`), `net-lobby-view.js` (DOM, deutsche Fehlertexte `nice`), `net-session.js` (`session.room/role/onStart`). Start: Host sendet `lb.start` mit Feldern aus `START_FIELDS`, beide rufen `session.onStart(settings)` (= `main.js start`); `main.js` hängt nach `match.start()` `attachSync(ctx, session.room)` an, schreibt bei Netzspiel nicht in `js-settings`, Gast erzeugt keine lokalen Bots (E4). Abbruch im Spiel: Overlay `#nl-lost` -> `#btn-menu`. Test `tools/lobby-test.mjs`.

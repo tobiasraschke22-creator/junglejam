@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/options.css">
   <link rel="stylesheet" href="css/cmd-map.css">
   <link rel="stylesheet" href="css/intro.css">
+  <link rel="stylesheet" href="css/net-lobby.css">
   <script type="importmap">
   {
     "imports": {
@@ -110,8 +111,55 @@
         </div>
         <button id="btn-play" class="big">SPIELEN</button>
         <button id="btn-options" type="button">OPTIONEN</button>
+        <button id="btn-mp" type="button">MEHRSPIELER</button>
         <p class="loading hidden" id="loading">Karte wird geladen &hellip;</p>
       </div>
+    </div>
+  </div>
+
+  <div id="net-lobby" class="overlay hidden">
+    <div class="panel net-panel">
+      <h2>Mehrspieler</h2>
+      <p id="nl-msg" class="nl-msg" hidden></p>
+      <section id="nl-start">
+        <p class="nl-help">Spielt zusammen mit Freunden. Einer erstellt einen Raum, die anderen treten bei. Dafür tauscht ihr zwei kurze Texte aus, zum Beispiel per Chat.</p>
+        <button id="nl-create" class="big" type="button">RAUM ERSTELLEN</button>
+        <button id="nl-join" type="button">RAUM BEITRETEN</button>
+        <button id="nl-close0" type="button">Zurück</button>
+      </section>
+      <section id="nl-join-s" hidden>
+        <label for="nl-invite-in">1. Einladung vom Freund hier einfügen</label>
+        <textarea id="nl-invite-in" rows="3" placeholder="Einladungs-Text einfügen"></textarea>
+        <button id="nl-do-join" class="big" type="button">VERBINDEN</button>
+        <div id="nl-answer-box" hidden>
+          <label for="nl-answer-out">2. Diese Antwort an den Freund schicken</label>
+          <textarea id="nl-answer-out" rows="3" readonly></textarea>
+          <button id="nl-copy-answer" type="button">ANTWORT KOPIEREN</button>
+          <p class="nl-help">Warte, bis dein Freund die Antwort eingefügt hat …</p>
+        </div>
+        <button id="nl-cancel-join" type="button">Abbrechen</button>
+      </section>
+      <section id="nl-room" hidden>
+        <div class="nl-code">Raum-Code <b id="nl-code">-----</b></div>
+        <ul id="nl-players" class="nl-players"></ul>
+        <div id="nl-info" class="nl-info"></div>
+        <div id="nl-host-box" hidden>
+          <label for="nl-invite-out">Freund einladen: Text kopieren und schicken</label>
+          <textarea id="nl-invite-out" rows="3" readonly></textarea>
+          <button id="nl-copy-invite" type="button">EINLADUNG KOPIEREN</button>
+          <label for="nl-answer-in">Antwort des Freundes hier einfügen</label>
+          <textarea id="nl-answer-in" rows="3" placeholder="Antwort einfügen"></textarea>
+          <button id="nl-accept" type="button">FREUND VERBINDEN</button>
+        </div>
+        <p id="nl-wait" class="nl-help" hidden>Warte, bis der Gastgeber das Spiel startet …</p>
+        <button id="nl-startgame" class="big" type="button" hidden>SPIEL STARTEN</button>
+        <button id="nl-hide" type="button" hidden>Einstellungen ändern (Menü)</button>
+        <button id="nl-leave" type="button">Raum verlassen</button>
+      </section>
+      <section id="nl-lost" hidden>
+        <p class="nl-help">Die Verbindung wurde getrennt. Das Spiel ist zu Ende.</p>
+        <button id="nl-tomenu" class="big" type="button">ZUM HAUPTMENÜ</button>
+      </section>
     </div>
   </div>
 
@@ -158,5 +206,6 @@
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/ui/menu.js"></script>
   <script type="module" src="js/ui/options.js"></script>
+  <script type="module" src="js/ui/net-lobby.js"></script>
 </body>
 </html>

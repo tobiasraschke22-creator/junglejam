@@ -31,6 +31,7 @@ import { installTestHooks } from './app/test-hooks.js';
 import { showEnd } from './app/end-screen.js';
 import { damConfig } from './levolution/dam/config.js';
 import { createFlow } from './app/flow.js';
+import { session } from './ui/net-session.js';
 
 const $ = (id) => document.getElementById(id);
 installErrorBox();
@@ -57,6 +58,7 @@ flow.onEnter('playing', (from) => {
 });
 
 $('btn-play').addEventListener('click', () => start(readSettings()));
+session.onStart = (s) => start(s);   // Mehrspieler: ui/net-lobby.js startet die Runde mit den Einstellungen des Gastgebers
 $('btn-again').addEventListener('click', () => restartPage(true));
 $('btn-menu').addEventListener('click', () => restartPage(false));
 $('btn-quit').addEventListener('click', () => restartPage(false));
@@ -85,7 +87,8 @@ if (autostart) start(readSettings());
 // ------------------------------------------------------------------ start
 async function start(settings) {
   if (!flow.go('loading', 'start')) return;
-  writeStored(settings);   // merge: fields this version does not know stay in the save
+  // merge: fields this version does not know stay in the save; Mehrspieler: Einstellungen des Gastgebers nicht in den eigenen Speicher
+  if (!session.room) writeStored(settings);
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
   const quality = pickQuality(settings.quality, settings.gfx);
@@ -125,7 +128,7 @@ async function start(settings) {
   ctx.match.add(ctx.player);
   // Sandbox: no bots, no limits – free destruction playground
   const sandbox = settings.mode === 'sandbox';
-  ctx.ai.createBots(sandbox ? { A: 0, B: 0 } : { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  ctx.ai.createBots(sandbox || session.role === 'guest' ? { A: 0, B: 0 } : { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
   if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
   ctx.gameplay = createGameplay(ctx);     // streak rewards, charges, supply crates, team commands, spectator, capture mode
@@ -141,6 +144,9 @@ async function start(settings) {
   await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
   await ctx.classes.chooseFirst(TEST);
   ctx.match.start();
+  if (session.room) {        // Mehrspieler: Synchronisation einhängen (Host = Autorität)
+    try { (await import('./net/sync/index.js')).attachSync(ctx, session.room); } catch (e) { console.error(e); showError(e.message); }
+  }
   flow.go('playing', 'matchStart');
   ctx.audio.unlock();
 
