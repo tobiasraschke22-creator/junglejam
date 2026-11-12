@@ -2,6 +2,7 @@
 // Kein Schaden hier: Treffer berechnet allein der Host (host.js / claim.js).
 import * as THREE from 'three';
 import { WEAPONS } from '../../config.js';
+import { isWeaponId } from './protocol.js';
 
 const ok = (a) => Array.isArray(a) && a.length === 3 && a.every((v) => typeof v === 'number' && isFinite(v));
 
@@ -11,8 +12,9 @@ export function shotMessage(id, weapon, origin, dir) {
 }
 
 export function playRemoteShot(ctx, actor, msg) {
+  if (!isWeaponId(msg.w)) return false;
   const w = WEAPONS[msg.w];
-  if (!w || !actor || !ok(msg.o) || !ok(msg.d)) return false;
+  if (!w ||!actor || !ok(msg.o) || !ok(msg.d)) return false;
   const o = new THREE.Vector3(msg.o[0], msg.o[1], msg.o[2]);
   const d = new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]);
   if (d.lengthSq() < 0.5) return false;

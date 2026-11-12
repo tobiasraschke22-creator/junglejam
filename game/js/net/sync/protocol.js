@@ -49,7 +49,7 @@ export function unpackPose(p) {
     x: num(p[0]), y: num(p[1]), z: num(p[2]), yaw: num(p[3]), pitch: num(p[4]),
     vx: num(p[5]), vy: num(p[6]), vz: num(p[7]), h: num(p[8]) || 1.8,
     crouch: !!(f & F.crouch), sprint: !!(f & F.sprint), ground: !!(f & F.ground), aim: !!(f & F.aim), reload: !!(f & F.reload),
-    weapon: typeof p[10] === 'string' && WEAPONS[p[10]] ? p[10] : 'rifle',
+    weapon: isWeaponId(p[10]) ? p[10] : 'rifle',
   };
 }
 
@@ -62,6 +62,8 @@ const SOURCES = {
   artillery: { cap: MAX_CLAIM, atk: true }, tank: { cap: MAX_CLAIM, atk: true }, vehicle: { cap: 160, atk: true },
 };
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+/** Waffen-Kennung aus Netzdaten: nur eigene Schluessel von WEAPONS (kein 'constructor', '__proto__' usw.). */
+export const isWeaponId = (id) => own(WEAPONS, id);
 
 /** Obergrenze fuer eine Treffer-Meldung (0 = ablehnen): Waffenwerte aus config.js (Schuss x Kopf-Faktor), Sprengstoff bis MAX_CLAIM,
  *  bekannte Umgebungs-/Fahrzeugquellen aus SOURCES. Unbekannte oder fehlende Kennung wird abgelehnt. byMe: Gast hat geschossen/geworfen. */

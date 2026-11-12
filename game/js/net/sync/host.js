@@ -1,6 +1,6 @@
 // Host-Seite der Synchronisation: Gaeste aufnehmen (Avatar + Roster), Posen verteilen, Treffer-Meldungen pruefen,
 // Ergebnisse (Schaden, Tod, Respawn, Punkte) an alle senden. Der Host rechnet allein; Schaden laeuft nur ueber ctx.match.applyDamage.
-import { MSG, RATE, unpackPose } from './protocol.js';
+import { MSG, RATE, unpackPose, isWeaponId } from './protocol.js';
 import { applyClaim } from './claim.js';
 import { playRemoteShot, shotMessage } from './fx-remote.js';
 import { createPoseTimer, broadcastPoses } from './poses.js';
@@ -57,7 +57,7 @@ export function createHost(S) {
         break;
       }
       case MSG.shot:
-        if (!g || !g.avatar.alive) break;
+        if (!g || !g.avatar.alive || !isWeaponId(msg.w)) break;
         if (S.now() - g.shotT > 1) { g.shotT = S.now(); g.shotN = 0; }
         if (++g.shotN > MAX_SHOTS_PER_S) break;        // Schuss-Meldungen begrenzen (wie Treffer-Meldungen)
         msg.id = peerId;
