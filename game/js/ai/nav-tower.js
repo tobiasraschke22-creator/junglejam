@@ -103,21 +103,21 @@ export function createTowerNav(ctx, tower, g0) {
       out.x = nodes[i].x; out.y = nodes[i].y; out.z = nodes[i].z;
       return true;
     },
-    /** Path for a journey touching the tower, or undefined when the grid should plan it. Same format as NavGrid.gridPath. */
-    path(nav, sx, sz, sy, gx, gz, gy) {
+    /** Path for a journey touching the tower, or undefined when the grid should plan it. Generator (use `yield*`), same format as NavGrid.gridPath. */
+    *path(nav, sx, sz, sy, gx, gz, gy) {
       if (!api.active) return undefined;
       const sIn = inZone(sx, sz, sy), gIn = inZone(gx, gz, gy);
       if (!sIn && !gIn) return undefined;
       let from = 0, to = 0, pre = null, post = null;
       if (sIn) { from = nodeFor(sx, sz, sy); if (from < 0) return undefined; }
       else {
-        pre = nav.gridPath(sx, sz, sy, nodes[0].x, nodes[0].z, undefined);
+        pre = yield* nav.gridPathGen(sx, sz, sy, nodes[0].x, nodes[0].z, undefined);
         if (!pre) return null;
         if (pre.partial) return pre;
       }
       if (gIn) { to = nodeFor(gx, gz, gy === undefined ? g0 + LV.lobby : gy); if (to < 0) return undefined; }
       else {
-        post = nav.gridPath(nodes[0].x, nodes[0].z, nodes[0].y, gx, gz, gy);
+        post = yield* nav.gridPathGen(nodes[0].x, nodes[0].z, nodes[0].y, gx, gz, gy);
         if (!post) return null;
       }
       const list = route(from, to);

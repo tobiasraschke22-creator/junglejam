@@ -50,8 +50,8 @@ async function check(mode) {
       for (const [label, lx, lz, lvl] of nodes) {
         const t = o.toWorld(lx, 0, lz), gy = o.y + I.F0 + lvl * K.H;
         let x = s0.x, z = s0.z, y = ph.heightAt(x, z), ok = false, hEnd = 0;
-        // findPath has a 4 ms wall-clock deadline: a slow machine (SwiftShader) ends it early with a path to the closest explored node
-        // (partial = false). Bots simply plan again from there, so do the same; stop only when a re-plan makes no progress (really unreachable).
+        // findPath is limited by a node budget (nav-search.js MAX_EXPAND), identical on every device; a capped or partial path is
+        // continued from its end like a bot does; stop only when a re-plan makes no progress (really unreachable).
         for (let i = 0; i < 16 && !ok; i++) {
           const p = nav.findPath(x, z, y, t.x, t.z, gy);
           if (!p || p.length < 2) break;

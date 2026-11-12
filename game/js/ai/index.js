@@ -22,7 +22,7 @@ import { clearRecall } from './recall.js';
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
   const nav = new NavGrid(ctx.physics);
-  const paths = new PathService(nav, 2);
+  const paths = new PathService(nav);
   const material = makeBotMaterial();
   const bots = [];
   const botLights = createBotLights(ctx, bots);
