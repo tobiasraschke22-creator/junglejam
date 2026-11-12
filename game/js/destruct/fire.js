@@ -81,7 +81,7 @@ export function createFire(S) {
         const dx = a.position.x - p.pos.x, dz = a.position.z - p.pos.z;
         if (dx * dx + dz * dz > (0.9 + p.ext.x) * (0.9 + p.ext.z) + 0.2) continue;
         if (a.position.y > p.pos.y + p.ext.y + 0.8 || a.position.y + a.height < p.pos.y - p.ext.y - 0.3) continue;
-        ctx.match.applyDamage(a, 14 * dt, p.fire.attacker, { weapon: 'fire' });
+        ctx.match.applyDamage(a, 14 * dt, p.fire.attacker, { weapon: 'fire', noScore: !p.fire.attacker });
       }
     }
   }

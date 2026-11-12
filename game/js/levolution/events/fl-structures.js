@@ -8,7 +8,7 @@ const TIMEOUT = 16, FALLBACK = 5.5;
 
 /** kind: 'silo' | 'watertower'. Returns null when the map has no such structure. */
 export function createStructureEvent(ctx, H, kind) {
-  const list = objsOfType(ctx, kind);
+  const list = objsOfType(ctx, kind).filter((o) => o.parts.some((p) => p.alive));
   if (!list.length) return null;
   const S = coreOf(ctx), silo = kind === 'silo';
   let obj = null, t = 0, stage = 0, doneAt = 0, hit = false, dir = null, at = null;

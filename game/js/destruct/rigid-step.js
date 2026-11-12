@@ -41,7 +41,7 @@ export function installStep(ctx, rb, recs, write) {
         rec.cd.set(a, ctx.time + 0.6);
         const dmg = Math.min(90, rec.mass * sp * 0.025);
         _v.set(b.velocity.x, b.velocity.y, b.velocity.z).normalize();
-        ctx.match.applyDamage(a, dmg, rec.attacker, { weapon: 'debris', dir: _v.clone() });
+        ctx.match.applyDamage(a, dmg, rec.attacker, { weapon: 'debris', dir: _v.clone(), noScore: !rec.attacker });
         a.velocity && (a.velocity.x += b.velocity.x * 0.15, a.velocity.z += b.velocity.z * 0.15);
       }
     }

@@ -2,7 +2,7 @@
 // down at the bank ends into the river and leave the piers standing. The deck colliders vanish at the snap (people on the deck fall into
 // the water and take some damage), the bots are told (navChanged). The fords stay untouched (wadable, no collider).
 import * as THREE from 'three';
-import { rnd, coreOf, sound, v3, navDirty, hurtRect } from './common.js';
+import { rnd, coreOf, sound, v3, navDirty } from './common.js';
 
 const GROAN = 2.4, FALL = 2.0, SETTLE = 1.2;
 
@@ -10,7 +10,7 @@ export function createBridgeEvent(ctx, H) {
   const F = ctx.scene.getObjectByName('bridge-fall')?.userData.fall;
   if (!F) return null;
   const S = coreOf(ctx);
-  const sink = F.top + 2.3;                                       // the far ends end up ~2.3 m below the bank: in the river bed
+  const sink = 2.3;                                       // the far ends end up ~2.3 m below the bank: in the river bed
   const ang = { w: -Math.asin(Math.min(0.4, sink / F.half)) * (0.9 + rnd() * 0.25), e: Math.asin(Math.min(0.4, sink / F.half)) * (0.75 + rnd() * 0.3) };
   const roll = { w: (rnd() - 0.5) * 0.12, e: (rnd() - 0.5) * 0.12 }, yaw = { w: (rnd() - 0.5) * 0.05, e: (rnd() - 0.5) * 0.05 };
   let t = 0, snapped = false, splashed = false;
@@ -25,7 +25,11 @@ export function createBridgeEvent(ctx, H) {
       ctx.physics.remove(c);
     }
     if (b) navDirty(ctx, b);
-    hurtRect(ctx, F.x0 - F.half, F.x0 + F.half, F.z0 - 3.4, F.z0 + 3.4, 22, 'debris');   // whoever stood on it falls (noScore)
+    for (const a of ctx.match?.actors || []) {                    // whoever stood on the deck falls (noScore); not those below the bank
+      const q = a.position;
+      if (!a.alive || q.y < F.top - 1 || q.x < F.x0 - F.half || q.x > F.x0 + F.half || q.z < F.z0 - 3.4 || q.z > F.z0 + 3.4) continue;
+      ctx.match.applyDamage(a, 22, null, { weapon: 'debris', noScore: true });
+    }
     sound(ctx, 'levo_crash', mid, 1); sound(ctx, 'wood_break', mid, 1);
     H.shake(1.0, 1.6, mid, 110);
     H.fx.cloud(F.x0, F.top, F.z0, 6, { speed: 3, up: 1, size0: 1.5, size1: 6, life: 4, alpha: 0.3, spread: 10 });
