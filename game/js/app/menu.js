@@ -37,9 +37,10 @@ export function applyParamsToMenu() {
       if (!params.has(PARAM.realism)) $('opt-realism').value = saved.realism || DEFAULTS.realism;
     }
   } catch (e) { /* storage unavailable */ }
-  // Frontlinie gibt es nur auf frontline-nord: Karte beim Start korrigieren (Speicher bleibt unberührt)
-  const mode = $('opt-mode');
-  if (mode.value === 'frontlinie' && $('opt-map').value !== 'frontline-nord') mode.dispatchEvent(new Event('change', { bubbles: true }));
+  // Frontlinie gibt es nur auf frontline-nord (und umgekehrt): Auswahl korrigieren, Speicher bleibt unberührt
+  const fl = $('opt-mode').value === 'frontlinie', mapSel = $('opt-map');
+  if (fl && mapSel.value !== 'frontline-nord') mapSel.value = 'frontline-nord';
+  else if (!fl && mapSel.value === 'frontline-nord') mapSel.value = DEFAULTS.map;
 }
 
 /** Fallback when sessionStorage is unavailable: options travel in the URL (saved ones come from localStorage). */

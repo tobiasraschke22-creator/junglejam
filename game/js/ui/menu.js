@@ -19,14 +19,14 @@ function syncTeamSizes(modeChanged) {
 
 // Kartenliste: Frontlinie zeigt nur frontline-nord, alle anderen Modi blenden sie aus
 const FL_MAP = 'frontline-nord';
+let lastMap = 'jungle';   // zuletzt gewählte normale Karte (für den Rückweg aus Frontlinie)
 function syncMaps(modeChanged) {
   const mode = document.getElementById('opt-mode'), map = document.getElementById('opt-map');
   if (!mode || !map) return;
   const fl = mode.value === 'frontlinie';
-  if (modeChanged) {
-    if (fl) map.value = FL_MAP;
-    else if (map.value === FL_MAP) map.value = 'jungle';
-  }
+  if (map.value !== FL_MAP) lastMap = map.value;
+  if (fl) { if (modeChanged) map.value = FL_MAP; }
+  else if (map.value === FL_MAP) map.value = lastMap;
   for (const o of map.options) o.hidden = o.disabled = fl ? o.value !== FL_MAP : o.value === FL_MAP;
 }
 
@@ -76,6 +76,8 @@ function init() {
   syncTeamSizes();
   const modeSel = document.getElementById('opt-mode');
   if (modeSel) modeSel.addEventListener('change', () => syncMaps(true));
+  const mapSel = document.getElementById('opt-map');
+  if (mapSel) mapSel.addEventListener('change', () => { if (mapSel.value !== FL_MAP) lastMap = mapSel.value; });
   syncMaps(!!modeSel && modeSel.value === 'frontlinie');
   const cv = document.getElementById('menu-bg');
   if (cv) { paintBackdrop(cv); let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => paintBackdrop(cv), 150); }); }
