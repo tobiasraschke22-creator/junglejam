@@ -15,6 +15,8 @@ import { createCrews } from './bot/index.js';
 import { createRunOver } from './runover.js';
 import { PASS_SIDES } from './bot/seat.js';
 import { Heli, createHeliDrive } from './heli/index.js';
+import { findHeliSpot, heliSpotFree } from './heli/spot.js';
+import { placeHelis } from './heli/places.js';
 
 const RESPAWN = 45;
 const YAW = { A: Math.PI, B: 0 };
@@ -187,12 +189,16 @@ export function createVehicles(ctx) {
 
   /** Place a helicopter (tests, later maps / modes). Respawns at the same spot after its wreck has burnt out. */
   function spawnHeli(team, x, z, yaw = 0) {
-    const sp = { team, x, z, yaw, heli: true };
+    const s = findHeliSpot(ctx, x, z, yaw, spots);             // nearest dry, level, building-free spot (never inside a house or tree)
+    if (s.moved < 0) return null;
+    const sp = { team, x: s.x, z: s.z, yaw, heli: true };
     spots.push(sp);
     const h = spawn(sp);
     list.push(h);
     return h;
   }
+
+  placeHelis(ctx, spawnHeli);                                  // map pads / Frontlinie: one helicopter per team
 
   return {
     list,
@@ -213,6 +219,7 @@ export function createVehicles(ctx) {
             const others = spots.filter((o, k) => k !== i && o.team === sp.team).map((o) => [o.x, o.z]);
             Object.assign(sp, findTankSpot(ctx, sp.team, others));
           }
+          if (sp.heli && !heliSpotFree(ctx, sp.x, sp.z)) Object.assign(sp, findHeliSpot(ctx, sp.x, sp.z, sp.yaw, spots.filter((o, k) => k !== i)));
           v.dispose();
           list[i] = spawn(sp);
         }

@@ -10,7 +10,7 @@ export const FRONTLINE_NORD = {
   description: 'Großes Gefecht: Ackerland im Westen, Kleinstadt im Osten, Wald und Berge, ein Fluss mit drei Brücken und zwei Furten.',
   SIZE, height: frontlineNordHeight,
   BASES, TEMPLE: FAR_PAD, WEST_RUINS: FAR_PAD, RIVER, LANES, CROSS_PATHS, WAYPOINTS, SPAWNS, SPAWN_YAW, PROPS, FLAGS,
-  HELI_PADS,   // data for the helicopter spawns (not read by applyMap yet)
+  HELI_PADS,   // helicopter starts (vehicles/heli/places.js: 'basis' pad per team)
   FEATURES: {
     temple: false, ruins: false, bridges: false, piers: false, swamp: false,
     surface: frontlineNordSurface, noVeg: frontlineNordNoVeg,

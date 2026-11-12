@@ -3,13 +3,14 @@ import { gebirgeHeight, gebirgeNoVeg } from './terrain.js';
 import { gebirgeSurface } from './surface.js';
 import { SIZE, RIVER, BASES, FLAGS, LANES, CROSS_PATHS, PROPS, WAYPOINTS, SPAWNS, SPAWN_YAW, FAR_PAD } from './layout.js';
 import { DAM, RESERVOIR, VALLEY } from './dam.js';
+import { HELI_PADS } from './helipads.js';
 
 export const GEBIRGE = {
   id: 'gebirge', family: 'jungle', label: 'Gebirge',
   description: 'Gras, Berge, Hügelland, Täler und Dörfer, angelehnt an Afghanistan. Lange Wege, Fahrzeuge wichtig, ein Staudamm im Norden.',
   SIZE, height: gebirgeHeight,
   BASES, TEMPLE: FAR_PAD, WEST_RUINS: FAR_PAD, RIVER, LANES, CROSS_PATHS, WAYPOINTS, SPAWNS, SPAWN_YAW, PROPS, FLAGS,
-  DAM, RESERVOIR, VALLEY,
+  DAM, RESERVOIR, VALLEY, HELI_PADS,
   FEATURES: {
     temple: false, ruins: false, bridges: false, piers: false, swamp: false,
     surface: gebirgeSurface, noVeg: gebirgeNoVeg,

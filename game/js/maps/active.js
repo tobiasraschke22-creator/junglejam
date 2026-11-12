@@ -31,6 +31,8 @@ export let PROPS = JUNGLE.PROPS;
 export let FLAGS = JUNGLE.FLAGS;
 /** Extra boardwalks [{pts: [[x,z],...], width, lift, rails}] built by world/boardwalks.js (swamp walkways). */
 export let WALKWAYS = JUNGLE.WALKWAYS || [];
+/** Helicopter pads [{team, id, x, z, yaw}] of the active map (maps/<id>/); empty = no helicopter outside the Frontlinie mode. */
+export let HELI_PADS = JUNGLE.HELI_PADS || [];
 
 /** Dam / reservoir / valley data of the Gebirge map (maps/gebirge/dam.js), null on every other map. */
 export let DAM = null;
@@ -63,5 +65,6 @@ export function applyMap(def) {
   if (def.PROPS) PROPS = def.PROPS;
   if (def.FLAGS) FLAGS = def.FLAGS;
   WALKWAYS = def.WALKWAYS || [];
+  HELI_PADS = def.HELI_PADS || [];
   DAM = def.DAM || null; RESERVOIR = def.RESERVOIR || null; VALLEY = def.VALLEY || null;
 }
