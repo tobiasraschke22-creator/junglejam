@@ -72,6 +72,11 @@ export function createElevator(ctx, o, mat) {
   function startMove() {
     E.st = 'moving'; E.v = 0; E.hum = 0;
     E.rider = !!ctx.player?.alive && inside(ctx.player);
+    for (const a of ctx.match?.actors || []) {                  // the lift is for the player only: bots (not in the nav graph) step out in front of the door
+      if (a === ctx.player || !a.alive || a.vehicle || !inside(a)) continue;
+      a.position.set(o.x, o.y + E.y + 0.05, o.z + zLand + 1.3);
+      a.velocity?.set(0, 0, 0);
+    }
     say('lift_door', 0.4, false);
   }
   function go(dest) {
