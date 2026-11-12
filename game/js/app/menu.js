@@ -37,6 +37,9 @@ export function applyParamsToMenu() {
       if (!params.has(PARAM.realism)) $('opt-realism').value = saved.realism || DEFAULTS.realism;
     }
   } catch (e) { /* storage unavailable */ }
+  // Frontlinie gibt es nur auf frontline-nord: Karte beim Start korrigieren (Speicher bleibt unberührt)
+  const mode = $('opt-mode');
+  if (mode.value === 'frontlinie' && $('opt-map').value !== 'frontline-nord') mode.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** Fallback when sessionStorage is unavailable: options travel in the URL (saved ones come from localStorage). */

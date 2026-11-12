@@ -17,6 +17,19 @@ function syncTeamSizes(modeChanged) {
   syncSeg(seg);
 }
 
+// Kartenliste: Frontlinie zeigt nur frontline-nord, alle anderen Modi blenden sie aus
+const FL_MAP = 'frontline-nord';
+function syncMaps(modeChanged) {
+  const mode = document.getElementById('opt-mode'), map = document.getElementById('opt-map');
+  if (!mode || !map) return;
+  const fl = mode.value === 'frontlinie';
+  if (modeChanged) {
+    if (fl) map.value = FL_MAP;
+    else if (map.value === FL_MAP) map.value = 'jungle';
+  }
+  for (const o of map.options) o.hidden = o.disabled = fl ? o.value !== FL_MAP : o.value === FL_MAP;
+}
+
 function paintBackdrop(cv) {
   const w = cv.width = Math.ceil(window.innerWidth / 2), h = cv.height = Math.ceil(window.innerHeight / 2);
   const g = cv.getContext('2d');
@@ -61,6 +74,9 @@ function init() {
     syncSeg(seg);
   }
   syncTeamSizes();
+  const modeSel = document.getElementById('opt-mode');
+  if (modeSel) modeSel.addEventListener('change', () => syncMaps(true));
+  syncMaps(!!modeSel && modeSel.value === 'frontlinie');
   const cv = document.getElementById('menu-bg');
   if (cv) { paintBackdrop(cv); let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => paintBackdrop(cv), 150); }); }
 }
