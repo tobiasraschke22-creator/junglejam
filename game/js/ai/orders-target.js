@@ -5,6 +5,7 @@ import { MAP } from '../config.js';
 /** Karten-Grenze für Befehlsziele (105 m auf dem Dschungel, größer auf den großen Karten). */
 const clamp = (v) => { const L = Math.max(105, MAP.size / 2 - 10); return Math.max(-L, Math.min(L, v)); };
 export const FOLLOW_MODE = 'squadFollow';
+const FOLLOW_SHARE = 0.3;                              // Anteil der Zielwahlen ohne Befehl, in denen ein Mitglied beim Führer bleibt
 
 /** Goal {x, z, y?, mode} around the order target (Angriff: Streuung 8 m; Deckung: Ring 3-10 m; Sammeln: Ring 3-8 m). */
 export function targetGoal(bot, o, S, mode) {
@@ -22,6 +23,7 @@ export function followGoal(bot, S) {
   if (!fl || !fl.squads || bot.role === 'sniper') return null;
   const lead = fl.squads.leaderOf(bot);
   if (!lead || lead === bot || !lead.alive) return null;
+  if (Math.random() > FOLLOW_SHARE) return null;       // sonst eigene Ziele (Stützpunkte, Deckung, Gegner-Erinnerung)
   const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 6;
   const py = lead.position.y - S.ctx.physics.heightAt(lead.position.x, lead.position.z) > 1.6 ? lead.position.y : undefined;
   return { x: lead.position.x + Math.cos(a) * r, z: lead.position.z + Math.sin(a) * r, y: py, mode: FOLLOW_MODE };

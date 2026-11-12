@@ -64,6 +64,14 @@ export function createCommand(fl) {
       return o;
     },
 
+    /** Kommandokarte: Befehle aufheben (ein Trupp oder alle), die Bots suchen wieder eigene Ziele. */
+    mapCancel(squadKey) {
+      const p = ctx.player, O = orders();
+      if (!p || !O || fl.match.over || fl.squads.commanderOf(p.team) !== p) return false;
+      O.cancel(p.team, squadKey || null);
+      return true;
+    },
+
     update() {
       const O = orders(), t = fl.match.time;
       for (const team of ['A', 'B']) {

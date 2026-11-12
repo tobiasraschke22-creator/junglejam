@@ -62,6 +62,7 @@ export function createCmdMap(ctx) {
 
   const mkBtn = (cls, html, data) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; Object.assign(b.dataset, data); return b; };
   for (const kind of ['attack', 'cover', 'rally']) toolsEl.appendChild(mkBtn('cm-t', ORDER_LABEL[kind], { k: 'o', kind }));
+  toolsEl.appendChild(mkBtn('cm-t', 'AUFHEBEN', { k: 'c', kind: 'cancel' }));
   for (const kind of fl.support.kinds) toolsEl.appendChild(mkBtn('cm-t sup', `${SUPPORT_LABEL[kind]}<i></i>`, { k: 's', kind }));
 
   function buildSquads() {                       // Trupp-Knöpfe (Zahl der Trupps ändert sich mit den Akteuren)
@@ -173,7 +174,13 @@ export function createCmdMap(ctx) {
     shown = false; el.classList.remove('on'); ctx.paused = false; ctx.input.setActive(true);
   }
 
-  toolsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tool = { k: b.dataset.k, kind: b.dataset.kind }; refreshBar(); } });
+  toolsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.k === 'c') {                                             // Befehle aufheben: sofort, kein Kartenpunkt nötig
+      if (!isCmdr()) return say('NUR DER KOMMANDANT GIBT BEFEHLE', true);
+      fl.command.mapCancel(squad === 'all' ? null : squad);
+      return say(`${squad === 'all' ? 'ALLE TRUPPS' : 'TRUPP ' + (Number(squad.slice(1)) + 1)}: BEFEHL AUFGEHOBEN`);
+    }
+    tool = { k: b.dataset.k, kind: b.dataset.kind }; refreshBar(); });
   squadsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { squad = b.dataset.sq; draw(); } });
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); onPick(e); });
   $('.cm-x').addEventListener('click', close);

@@ -27,6 +27,9 @@ export function createOrders(S) {
     return { x: dx / l, z: dz / l };
   }
 
+  const live = (o, bot) => bot.orderDone !== o && !(o.kind === 'attack' && o.post && o.postOwner !== bot.team && o.post.owner === bot.team);
+  S.ctx.events.on('matchStart', () => O.reset());
+
   const O = {
     current: cur,
     /** Issue a command for a team. kind: 1..3 or 'attack' | 'cover' | 'rally'. Returns the order or null. */
@@ -34,6 +37,7 @@ export function createOrders(S) {
       const k = typeof kind === 'number' ? ORDER_KINDS[kind] : kind;
       if (!MODE[k]) return null;
       const o = { kind: k, team, t: S.time, until: S.time + (opts && opts.time || ORDER_TIME), commander: commander || null, target: opts && opts.target || null, post: opts && opts.post || null, squad: opts && opts.squad || null };
+      o.postOwner = o.post ? o.post.owner : null;     // Angriff auf fremden Stützpunkt endet, sobald er uns gehört
       if (o.squad) squad.set(o.squad, o); else cur[team] = o;
       for (const b of S.bots) {                       // everybody not busy re-plans right away
         if (b.team !== team || !b.alive || b.role === 'sniper' || b.target) continue;
@@ -43,12 +47,23 @@ export function createOrders(S) {
       }
       return o;
     },
-    /** Active order for this bot or null. */
+    /** Active order for this bot or null (expired, already carried out by this bot, or target post taken = free again). */
     activeFor(bot) {
       const so = bot.squadKey && squad.get(bot.squadKey);
-      if (so && S.time < so.until) return so;
-      const o = cur[bot.team]; return o && S.time < o.until ? o : null;
+      if (so && S.time < so.until) return live(so, bot) ? so : null;
+      const o = cur[bot.team]; return o && S.time < o.until && live(o, bot) ? o : null;
     },
+    /** Lift orders: one squad (`squadKey`) or the whole team (team order + all squad orders). Affected bots plan their own goals again. */
+    cancel(team, squadKey) {
+      if (squadKey) squad.delete(squadKey); else { cur[team] = null; O.clearSquads(team); }
+      for (const b of S.bots) {
+        if (b.team !== team || !b.alive || (squadKey && b.squadKey !== squadKey)) continue;
+        if (!/^order|^squadFollow$/.test(b.goalMode)) continue;
+        b.goalActive = false; b.hasGoal = false; b.path = null; b.holdT = 0;
+      }
+    },
+    /** All orders gone (new round). */
+    reset() { cur.A = null; cur.B = null; squad.clear(); },
     /** Active squad order ('A0' …) or null (Frontlinie, commander chain). */
     squadOrder(key) { const o = squad.get(key); return o && S.time < o.until ? o : null; },
     clearSquads(team) { for (const k of [...squad.keys()]) if (!team || k[0] === team) squad.delete(k); },
@@ -93,9 +108,10 @@ export function createOrders(S) {
       if (bot.goalMode === FOLLOW_MODE) { bot.holdT = 1.5 + Math.random() * 2.5; bot.holdCrouch = false; return true; }
       const o = O.activeFor(bot);
       if (!o || bot.goalMode !== MODE[o.kind]) return false;
-      if (o.kind === 'cover') { bot.holdT = Math.max(2, o.until - S.time); bot.holdCrouch = true; }
-      else if (o.kind === 'rally') { bot.holdT = 2 + Math.random() * 3; bot.holdCrouch = false; }
-      else { bot.holdT = 0.4 + Math.random() * 0.8; bot.holdCrouch = false; }
+      bot.holdCrouch = false;
+      if (o.kind === 'cover') { bot.holdT = Math.max(2, o.until - S.time); bot.holdCrouch = true; }   // Halten bis Ablauf, danach wieder frei
+      else if (o.kind === 'attack' && o.post && o.postOwner !== bot.team) bot.holdT = 0.4 + Math.random() * 0.8;   // Stützpunkt noch nicht unser: im Radius bleiben
+      else { bot.holdT = 3 + Math.random() * 3; bot.orderDone = o; }   // Punkt erreicht (Sammeln / Angriff auf Kartenpunkt): danach eigene Ziele
       return true;
     },
   };
