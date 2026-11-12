@@ -239,6 +239,15 @@ Werte `config.js ATTACHMENTS` (Plätze `sight`/`barrel`/`mag`, je Option Multipl
 - STUN: `DEFAULT_ICE` (Google, Cloudflare), per `{ iceServers }` ueberschreibbar; `[]` = nur lokales Netz. Kein TURN: hinter strengen NATs kann die Verbindung scheitern (dann Relay, E8).
 - Relay (E8) wird als zweite Implementierung von `Transport`/`Room` eingesteckt, ohne Aenderung der Spiellogik. Test: `node game/tools/net-test.mjs` (zwei Browser-Kontexte).
 
+## Synchronisation (`js/net/sync/`, Multiplayer E2)
+- Einstieg `net/sync/index.js` `attachSync(ctx, room)` -> `ctx.net` ({ active, role, me, avatars, update(dt), detach() }). Ohne Aufruf bleibt `ctx.net` leer: Einzelspiel unveraendert (einzige Zeile in `main.js`: `c.net?.update(dt)`). Nicht in `net/index.js` re-exportiert, damit die Verbindungsschicht ohne Spielcode testbar bleibt.
+- Host = Autoritaet. Nur der Host ruft `ctx.match.applyDamage` fuer Netz-Spieler auf; Gaeste senden Treffer-Meldungen (`s.hit`), der Host prueft (`claim.js`: Treffer lebt, Schaden <= Waffenwert x Kopf-Faktor, Reichweite, max. 60 Meldungen/s, Umgebungsschaden nur gegen den Gast selbst) und verteilt Ergebnisse: `s.dmg` (Ziel-HP), `s.kill` (Opfer, Killer, Wartezeit, Punkte), `s.spawn` (Position), `s.state` (1 Hz Punkte + Zeit), `s.end`. Gaeste wenden sie nur an (`guest-apply.js`).
+- Gast-Haken (`guest-hooks.js`): ueberschreibt auf der Match-Instanz `applyDamage` (gegen Netz-Spieler -> Meldung statt lokalem Schaden), `kill`, `respawn`, `end` (kommen vom Host); `detach()` loescht sie wieder (Klassenmethoden greifen).
+- Akteure: jeder Netz-Spieler hat `actor.netId` (`'host'`, `'p1'`, ...). Entfernte Spieler = `RemoteAvatar` (`avatar.js`, Bot-Koerper `ai/body.js`, kein KI-Code, eigener Instanz-Renderer ueber `ai/instancing.js`, NICHT in `ai.bots`; in `match.actors`, damit Treffer, Teams und Bot-Ziele ihn kennen). `registry.js` fuehrt netId -> Akteur.
+- Posen: 15 Hz ueber den schnellen Kanal (`s.pose` Gast -> Host, `s.poses` Host -> Gaeste, Feld `[x,y,z,yaw,pitch,vx,vy,vz,hoehe,flags,waffe]`, `protocol.js`), Anzeige 0,1 s verzoegert interpoliert (`interp.js`). Schuesse `s.shot` (zuverlaessig) -> Muendungsfeuer, Ton, Leuchtspur, `shot`-Ereignis fuer das Bot-Gehoer (`fx-remote.js`). Schaden aus Schuessen entsteht nie aus `s.shot`.
+- Teams: der Host weist Gaesten das Team mit weniger Menschen zu (Standard B); Bot-Auffuellung und Teamgroessen folgen in E4. Nicht synchronisiert (spaeter): Bots, Fahrzeuge, Raketen/Granaten als Flugobjekte, Zerstoerung, Wiederbeleben durch Sanitaeter, Eroberung/Frontlinie-Stand.
+- Test: `NODE_PATH=$(npm root -g) node game/tools/sync-test.mjs` (zwei Browser-Kontexte, Sandkasten; dauert ca. 5 Minuten mit SwiftShader).
+
 ## So erweiterst du das Spiel
 **Neue Karte**
 - Ordner `js/maps/<id>/` mit `index.js` (Definition: SIZE, Terrain, Layout, Flaggen, Spawns), Vorbild `maps/jungle-falls/` oder `maps/berlin-hof/`.

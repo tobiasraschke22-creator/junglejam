@@ -189,6 +189,7 @@ function tick(dt) {
     c.rb.update(dt); pm.t();
     c.vehicles.update(dt); pm.t();
     c.match.update(dt); pm.t();
+    c.net?.update(dt);                  // Multiplayer: nur gesetzt, wenn net/sync/attachSync lief (sonst Einzelspiel)
     c.world.update(dt); pm.t();
     c.levolution?.update(dt);
     c.levoEvent?.update(dt);
