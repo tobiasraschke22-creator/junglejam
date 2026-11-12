@@ -34,8 +34,8 @@ const FRONT_PHONE = {
     ['Umsehen', 'Mit dem Finger rechts über den Bildschirm wischen'],
     ['Kämpfen', 'Knöpfe rechts: Feuer, Springen, Ducken, Nachladen, Waffe, Granate, Zielen'],
     ['BENUTZEN', 'Gedrückt halten: Ladung legen, entschärfen, einsteigen'],
-    ['BEFEHLE', 'Angriff, Deckung, Sammeln für deine Trupps'],
-    ['UNTERSTÜTZUNG', 'Artillerie, Rauch, Versorgung rufen'],
+    ['ANGRIFF / DECKUNG / SAMMELN', 'Angriff, Deckung, Sammeln für deine Trupps'],
+    ['ARTILLERIE / RAUCH / VERSORGUNG', 'Artillerie, Rauch, Versorgung rufen'],
     ['KARTE', 'Öffnet die Kommandokarte'],
   ],
 };
