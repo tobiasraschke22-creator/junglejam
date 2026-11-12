@@ -30,6 +30,7 @@ import { readSettings, applyParamsToMenu, settingsQuery } from './app/menu.js';
 import { installTestHooks } from './app/test-hooks.js';
 import { showEnd } from './app/end-screen.js';
 import { damConfig } from './levolution/dam/config.js';
+import { createFlow } from './app/flow.js';
 
 const $ = (id) => document.getElementById(id);
 installErrorBox();
@@ -38,7 +39,22 @@ applyParamsToMenu();
 
 let ctx = null;
 const seenErrors = new Set();
-let running = false;
+const flow = createFlow('menu');   // menu -> loading -> intro -> playing <-> paused -> roundEnd (app/flow.js)
+flow.onEnter('loading', (from) => { if (from !== 'menu') return; $('btn-play').disabled = true; $('loading').classList.remove('hidden'); });
+flow.onEnter('paused', () => {
+  ctx.paused = true;
+  ctx.input.setActive(false);
+  ctx.input.state.fire = false;
+  $('pause').classList.remove('hidden');
+  ctx.events.emit('pause', {});
+});
+flow.onEnter('playing', (from) => {
+  if (from !== 'paused') return;
+  ctx.paused = false;
+  $('pause').classList.add('hidden');
+  ctx.input.setActive(true);
+  ctx.events.emit('resume', {});
+});
 
 $('btn-play').addEventListener('click', () => start(readSettings()));
 $('btn-again').addEventListener('click', () => restartPage(true));
@@ -48,6 +64,7 @@ $('btn-quit').addEventListener('click', () => restartPage(false));
 /** Reload the page (fresh world). sessionStorage carries the autostart flag, because
  *  some hosts (e.g. embedded viewers) do not keep query strings. */
 function restartPage(autostart) {
+  flow.go(autostart ? 'loading' : 'menu', autostart ? 'again' : 'menu');
   try {
     if (params.has(PARAM.autostart)) throw new Error('url carries autostart');
     sessionStorage.setItem(AUTOSTART_KEY, autostart ? '1' : '0');
@@ -67,15 +84,13 @@ if (autostart) start(readSettings());
 
 // ------------------------------------------------------------------ start
 async function start(settings) {
-  if (running) return;
-  running = true;
+  if (!flow.go('loading', 'start')) return;
   writeStored(settings);   // merge: fields this version does not know stay in the save
-  $('btn-play').disabled = true;
-  $('loading').classList.remove('hidden');
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
   const quality = pickQuality(settings.quality, settings.gfx);
   const events = new Events();
+  flow.attach(events);
   // map choice: swap the layout data before the height grid and the world are built
   applyMap(await loadMap(settings.map));
   const grid = buildHeightGrid();
@@ -85,7 +100,7 @@ async function start(settings) {
   ctx = {
     settings, quality, events, grid, physics,
     renderer: r.renderer, scene: r.scene, camera: r.camera, render: r,
-    time: 0, paused: false,
+    time: 0, paused: false, flow,
   };
   if (TEST) installTestHooks(ctx);
 
@@ -118,13 +133,15 @@ async function start(settings) {
   ctx.perfmon = createPerfmon(ctx);
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
-  events.on('matchEnd', (e) => showEnd(ctx, e));
+  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); });
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');
+  flow.go('intro', 'loaded');
   await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
   await ctx.classes.chooseFirst(TEST);
   ctx.match.start();
+  flow.go('playing', 'matchStart');
   ctx.audio.unlock();
 
   $('menu').classList.add('hidden');
@@ -137,11 +154,11 @@ async function start(settings) {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = ctx.input.desktop.locked;
-    if (wasLocked && !locked && !ctx.match.over && !ctx.paused) pause();
+    if (wasLocked && !locked && flow.is('playing') && !ctx.paused) pause();
     wasLocked = locked;
   });
   ctx.renderer.domElement.addEventListener('click', () => {
-    if (!ctx.input.desktop.locked && !ctx.paused && !ctx.match.over) ctx.input.desktop.lock();
+    if (!ctx.input.desktop.locked && !ctx.paused && flow.is('playing')) ctx.input.desktop.lock();
   });
 
   const clock = new THREE.Clock();
@@ -160,7 +177,7 @@ async function start(settings) {
 function tick(dt) {
   const c = ctx, pm = c.perfmon;
   pm.begin(dt);
-  if (c.input.state.pause && !c.match.over) { c.input.endFrame(); if (!c.paused) pause(); }
+  if (c.input.state.pause && flow.is('playing')) { c.input.endFrame(); if (!c.paused) pause(); }
   if (!c.paused) {
     c.time += dt;
     c.player.update(dt, c); pm.t();
@@ -185,18 +202,6 @@ function tick(dt) {
   c.input.endFrame();
 }
 
-function pause() {
-  if (!ctx || ctx.match.over) return;
-  ctx.paused = true;
-  ctx.input.setActive(false);
-  ctx.input.state.fire = false;
-  $('pause').classList.remove('hidden');
-  ctx.events.emit('pause', {});
-}
+function pause() { flow.go('paused', 'pause'); }
 
-function resume() {
-  ctx.paused = false;
-  $('pause').classList.add('hidden');
-  ctx.input.setActive(true);
-  ctx.events.emit('resume', {});
-}
+function resume() { flow.go('playing', 'resume'); }
