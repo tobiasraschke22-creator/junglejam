@@ -28,7 +28,7 @@ export function createOrders(S) {
   }
 
   const endsOnArrival = (o) => !!(S.ctx.match && S.ctx.match.frontline) && !!(o.squad || o.target);   // nur Frontlinie mit Trupp-/Kartenpunkt-Befehl
-  const live = (o, bot) => !(endsOnArrival(o) && bot.orderDone === o) && !(o.kind === 'attack' && o.post && o.postOwner !== bot.team && o.post.owner === bot.team);
+  const live = (o, bot) => !(endsOnArrival(o) && bot.orderDone === o) && !(!!(S.ctx.match && S.ctx.match.frontline) && o.kind === 'attack' && o.post && o.postOwner !== bot.team && o.post.owner === bot.team);
   S.ctx.events.on('matchStart', () => O.reset());
 
   const O = {
