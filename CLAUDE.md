@@ -214,7 +214,7 @@ Festgelegt: Zusammenfinden per Freundes-Code (Raum mit kurzem Code erstellen, Fr
 Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push. Offene Fragen an den Auftraggeber nur bei echter Entscheidung.
 
 ## 17. Bauplan Klassen-Erweiterung (Waffen und Gadgets, erstellt 2026-11-13)
-Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, engineer/Pionier, recon/Aufklärer) 3 zusätzliche Waffen und 3 zusätzliche Gadgets, zusammen 12 + 12. Gadgets werden wie Waffen über Stufen freigeschaltet. Inspiration aus Battlefield und ähnlichen Shootern nur als Konzept: eigene Namen, eigene Werte, eigene Modelle, nichts kopieren. Bestehende Waffen-IDs (rifle, sniper, pistol, rpg, smg, carbine, tank_mg, lmg, shotgun, dmr, pdw, ltr, glauncher, atl, thrown) und Klassenfähigkeiten (Heilpaket, Wiederbeleben, Minen, Markieren, Reparieren) bleiben unverändert; neue IDs dürfen keine bestehende ersetzen. Die Zahlen sind ein erster Vorschlag und werden in E1 festgeschrieben, in E6 ausbalanciert.
+Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, engineer/Pionier, recon/Aufklärer) 3 zusätzliche Waffen und 3 zusätzliche Gadgets (Pionier mit Stinger 4 Waffen), zusammen 13 Waffen (12 + Stinger der Frontlinie) + 12 Gadgets. Gadgets werden wie Waffen über Stufen freigeschaltet. Inspiration aus Battlefield und ähnlichen Shootern nur als Konzept: eigene Namen, eigene Werte, eigene Modelle, nichts kopieren. Bestehende Waffen-IDs (rifle, sniper, pistol, rpg, smg, carbine, tank_mg, lmg, shotgun, dmr, pdw, ltr, glauncher, atl, thrown) und Klassenfähigkeiten (Heilpaket, Wiederbeleben, Minen, Markieren, Reparieren) bleiben unverändert; neue IDs dürfen keine bestehende ersetzen. Die Zahlen sind ein erster Vorschlag und werden in E1 festgeschrieben, in E6 ausbalanciert.
 
 ### 17.1 Vorschlag Waffen (Stufe = Freischaltstufe 1–8 aus `progress.js`)
 | Klasse | ID | Name | Rolle | Reichweite | Feuerrate | Stufe |
@@ -258,10 +258,10 @@ Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, enginee
 - Netz: Gadgets zunächst nur lokal (Host-Autorität später als eigene Etappe); im Netz-Spiel sind die neuen Gadgets bis dahin gesperrt, damit nichts auseinanderläuft.
 
 ### 17.4 Etappen
-- [ ] E1 Konzept-Tabelle (Name, ID, Werte, Stufe) als Datendatei `game/js/classes/gadgets/data.js` plus Waffenwerte-Entwurf, 12 Waffen + 12 Gadgets, gegen bestehende IDs geprüft [sonnet-gruendlich]
+- [x] E1 Konzept-Tabelle (Name, ID, Werte, Stufe) als Datendatei `game/js/classes/gadgets/data.js` plus Waffenwerte `weapons-data.js`, 13 Waffen + 12 Gadgets, gegen bestehende IDs geprüft [sonnet-gruendlich] – fertig: `data.js` (81 Zeilen: `GADGETS` 12 Gadgets mit Klasse, Name, Stufe, Abklingzeit, Rolle + Wirkungswerte, `GADGETS_BY_CLASS`, `RESERVED` bestehende IDs, re-exportiert die Waffen) und `weapons-data.js` (103 Zeilen: `WEAPONS_NEW` 13 Waffen im config.js-Format + `meta` {cls, loadoutSlot, level, eff, role, modes}, `WEAPONS_NEW_BY_CLASS`); Regel falloffStart ≈ 0,6 × eff, range ≈ 1,8 × eff; Pionier hat kein Gadget vor Stufe 2 (turret); alle Gadgets `netLocked`; keine ID-Kollision (Gadget `smoke` nutzt nur den Rauch der Frontlinie-Unterstützung, eigener Namensraum); Import-Test + node --check OK; E4/E5 übernehmen die Daten (config.js, unlocks.js CHOICES)
 - [ ] E2 Gadget-System: Registry, Auslösen per Taste/Touch, Abklingzeit, HUD-Anzeige, Stufen-Sperre über progress.js [sonnet-gruendlich]
 - [ ] E3 Gadgets je Klasse umsetzen (12) mit Bot-Regeln soweit sinnvoll [sonnet-gruendlich]
-- [ ] E4 Waffen-Werte und Modelle (12, inkl. stinger (Frontlinie), kompakt, Modelle wiederverwenden wo sinnvoll) [sonnet-gruendlich]
+- [ ] E4 Waffen-Werte und Modelle (13, inkl. stinger (Frontlinie), kompakt, Modelle wiederverwenden wo sinnvoll) [sonnet-gruendlich]
 - [ ] E5 Loadout-Menü zeigt neue Einträge und Stufen, alte Speicherstände bleiben gültig [sonnet-standard]
 - [ ] E6 Balancing-Test: smoke je Klasse, Bot-Verhalten nutzt Gadgets sinnvoll oder bleibt ohne; Zahlen melden [sonnet-standard]
 - [ ] E7 Prüfer nach jedem Schritt, Funde sofort beheben [sonnet-pruefer]
