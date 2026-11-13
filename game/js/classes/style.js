@@ -43,6 +43,7 @@ export const CSS = `
   background: rgba(8, 14, 10, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; font-family: system-ui, sans-serif; }
 #cls-chip.on { display: flex; }
 #cls-chip svg { width: 20px; height: 20px; color: #ffd45e; flex: none; }
+@media (orientation: portrait) { #cls-chip { left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); transform: translateX(-50%); } .h-map { top: calc(var(--st) + 104px); } }
 .cc-n { font-weight: 900; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
 .cc-a { font-weight: 700; font-size: 9.5px; color: rgba(255, 255, 255, 0.75); }
 .cc-a.ready { color: #7be39b; }
