@@ -267,3 +267,4 @@ Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, enginee
 - [ ] E7 Prüfer nach jedem Schritt, Funde sofort beheben [sonnet-pruefer]
 - [ ] E8 Handy-Ansicht prüfen (390×844, Hoch- und Querformat): Gadget-Knopf, HUD, Loadout-Menü [sonnet-pruefer]
 Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push.
+- Vermerk (2026-11-13): Waffen- und Gadget-Auswahl wanderte in die Klassenwahl (`classes/loadout-ui.js`, in `classes/ui.js` eingebunden; Handy: Karten 2 Spalten, Knopf EINSATZ klebt unten); Options-Tab "Ausrüstung" ist nur noch ein Verweis. Speicher unverändert.

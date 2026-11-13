@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CLASSES, CLASS_ORDER } from './defs.js';
 import { CSS } from './style.js';
+import { createLoadoutPanel, LOADOUT_CSS } from './loadout-ui.js';
 
 const _v = new THREE.Vector3();
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -9,7 +10,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 export function createClassUI(K) {
   const ctx = K.ctx;
   const style = document.createElement('style');
-  style.textContent = CSS;
+  style.textContent = CSS + LOADOUT_CSS;
   document.head.appendChild(style);
 
   // ------------------------------------------------------------ start screen
@@ -25,6 +26,8 @@ export function createClassUI(K) {
     cards.appendChild(b); cardEls[id] = b;
   }
   start.appendChild(cards);
+  const loadout = createLoadoutPanel();
+  start.appendChild(loadout.root);
   const go = el('button', null, 'EINSATZ'); go.id = 'cls-go'; go.type = 'button';
   start.appendChild(go);
 
@@ -60,6 +63,7 @@ export function createClassUI(K) {
 
   function select(id) {
     K.setPending(id);
+    loadout.show(id);
     for (const k of CLASS_ORDER) { cardEls[k].classList.toggle('sel', k === id); dEls[k].classList.toggle('sel', k === id); }
   }
   select(K.pending);
