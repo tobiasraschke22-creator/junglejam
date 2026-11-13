@@ -69,6 +69,8 @@ try {
     await P.waitForFunction(() => window.__game && window.__game.net && window.__game.net.active && window.__game.player && window.__game.player.alive, null, { timeout: 240000 })
       .then(() => check(n + ': im Spiel, Netz aktiv', true), (e) => check(n + ': im Spiel, Netz aktiv', false, e.message));
   }
+  await B.waitForFunction(() => window.__game && window.__game.net && window.__game.net.avatars.length === 5, null, { timeout: 60000 })
+    .then(() => check('Gast: 5 Avatare empfangen', true), (e) => check('Gast: 5 Avatare empfangen', false, e.message));
   const info = await Promise.all([A, B].map((P) => P.evaluate(() => ({ mode: __game.settings.mode, map: __game.settings.map, ts: __game.settings.teamSize, role: __game.net.role, team: __game.player.team, avatars: __game.net.avatars.length, bots: __game.ai.bots.length }))));
   check('Gleicher Modus/Karte/Teamgröße', info[0].mode === info[1].mode && info[0].map === info[1].map && info[0].ts === info[1].ts && info[0].mode === 'conquest' && info[0].map === 'quick', JSON.stringify(info));
   check('Rollen und Avatare', info[0].role === 'host' && info[1].role === 'guest' && info[0].avatars === 1 && info[1].avatars === 1 + info[0].bots);
