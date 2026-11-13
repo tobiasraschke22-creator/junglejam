@@ -61,7 +61,7 @@ try {
 
   // ---- Tickets laufen vom Host zum Gast
   await H.evaluate(() => { const c = window.__game.match.conquest; c.tickets.A = 150; c.tickets.B = 177; });
-  await sleep(1500);
+  await G.waitForFunction(() => { const t = window.__game.match.conquest.tickets; return t.A === 150 && t.B === 177; }, null, { timeout: 15000 }).catch(() => {});
   const tk = await G.evaluate(() => ({ ...window.__game.match.conquest.tickets }));
   check('Tickets beim Gast gleich wie beim Host', tk.A === 150 && tk.B === 177, JSON.stringify(tk));
 

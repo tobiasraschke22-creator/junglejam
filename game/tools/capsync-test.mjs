@@ -56,7 +56,7 @@ try {
   const got = await H.evaluate(() => { const g = window.__game; return g.gameplay.capture.pickUp(g.ai.bots.find((b) => b.netId === 'b0')); });
   check('Host: Gefangener aufgenommen', got === true);
   await H.evaluate(() => { const p = window.__game.player; p.position.x += 12; p.position.y = window.__game.physics.heightAt(p.position.x, p.position.z) + 0.1; });
-  await sleep(1800);
+  await G.waitForFunction(() => { const g = window.__game, a = g.net.S.reg.get('b0'), h = g.net.S.reg.get('host'); return a && h && !a.alive && Math.hypot(a.position.x - h.position.x, a.position.z - h.position.z) < 3; }, null, { timeout: 15000 }).catch(() => {});
   const near = await G.evaluate(async () => {
     const g = window.__game, a = g.net.S.reg.get('b0'), h = g.net.S.reg.get('host');
     return { alive: a.alive, vis: a.mesh.visible, d: Math.hypot(a.position.x - h.position.x, a.position.z - h.position.z), host: [h.position.x, h.position.z] };
@@ -90,7 +90,11 @@ try {
   const ok = await G.waitForFunction(({ x, z }) => { const a = window.__game.net.S.reg.get('b0'); return !a.alive && Math.hypot(a.position.x - x, a.position.z - z) < 2; }, hb, { timeout: 15000 }).then(() => true, () => false);
   check('Ablegen: Gefangener bleibt beim Gast an der Host-Position liegen', ok, JSON.stringify(hb));
   await G.evaluate(() => window.__game.net.detach());
-  check('Gast: Capture-Haken entfernt', await G.evaluate(() => !Object.prototype.hasOwnProperty.call(window.__game.gameplay.capture, 'update')));
+  const restored = await G.evaluate(() => {
+    const g = window.__game, c = g.gameplay.capture;
+    try { c.update(0.016); return typeof c.update === 'function' && typeof c.pickUp === 'function' && typeof g.gameplay.update === 'function' ? (g.gameplay.update(0.016), true) : false; } catch (e) { return String(e); }
+  });
+  check('Gast: Capture-Haken wiederhergestellt (update/pickUp Funktionen, Aufruf ohne Fehler)', restored === true, String(restored));
   await H.evaluate(() => window.__game.net.detach());
   for (const c of opened.splice(0)) await c.close();
 

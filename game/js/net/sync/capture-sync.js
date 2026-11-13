@@ -47,6 +47,7 @@ export function createCaptureGuest(S) {
   if (!C) return null;
   const { ctx, reg } = S;
   const ui = ctx.gameplay.ui;
+  const origUpdate = C.update, origPickUp = C.pickUp;
   C.update = () => {};                    // der Host entscheidet allein ueber Aufnehmen, Tragen und Abliefern
   C.pickUp = () => false;
   let last = 0, cur = null, target = null, snap = false;
@@ -78,6 +79,6 @@ export function createCaptureGuest(S) {
       cur.position.set(x + (num(target[0]) - x) * k, y + (num(target[1]) - y) * k, z + (num(target[2]) - z) * k);
       cur.yaw = num(target[3]);
     },
-    dispose() { delete C.update; delete C.pickUp; cur = target = null; },
+    dispose() { C.update = origUpdate; C.pickUp = origPickUp; cur = target = null; },
   };
 }
