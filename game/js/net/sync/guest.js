@@ -4,12 +4,14 @@ import { playRemoteShot, shotMessage } from './fx-remote.js';
 import { createPoseTimer, localPose } from './poses.js';
 import { installGuestHooks } from './guest-hooks.js';
 import { createConquestGuest } from './conquest-sync.js';
+import { createFrontlineGuest } from './frontline-sync.js';
 import { applyDmg, applyKill, applySpawn, applyState, applyEnd, applyScore } from './guest-apply.js';
 
 export function createGuest(S) {
   const { ctx, reg } = S;
   let removeHooks = null;
   const cq = createConquestGuest(S);   // Eroberung: Stand vom Host anzeigen (conquest-sync.js), sonst null
+  const fl = createFrontlineGuest(S);  // Frontlinie: Stand, Trupps, Befehle vom Host, eigene Befehle an den Host (frontline-sync.js)
 
   const addRoster = (e) => {
     if (!e || e.id === S.me || !e.id) return;
@@ -51,6 +53,7 @@ export function createGuest(S) {
       case MSG.spawn: applySpawn(S, msg); break;
       case MSG.state: applyState(S, msg); break;
       case MSG.conq: if (cq) cq.apply(msg); break;
+      case MSG.fl: case MSG.fle: case MSG.fls: case MSG.flo: case MSG.flr: if (fl) fl.onMessage(msg); break;
       case MSG.end: applyEnd(S, msg); break;
       case MSG.bye: S.detach(); break;
       default: break;
@@ -70,6 +73,6 @@ export function createGuest(S) {
     onMessage,
     onPeer() {},
     update(dt) { poseTick(dt); if (cq) cq.update(dt); },
-    dispose() { if (removeHooks) { removeHooks(); removeHooks = null; } if (cq) cq.dispose(); },
+    dispose() { if (removeHooks) { removeHooks(); removeHooks = null; } if (cq) cq.dispose(); if (fl) fl.dispose(); },
   };
 }

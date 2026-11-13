@@ -3,7 +3,7 @@
 // (Benutzen-Taste halten, armTime), danach läuft der Zünder (fuse). Verteidiger im Radius entschärfen (Benutzen-Taste
 // halten, defuseTime); solange jemand entschärft, steht der Zünder still. Sprengung: Granatenschaden (Bauwerke ×2) und
 // pointsDetonate für die Angreifer; Entschärfung: pointsDefuse für die Verteidiger. Danach pauseAfter Sekunden Ruhe.
-// Spieler müssen die Benutzen-Taste halten; Bots zählen, solange sie im Radius stehen (ai/objective.js schickt sie hin).
+// Spieler (auch Netz-Gäste) müssen die Benutzen-Taste halten; Bots zählen, solange sie im Radius stehen (ai/objective.js schickt sie hin).
 import * as THREE from 'three';
 import { FRONTLINE } from './frontline-rules.js';
 import { GRENADE } from '../config.js';
@@ -27,7 +27,7 @@ export function createSabotage(fl) {
     return a.alive && !a.vehicle && Math.hypot(a.position.x - S.x, a.position.z - S.z) <= R.radius && Math.abs(a.position.y - S.y) <= 2.5;
   }
   /** Spieler müssen die Benutzen-Taste halten, Bots zählen allein durchs Dastehen. */
-  const acting = (a) => (a === ctx.player ? !!ctx.input?.state.useHeld : true);
+  const acting = (a) => (a === ctx.player ? !!ctx.input?.state.useHeld : a.netUse ?? true);   // netUse: Taste eines Netz-Gastes (net/sync/frontline-orders.js)
 
   function create() {
     const posts = fl.posts.filter((p) => p.owner);

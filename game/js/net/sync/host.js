@@ -7,6 +7,7 @@ import { createPoseTimer, broadcastPoses } from './poses.js';
 import { rosterEntry } from './roster.js';
 import { createBotSync, isNetBot } from './bots-host.js';
 import { createConquestHost } from './conquest-sync.js';
+import { createFrontlineHost } from './frontline-sync.js';
 
 const MAX_SHOTS_PER_S = 20;   // Schuss-Meldungen pro Gast und Sekunde
 
@@ -20,6 +21,7 @@ export function createHost(S) {
   S.botSync = bots;
   const cq = createConquestHost(S);   // Eroberung: Flaggen + Tickets verteilen (conquest-sync.js), sonst null
   S.cqHost = cq;
+  const fl = createFrontlineHost(S);   // Frontlinie: Stand, Ereignisse, Trupps, Befehle der Gaeste (frontline-sync.js), sonst null
   const guests = new Map();      // peerId -> { avatar, rateT, rateN, shotT, shotN }
   let guestNo = 0, stateT = 0;
 
@@ -46,6 +48,7 @@ export function createHost(S) {
     const roster = [rosterEntry(ctx.player, 'Host'), ...reg.avatars.filter((a) => a !== g.avatar).map((a) => rosterEntry(a)), ...bots.roster()];
     S.send(peerId, { t: MSG.welcome, you: peerId, team: g.avatar.team, name: g.avatar.name, roster, s: { ...match.score }, tl: match.timeLeft });
     if (cq) cq.snapshotTo(peerId);
+    if (fl) fl.snapshotTo(peerId);
     if (!g.avatar.alive) match.respawn(g.avatar);      // 'spawn'-Ereignis verteilt die Startposition
   }
 
@@ -71,6 +74,7 @@ export function createHost(S) {
         if (playRemoteShot(ctx, g.avatar, msg)) S.bcast({ t: MSG.shot, ...msg }, undefined, peerId);
         break;
       case MSG.hit: if (g) applyClaim(S, peerId, msg, g); break;
+      case MSG.flc: case MSG.flu: if (g && fl) fl.onGuest(msg, g.avatar, peerId); break;
       case MSG.bye: removeGuest(peerId); break;
       default: break;
     }
@@ -117,9 +121,10 @@ export function createHost(S) {
     update(dt) {
       poseTick(dt);
       if (cq) cq.update(dt);
+      if (fl) fl.update(dt);
       stateT += dt;
       if (stateT >= RATE.state) { stateT = 0; S.bcast({ t: MSG.state, s: { ...match.score }, tl: Math.round(match.timeLeft * 10) / 10 }); }
     },
-    dispose() { room.off('peerleave', onLeave); guests.clear(); bots.dispose(); S.botSync = null; S.cqHost = null; },
+    dispose() { if (fl) fl.dispose(); room.off('peerleave', onLeave); guests.clear(); bots.dispose(); S.botSync = null; S.cqHost = null; },
   };
 }

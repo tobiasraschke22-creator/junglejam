@@ -76,7 +76,7 @@ export function createCommand(fl) {
       const O = orders(), t = fl.match.time;
       for (const team of ['A', 'B']) {
         const c = fl.squads.commanderOf(team);
-        if (!c || c.isPlayer || !O || t < next[team]) continue;
+        if (!c || c.isPlayer || c.isRemote || !O || t < next[team]) continue;   // isRemote: Netz-Mensch (Gast) oder Gast-Ansicht (net/sync/frontline-orders.js)
         next[team] = t + R.orderCooldown;
         botOrders(team, c, O);
         botSupport(fl, team, c);

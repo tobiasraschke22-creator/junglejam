@@ -18,6 +18,13 @@ export const MSG = {
   state: 's.state',   // Host -> Gaeste (1 Hz): { s:{A,B}, tl }
   end: 's.end',       // Host -> Gaeste: { winner, s:{A,B}, tk:[A,B] (Eroberung) }
   conq: 's.conq',     // Host -> Gaeste (Eroberung): { q (Zaehler), f:[[besitzer 0/1/2, fortschritt, umkaempft, anzahlA, anzahlB]...], tk:[A,B] }
+  fl: 's.fl',         // Host -> Gaeste (Frontlinie): { q, p:[[besitzer, fortschritt, umkaempft, nA, nB, spawn, postenWeg, postenSteht]...], sb (Sprengziel|0), sl:[A,B] (Unterstuetzung in s), cm:[idA,idB] (Kommandanten) }
+  fle: 's.fle',       // Host -> Gaeste: Frontlinie-Ereignis { e (Name), p (Stuetzpunkt-Index), tm, ... }
+  fls: 's.fls',       // Host -> Gaeste: Trupps { A:[[netId...]...], B:[...] }
+  flo: 's.flo',       // Host -> Gaeste: gueltige Befehle { l:[[team, trupp|'', art, x|null, z|null, rest s, stuetzpunkt]...] }
+  flc: 's.flc',       // Gast -> Host: Kommandanten-Befehl { c:'order'|'map'|'cancel'|'sup', k (Art), pt:[x,y,z]|null, sq (Trupp) }
+  flu: 's.flu',       // Gast -> Host: Benutzen-Taste gehalten { h: 0|1 } (Sprengziel legen / entschaerfen)
+  flr: 's.flr',       // Host -> Gast: abgelehnter Befehl { m (Text) }
   bye: 's.bye',       // beide Richtungen: Synchronisation beendet (Verbindung bleibt offen)
 };
 
