@@ -54,7 +54,7 @@ export const WEAPONS_NEW = {
   },
   mortar_l: {
     name: 'Mörserchen', slot: 4, auto: false, damage: 95, headMul: 1, rpm: 20, projectile: true, arc: true,
-    mag: 2, reserve: 8, reload: 4.0, range: 216, falloffStart: 216, sound: 'rpg', model: 'rifle',
+    mag: 2, reserve: 8, reload: 4.0, range: 138, falloffStart: 138, sound: 'rpg', model: 'rifle',
     spread: 0.01, spreadMove: 0.03, spreadAim: 0.004, recoil: 0.05, aimFov: 50,
     speed: 44, gravity: 14, blastRadius: 6, structureDamage: 300, crater: 0.6, scale: 0.6,
     meta: { cls: 'engineer', loadoutSlot: 1, level: 5, eff: 120, role: 'Granatwerfer für Bogenschuss auf Stellungen, Flächenschaden' },

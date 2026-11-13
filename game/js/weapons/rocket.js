@@ -42,7 +42,23 @@ export function createRockets(ctx, fx, materials, explode) {
     r.mesh.visible = false;
     const W = r.W;
     if (W.heliMul) heliHit(r, point);
-    explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 160, lift: 1.8, shake: 1.5, weapon: r.id });
+    const undo = W.vehicleMul != null && W.vehicleMul !== 1 ? scaleVehicleDamage(W.vehicleMul) : null;
+    try {
+      explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 160, lift: 1.8, shake: 1.5, weapon: r.id });
+    } finally { if (undo) undo(); }
+  }
+
+  /** Scale the blast damage that ground vehicles (tank, jeep; not helicopters) take for the duration of one explosion. */
+  function scaleVehicleDamage(mul) {
+    const list = ctx.vehicles && ctx.vehicles.list, saved = [];
+    if (!list) return null;
+    for (const v of list) {
+      if (!v || v.isHeli || typeof v.takeDamage !== 'function') continue;
+      const orig = v.takeDamage;
+      saved.push([v, orig]);
+      v.takeDamage = function (amount, ...rest) { return orig.call(v, amount * mul, ...rest); };
+    }
+    return () => { for (const [v, orig] of saved) v.takeDamage = orig; };
   }
 
   /** Extra damage of anti-air rockets (`heliMul`) to enemy helicopters inside the blast. */
