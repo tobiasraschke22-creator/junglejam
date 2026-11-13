@@ -46,6 +46,8 @@ try {
   check('Gast: eigene Gefangennahme-Logik abgeschaltet', await G.evaluate(() => { const c = window.__game.gameplay.capture; return !!c && Object.prototype.hasOwnProperty.call(c, 'update'); }));
   await G.waitForFunction(() => { const r = window.__game.net.S.reg.get("b0"); return !!r && r.isRemote; }, null, { timeout: 30000 });
   const hteam = await H.evaluate(() => window.__game.player.team);
+  await H.evaluate(() => { const g = window.__game, bot = g.ai.bots.find((b) => b.netId === 'b0'); if (!bot.alive) g.match.respawn(bot); });
+  await G.waitForFunction(() => window.__game.net.S.reg.get('b0').alive, null, { timeout: 15000 });
   await H.evaluate(() => {
     const g = window.__game, bot = g.ai.bots.find((b) => b.netId === 'b0');
     g.match.kill(bot, g.player, { weapon: 'rifle' });
@@ -78,16 +80,15 @@ try {
     const g = window.__game, bot = g.ai.bots.find((b) => b.netId === 'b0');
     if (!bot.alive) g.match.respawn(bot);
   });
-  await sleep(500);
+  await G.waitForFunction(() => window.__game.net.S.reg.get('b0').alive, null, { timeout: 15000 });
   await H.evaluate(() => { const g = window.__game, bot = g.ai.bots.find((b) => b.netId === 'b0'); g.match.kill(bot, g.player, { weapon: 'rifle' }); });
   await G.waitForFunction(() => !window.__game.net.S.reg.get('b0').alive, null, { timeout: 10000 });
-  await H.evaluate(() => { const g = window.__game; g.gameplay.capture.pickUp(g.ai.bots.find((b) => b.netId === 'b0')); });
-  await sleep(700);
+  await H.evaluate(() => { const g = window.__game, p = g.player; p.position.z += 40 * (p.position.z < 0 ? 1 : -1); p.position.y = g.physics.heightAt(p.position.x, p.position.z) + 0.1; g.gameplay.capture.pickUp(g.ai.bots.find((x) => x.netId === 'b0')); });
+  await G.waitForFunction(() => { const g = window.__game, a = g.net.S.reg.get('b0'), h = g.net.S.reg.get('host'); return Math.hypot(a.position.x - h.position.x, a.position.z - h.position.z) < 3; }, null, { timeout: 15000 });
   await H.evaluate(() => window.__game.gameplay.capture.drop('x'));
-  await sleep(900);
-  const dropped = await G.evaluate(() => { const g = window.__game, a = g.net.S.reg.get('b0'); return { alive: a.alive, x: a.position.x, z: a.position.z }; });
   const hb = await H.evaluate(() => { const b = window.__game.ai.bots.find((x) => x.netId === 'b0'); return { x: b.position.x, z: b.position.z }; });
-  check('Ablegen: Gefangener bleibt beim Gast an der Host-Position liegen', !dropped.alive && Math.hypot(dropped.x - hb.x, dropped.z - hb.z) < 2, JSON.stringify({ dropped, hb }));
+  const ok = await G.waitForFunction(({ x, z }) => { const a = window.__game.net.S.reg.get('b0'); return !a.alive && Math.hypot(a.position.x - x, a.position.z - z) < 2; }, hb, { timeout: 15000 }).then(() => true, () => false);
+  check('Ablegen: Gefangener bleibt beim Gast an der Host-Position liegen', ok, JSON.stringify(hb));
   await G.evaluate(() => window.__game.net.detach());
   check('Gast: Capture-Haken entfernt', await G.evaluate(() => !Object.prototype.hasOwnProperty.call(window.__game.gameplay.capture, 'update')));
   await H.evaluate(() => window.__game.net.detach());
