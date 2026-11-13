@@ -89,9 +89,8 @@ export function hurtTarget(t, dmg, by) {
 function onShot({ shooter, weapon, origin, dir }) {
   const ctx = S.ctx, w = WEAPONS[weapon];
   if (!shooter || !w || w.projectile || !origin || !dir) return;
-  for (let i = targets.length - 1; i >= 0; i--) {
-    const t = targets[i];
-    if (t.dead || t.team === shooter.team) continue;
+  for (const t of targets.slice()) {
+    if (!t || t.dead || t.team === shooter.team) continue;
     _t.subVectors(t.pos, origin);
     const proj = _t.dot(dir);
     if (proj < 0 || proj > w.range) continue;
@@ -104,9 +103,8 @@ function onShot({ shooter, weapon, origin, dir }) {
 }
 function onExplosion({ position, radius, owner, structure }) {
   if (!owner) return;
-  for (let i = targets.length - 1; i >= 0; i--) {
-    const t = targets[i];
-    if (t.dead || t.team === owner.team) continue;
+  for (const t of targets.slice()) {
+    if (!t || t.dead || t.team === owner.team) continue;
     const d = t.pos.distanceTo(position), reach = radius + t.r;
     if (d < reach) hurtTarget(t, Math.max(40, (structure || 200) * 0.5) * (1 - d / reach), owner);
   }

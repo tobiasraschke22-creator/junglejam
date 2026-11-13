@@ -27,14 +27,19 @@ registerUse('beacon', (ctx, actor, def) => {
 });
 
 /** Spawn hook (core/match.js respawn): { x, z } next to the team's beacon, or null (use the normal spawn). */
+const recent = [];
 export function beaconSpawn(ctx, team) {
   const b = list.find((x) => x.team === team);
   if (!b || Math.random() > SHARE) return null;
   const def = GADGETS.beacon, ph = ctx.physics;
   if (ctx.match.actors.some((o) => o.alive && o.team !== team && Math.hypot(o.position.x - b.pos.x, o.position.z - b.pos.z) < def.minSpawnDistance)) return null;
+  const now = ctx.time;
+  while (recent.length && now - recent[0].t > 1) recent.shift();
   for (let i = 0; i < 10; i++) {
     const a = Math.random() * 6.283, r = 1.8 + Math.random() * 2.2, x = b.pos.x + Math.cos(a) * r, z = b.pos.z + Math.sin(a) * r, y = ph.heightAt(x, z);
     if (y < -0.8 || ph.overlapSphere(x, y + 0.9, z, 0.7).length) continue;
+    if (recent.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
+    recent.push({ x, z, t: now });
     return { x, z };
   }
   return null;
