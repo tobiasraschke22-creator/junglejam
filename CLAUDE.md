@@ -228,6 +228,7 @@ Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, enginee
 | engineer | `drum` | Trommel | Karabiner mit Trommelmagazin, Dauerfeuer gegen Fahrzeuge schwach | 60 m | ca. 500/min | 2 |
 | engineer | `mortar_l` | Mörserchen | Granatwerfer für Bogenschuss auf Stellungen, Flächenschaden | 120 m | ca. 20/min | 5 |
 | engineer | `cutter` | Schneider | Schweißbrenner-Nahwaffe, stark gegen Fahrzeuge und Gerüste, repariert auch | 4 m | Dauerstrahl | 7 |
+| engineer | `stinger` | Stinger | Flugabwehr Frontlinie: Lenkrakete mit Zielsuche auf Helikopter (Aufschaltzeit ca. 1,5 s), hohe Wirkung gegen Helikopter, gering gegen Boden-Fahrzeuge, nur Modus Frontlinie, 2 Schuss, Nachladen per Reparieren-Ablauf bei Versorgung | ca. 400 m | 2 Schuss | 5 |
 | recon | `bolt` | Hirsch | Repetierer, ein Schuss tödlich auf Brust und Kopf | 220 m | ca. 45/min | 2 |
 | recon | `silencer_dmr` | Schleicher | halbautomatisches Präzisionsgewehr mit eingebautem Dämpfer, schwach hörbar | 140 m | ca. 200/min | 4 |
 | recon | `revolver` | Sechser | schwere Faustfeuerwaffe, Zweitwaffe mit hoher Wucht | 45 m | ca. 150/min | 6 |
@@ -260,7 +261,7 @@ Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, enginee
 - [ ] E1 Konzept-Tabelle (Name, ID, Werte, Stufe) als Datendatei `game/js/classes/gadgets/data.js` plus Waffenwerte-Entwurf, 12 Waffen + 12 Gadgets, gegen bestehende IDs geprüft [sonnet-gruendlich]
 - [ ] E2 Gadget-System: Registry, Auslösen per Taste/Touch, Abklingzeit, HUD-Anzeige, Stufen-Sperre über progress.js [sonnet-gruendlich]
 - [ ] E3 Gadgets je Klasse umsetzen (12) mit Bot-Regeln soweit sinnvoll [sonnet-gruendlich]
-- [ ] E4 Waffen-Werte und Modelle (12, kompakt, Modelle wiederverwenden wo sinnvoll) [sonnet-gruendlich]
+- [ ] E4 Waffen-Werte und Modelle (12, inkl. stinger (Frontlinie), kompakt, Modelle wiederverwenden wo sinnvoll) [sonnet-gruendlich]
 - [ ] E5 Loadout-Menü zeigt neue Einträge und Stufen, alte Speicherstände bleiben gültig [sonnet-standard]
 - [ ] E6 Balancing-Test: smoke je Klasse, Bot-Verhalten nutzt Gadgets sinnvoll oder bleibt ohne; Zahlen melden [sonnet-standard]
 - [ ] E7 Prüfer nach jedem Schritt, Funde sofort beheben [sonnet-pruefer]
