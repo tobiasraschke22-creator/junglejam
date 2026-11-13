@@ -28,11 +28,25 @@ function freshCode(rooms, rnd) {
 
 /**
  * createHub(limits, rnd): verwaltet Räume. Verbindungen sind Objekte mit send(text), getBuffered() (Bytes), close().
- * limits: { maxRooms, maxGuests, maxRoomsPerIp, fastDropBytes, rateHost, rateGuest, maxFrame, idleMs }
+ * limits: { maxRooms, maxGuests, maxRoomsPerIp, fastDropBytes, rateHost, rateGuest, maxFrame, idleMs,
+ *            joinFailMax (Fehlversuche je Fenster), joinFailWindowMs, joinBanMs }
  */
 export function createHub(limits, rnd = Math.random) {
   const rooms = new Map();   // Code -> { code, host, guests: Map id -> client, next, last, ip }
   const stats = { frames: 0, dropped: 0, refused: 0 };
+  const fails = new Map();   // IP -> { n, start, until }: Fehlversuche beim Beitreten je Adresse (nicht je Verbindung)
+  const FAILS_MAX_IPS = 5000;
+  const failMax = limits.joinFailMax || 20, failWin = limits.joinFailWindowMs || 60000, failBan = limits.joinBanMs || 60000;
+
+  const banned = (ip, now = Date.now()) => (fails.get(ip)?.until || 0) > now;
+  function noteFail(ip, now = Date.now()) {
+    let f = fails.get(ip);
+    if (!f || (!(f.until > now) && (f.until || now - f.start > failWin))) {
+      if (!f && fails.size >= FAILS_MAX_IPS) return;   // Speicherschutz: bei Überlauf nicht weiter mitzählen
+      f = { n: 0, start: now, until: 0 }; fails.set(ip, f);
+    }
+    if (++f.n >= failMax) f.until = now + failBan;
+  }
 
   const ctl = (c, obj) => c.conn.send(JSON.stringify(obj));
   const touch = (r) => { r.last = Date.now(); };
@@ -60,9 +74,11 @@ export function createHub(limits, rnd = Math.random) {
 
   function onJoin(c, m) {
     if (c.room) return ctl(c, { t: 'err', c: 'busy' });
+    // Gleiche Antwort für gesperrt / unbekannter Code / voller Raum: aus der Antwort ist kein Code ablesbar.
+    const refuse = () => { stats.refused++; noteFail(c.ip); return ctl(c, { t: 'err', c: 'no-room' }); };
+    if (banned(c.ip)) { stats.refused++; return ctl(c, { t: 'err', c: 'no-room' }); }
     const r = rooms.get(normalizeCode(m.code));
-    if (!r) { stats.refused++; return ctl(c, { t: 'err', c: 'no-room' }); }
-    if (r.guests.size >= limits.maxGuests) { stats.refused++; return ctl(c, { t: 'err', c: 'room-full' }); }
+    if (!r || r.guests.size >= limits.maxGuests) return refuse();
     c.id = 'p' + r.next++; c.room = r; c.role = 'guest';
     r.guests.set(c.id, c);
     touch(r);
@@ -111,7 +127,7 @@ export function createHub(limits, rnd = Math.random) {
   }
 
   return {
-    rooms, stats,
+    rooms, stats, fails,
     /** Neue Verbindung anmelden. Gibt das Verbindungsobjekt zurück, das message/close braucht. */
     connect(conn, ip = '?') {
       return { conn, ip, room: null, role: null, id: null, tokens: limits.rateGuest, stamp: Date.now() };
@@ -138,6 +154,7 @@ export function createHub(limits, rnd = Math.random) {
     /** Räume ohne Verkehr schließen (Aufräumen). */
     sweep(now = Date.now()) {
       for (const r of [...rooms.values()]) if (now - r.last > limits.idleMs) closeRoom(r, 'idle');
+      for (const [ip, f] of fails) if (f.until <= now && now - f.start > failWin) fails.delete(ip);
     },
     closeAll(why = 'server-stop') { for (const r of [...rooms.values()]) closeRoom(r, why); },
   };

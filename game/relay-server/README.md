@@ -57,11 +57,16 @@ Im Spiel: **Mehrspieler -> Verbindung -> Eigener Server (Adresse eingeben)**, Ad
 | `HOST` | 0.0.0.0 | Adresse, auf der gelauscht wird (hinter einem Proxy: 127.0.0.1) |
 | `MAX_ROOMS` | 200 | Räume gleichzeitig |
 | `MAX_GUESTS` | 63 | Gäste je Raum (plus Gastgeber) |
-| `MAX_ROOMS_PER_IP` | 3 | Räume je Gastgeber-Adresse (hinter einem Proxy zählt `X-Forwarded-For`) |
+| `MAX_ROOMS_PER_IP` | 3 | Räume je Gastgeber-Adresse (hinter einem Proxy nur mit `TRUST_PROXY`, sonst zählt die Proxy-Adresse) |
 | `MAX_FRAME` | 65536 | größte Nachricht in Zeichen |
 | `RATE_HOST` / `RATE_GUEST` | 4000 / 300 | Nachrichten pro Sekunde und Verbindung, dauerhaft darüber = getrennt |
 | `IDLE_MIN` | 120 | Raum ohne jede Spielnachricht wird nach so vielen Minuten geschlossen |
 | `ALLOWED_ORIGINS` | leer (alle) | kommagetrennte Liste erlaubter Seiten, zum Beispiel `https://meinname.github.io` |
+| `MAX_CONNS` | 500 | gleichzeitige Verbindungen, darüber wird abgelehnt (HTTP 503) |
+| `TRUST_PROXY` | leer | gesetzt (z. B. `1`) = `X-Forwarded-For` zählt als Client-Adresse. Nur setzen, wenn der Server ausschließlich hinter einem eigenen Proxy erreichbar ist, sonst kann jeder die Adresse fälschen. Leer = echte Verbindungs-Adresse |
+| `JOIN_FAIL_MAX` | 20 | Fehlversuche beim Beitreten je IP und Fenster, danach Sperre |
+| `JOIN_FAIL_WINDOW_SEC` | 60 | Länge des Zählfensters in Sekunden |
+| `JOIN_BAN_SEC` | 60 | Dauer der Sperre in Sekunden (während der Sperre kein Beitritt, auch nicht mit gültigem Code) |
 | `TLS_CERT`, `TLS_KEY` | leer | Pfade zu Zertifikat und Schlüssel (ergibt `wss://` direkt) |
 
 `GET /health` zeigt Räume und Zähler (Nachrichten, verworfen, abgelehnt). Es gibt keine Zugangsdaten und keine Nutzerdaten auf dem Server.
@@ -69,6 +74,7 @@ Im Spiel: **Mehrspieler -> Verbindung -> Eigener Server (Adresse eingeben)**, Ad
 ## Sicherheit und Grenzen
 
 - Raum-Codes (5 Zeichen) sind kein Passwort, sondern nur eine Adresse. Wer den Code kennt, kann beitreten. Für geschlossene Runden den Server nur für Freunde erreichbar machen (Firewall/VPN) oder `ALLOWED_ORIGINS` setzen.
+- Beitritts-Schutz: Fehlversuche (unbekannter oder voller Raum) werden je IP gezählt. Nach `JOIN_FAIL_MAX` pro Fenster ist die IP für `JOIN_BAN_SEC` gesperrt. Alle Fehlschläge (unbekannt, voll, gesperrt) bekommen dieselbe Antwort, so lässt sich kein Code durch Raten oder aus der Antwort erkennen. Hinter einem Proxy ohne `TRUST_PROXY` zählen alle Spieler als eine IP.
 - Der Gastgeber im Spiel behält die Spiel-Autorität (prüft Treffer usw.). Der Server vertraut keinem Inhalt und liest ihn nicht.
 - Pakete "schnell" (Positionen) werden bei verstopfter Leitung verworfen, alles andere kommt zuverlässig und in Reihenfolge an (TCP). Bei schlechtem Netz kann es dadurch zu Verzögerungen kommen.
 - Ein Server-Neustart trennt alle Räume. Das Spiel zeigt dann "Verbindung getrennt".

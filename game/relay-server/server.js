@@ -3,6 +3,8 @@
 // Einstellungen per Umgebungsvariablen (alle optional):
 //   PORT (8787)  HOST (0.0.0.0)  MAX_ROOMS (200)  MAX_GUESTS (63)  MAX_ROOMS_PER_IP (3)  MAX_FRAME (65536)
 //   RATE_HOST (4000)  RATE_GUEST (300)  IDLE_MIN (120)  ALLOWED_ORIGINS (kommagetrennt, leer = alle)
+//   MAX_CONNS (500)  TRUST_PROXY (gesetzt = X-Forwarded-For zählt, nur hinter eigenem Proxy!)
+//   JOIN_FAIL_MAX (20)  JOIN_FAIL_WINDOW_SEC (60)  JOIN_BAN_SEC (60)  (Fehlversuche beim Beitreten je IP)
 //   TLS_CERT + TLS_KEY (Pfade; gesetzt = wss:// direkt, sonst ws:// hinter einem Proxy mit Zertifikat)
 import http from 'node:http';
 import https from 'node:https';
@@ -15,7 +17,10 @@ const limits = {
   maxRooms: env('MAX_ROOMS', 200), maxGuests: env('MAX_GUESTS', 63), maxRoomsPerIp: env('MAX_ROOMS_PER_IP', 3),
   maxFrame: env('MAX_FRAME', 65536), fastDropBytes: 262144, rateHost: env('RATE_HOST', 4000), rateGuest: env('RATE_GUEST', 300),
   idleMs: env('IDLE_MIN', 120) * 60000,
+  joinFailMax: env('JOIN_FAIL_MAX', 20), joinFailWindowMs: env('JOIN_FAIL_WINDOW_SEC', 60) * 1000, joinBanMs: env('JOIN_BAN_SEC', 60) * 1000,
 };
+const maxConns = env('MAX_CONNS', 500);
+const trustProxy = !!process.env.TRUST_PROXY && process.env.TRUST_PROXY !== '0' && process.env.TRUST_PROXY !== 'false';
 const origins = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const hub = createHub(limits);
 
@@ -32,11 +37,15 @@ const server = useTls
 
 const wss = new WebSocketServer({
   server, maxPayload: limits.maxFrame, perMessageDeflate: false,
-  verifyClient: ({ origin }) => !origins.length || origins.includes(origin),
+  verifyClient: ({ origin }, done) => {
+    if (wss.clients.size >= maxConns) return done(false, 503, 'server-full');
+    done(!origins.length || origins.includes(origin), 403, 'origin');
+  },
 });
 
 wss.on('connection', (ws, req) => {
-  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  // X-Forwarded-For ist frei fälschbar: nur mit TRUST_PROXY (Server hinter eigenem Proxy) beachten.
+  const fwd = trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
   const ip = fwd || req.socket.remoteAddress || '?';
   const c = hub.connect({
     send: (t) => { if (ws.readyState === 1) ws.send(t); },
