@@ -1,5 +1,5 @@
 // Player progress: level from kills (saved in localStorage 'js-settings', field `progress`) and the chosen class loadout
-// (field `loadout` { classId: [primary, secondary] }). Own tiny read/merge/write: every other field of the save stays untouched.
+// (field `loadout` { classId: [primary, secondary] }) and the chosen gadget per class (field `gadgets` { classId: gadgetId }). Own tiny read/merge/write: every other field of the save stays untouched.
 // Old saves have neither field: level 1 (saves that already had attachments start at level 5 so nothing they set up is locked).
 const KEY = 'js-settings';
 /** Kills needed for level 1, 2, 3 ... (last entry = max level). */
@@ -20,7 +20,8 @@ function load() {
   let kills = p && Number.isFinite(p.kills) && p.kills >= 0 ? Math.floor(p.kills) : 0;
   if (!p && s.attachments && Object.keys(s.attachments).length) kills = LEVEL_KILLS[4];   // old save with attachments
   const lo = s.loadout && typeof s.loadout === 'object' && !Array.isArray(s.loadout) ? s.loadout : {};
-  cache = { kills, loadout: lo };
+  const ga = s.gadgets && typeof s.gadgets === 'object' && !Array.isArray(s.gadgets) ? s.gadgets : {};
+  cache = { kills, loadout: lo, gadgets: ga };
   return cache;
 }
 
@@ -45,4 +46,12 @@ export function setLoadoutChoice(cls, list) {
   const c = load();
   c.loadout = { ...c.loadout, [cls]: list };
   write({ loadout: c.loadout });
+}
+
+/** Saved gadget choice of a class (gadget id or undefined). Not validated here (see classes/gadgets/registry.js). Old saves: no field. */
+export const gadgetChoice = (cls) => { const v = load().gadgets[cls]; return typeof v === 'string' ? v : undefined; };
+export function setGadgetChoice(cls, id) {
+  const c = load();
+  c.gadgets = { ...c.gadgets, [cls]: id };
+  write({ gadgets: c.gadgets });
 }

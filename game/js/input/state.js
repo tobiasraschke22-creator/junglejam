@@ -22,6 +22,8 @@ export function createInputState() {
     special: false,    // edge: call in the earned special (artillery strike; B key)
     lamp: false,       // edge: flashlight toggle (L key LAMPE)
     ability: false,    // edge: class ability (Z key FÄHIGKEIT) – js/classes
+    gadget: false,     // edge: use the active class gadget (H key / touch button GADGET) – js/classes/gadgets
+    gadgetNext: false, // edge: switch to the next unlocked gadget of the class (J key / long press on the touch button)
     charge: false,     // edge: place an explosive charge (T key) – js/gameplay
     order: 0,          // edge: team command 1 Angriff, 2 Deckung, 3 Sammeln (keys 5-7) – js/gameplay
     support: '',       // edge: Frontlinie support call from the touch buttons ('artillery'|'smoke'|'supply') – js/input/touch-orders.js
@@ -44,6 +46,8 @@ export function endFrame(s) {
   s.use = false;
   s.special = false;
   s.ability = false;
+  s.gadget = false;
+  s.gadgetNext = false;
   s.lamp = false;
   s.charge = false;
   s.order = 0;

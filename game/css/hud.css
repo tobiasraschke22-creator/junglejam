@@ -234,6 +234,14 @@
 #touch-use.on { background: rgba(244, 201, 93, 0.75); color: #000; }
 .touch-ui #hud:not(.hidden) ~ #touch-use { display: block; }
 
+/* touch gadget button (js/input/touch-gadget.js, label by classes/gadgets/view.js): left of BENUTZEN, landscape: above it */
+#touch-gadget { display: none; position: fixed; z-index: 11; right: calc(env(safe-area-inset-right, 0px) + 110px); bottom: calc(env(safe-area-inset-bottom, 0px) + 170px); width: 64px; height: 64px; padding: 2px; border-radius: 50%; border: 2px solid rgba(123, 227, 155, 0.7); background: rgba(8, 14, 10, 0.6); color: #fff; font: 800 9px/1.15 system-ui, sans-serif; letter-spacing: 0.3px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#touch-gadget.on { background: rgba(244, 201, 93, 0.75); color: #000; }
+#touch-gadget.cd { border-color: rgba(255, 255, 255, 0.35); color: rgba(255, 255, 255, 0.7); }
+#touch-gadget.locked { border-color: rgba(255, 255, 255, 0.2); opacity: 0.6; }
+.touch-ui #hud:not(.hidden) ~ #touch-gadget.has { display: block; }
+@media (max-height: 500px) { #touch-gadget { right: calc(env(safe-area-inset-right, 0px) + 36px); bottom: calc(env(safe-area-inset-bottom, 0px) + 254px); } }
+
 /* touch orders (js/input/touch-orders.js): Frontlinie only, above BENUTZEN; landscape: left of it */
 #touch-orders { display: none; position: fixed; z-index: 11; right: calc(env(safe-area-inset-right, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 256px); flex-direction: column; gap: 6px; touch-action: none; }
 .touch-ui #hud.frontline:not(.hidden) ~ #touch-orders { display: flex; }

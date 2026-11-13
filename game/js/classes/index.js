@@ -9,6 +9,7 @@ import { createEngineer, vehMax } from './engineer.js';
 import { playerSpot } from './recon.js';
 import { createBotDuty } from './botduty.js';
 import { createClassUI } from './ui.js';
+import { createGadgets } from './gadgets/index.js';
 import { CLASS_KEY, PARAM, DEFAULTS, params } from '../settings.js';
 import { addKill } from '../progress.js';
 import { loadoutFor } from '../weapons/unlocks.js';
@@ -30,6 +31,7 @@ export function createClasses(ctx) {
   K.heal = createHeal(K);
   K.eng = createEngineer(K);
   const duty = createBotDuty(K);
+  K.gadgets = createGadgets(K);
   let ui = null;
   const toast = (t) => { if (ui) ui.toast(t); };
 
@@ -125,6 +127,7 @@ export function createClasses(ctx) {
     get playerClass() { return ctx.player && ctx.player.classId || K.pending; },
     defs: CLASSES, order: CLASS_ORDER, revive: K.revive, heal: K.heal, eng: K.eng,
     get ui() { return ui; },
+    gadgets: K.gadgets,
     /** True while the player holds the revive key on a casualty (kneel + chest-press pose). */
     revivingNow: () => K.reviveT > 0,
     setPending: K.setPending,
@@ -161,6 +164,7 @@ export function createClasses(ctx) {
           holdDuty(pl, inp, dt);
         } else K.prompt = null;
       }
+      K.gadgets.update(dt);
       if (!ctx.match.over) duty.update();
       if (ui) ui.update(dt);
     },

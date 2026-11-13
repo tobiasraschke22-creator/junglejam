@@ -30,6 +30,8 @@ export function attachDesktop(state, canvas, getSensitivity, getBindings) {
     use2: () => { if (!state.realism) state.use = true; },
     special: () => { state.special = true; },
     ability: () => { state.ability = true; },
+    gadget: () => { state.gadget = true; },
+    gadgetNext: () => { state.gadgetNext = true; },
     charge: () => { state.charge = true; },
     orderAttack: () => { state.order = 1; },
     orderCover: () => { state.order = 2; },

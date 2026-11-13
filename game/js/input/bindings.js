@@ -29,6 +29,8 @@ export const ACTIONS = [
   { id: 'use', label: 'Benutzen / Einsteigen', sec: 3, def: 'KeyF' },
   { id: 'use2', label: 'Benutzen, zweite Taste', note: 'ohne Realismus', sec: 3, def: 'KeyE', mode: 'n' },
   { id: 'ability', label: 'Klassenfähigkeit', sec: 3, def: 'KeyZ' },
+  { id: 'gadget', label: 'Gadget einsetzen', sec: 3, def: 'KeyH' },
+  { id: 'gadgetNext', label: 'Gadget wechseln', sec: 3, def: 'KeyJ' },
   { id: 'special', label: 'Spezial (Artillerie)', sec: 3, def: 'KeyB' },
   { id: 'lamp', label: 'Taschenlampe', sec: 3, def: 'KeyL' },
   { id: 'charge', label: 'Sprengladung setzen', sec: 1, def: 'KeyT' },
