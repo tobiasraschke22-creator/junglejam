@@ -6,17 +6,23 @@ import { level, gadgetChoice } from '../../progress.js';
 
 /** Effect of a gadget: fn(ctx, actor, def) -> false when nothing happened (no cooldown then), anything else = used. */
 const effects = {};
+const recalls = {};
 const placeholder = () => true;
 
 /** All gadgets as entries { id, cls, name, level, cooldown, def, use(ctx, actor) }, in class order of the plan. */
 export const REGISTRY = Object.entries(GADGETS).map(([id, def]) => ({
   id, cls: def.cls, name: def.name, level: def.level, cooldown: def.cooldown, def,
   use: (ctx, actor) => (effects[id] || placeholder)(ctx, actor, def) !== false,
+  /** Second press while a placed device exists (remote detonation): true = handled, no cooldown check. */
+  recall: (ctx, actor) => !!recalls[id] && recalls[id](ctx, actor, def) === true,
 }));
 const BY_ID = Object.fromEntries(REGISTRY.map((g) => [g.id, g]));
 
 /** E3 hook: install the real effect of a gadget (replaces the placeholder). */
 export function registerUse(id, fn) { if (BY_ID[id] && typeof fn === 'function') effects[id] = fn; }
+
+/** E3 hook: a second trigger press that acts on an already placed device (demopack detonator) instead of using the gadget again. */
+export function registerRecall(id, fn) { if (BY_ID[id] && typeof fn === 'function') recalls[id] = fn; }
 
 export const gadgetById = (id) => BY_ID[id] || null;
 /** Gadget ids of a class in plan order. */

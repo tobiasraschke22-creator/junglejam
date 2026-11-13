@@ -52,6 +52,7 @@ function scan(bot, step, S) {
         if (ph.lineOfSight(_eye, _chest)) { visible = true; bot.seePoint = 0; }
         else if (ph.lineOfSight(_eye, _head)) { visible = true; bot.seePoint = 1; }
         if (visible && S.ctx.match.frontline && S.ctx.match.frontline.support.smokeBlocks(_eye, _chest)) visible = false;   // Frontlinie: Rauchwolke
+        if (visible && S.ctx.classes && S.ctx.classes.gadgets.smokeBlocks(_eye, _chest)) visible = false;                    // Gadget Nebelkerze
         if (visible) dens = foliage(S, _eye, _chest);
       }
     }

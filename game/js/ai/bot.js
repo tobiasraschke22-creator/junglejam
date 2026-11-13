@@ -200,7 +200,10 @@ export class Bot extends Actor {
     const crews = S.ctx.vehicles && S.ctx.vehicles.crews;
     const mode = crews ? crews.step(this, dt) : 0;                  // 0 = normal, 1 = seated (handled), 2 = walking to a vehicle
     if (mode === 1) return;
-    if (mode === 0) S.think(this, dt);
+    if (mode === 0) {
+      if (this.stunUntil > S.ctx.time) { this.wantSpeed = 0; this.wantFire = false; this.hasLook = false; }   // Blendknall (classes/gadgets/fx-flash.js)
+      else S.think(this, dt);
+    }
     this.turn(dt);
     this.moveStep(dt);
     this.body.update(dt, this, S.camPos);

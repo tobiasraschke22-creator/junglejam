@@ -112,7 +112,7 @@ export class PhysicsRay {
 
 // ------------------------------------------------------------------ helpers
 const _d = new THREE.Vector3();
-const notGlass = (c) => !(c.data && c.data.material === 'glass');
+const notGlass = (c) => !(c.data && (c.data.material === 'glass' || c.data.seeThrough));   // seeThrough: Schutzfeld (Sicht und Explosionen frei)
 
 function rayBox(ox, oy, oz, dx, dy, dz, c, maxT) {
   // into box local space (yaw only)

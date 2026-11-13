@@ -153,7 +153,7 @@ export function createClasses(ctx) {
         text: `${def.ability.label}${cnt}${ab.cd > 0 ? '  ' + ab.cd.toFixed(1) + ' s' : left > 0 ? '' : '  leer'}`,
       };
     },
-    drawMinimap(g, p, sc, rr) { if (ui) ui.drawMinimap(g, p, sc, rr); },
+    drawMinimap(g, p, sc, rr) { if (ui) ui.drawMinimap(g, p, sc, rr); K.gadgets.drawMinimap(g, p, sc, rr); },   // + Bewegungsmelder
     update(dt) {
       const pl = ctx.player, inp = ctx.input && ctx.input.state;
       K.revive.update(dt); K.heal.update(dt); K.eng.update(dt);

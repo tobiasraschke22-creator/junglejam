@@ -95,7 +95,7 @@ export class Player extends Actor {
     }
     let speed = this.crouching ? PLAYER.crouchSpeed : this.sprinting ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
     if (this.inWater) speed *= 0.6;
-    speed *= this.moveSpeedMul;
+    speed *= this.moveSpeedMul * (this.gadgetSpeedMul || 1);   // gadgets: Antrieb / Erschöpfung / Blendknall (classes/gadgets/fx-common.js)
     if (real) speed *= 0.7;
     if (this.carrying) speed *= 0.72;
 

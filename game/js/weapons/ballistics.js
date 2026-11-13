@@ -97,7 +97,7 @@ export function createBallistics(ctx, fx) {
     // --- trace (possibly through thin soft props)
     let o = origin, rem = w.range, traveled = 0, mul = 1, pens = 0, skip = null, first = null, hit = null, skippedRagdoll = 0;
     for (let step = 0; step <= maxPen; step++) {
-      const filter = skip ? (c) => !skip.has(c) : undefined;
+      const filter = (c) => !(skip && skip.has(c)) && !(c.data && c.data.passFrom && c.data.passFrom(o));   // Schutzfeld: von hinten durchlässig
       hit = ctx.physics.raycast(o, dir, rem, { ignore: shooter, filter });
       // loose debris (rigid bodies) in front of the static hit stops the bullet and gets shoved
       const rbHit = rbRay(o, dir, hit ? hit.distance : rem);
@@ -161,6 +161,7 @@ export function createBallistics(ctx, fx) {
       if (dist < 90) play('impact_flesh', hit.point);
     } else if (hit.type === 'collider') {
       const c = hit.collider;
+      if (c && c.data && c.data.onBullet) c.data.onBullet(w.damage * fall * mul, shooter, hit.point);   // Schutzfeld nimmt Schaden
       if (c && c.data && c.data.vehicle && c.data.vehicle.onBullet) c.data.vehicle.onBullet(w.damage * fall * mul, shooter, dir, hit.point, weaponId);   // armoured hull (tank)
       const destructible = c && c.data && (c.data.destructible || c.data.breakable);
       if (destructible && ctx.destruct) ctx.destruct.damage(c, w.damage * fall * mul, hit.point, dir, shooter);

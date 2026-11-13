@@ -58,10 +58,10 @@ export function createPlayerUpdate(W) {
     if (inp.slot > 0) { const id = W.loadout[inp.slot - 1]; if (id) startSwitch(id); }
     if (inp.nextWeapon) startSwitch(W.loadout[(W.loadout.indexOf(st.id) + 1) % W.loadout.length]);
     if (st.swPhase === 1) {
-      st.sw += dt / 0.17; st.lower = ease(Math.min(1, st.sw));
+      st.sw += dt / (0.17 * (pl.gadgetDrawMul || 1)); st.lower = ease(Math.min(1, st.sw));
       if (st.sw >= 1) { st.id = st.swTo; vm.setWeapon(st.id); pl.weapon = st.id; st.swPhase = 2; st.sw = 0; st.cd = Math.max(st.cd, 0.1); st.inspectT = -1; }
     } else if (st.swPhase === 2) {
-      st.sw += dt / 0.32; st.lower = 1 - ease(Math.min(1, st.sw));
+      st.sw += dt / (0.32 * (pl.gadgetDrawMul || 1)); st.lower = 1 - ease(Math.min(1, st.sw));
       if (st.sw >= 1) { st.swPhase = 0; st.lower = 0; }
     }
     // --- contextual knife: fire with an enemy in reach slashes instead of shooting; V always swings

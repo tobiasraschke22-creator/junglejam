@@ -5,10 +5,12 @@ import { createGadgetView } from './view.js';
 import { gadgetById, gate, activeGadget, shownGadget, nextGadget, unlockedOf, REASON_TEXT } from './registry.js';
 import { setGadgetChoice } from '../../progress.js';
 import { codeLabel } from '../../input/bindings.js';
+import { installFx } from './fx-index.js';
 
 export function createGadgets(K) {
   const ctx = K.ctx;
   const cd = createCooldowns(() => ctx.time);
+  const fx = installFx(ctx);                                           // E3: effects of the 12 gadgets (fx-<id>.js)
   const view = createGadgetView();
   const toast = (t) => { if (K.ui) K.ui.toast(t); };
   const classOf = (pl) => (pl && pl.classId) || K.pending;
@@ -27,6 +29,7 @@ export function createGadgets(K) {
     if (g.cls !== classOf(actor)) return { ok: false, reason: 'wrongClass' };
     if (actor.isPlayer && !gate.check(id)) return { ok: false, reason: 'locked' };   // bots are not level-gated
     if (g.def.netLocked && netOn()) return { ok: false, reason: 'net' };            // Netz: gesperrt bis Host-Autorität (Plan 17.3)
+    if (g.recall(ctx, actor)) return { ok: true, reason: '' };                       // remote detonation: no cooldown
     if (!cd.ready(actor, id)) return { ok: false, reason: 'cooldown' };
     if (!g.use(ctx, actor)) return { ok: false, reason: 'failed' };
     cd.start(actor, id, g.cooldown);
@@ -55,9 +58,11 @@ export function createGadgets(K) {
 
   const api = {
     tryUse, cycle, info, cooldown: cd,
+    smokeBlocks: fx.smokeBlocks, beaconSpawn: fx.beaconSpawn, drawMinimap: fx.drawMinimap,
     /** Active gadget id of the player's class (null = none unlocked). */
     active: () => activeGadget(classOf(ctx.player)),
-    update() {
+    update(dt) {
+      fx.update(dt);
       const pl = ctx.player, inp = ctx.input && ctx.input.state;
       if (pl && inp && pl.alive && !pl.vehicle && !ctx.match.over) {
         if (inp.gadgetNext) cycle();
