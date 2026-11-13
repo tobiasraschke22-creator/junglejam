@@ -3,11 +3,13 @@ import { MSG, unpackPose } from './protocol.js';
 import { playRemoteShot, shotMessage } from './fx-remote.js';
 import { createPoseTimer, localPose } from './poses.js';
 import { installGuestHooks } from './guest-hooks.js';
+import { createConquestGuest } from './conquest-sync.js';
 import { applyDmg, applyKill, applySpawn, applyState, applyEnd, applyScore } from './guest-apply.js';
 
 export function createGuest(S) {
   const { ctx, reg } = S;
   let removeHooks = null;
+  const cq = createConquestGuest(S);   // Eroberung: Stand vom Host anzeigen (conquest-sync.js), sonst null
 
   const addRoster = (e) => {
     if (!e || e.id === S.me || !e.id) return;
@@ -48,6 +50,7 @@ export function createGuest(S) {
       case MSG.kill: applyKill(S, msg); break;
       case MSG.spawn: applySpawn(S, msg); break;
       case MSG.state: applyState(S, msg); break;
+      case MSG.conq: if (cq) cq.apply(msg); break;
       case MSG.end: applyEnd(S, msg); break;
       case MSG.bye: S.detach(); break;
       default: break;
@@ -66,7 +69,7 @@ export function createGuest(S) {
   return {
     onMessage,
     onPeer() {},
-    update(dt) { poseTick(dt); },
-    dispose() { if (removeHooks) { removeHooks(); removeHooks = null; } },
+    update(dt) { poseTick(dt); if (cq) cq.update(dt); },
+    dispose() { if (removeHooks) { removeHooks(); removeHooks = null; } if (cq) cq.dispose(); },
   };
 }

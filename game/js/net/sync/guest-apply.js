@@ -1,5 +1,6 @@
 // Gast: Ergebnisse des Hosts auf die lokale Welt anwenden (Gesundheit, Tod, Respawn, Punkte). Hier wird nichts berechnet.
 import { MATCH } from '../../config.js';
+import { applyTickets } from './conquest-sync.js';
 
 const TEAMS = ['A', 'B'];
 
@@ -55,6 +56,7 @@ export function applyEnd(S, m) {
   const match = S.ctx.match;
   if (match.over) return;
   applyScore(S, m.s);
+  applyTickets(match.conquest, m.tk);       // Eroberung: Endstand der Tickets bestimmt den Sieger auf dem Gast
   S.allowEnd = true;
   try { match.end(); } finally { S.allowEnd = false; }
 }

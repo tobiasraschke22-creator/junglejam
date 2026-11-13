@@ -16,7 +16,8 @@ export const MSG = {
   kill: 's.kill',     // Host -> alle: { v (Opfer), k (Killer|null), w, hs, rt (Wartezeit), s:{A,B} }
   spawn: 's.spawn',   // Host -> alle: { id, x, y, z, yaw, pr (Schutzzeit) }
   state: 's.state',   // Host -> Gaeste (1 Hz): { s:{A,B}, tl }
-  end: 's.end',       // Host -> Gaeste: { winner, s:{A,B} }
+  end: 's.end',       // Host -> Gaeste: { winner, s:{A,B}, tk:[A,B] (Eroberung) }
+  conq: 's.conq',     // Host -> Gaeste (Eroberung): { q (Zaehler), f:[[besitzer 0/1/2, fortschritt, umkaempft, anzahlA, anzahlB]...], tk:[A,B] }
   bye: 's.bye',       // beide Richtungen: Synchronisation beendet (Verbindung bleibt offen)
 };
 
@@ -64,6 +65,12 @@ const SOURCES = {
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 /** Waffen-Kennung aus Netzdaten: nur eigene Schluessel von WEAPONS (kein 'constructor', '__proto__' usw.). */
 export const isWeaponId = (id) => own(WEAPONS, id);
+
+// Anzeige-Kennungen fuer Schuesse ohne WEAPONS-Eintrag (nur Effekt bei Gaesten, nie Schaden/Treffer): Kennung -> Effekt.
+export const DISPLAY = { tank: { flash: 2.2, sound: 'tank_fire', blast: 1 } };
+export const isDisplayId = (id) => own(DISPLAY, id);
+/** Gueltige Kennung einer s.shot-Nachricht: Waffe oder Anzeige-Kennung. */
+export const isShotId = (id) => isWeaponId(id) || isDisplayId(id);
 
 /** Obergrenze fuer eine Treffer-Meldung (0 = ablehnen): Waffenwerte aus config.js (Schuss x Kopf-Faktor), Sprengstoff bis MAX_CLAIM,
  *  bekannte Umgebungs-/Fahrzeugquellen aus SOURCES. Unbekannte oder fehlende Kennung wird abgelehnt. byMe: Gast hat geschossen/geworfen. */

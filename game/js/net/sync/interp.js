@@ -16,7 +16,7 @@ export class PoseBuffer {
     // Paketluecke > INTERP_DELAY: letzten Stand bis kurz vor dem neuen halten, damit die Figur ueber INTERP_DELAY angleicht statt zu springen
     if (L.length && t - L[L.length - 1].t > INTERP_DELAY) L.push({ t: t - INTERP_DELAY, p: L[L.length - 1].p });
     L.push({ t, p: pose });
-    if (L.length > MAX) L.shift();
+    while (L.length > MAX) L.shift();       // Halte-Eintrag + Pose koennen zwei Plaetze belegen: sonst waechst der Puffer bei seltenen Posen
   }
   /** Pose zur Zeit `now` - INTERP_DELAY in `out` (neues Objekt, wenn keines uebergeben wird). null = noch nichts empfangen. */
   sample(now, out = {}) {

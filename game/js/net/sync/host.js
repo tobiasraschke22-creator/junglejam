@@ -1,11 +1,12 @@
 // Host-Seite der Synchronisation: Gaeste aufnehmen (Avatar + Roster), Posen verteilen, Treffer-Meldungen pruefen,
 // Ergebnisse (Schaden, Tod, Respawn, Punkte) an alle senden. Der Host rechnet allein; Schaden laeuft nur ueber ctx.match.applyDamage.
-import { MSG, RATE, unpackPose, isWeaponId } from './protocol.js';
+import { MSG, RATE, unpackPose, isShotId } from './protocol.js';
 import { applyClaim } from './claim.js';
 import { playRemoteShot, shotMessage } from './fx-remote.js';
 import { createPoseTimer, broadcastPoses } from './poses.js';
 import { rosterEntry } from './roster.js';
 import { createBotSync, isNetBot } from './bots-host.js';
+import { createConquestHost } from './conquest-sync.js';
 
 const MAX_SHOTS_PER_S = 20;   // Schuss-Meldungen pro Gast und Sekunde
 
@@ -17,6 +18,8 @@ export function createHost(S) {
   ctx.player.netId = 'host';
   const bots = createBotSync(S);  // lokale Bots als Netz-Teilnehmer (bots-host.js)
   S.botSync = bots;
+  const cq = createConquestHost(S);   // Eroberung: Flaggen + Tickets verteilen (conquest-sync.js), sonst null
+  S.cqHost = cq;
   const guests = new Map();      // peerId -> { avatar, rateT, rateN, shotT, shotN }
   let guestNo = 0, stateT = 0;
 
@@ -42,6 +45,7 @@ export function createHost(S) {
     const g = addGuest(peerId);
     const roster = [rosterEntry(ctx.player, 'Host'), ...reg.avatars.filter((a) => a !== g.avatar).map((a) => rosterEntry(a)), ...bots.roster()];
     S.send(peerId, { t: MSG.welcome, you: peerId, team: g.avatar.team, name: g.avatar.name, roster, s: { ...match.score }, tl: match.timeLeft });
+    if (cq) cq.snapshotTo(peerId);
     if (!g.avatar.alive) match.respawn(g.avatar);      // 'spawn'-Ereignis verteilt die Startposition
   }
 
@@ -60,7 +64,7 @@ export function createHost(S) {
         break;
       }
       case MSG.shot:
-        if (!g || !g.avatar.alive || !isWeaponId(msg.w)) break;
+        if (!g || !g.avatar.alive || !isShotId(msg.w)) break;
         if (S.now() - g.shotT > 1) { g.shotT = S.now(); g.shotN = 0; }
         if (++g.shotN > MAX_SHOTS_PER_S) break;        // Schuss-Meldungen begrenzen (wie Treffer-Meldungen)
         msg.id = peerId;
@@ -90,7 +94,7 @@ export function createHost(S) {
     const r = (v) => Math.round(v * 100) / 100;
     S.bcast({ t: MSG.spawn, id: a.netId, x: r(a.position.x), y: r(a.position.y), z: r(a.position.z), yaw: r(a.yaw), pr: a.protectTimer || 0 });
   });
-  S.listen('matchEnd', (e) => S.bcast({ t: MSG.end, winner: e.winner, s: { ...match.score } }));
+  S.listen('matchEnd', (e) => S.bcast({ t: MSG.end, winner: e.winner, s: { ...match.score }, tk: e.tickets ? [Math.round(e.tickets.A), Math.round(e.tickets.B)] : undefined }));
   S.listen('shot', (e) => {
     if (e.shooter === ctx.player) S.bcast({ t: MSG.shot, ...shotMessage('host', e.weapon, e.origin, e.dir) });
     else if (isNetBot(e.shooter)) { const m = bots.shotFor(e, shotMessage); if (m) S.bcast({ t: MSG.shot, ...m }); }
@@ -112,9 +116,10 @@ export function createHost(S) {
     onPeer(peerId) { S.send(peerId, { t: MSG.ready }); },
     update(dt) {
       poseTick(dt);
+      if (cq) cq.update(dt);
       stateT += dt;
       if (stateT >= RATE.state) { stateT = 0; S.bcast({ t: MSG.state, s: { ...match.score }, tl: Math.round(match.timeLeft * 10) / 10 }); }
     },
-    dispose() { room.off('peerleave', onLeave); guests.clear(); bots.dispose(); S.botSync = null; },
+    dispose() { room.off('peerleave', onLeave); guests.clear(); bots.dispose(); S.botSync = null; S.cqHost = null; },
   };
 }
