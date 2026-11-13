@@ -25,6 +25,8 @@ export const MSG = {
   flc: 's.flc',       // Gast -> Host: Kommandanten-Befehl { c:'order'|'map'|'cancel'|'sup', k (Art), pt:[x,y,z]|null, sq (Trupp) }
   flu: 's.flu',       // Gast -> Host: Benutzen-Taste gehalten { h: 0|1 } (Sprengziel legen / entschaerfen)
   flr: 's.flr',       // Host -> Gast: abgelehnter Befehl { m (Text) }
+  cap: 's.cap',       // Host -> Gaeste (Gefangennahme): { q, n (Abgaben), s:{A,B}, pr (Gefangener netId|''), p:[x,y,z,yaw]|null, nm, ev:'pick'|'drop'|'deliver', dr (abgelegter netId) }
+  wx: 's.wx',         // Explosion (Sandkasten): { x, y, z, r (Radius), st (Bauteilschaden|-1), c (Krater 0/1) }  (Host -> Gaeste, Gast -> Host)
   bye: 's.bye',       // beide Richtungen: Synchronisation beendet (Verbindung bleibt offen)
 };
 
