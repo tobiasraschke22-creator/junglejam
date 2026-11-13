@@ -212,3 +212,57 @@ Festgelegt: Zusammenfinden per Freundes-Code (Raum mit kurzem Code erstellen, Fr
 - [ ] E9 Prüfung Verbindungsabbruch, Neuverbinden, Speicherstände unverändert, Handy-Ansicht [sonnet-pruefer]
 - [ ] E10 Test mit zwei Browsern (Playwright) [sonnet-standard]
 Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push. Offene Fragen an den Auftraggeber nur bei echter Entscheidung.
+
+## 17. Bauplan Klassen-Erweiterung (Waffen und Gadgets, erstellt 2026-11-13)
+Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, engineer/Pionier, recon/Aufklärer) 3 zusätzliche Waffen und 3 zusätzliche Gadgets, zusammen 12 + 12. Gadgets werden wie Waffen über Stufen freigeschaltet. Inspiration aus Battlefield und ähnlichen Shootern nur als Konzept: eigene Namen, eigene Werte, eigene Modelle, nichts kopieren. Bestehende Waffen-IDs (rifle, sniper, pistol, rpg, smg, carbine, tank_mg, lmg, shotgun, dmr, pdw, ltr, glauncher, atl, thrown) und Klassenfähigkeiten (Heilpaket, Wiederbeleben, Minen, Markieren, Reparieren) bleiben unverändert; neue IDs dürfen keine bestehende ersetzen. Die Zahlen sind ein erster Vorschlag und werden in E1 festgeschrieben, in E6 ausbalanciert.
+
+### 17.1 Vorschlag Waffen (Stufe = Freischaltstufe 1–8 aus `progress.js`)
+| Klasse | ID | Name | Rolle | Reichweite | Feuerrate | Stufe |
+|---|---|---|---|---|---|---|
+| assault | `burst` | Dreiklang | Gewehr mit Dreier-Salve, präzise mittlere Distanz | 70 m | ca. 600/min (Salve) | 2 |
+| assault | `bullpup` | Kurzschaft | kompaktes Sturmgewehr, wendig, kurzes Nachladen | 55 m | ca. 750/min | 4 |
+| assault | `breacher` | Türöffner | Kurzflinte für Häuserkampf, Wirkung gegen Holztüren und dünne Wände | 18 m | ca. 90/min | 6 |
+| medic | `needle` | Nadel | Hochfeuer-MP, sehr geringer Rückstoß | 35 m | ca. 900/min | 2 |
+| medic | `carbhealer` | Wachtel | halbautomatisches Leichtgewehr, sicher aus der Deckung | 80 m | ca. 300/min | 4 |
+| medic | `dartgun` | Betäuber | Dartpistole, verlangsamt Gegner kurz (kein Tod, 40 % Tempo für 3 s) | 40 m | ca. 120/min | 6 |
+| engineer | `drum` | Trommel | Karabiner mit Trommelmagazin, Dauerfeuer gegen Fahrzeuge schwach | 60 m | ca. 500/min | 2 |
+| engineer | `mortar_l` | Mörserchen | Granatwerfer für Bogenschuss auf Stellungen, Flächenschaden | 120 m | ca. 20/min | 5 |
+| engineer | `cutter` | Schneider | Schweißbrenner-Nahwaffe, stark gegen Fahrzeuge und Gerüste, repariert auch | 4 m | Dauerstrahl | 7 |
+| recon | `bolt` | Hirsch | Repetierer, ein Schuss tödlich auf Brust und Kopf | 220 m | ca. 45/min | 2 |
+| recon | `silencer_dmr` | Schleicher | halbautomatisches Präzisionsgewehr mit eingebautem Dämpfer, schwach hörbar | 140 m | ca. 200/min | 4 |
+| recon | `revolver` | Sechser | schwere Faustfeuerwaffe, Zweitwaffe mit hoher Wucht | 45 m | ca. 150/min | 6 |
+
+### 17.2 Vorschlag Gadgets (Stufe wie bei Waffen; Abklingzeit zählt ab Einsatz)
+| Klasse | ID | Name | Wirkung | Abklingzeit | Stufe |
+|---|---|---|---|---|---|
+| assault | `smoke` | Nebelkerze | Rauchwand 8 m Radius, 12 s, blockiert Bot-Sicht (nutzt Rauch-System der Frontlinie) | 25 s | 1 |
+| assault | `flash` | Blendknall | Wurfkörper, blendet und betäubt Gegner im Radius 6 m für 3 s | 30 s | 3 |
+| assault | `sprintshot` | Antrieb | 6 s schneller laufen und schneller Waffe ziehen, danach 3 s Erschöpfung | 45 s | 5 |
+| medic | `healcloud` | Heilnebel | Wurfkörper, Zone 6 m, 8 s, heilt Verbündete 8 HP/s | 40 s | 1 |
+| medic | `shield` | Schutzfeld | Aufstellbares Feld 10 s, blockiert Schüsse von vorn, nicht Granaten | 50 s | 4 |
+| medic | `defib` | Schnellwecker | Wiederbeleben in halber Zeit, 1 Ladung, lädt langsam nach | 60 s | 6 |
+| engineer | `turret` | Wachturm | kleiner Geschützturm, 45 s Lebensdauer, 400 HP, schießt auf Gegner in 40 m | 90 s | 2 |
+| engineer | `tripwire` | Stolperdraht | Draht mit Sprengfalle, max. 2 gleichzeitig, Alarm an den Besitzer | 20 s | 4 |
+| engineer | `demopack` | Sprengpaket | Fernzünder-Ladung, stark gegen Wände und Fahrzeuge, max. 1 | 60 s | 7 |
+| recon | `drone` | Späher-Drohne | kleine Drohne, 15 s Flug, markiert Gegner in 50 m, abschießbar | 45 s | 1 |
+| recon | `motion` | Bewegungsmelder | Sensor am Boden, zeigt Bewegung im Radius 20 m auf der Minikarte, 40 s | 35 s | 3 |
+| recon | `beacon` | Funkbake | eigener Wiederbelebungs- und Vorposten-Spawn an einem Punkt, 60 s oder bis zerstört | 120 s | 6 |
+
+### 17.3 Technik
+- Gadgets als eigenes Modul `game/js/classes/gadgets/`: `registry.js` (Liste mit ID, Klasse, Stufe, Abklingzeit, `use(ctx, actor)`), je Gadget eine kleine Datei (höchstens 250 Zeilen), `cooldown.js` (Abklingzeit je Akteur), `view.js` (HUD-Symbol, Rest-Sekunden, gesperrt = Stufe N). Auslösen: PC Taste G (Taste für Wechsel zwischen den freigeschalteten Gadgets der Klasse: Rad bzw. Taste H), Handy ein Gadget-Knopf neben dem Fähigkeits-Knopf (Wechsel durch langes Tippen); darf Lean-/Klassen-Knöpfe nicht überlappen.
+- Stufen-Sperre über `progress.js` und `weapons/unlocks.js` (neue Funktion/Tabelle für Gadgets nach demselben Muster wie `gate.check`). Auswahl in `loadout` gespeichert; neue Felder (`gadgets`) in `js-settings` bekommen Standardwerte, alte Stände bleiben gültig (kein Gadget gewählt = erstes freigeschaltetes der Klasse).
+- Waffen: Werte in `config.js WEAPONS` (und `ATTACHMENTS`-Regeln wo sinnvoll), Modelle in neuen `weapons/models-*.js` (kompakt, Bauteile wiederverwenden, Dreiecke niedrig halten), Ego-Ansicht über `viewmodel`-Mechanik. `weapons/unlocks.js` bekommt die Auswahllisten je Klasse.
+- Events nutzen den vorhandenen Event-Bus (Schaden nur über `ctx.match.applyDamage`); Bots bekommen einfache Regeln (`ai/`): Rauch bei Beschuss in Deckung, Heilnebel bei verletztem Trupp, Drohne/Bewegungsmelder an Zugängen; ohne Regel nutzen Bots das Gadget nicht (nicht blockierend).
+- Leistung: neue Effekte nur über vorhandene Instanzen/Partikel, keine neuen Zeichenaufrufe je Gadget auf Niedrig; Grenzen für gleichzeitige Gadgets je Team.
+- Netz: Gadgets zunächst nur lokal (Host-Autorität später als eigene Etappe); im Netz-Spiel sind die neuen Gadgets bis dahin gesperrt, damit nichts auseinanderläuft.
+
+### 17.4 Etappen
+- [ ] E1 Konzept-Tabelle (Name, ID, Werte, Stufe) als Datendatei `game/js/classes/gadgets/data.js` plus Waffenwerte-Entwurf, 12 Waffen + 12 Gadgets, gegen bestehende IDs geprüft [sonnet-gruendlich]
+- [ ] E2 Gadget-System: Registry, Auslösen per Taste/Touch, Abklingzeit, HUD-Anzeige, Stufen-Sperre über progress.js [sonnet-gruendlich]
+- [ ] E3 Gadgets je Klasse umsetzen (12) mit Bot-Regeln soweit sinnvoll [sonnet-gruendlich]
+- [ ] E4 Waffen-Werte und Modelle (12, kompakt, Modelle wiederverwenden wo sinnvoll) [sonnet-gruendlich]
+- [ ] E5 Loadout-Menü zeigt neue Einträge und Stufen, alte Speicherstände bleiben gültig [sonnet-standard]
+- [ ] E6 Balancing-Test: smoke je Klasse, Bot-Verhalten nutzt Gadgets sinnvoll oder bleibt ohne; Zahlen melden [sonnet-standard]
+- [ ] E7 Prüfer nach jedem Schritt, Funde sofort beheben [sonnet-pruefer]
+- [ ] E8 Handy-Ansicht prüfen (390×844, Hoch- und Querformat): Gadget-Knopf, HUD, Loadout-Menü [sonnet-pruefer]
+Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push.
