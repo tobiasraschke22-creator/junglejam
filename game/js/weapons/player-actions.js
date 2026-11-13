@@ -16,7 +16,7 @@ const _probe2 = new THREE.Vector3();
 
 /** W: shared weapon state from createWeapons (index.js). */
 export function createActions(W) {
-  const { ctx, st, ammo, fx, vm, attach, gren, rockets, ballistics, muzzleW } = W;
+  const { ctx, st, ammo, fx, vm, attach, gren, rockets, ballistics, muzzleW, lock } = W;
 
   function shoot(pl, aimEase) {
     const w = attach.stats(st.id), a = ammo[st.id];
@@ -34,7 +34,12 @@ export function createActions(W) {
       _origin.addScaledVector(_fwd, 0.9).addScaledVector(_right, 0.08).addScaledVector(_up, -0.06);
       const h = ctx.physics.raycast(cam.position, _fwd, 0.95, { actors: false });
       if (h) _origin.copy(cam.position);
-      rockets.launch(pl, _origin, _dir, st.id);
+      if (w.arc) {   // mortar: add the lob angle that lands the round on the crosshair point
+        const g = ctx.physics.raycast(cam.position, _fwd, w.range, { actors: false });
+        const k = Math.min(1, (w.gravity * (g ? g.distance : w.range * 0.5)) / (w.speed * w.speed));
+        _dir.addScaledVector(_up, Math.tan(0.5 * Math.asin(k))).normalize();
+      }
+      rockets.launch(pl, _origin, _dir, st.id, lock.take(w));
       fx.puff(_probe.copy(cam.position).addScaledVector(_fwd, -0.6).addScaledVector(_up, -0.1), _probe2.copy(_fwd).negate(), 9, 1.0);
       fx.puff(_probe.copy(_origin).addScaledVector(_fwd, 0.5), _fwd, 6, 0.7);
       gren.kick(st.id === 'rpg' ? 0.7 : st.id === 'atl' ? 0.9 : 0.35);

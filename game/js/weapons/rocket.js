@@ -17,16 +17,17 @@ export function createRockets(ctx, fx, materials, explode) {
     const mesh = template.clone();
     mesh.visible = false;
     ctx.scene.add(mesh);
-    pool.push({ mesh, id: 'rpg', W: WEAPONS.rpg, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0 });
+    pool.push({ mesh, id: 'rpg', W: WEAPONS.rpg, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0, target: null });
   }
   let next = 0;
 
   /** id = projectile weapon (rpg default; glauncher, atl) - its WEAPONS entry gives speed, gravity, blast. */
-  function launch(owner, origin, dir, id = 'rpg') {
+  function launch(owner, origin, dir, id = 'rpg', target = null) {
     const r = pool[next]; next = (next + 1) % MAX;
     r.id = WEAPONS[id] && WEAPONS[id].projectile ? id : 'rpg'; r.W = WEAPONS[r.id];
     r.mesh.scale.setScalar(r.W.scale || 1);
     r.active = true; r.owner = owner; r.life = 0; r.dist = 0;
+    r.target = target && r.W.guided ? target : null;   // guided (stinger): homes onto the locked helicopter
     r.pos.copy(origin);
     r.vel.copy(dir).multiplyScalar(r.W.speed);
     r.mesh.visible = true;
@@ -40,7 +41,35 @@ export function createRockets(ctx, fx, materials, explode) {
     r.active = false;
     r.mesh.visible = false;
     const W = r.W;
+    if (W.heliMul) heliHit(r, point);
     explode(point, W.blastRadius, W.damage, r.owner, { structure: W.structureDamage, crater: W.crater, impulse: 160, lift: 1.8, shake: 1.5, weapon: r.id });
+  }
+
+  /** Extra damage of anti-air rockets (`heliMul`) to enemy helicopters inside the blast. */
+  function heliHit(r, point) {
+    const W = r.W, list = ctx.vehicles && ctx.vehicles.list;
+    if (!list) return;
+    for (const v of list) {
+      if (!v || !v.isHeli || v.dead || !v.body || (r.owner && v.team === r.owner.team)) continue;
+      if (v.body.position.distanceTo(point) <= W.blastRadius + 2.5) v.takeDamage(W.damage * W.heliMul, r.owner);
+    }
+  }
+
+  /** Turn the velocity toward the target (max `turn` rad/s), speed unchanged. */
+  function steer(r, h) {
+    const t = r.target;
+    if (!t || t.dead || !t.body) { r.target = null; return; }
+    _b.copy(t.body.position).sub(r.pos);
+    const d = _b.length();
+    if (d < 0.01) return;
+    _b.divideScalar(d);
+    _a.copy(r.vel);
+    const sp = _a.length() || 1;
+    _a.divideScalar(sp);
+    const ang = Math.acos(Math.min(1, _a.dot(_b)));
+    if (ang < 1e-3) return;
+    _a.lerp(_b, Math.min(1, (r.W.guided.turn * h) / ang)).normalize();
+    r.vel.copy(_a).multiplyScalar(sp);
   }
 
   function update(dt) {
@@ -51,6 +80,7 @@ export function createRockets(ctx, fx, materials, explode) {
       const n = Math.max(1, Math.ceil(dt / 0.016));
       const h = dt / n;
       for (let i = 0; i < n && r.active; i++) {
+        if (r.target) steer(r, h);
         _a.copy(r.pos);
         r.vel.y -= W.gravity * h;
         _b.copy(r.pos).addScaledVector(r.vel, h);

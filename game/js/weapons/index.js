@@ -14,6 +14,8 @@ import { createFlashlight } from './flashlight.js';
 import { createAttachments } from './attachments.js';
 import { ORDER, DEFAULT_LOADOUT, BASE_FOV, TACTICAL_RELOAD, clamp } from './player-consts.js';
 import { createPlayerUpdate } from './player-update.js';
+import { createSlow } from './slow.js';
+import { createLockon } from './lockon.js';
 
 const _fr = new THREE.Vector3();
 
@@ -22,12 +24,14 @@ export function createWeapons(ctx) {
   const attach = createAttachments();     // attachment values per weapon (attachments.js), refreshed at every spawn
   const vm = createViewmodel(ctx, attach);
   const scope = createScope();
-  const ballistics = createBallistics(ctx, fx);
+  const slow = createSlow(ctx);
+  const ballistics = createBallistics(ctx, fx, slow);
   const gren = createGrenades(ctx, fx, vm.materials);
   const melee = createMelee(ctx, fx);
   const rockets = createRockets(ctx, fx, vm.materials, gren.explode);
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
   const flash = createFlashlight(ctx);
+  const lock = createLockon(ctx, play);
   const art = createArtillery(ctx, fx, gren.explode, play);
 
   const ammo = {};
@@ -44,11 +48,11 @@ export function createWeapons(ctx) {
     swPhase: 0, sw: 0, swTo: 'rifle', lower: 0,
     aimT: 0, scopeA: 0, spread: 0.02, heat: 0, sinceShot: 9,
     pending: 0, debt: 0, throwT: -1, throwDone: false, meleeT: -1, meleeDone: false, meleeCd: 0, meleeReq: false,
-    sprintT: 0, useT: -1, useP: -1, prevUse: false, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
+    burstLeft: 0, sprintT: 0, useT: -1, useP: -1, prevUse: false, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
   };
   const muzzleW = new THREE.Vector3();
   // shared state for player-update.js / player-actions.js (W.loadout changes with the class at every spawn)
-  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, startRaise, startSwitch, startReload };
+  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, slow, lock, startRaise, startSwitch, startReload };
 
   function startRaise() { st.swPhase = 2; st.sw = 0; st.lower = 1; }
 
@@ -59,7 +63,7 @@ export function createWeapons(ctx) {
     W.loadout = lo && lo.length ? lo.filter((id) => WEAPONS[id]) : DEFAULT_LOADOUT.slice();
     st.id = W.loadout[0]; vm.setWeapon(st.id);
     pl.weapon = st.id;
-    st.cd = 0.25; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeCd = 0; st.aimT = 0; st.pending = 0; st.debt = 0;
+    st.cd = 0.25; st.reloading = false; st.burstLeft = 0; lock.reset(); st.throwT = -1; st.meleeT = -1; st.meleeCd = 0; st.aimT = 0; st.pending = 0; st.debt = 0;
     startRaise();
   }
   // V = explicit knife swing (desktop), only while a round is running
@@ -132,6 +136,6 @@ export function createWeapons(ctx) {
       };
     },
     /** Test / debug access. */
-    debug: { st, ammo, vm, fx, gren, setWeapon(id) { st.id = id; vm.setWeapon(id); if (ctx.player) ctx.player.weapon = id; st.swPhase = 0; st.lower = 0; } },
+    debug: { st, ammo, vm, fx, gren, slow, lock, rockets, setWeapon(id) { st.id = id; vm.setWeapon(id); if (ctx.player) ctx.player.weapon = id; st.swPhase = 0; st.lower = 0; } },
   };
 }

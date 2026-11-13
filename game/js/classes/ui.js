@@ -26,7 +26,7 @@ export function createClassUI(K) {
     cards.appendChild(b); cardEls[id] = b;
   }
   start.appendChild(cards);
-  const loadout = createLoadoutPanel();
+  const loadout = createLoadoutPanel(ctx);
   start.appendChild(loadout.root);
   const go = el('button', null, 'EINSATZ'); go.id = 'cls-go'; go.type = 'button';
   start.appendChild(go);

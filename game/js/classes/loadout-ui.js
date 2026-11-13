@@ -2,7 +2,7 @@
 import { WEAPONS } from '../config.js';
 import { CLASSES } from './defs.js';
 import { level, kills, setLoadoutChoice, setGadgetChoice } from '../progress.js';
-import { CHOICES, loadoutFor, weaponLevel, weaponUnlocked } from '../weapons/unlocks.js';
+import { CHOICES, loadoutFor, weaponLevel, weaponUnlocked, weaponAllowed } from '../weapons/unlocks.js';
 import { gadgetsOf, gadgetById, activeGadget, isUnlocked } from './gadgets/registry.js';
 
 export const LOADOUT_CSS = `
@@ -31,7 +31,8 @@ const SLOT_NAMES = ['Hauptwaffe', 'Zweitwaffe'];
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 /** Create the panel; returns { root, show(classId) } (show repaints it for the class). */
-export function createLoadoutPanel() {
+export function createLoadoutPanel(ctx) {
+  const mode = () => ctx && ctx.settings && ctx.settings.mode;
   const root = mk('div', 'cls-load');
   root.id = 'cls-load';
   function show(cid) {
@@ -39,16 +40,17 @@ export function createLoadoutPanel() {
     const cls = CLASSES[cid];
     if (!cls) return;
     root.appendChild(mk('div', 'lh', 'AUSRÜSTUNG ' + cls.name.toUpperCase() + ' · STUFE ' + level() + ' · ' + kills() + ' Abschüsse'));
-    const cur = loadoutFor(cid);
+    const cur = loadoutFor(cid, mode());
     (CHOICES[cid] || []).forEach((list, i) => {
       const row = mk('div', 'lrow');
       row.appendChild(mk('div', 'ln', SLOT_NAMES[i] || 'Waffe'));
       const opts = mk('div', 'lopts');
       for (const id of list) {
+        if (!weaponAllowed(id, mode())) continue;   // e.g. stinger: only Frontlinie
         const locked = !weaponUnlocked(id);
         const b = mk('button', id === cur[i] ? 'on' : '', WEAPONS[id].name + (locked ? ' (Stufe ' + weaponLevel(id) + ')' : ''));
         b.type = 'button'; b.dataset.weapon = id; b.disabled = locked;
-        b.addEventListener('click', () => { const n = loadoutFor(cid).slice(); n[i] = id; setLoadoutChoice(cid, n); show(cid); });
+        b.addEventListener('click', () => { const n = loadoutFor(cid, mode()).slice(); n[i] = id; setLoadoutChoice(cid, n); show(cid); });
         opts.appendChild(b);
       }
       row.appendChild(opts); root.appendChild(row);

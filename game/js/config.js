@@ -1,4 +1,5 @@
 // Central tuning values. Units: meters, seconds, degrees only where noted.
+import { WEAPONS_NEW } from './classes/gadgets/weapons-data.js';
 
 export const MAP = {
   size: 240,          // square map, centered on origin: x,z in [-size/2, size/2]
@@ -142,6 +143,15 @@ export const WEAPONS = {
   },
 };
 
+// Klassen-Erweiterung (CLAUDE.md 17, E4): 13 more weapons from classes/gadgets/weapons-data.js. `meta` (class, loadout slot, level, modes)
+// is kept apart in WEAPON_META (weapons/unlocks.js); an existing id is never replaced.
+export const WEAPON_META = {};
+for (const id in WEAPONS_NEW) {
+  if (WEAPONS[id]) continue;
+  const { meta, ...w } = WEAPONS_NEW[id];
+  WEAPONS[id] = w; WEAPON_META[id] = meta;
+}
+
 // Weapon attachments (Ausbaustufe 12 E5): three slots per weapon, one option each. All numbers are multipliers on the weapon values above
 // (weapons/attachments-stats.js applies them). `info` = menu text. A weapon not listed in `slotsFor` has all three slots.
 export const ATTACHMENTS = {
@@ -159,7 +169,7 @@ export const ATTACHMENTS = {
     big:  { name: 'Großes Magazin', info: 'Die Hälfte mehr Schuss im Magazin, dafür längeres Nachladen.', mag: 1.5, reload: 1.15 },
     fast: { name: 'Schnellmagazin', info: 'Nachladen um ein knappes Drittel schneller.', reload: 0.7 },
   },
-  slotsFor: { rpg: ['sight', 'mag'], glauncher: ['sight', 'mag'], atl: ['sight', 'mag'], thrown: ['mag'] },
+  slotsFor: { rpg: ['sight', 'mag'], glauncher: ['sight', 'mag'], atl: ['sight', 'mag'], thrown: ['mag'], mortar_l: ['sight', 'mag'], stinger: ['sight', 'mag'], cutter: ['mag'], silencer_dmr: ['sight', 'mag'] },
 };
 
 export const GRENADE = {

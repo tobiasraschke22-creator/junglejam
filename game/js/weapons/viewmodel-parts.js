@@ -4,10 +4,10 @@ import { sstep } from './reloadanim.js';
 
 /** Magazine / charge / hands / slide / bolt of the current model `cur` from the animation state A. */
 export function animateParts(cur, models, A, s, aim, dt, G) {
-  if (cur.mag) { cur.mag.position.set(A.magX, A.magY, A.magZ); cur.mag.visible = A.magVis && (cur !== models.pistol || s.reloadP >= 0); cur.mag.rotation.set(A.magRx, 0, A.magRz); }
+  if (cur.mag) { cur.mag.position.set(A.magX, A.magY, A.magZ); cur.mag.visible = A.magVis && (!(cur === models.pistol || cur.pistolLike) || s.reloadP >= 0); cur.mag.rotation.set(A.magRx, 0, A.magRz); }
   if (cur.warhead) cur.warhead.visible = s.loaded !== false;
   if (cur.charge) cur.charge.position.z = cur.charge.userData.rest.z + A.chargeZ;
-  const pAds = cur === models.pistol ? aim : 0;      // keep the hands out of the sight picture
+  const pAds = cur === models.pistol || cur.pistolLike ? aim : 0;      // keep the hands out of the sight picture
   if (cur.handL) {
     const r = cur.handL.userData.rest;
     cur.handL.position.set(r.x + A.lhx + G.L[0], r.y + A.lhy - 0.05 * pAds + G.L[1], r.z + A.lhz + G.L[2]);

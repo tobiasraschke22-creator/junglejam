@@ -16,4 +16,18 @@ export const ANCHORS = {
   glauncher: { rail: [0.074, -0.3], side: [-0.045, 0.0, 0.04] },
   atl:       { rail: [0.134, -0.2], offset: true, ring: [0.17, -0.06, 0.026], side: [-0.085, 0.06, 0.0] },
   thrown:    {},
+  // class expansion (CLAUDE.md 17 E4), anchors follow models-new.js / models-new2.js
+  burst:        { rail: [0.078, -0.08] },
+  bullpup:      { rail: [0.08, -0.05] },
+  breacher:     { rail: [0.066, -0.02], side: [-0.032, 0.03, 0.02] },
+  needle:       { rail: [0.068, -0.08] },
+  carbhealer:   { rail: [0.068, -0.2], offset: true, ring: [0.109, -0.1, 0.024] },
+  dartgun:      { rail: [0.075, -0.04], pad: true },
+  drum:         { rail: [0.078, -0.08] },
+  mortar_l:     { rail: [0.074, -0.3], side: [-0.045, 0.0, 0.04] },
+  cutter:       { side: [-0.04, -0.04, 0.0] },
+  stinger:      { rail: [0.108, -0.2], offset: true, ring: [0.135, -0.1, 0.02], side: [-0.07, 0.06, 0.1] },
+  bolt:         { rail: [0.068, -0.2], offset: true, ring: [0.109, -0.1, 0.024], side: [-0.032, 0.03, 0.0] },
+  silencer_dmr: { rail: [0.068, -0.2], offset: true, ring: [0.109, -0.1, 0.024] },
+  revolver:     { rail: [0.045, -0.04], pad: true },
 };

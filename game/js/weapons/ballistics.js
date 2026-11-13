@@ -23,7 +23,7 @@ export function materialOf(collider) {
   return PROP_MATERIAL[t] || 'stone';
 }
 
-export function createBallistics(ctx, fx) {
+export function createBallistics(ctx, fx, slow) {
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
   /** Weapon values for this shooter: the player's attachments count, everyone else uses the plain WEAPONS entry. */
   const statsOf = (shooter, id) => (shooter.isPlayer && ctx.weapons && ctx.weapons.attach ? ctx.weapons.attach.stats(id) : WEAPONS[id]);
@@ -84,7 +84,7 @@ export function createBallistics(ctx, fx) {
   function fireOne(shooter, origin, dir, weaponId, muzzle, first0) {
     const w = statsOf(shooter, weaponId);
     const isPlayer = !!shooter.isPlayer;
-    const maxPen = weaponId === 'sniper' || weaponId === 'ltr' ? 2 : w.projectile ? 0 : weaponId === 'shotgun' ? 0 : 1;
+    const maxPen = weaponId === 'sniper' || weaponId === 'ltr' || weaponId === 'bolt' ? 2 : w.projectile || w.pellets > 1 ? 0 : 1;
     const from = muzzle || origin;
 
     // --- muzzle effects and sound
@@ -152,19 +152,23 @@ export function createBallistics(ctx, fx) {
   /** Damage + effects for one impact. mul = remaining damage fraction after penetrations. */
   function applyHit(shooter, hit, weaponId, w, dist, mul, dir) {
     const fall = dist > w.falloffStart ? 1 - 0.45 * Math.min(1, (dist - w.falloffStart) / Math.max(1, w.range - w.falloffStart)) : 1;
+    const tick = w.beam ? 60 / w.rpm : 1;   // beam weapons (torch): `damage` is per second, one shot = one tick
+    const dmg = w.damage * tick * fall * mul;
     if (hit.type === 'actor') {
       const head = hit.part === 'head';
-      const amount = w.damage * fall * mul * (head ? w.headMul : 1);
+      const amount = dmg * (head ? w.headMul : 1);
       ctx.match.applyDamage(hit.actor, amount, shooter, { weapon: weaponId, headshot: head, dir: dir.clone() });
+      if (w.slow && slow && hit.actor.alive && hit.actor.team !== shooter.team) slow.apply(hit.actor, w.slow);
       _back.copy(hit.normal);
       fx.impact('flesh', hit.point, _back, 0.1, false);
       if (dist < 90) play('impact_flesh', hit.point);
     } else if (hit.type === 'collider') {
-      const c = hit.collider;
-      if (c && c.data && c.data.onBullet) c.data.onBullet(w.damage * fall * mul, shooter, hit.point);   // Schutzfeld nimmt Schaden
-      if (c && c.data && c.data.vehicle && c.data.vehicle.onBullet) c.data.vehicle.onBullet(w.damage * fall * mul, shooter, dir, hit.point, weaponId);   // armoured hull (tank)
+      const c = hit.collider, veh = c && c.data && c.data.vehicle;
+      if (c && c.data && c.data.onBullet) c.data.onBullet(dmg, shooter, hit.point);   // Schutzfeld nimmt Schaden
+      if (veh && w.repairRate && veh.team === shooter.team && veh.repair) veh.repair(w.repairRate * tick);   // torch mends friendly vehicles
+      else if (veh && veh.onBullet) veh.onBullet(dmg * (veh.isHeli && w.heliMul ? w.heliMul : w.vehicleMul || 1), shooter, dir, hit.point, weaponId);   // armoured hull (tank)
       const destructible = c && c.data && (c.data.destructible || c.data.breakable);
-      if (destructible && ctx.destruct) ctx.destruct.damage(c, w.damage * fall * mul, hit.point, dir, shooter);
+      if (destructible && ctx.destruct) ctx.destruct.damage(c, dmg * (w.structureMul || 1), hit.point, dir, shooter);
       const mat = materialOf(c);
       fx.impact(mat, hit.point, hit.normal, HOLE_SIZE[weaponId] || 0.085, !destructible);
       if (dist < 100) play('impact_' + (mat === 'leaf' || mat === 'grass' || mat === 'bamboo' || mat === 'thatch' ? 'wood' : mat === 'sand' || mat === 'sandbag' ? 'dirt' : mat), hit.point);

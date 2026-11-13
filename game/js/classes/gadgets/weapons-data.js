@@ -3,8 +3,8 @@
 // Sonderfelder sind unten je Waffe benannt. `meta.level` = Freischaltstufe 1-8 (progress.js), `meta.eff` = effektive Reichweite (Plan),
 // `meta.loadoutSlot` = 0 Hauptwaffe / 1 Zweitwaffe in weapons/unlocks.js CHOICES. Regel: falloffStart ~ 0,6 x eff, range ~ 1,8 x eff.
 // Sonderfelder: burst {shots, pause} = Salve (rpm gilt in der Salve); slow {mul, time} = Tempo-Malus; structureMul/vehicleMul = Schaden
-// gegen Bauteile bzw. Fahrzeuge; beam = Dauerstrahl (damage = pro Sekunde); guided {lock, turn} = Zielsuche; heliMul = Schaden gegen Helikopter;
-// arc = Bogenflug. Klang/Modell nutzen vorhandene Rezepte (`sound`, `model`), keine neuen Zeichenaufrufe.
+// gegen Bauteile bzw. Fahrzeuge; beam = Dauerstrahl (damage = pro Sekunde); guided {lock, turn} = Zielsuche;
+// arc = Bogenflug (Spieler: Steilwinkel wird zum Zielpunkt automatisch ergaenzt); heliMul = Zusatzschaden direkt am Helikopter. Klang/Modell nutzen vorhandene Rezepte (`sound`, `model`), keine neuen Zeichenaufrufe.
 
 export const WEAPONS_NEW = {
   // ---- Sturm (assault)
@@ -22,14 +22,14 @@ export const WEAPONS_NEW = {
   },
   breacher: {
     name: 'Türöffner', slot: 1, auto: false, damage: 12, headMul: 1.5, rpm: 90, pellets: 8, pelletSpread: 0.06,
-    mag: 4, reserve: 20, reload: 2.8, range: 32, falloffStart: 7, sound: 'sniper', model: 'rifle',
+    mag: 4, reserve: 20, reload: 2.8, range: 32, falloffStart: 11, sound: 'sniper', model: 'rifle',
     spread: 0.012, spreadMove: 0.03, spreadAim: 0.008, recoil: 0.055, aimFov: 62, structureMul: 3.0,
     meta: { cls: 'assault', loadoutSlot: 0, level: 6, eff: 18, role: 'Kurzflinte für Häuserkampf, wirkt gegen Holztüren und dünne Wände' },
   },
   // ---- Sanitäter (medic)
   needle: {
     name: 'Nadel', slot: 1, auto: true, damage: 13, headMul: 1.9, rpm: 900,
-    mag: 40, reserve: 160, reload: 1.8, range: 62, falloffStart: 21, sound: 'smg', model: 'rifle',
+    mag: 40, reserve: 160, reload: 1.8, range: 63, falloffStart: 21, sound: 'smg', model: 'rifle',
     spread: 0.015, spreadMove: 0.036, spreadAim: 0.006, recoil: 0.006, aimFov: 60, moveMul: 1.03,
     meta: { cls: 'medic', loadoutSlot: 0, level: 2, eff: 35, role: 'Hochfeuer-MP, sehr geringer Rückstoß' },
   },
@@ -56,17 +56,17 @@ export const WEAPONS_NEW = {
     name: 'Mörserchen', slot: 4, auto: false, damage: 95, headMul: 1, rpm: 20, projectile: true, arc: true,
     mag: 2, reserve: 8, reload: 4.0, range: 216, falloffStart: 216, sound: 'rpg', model: 'rifle',
     spread: 0.01, spreadMove: 0.03, spreadAim: 0.004, recoil: 0.05, aimFov: 50,
-    speed: 40, gravity: 14, blastRadius: 6, structureDamage: 300, crater: 0.6, scale: 0.6,
+    speed: 44, gravity: 14, blastRadius: 6, structureDamage: 300, crater: 0.6, scale: 0.6,
     meta: { cls: 'engineer', loadoutSlot: 1, level: 5, eff: 120, role: 'Granatwerfer für Bogenschuss auf Stellungen, Flächenschaden' },
   },
   cutter: {
     name: 'Schneider', slot: 3, auto: true, damage: 60, headMul: 1, rpm: 600, beam: true, vehicleMul: 2.0, structureMul: 2.0,
-    mag: 100, reserve: 100, reload: 2.5, range: 6, falloffStart: 4, sound: 'smg', model: 'rifle', noTracer: true,
+    mag: 100, reserve: 100, reload: 2.5, range: 7, falloffStart: 2.4, sound: 'smg', model: 'rifle', noTracer: true,
     spread: 0, spreadMove: 0, spreadAim: 0, recoil: 0, aimFov: 64, repairRate: 40, moveMul: 0.95,
     meta: { cls: 'engineer', loadoutSlot: 1, level: 7, eff: 4, role: 'Schweißbrenner-Nahwaffe, stark gegen Fahrzeuge und Gerüste, repariert auch' },
   },
   stinger: {
-    name: 'Stinger', slot: 4, auto: false, damage: 260, headMul: 1, rpm: 30, projectile: true, heliMul: 3.0, vehicleMul: 0.3,
+    name: 'Stinger', slot: 4, auto: false, damage: 260, headMul: 1, rpm: 30, projectile: true, heliMul: 2.0, vehicleMul: 0.3,
     guided: { lock: 1.5, turn: 2.4, target: 'heli' },
     mag: 1, reserve: 1, reload: 3.4, range: 400, falloffStart: 400, sound: 'rpg', model: 'rifle',
     spread: 0.004, spreadMove: 0.03, spreadAim: 0.001, recoil: 0.07, aimFov: 36, moveMul: 0.9,
@@ -82,7 +82,7 @@ export const WEAPONS_NEW = {
   },
   silencer_dmr: {
     name: 'Schleicher', slot: 2, auto: false, damage: 44, headMul: 2.2, rpm: 200,
-    mag: 12, reserve: 48, reload: 2.4, range: 250, falloffStart: 84, sound: 'smg', model: 'rifle', hear: 0.4, flash: 0.15,
+    mag: 12, reserve: 48, reload: 2.4, range: 250, falloffStart: 84, sound: 'smg', model: 'rifle', hearMul: 0.4, flashMul: 0.15, soundVol: 0.35,
     spread: 0.012, spreadMove: 0.045, spreadAim: 0.001, recoil: 0.03, aimFov: 30, scope: true,
     meta: { cls: 'recon', loadoutSlot: 0, level: 4, eff: 140, role: 'halbautomatisches Präzisionsgewehr mit eingebautem Dämpfer, schwach hörbar' },
   },

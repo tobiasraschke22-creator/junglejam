@@ -6,7 +6,7 @@ import { createActions } from './player-actions.js';
 
 /** W: shared weapon state from createWeapons (index.js). Returns update(dt). */
 export function createPlayerUpdate(W) {
-  const { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, play, muzzleW, startRaise, startSwitch, startReload } = W;
+  const { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, play, muzzleW, startRaise, startSwitch, startReload, slow, lock } = W;
   const { shoot, shadeUpdate, throwNow } = createActions(W);
   const sandbox = !!(ctx.settings && ctx.settings.mode === 'sandbox');
   let gTimer = 0;
@@ -17,6 +17,7 @@ export function createPlayerUpdate(W) {
     // world effects always run
     gren.update(dt);
     rockets.update(dt);
+    slow.update();
     art.update(dt);
     fx.update(dt);
     if (!pl || !inp) return;
@@ -30,7 +31,7 @@ export function createPlayerUpdate(W) {
     if (pl.vehicle && pl.alive) {
       // driving: no weapon, no scope, normal field of view; the vehicle system owns the camera
       if (st.driving !== true) {
-        st.driving = true; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.aimT = 0; st.swPhase = 0; st.lower = 0;
+        st.driving = true; lock.reset(); st.reloading = false; st.throwT = -1; st.meleeT = -1; st.aimT = 0; st.swPhase = 0; st.lower = 0;
         pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true);
         if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
         st.fov = BASE_FOV; st.prevFire = false; pl.lookScale = 1;
@@ -40,7 +41,7 @@ export function createPlayerUpdate(W) {
     if (st.driving) { st.driving = false; vm.setHidden(false); startRaise(); }
     if (!pl.alive) {
       if (st.lastAlive) {
-        st.lastAlive = false; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeReq = false; st.aimT = 0; st.swPhase = 0; st.lower = 0;
+        st.lastAlive = false; lock.reset(); st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeReq = false; st.aimT = 0; st.swPhase = 0; st.lower = 0;
         pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true); pl.lookScale = 1;
         if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
       }
@@ -68,7 +69,7 @@ export function createPlayerUpdate(W) {
     st.meleeCd -= dt;
     const meleeKey = st.meleeReq; st.meleeReq = false;
     if (st.meleeT < 0 && st.meleeCd <= 0 && st.swPhase !== 1 && st.throwT < 0 && !ctx.match.over
-        && (meleeKey || (inp.fire && !w.projectile && melee.find(pl)))) {
+        && (meleeKey || (inp.fire && !w.projectile && !w.beam && melee.find(pl)))) {
       st.meleeT = 0; st.meleeDone = false; st.meleeCd = MELEE_CD; st.reloading = false; st.queuedT = 0;
       st.cd = Math.max(st.cd, 0.25);
       play('knife_swoosh', null, { delay: 0.08 });
@@ -80,7 +81,7 @@ export function createPlayerUpdate(W) {
     }
     const artBusy = art.handleInput(pl, inp);
     // fire held with an enemy still in reach: wait for the next slash instead of point-blank shooting
-    const meleeWait = inp.fire && st.meleeCd > 0 && st.meleeT < 0 && !!melee.find(pl);
+    const meleeWait = inp.fire && !w.beam && st.meleeCd > 0 && st.meleeT < 0 && !!melee.find(pl);
     const busy = st.swPhase !== 0 || st.throwT >= 0 || st.meleeT >= 0 || meleeWait || artBusy;
 
     // --- grenade
@@ -119,7 +120,8 @@ export function createPlayerUpdate(W) {
     const aimTime = (w.scope ? 0.22 : 0.15) * (w.adsTime || 1) * (real ? 1.6 : 1);
     st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
-    pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase);
+    pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase) * (pl.dartSlow || 1);
+    lock.update(dt, pl, w, aimEase);
     const fov = aimFovAt(w.aimFov, aimEase);
     if (Math.abs(fov - st.fov) > 0.02) { st.fov = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
     pl.lookScale = lookScaleFor(st.fov);   // player.js scales mouse look with it next frame
@@ -130,7 +132,9 @@ export function createPlayerUpdate(W) {
     st.prevFire = inp.fire;
     if (fireEdge) { st.queuedT = 0.15; st.emptyClicked = false; }
     if (st.queuedT > 0) st.queuedT -= dt;
-    const wantFire = w.auto ? inp.fire : st.queuedT > 0;
+    if (w.burst && fireEdge && st.burstLeft <= 0 && st.cd <= 0.05 && !busy && !st.reloading) st.burstLeft = Math.min(w.burst.shots, a.mag);   // burst rifle: one pull = one burst
+    if (!w.burst || busy || st.reloading) st.burstLeft = 0;
+    const wantFire = w.burst ? st.burstLeft > 0 : w.auto ? inp.fire : st.queuedT > 0;
     let shots = 0;
     while (wantFire && st.cd <= 0 && !busy && !st.reloading && !ctx.match.over && shots < 2) {
       if (a.mag <= 0) {
@@ -141,10 +145,11 @@ export function createPlayerUpdate(W) {
       }
       shoot(pl, aimEase);
       st.cd += 60 / w.rpm;
+      if (w.burst && --st.burstLeft <= 0) st.cd += w.burst.pause;
       if (st.cd < -0.05) st.cd = 0;
       shots++;
       st.queuedT = 0;
-      if (!w.auto) break;
+      if (!w.auto || w.burst) break;
     }
     if (st.cd < -0.1) st.cd = -0.1;
 
