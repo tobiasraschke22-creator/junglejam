@@ -90,9 +90,9 @@ export function createRigidWorld(ctx) {
     get count() { return list.length; },
     get mirrorCount() { return mirror.count; },
     get terrainContacts() { return terrain.lastContacts; },
-    /** Register a dynamic body. opts: { life, persistent, onDispose(body, entry), onSleep, onWake } */
+    /** Register a dynamic body. opts: { life, persistent, pinned, onDispose(body, entry), onSleep, onWake } */
     addBody(body, opts = {}) {
-      const e = { body, age: 0, life: opts.life ?? (10 + Math.random() * 4), persistent: !!opts.persistent, onDispose: opts.onDispose, onSleep: opts.onSleep, onWake: opts.onWake, fade: 1 };
+      const e = { body, age: 0, life: opts.life ?? (10 + Math.random() * 4), persistent: !!opts.persistent, pinned: !!opts.pinned, onDispose: opts.onDispose, onSleep: opts.onSleep, onWake: opts.onWake, fade: 1 };
       body.userData = body.userData || {};
       body.userData.entry = e;
       world.addBody(body);
@@ -100,7 +100,7 @@ export function createRigidWorld(ctx) {
       body.addEventListener('wakeup', () => e.onWake?.(body, e));
       list.push(e);
       budget.enforce(e);   // over the cap: farthest / resting / oldest pieces go first
-      let pers = list.filter((x) => x.persistent);
+      let pers = list.filter((x) => x.persistent && !x.pinned);   // pinned (vehicles) never count towards, nor fall victim to, the cap
       while (pers.length > cfg.persistent) { dispose(pers.shift()); }
       return body;
     },

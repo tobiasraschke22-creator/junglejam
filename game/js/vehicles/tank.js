@@ -42,7 +42,7 @@ export class Tank extends VehicleBase {
     b.collisionFilterMask = rb.GROUP.TERRAIN | rb.GROUP.BIG | rb.GROUP.SMALL | rb.GROUP.STATIC;
     b.userData = { tank: this, material: 'metal' };
     this.body = b;
-    rb.addBody(b, { persistent: true });
+    rb.addBody(b, { persistent: true, pinned: true });
     this._cF = new C.Vec3(0, 0, -1); this._cU = new C.Vec3(0, 1, 0);
     this._tmp = { a: new C.Vec3(), r: new C.Vec3(), w: new C.Vec3(), q: new C.Vec3(), f: new C.Vec3(), c: new C.Vec3() };
     this._fw = new THREE.Vector3(0, 0, -1); this._upw = new THREE.Vector3(0, 1, 0);

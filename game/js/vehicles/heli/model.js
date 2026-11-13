@@ -22,12 +22,14 @@ function figure(M, ts, pos) {
   return g;
 }
 
-/** Returns { root, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials }. */
+/** Returns { root, glass, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials }. */
 export function buildHeli(env, team, quality) {
   const M = materials(env), low = quality === 'low';
   const ts = M.team[team];
   const root = new THREE.Group();
   const hb = new ModelBuilder();
+  // own, lighter glass (the shared jeep glass is dark + strongly reflective: a haze over the whole view); heli.js hides it in the cockpit view
+  const glass = M.glass.clone(); glass.opacity = 0.18; glass.envMapIntensity = 0.35; glass.depthWrite = false;
 
   // ---------------------------------------------------------------- body
   hb.profile(M.paint, [[-2.45, -0.5], [-2.75, -0.1], [-2.3, 0.14], [1.5, 0.14], [2.0, -0.05], [1.9, -0.4], [-1.4, -0.58]], 1.7, 0.05);  // belly tub
@@ -37,9 +39,9 @@ export function buildHeli(env, team, quality) {
   hb.rbox(M.paint, 0.08, 0.86, 3.0, 0.02, -0.83, 0.57, 0.5);                                    // left wall
   hb.rbox(M.paint, 0.08, 0.86, 1.1, 0.02, 0.83, 0.57, 1.45);                                    // right wall behind the open door
   hb.rbox(M.paint, 1.7, 0.86, 0.08, 0.02, 0, 0.57, 2.0);                                        // rear bulkhead
-  hb.box(M.glass, 1.5, 1.17, 0.03, 0, 0.57, -2.15, 0.75, 0, 0);                                 // windscreen
+  hb.box(glass, 1.5, 1.17, 0.03, 0, 0.57, -2.15, 0.75, 0, 0);                                 // windscreen
   for (const s of [-1, 1]) {
-    hb.box(M.glass, 0.03, 0.82, 1.4, s * 0.84, 0.57, -1.3);                                     // side panes
+    hb.box(glass, 0.03, 0.82, 1.4, s * 0.84, 0.57, -1.3);                                     // side panes
     hb.box(M.dark, 0.07, 0.86, 0.07, s * 0.8, 0.57, -2.1);                                      // corner pillars
   }
   hb.rbox(M.dark, 1.4, 0.22, 0.45, 0.04, 0, 0.26, -1.98);                                       // instrument console
@@ -113,6 +115,6 @@ export function buildHeli(env, team, quality) {
   const gunner = figure(M, ts, SEAT.gunner);
   root.add(driver, gunner);
 
-  if (!low) root.traverse((o) => { if (o.isMesh && o.material !== M.glass && o !== disc) o.castShadow = true; });
-  return { root, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials: M, team: ts };
+  if (!low) root.traverse((o) => { if (o.isMesh && o.material !== glass && o !== disc) o.castShadow = true; });
+  return { root, glass, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials: M, team: ts };
 }

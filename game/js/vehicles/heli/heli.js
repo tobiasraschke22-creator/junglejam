@@ -74,6 +74,9 @@ export class Heli extends VehicleBase {
     else if (this.dead) this.crashStep(dt);
     else this.flightStep(dt);
     this.tickGuns(dt);
+    // clear view from the player's seat: the glass panes only show from outside (frame, pillars and console stay)
+    const pl = this.ctx.player;
+    this.model.glass.visible = !(pl && pl.vehicle === this && (this.passenger === pl || this.cockpitView));
     // nobody at the controls in the air (pilot killed): the machine falls
     if (!this.driver && !this.dead && !this.grounded && this.agl > 4) { this.emptyT = (this.emptyT || 0) + dt; if (this.emptyT > 1.2) this.takeDamage(MAX_HP * 2, null); } else this.emptyT = 0;
     // rotor: spins up while somebody sits in it, winds down otherwise
@@ -122,7 +125,7 @@ export class Heli extends VehicleBase {
     const ctx = this.ctx;
     ctx.audio && ctx.audio.engineStop(this.engineKey);
     this.disposeBase();
-    this.model.disc.material.dispose();
+    this.model.disc.material.dispose(); this.model.glass.dispose();
   }
 }
 mixin(Heli, HeliFlight);   // flightStep, crashStep, collide

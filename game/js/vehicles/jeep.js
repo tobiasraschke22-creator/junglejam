@@ -33,7 +33,7 @@ export class Jeep extends VehicleBase {
     b.collisionFilterMask = rb.GROUP.TERRAIN | rb.GROUP.BIG | rb.GROUP.SMALL | rb.GROUP.STATIC;
     b.userData = { jeep: this, material: 'metal' };
     this.body = b;
-    rb.addBody(b, { persistent: true });
+    rb.addBody(b, { persistent: true, pinned: true });
     this._cF = new C.Vec3(0, 0, -1); this._cU = new C.Vec3(0, 1, 0);
     this._fw = new THREE.Vector3(); this._upw = new THREE.Vector3(); this.lastHull = -9; this.hitAt = new Map();
     this._tmpV = new C.Vec3(); this._tmpW = new C.Vec3(); this._tmpF = new C.Vec3(); this._tmpR = new C.Vec3(); this._tmpQ = new C.Vec3();
