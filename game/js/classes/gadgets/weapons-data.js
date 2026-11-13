@@ -76,7 +76,7 @@ export const WEAPONS_NEW = {
   // ---- Aufklärer (recon)
   bolt: {
     name: 'Hirsch', slot: 2, auto: false, damage: 105, headMul: 2.0, rpm: 45, bolt: true,
-    mag: 5, reserve: 20, reload: 3.2, range: 400, falloffStart: 150, sound: 'sniper', model: 'rifle',
+    mag: 5, reserve: 20, reload: 3.2, range: 400, falloffStart: 220, sound: 'sniper', model: 'rifle',
     spread: 0.05, spreadMove: 0.11, spreadAim: 0.0004, recoil: 0.08, aimFov: 16, scope: true,
     meta: { cls: 'recon', loadoutSlot: 0, level: 2, eff: 220, role: 'Repetierer, ein Schuss tödlich auf Brust und Kopf' },
   },
