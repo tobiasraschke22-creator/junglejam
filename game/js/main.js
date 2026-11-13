@@ -32,6 +32,7 @@ import { showEnd } from './app/end-screen.js';
 import { damConfig } from './levolution/dam/config.js';
 import { createFlow } from './app/flow.js';
 import { session } from './ui/net-session.js';
+import { botFill } from './ui/net-lobby-core.js';
 
 const $ = (id) => document.getElementById(id);
 installErrorBox();
@@ -128,7 +129,8 @@ async function start(settings) {
   ctx.match.add(ctx.player);
   // Sandbox: no bots, no limits – free destruction playground
   const sandbox = settings.mode === 'sandbox';
-  ctx.ai.createBots(sandbox || session.role === 'guest' ? { A: 0, B: 0 } : { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  const hostFill = session.role === 'host' && session.room ? botFill(settings.teamSize, [...session.room.peers.keys()]) : null;   // Mehrspieler-Host: Bots füllen die Plätze der Menschen
+  ctx.ai.createBots(sandbox || session.role === 'guest' ? { A: 0, B: 0 } : hostFill || { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
   if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
   ctx.gameplay = createGameplay(ctx);     // streak rewards, charges, supply crates, team commands, spectator, capture mode

@@ -69,9 +69,10 @@ try {
     await P.waitForFunction(() => window.__game && window.__game.net && window.__game.net.active && window.__game.player && window.__game.player.alive, null, { timeout: 240000 })
       .then(() => check(n + ': im Spiel, Netz aktiv', true), (e) => check(n + ': im Spiel, Netz aktiv', false, e.message));
   }
-  const info = await Promise.all([A, B].map((P) => P.evaluate(() => ({ mode: __game.settings.mode, map: __game.settings.map, ts: __game.settings.teamSize, role: __game.net.role, team: __game.player.team, avatars: __game.net.avatars.length }))));
+  const info = await Promise.all([A, B].map((P) => P.evaluate(() => ({ mode: __game.settings.mode, map: __game.settings.map, ts: __game.settings.teamSize, role: __game.net.role, team: __game.player.team, avatars: __game.net.avatars.length, bots: __game.ai.bots.length }))));
   check('Gleicher Modus/Karte/Teamgröße', info[0].mode === info[1].mode && info[0].map === info[1].map && info[0].ts === info[1].ts && info[0].mode === 'conquest' && info[0].map === 'quick', JSON.stringify(info));
-  check('Rollen und Avatare', info[0].role === 'host' && info[1].role === 'guest' && info[0].avatars === 1 && info[1].avatars === 1);
+  check('Rollen und Avatare', info[0].role === 'host' && info[1].role === 'guest' && info[0].avatars === 1 && info[1].avatars === 1 + info[0].bots);
+  check('Host fuellt mit Bots auf (je Team teamSize), Gast ohne Bots', info[0].bots === 2 * (info[0].ts - 1) && info[1].bots === 0, JSON.stringify([info[0].bots, info[1].bots, info[0].ts]));
   check('Gast: eigener Speicher unverändert', await B.evaluate(() => { try { const s = JSON.parse(localStorage.getItem('js-settings') || '{}'); return s.mode !== 'conquest' || s.map !== 'quick'; } catch { return true; } }));
 
   // Abbruch: Host schliesst -> Gast bekommt Meldung + Weg ins Menue

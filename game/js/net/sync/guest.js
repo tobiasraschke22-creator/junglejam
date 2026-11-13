@@ -14,6 +14,7 @@ export function createGuest(S) {
     const a = reg.addAvatar({ id: e.id, name: e.name || e.id, team: e.team === 'B' ? 'B' : 'A' });
     a.health = +e.hp || a.maxHealth; a.kills = e.k | 0; a.deaths = e.d | 0;
     a.wantAlive = !!e.alive;
+    if (e.bot) a.netBot = true;
   };
 
   const onMessage = (msg) => {

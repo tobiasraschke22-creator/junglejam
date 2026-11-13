@@ -29,6 +29,7 @@ export function broadcastPoses(S) {
   const hp = localPose(ctx);
   if (hp) entries.push(['host', ...hp]);
   for (const a of reg.avatars) if (a.alive && a.lastPose) entries.push([a.netId, ...a.lastPose]);
+  if (S.botSync) entries.push(...S.botSync.poses());
   if (!entries.length) return;
   for (const [peerId] of room.peers) {
     const l = entries.filter((e) => e[0] !== peerId);

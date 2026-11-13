@@ -12,6 +12,13 @@ export function assignTeams(guestIds) {
   return out;
 }
 
+/** Bots, die der Host je Team einsetzt, damit jedes Team teamSize gross ist (Menschen zaehlen mit, Host = Team A). */
+export function botFill(teamSize, guestIds) {
+  const n = { A: 0, B: 0 }, t = assignTeams(guestIds);
+  for (const id in t) n[t[id]]++;
+  return { A: Math.max(0, teamSize - n.A), B: Math.max(0, teamSize - n.B) };
+}
+
 export function pickStartFields(settings) {
   const f = {};
   for (const k of START_FIELDS) f[k] = settings[k] === undefined ? null : settings[k];

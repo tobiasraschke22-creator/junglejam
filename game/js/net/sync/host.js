@@ -5,6 +5,7 @@ import { applyClaim } from './claim.js';
 import { playRemoteShot, shotMessage } from './fx-remote.js';
 import { createPoseTimer, broadcastPoses } from './poses.js';
 import { rosterEntry } from './roster.js';
+import { createBotSync, isNetBot } from './bots-host.js';
 
 const MAX_SHOTS_PER_S = 20;   // Schuss-Meldungen pro Gast und Sekunde
 
@@ -14,6 +15,8 @@ export function createHost(S) {
   S.me = 'host';
   reg.setLocal('host', ctx.player);
   ctx.player.netId = 'host';
+  const bots = createBotSync(S);  // lokale Bots als Netz-Teilnehmer (bots-host.js)
+  S.botSync = bots;
   const guests = new Map();      // peerId -> { avatar, rateT, rateN, shotT, shotN }
   let guestNo = 0, stateT = 0;
 
@@ -37,7 +40,7 @@ export function createHost(S) {
 
   function welcome(peerId) {
     const g = addGuest(peerId);
-    const roster = [rosterEntry(ctx.player, 'Host'), ...reg.avatars.filter((a) => a !== g.avatar).map((a) => rosterEntry(a))];
+    const roster = [rosterEntry(ctx.player, 'Host'), ...reg.avatars.filter((a) => a !== g.avatar).map((a) => rosterEntry(a)), ...bots.roster()];
     S.send(peerId, { t: MSG.welcome, you: peerId, team: g.avatar.team, name: g.avatar.name, roster, s: { ...match.score }, tl: match.timeLeft });
     if (!g.avatar.alive) match.respawn(g.avatar);      // 'spawn'-Ereignis verteilt die Startposition
   }
@@ -73,6 +76,7 @@ export function createHost(S) {
   S.listen('damage', (e) => {
     const t = e.target;
     if (!t || !t.netId) return;
+    if (isNetBot(t) && !(e.attacker && e.attacker.isRemote)) return;   // Bot-Schaden nur melden, wenn ein Gast getroffen hat (Treffer-Rueckmeldung)
     S.bcast({ t: MSG.dmg, id: t.netId, hp: Math.max(0, Math.round(t.health)), atk: e.attacker && e.attacker.netId ? e.attacker.netId : null, a: Math.round(e.amount), hs: e.headshot ? 1 : 0, w: e.weapon });
   });
   S.listen('kill', (e) => {
@@ -89,6 +93,7 @@ export function createHost(S) {
   S.listen('matchEnd', (e) => S.bcast({ t: MSG.end, winner: e.winner, s: { ...match.score } }));
   S.listen('shot', (e) => {
     if (e.shooter === ctx.player) S.bcast({ t: MSG.shot, ...shotMessage('host', e.weapon, e.origin, e.dir) });
+    else if (isNetBot(e.shooter)) { const m = bots.shotFor(e, shotMessage); if (m) S.bcast({ t: MSG.shot, ...m }); }
   });
 
   function removeGuest(peerId) {
@@ -110,6 +115,6 @@ export function createHost(S) {
       stateT += dt;
       if (stateT >= RATE.state) { stateT = 0; S.bcast({ t: MSG.state, s: { ...match.score }, tl: Math.round(match.timeLeft * 10) / 10 }); }
     },
-    dispose() { room.off('peerleave', onLeave); guests.clear(); },
+    dispose() { room.off('peerleave', onLeave); guests.clear(); bots.dispose(); S.botSync = null; },
   };
 }
