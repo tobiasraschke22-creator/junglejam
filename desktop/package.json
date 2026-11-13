@@ -27,7 +27,7 @@
       {
         "from": "../game",
         "to": "game",
-        "filter": ["**/*", "!tools/**", "!ARCHITECTURE.md", "!**/*.map", "!**/.DS_Store"]
+        "filter": ["**/*", "!tools/**", "!relay-server/**", "!ARCHITECTURE.md", "!**/*.map", "!**/.DS_Store"]
       }
     ],
     "asar": true,

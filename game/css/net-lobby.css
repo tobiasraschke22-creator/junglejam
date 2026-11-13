@@ -28,3 +28,10 @@
 #btn-mp { margin-top: 2px; }
 #nl-host-box, #nl-answer-box { display: flex; flex-direction: column; gap: 8px; }
 .net-panel button { width: 100%; }
+/* Verbindung: direkt / eigener Server (ui/net-lobby-relay.js) */
+#nl-relay-cfg, #nl-join-relay, #nl-join-direct, #nl-relay-box { display: flex; flex-direction: column; gap: 8px; }
+.net-panel select, .net-panel input[type="text"] {
+  width: 100%; min-height: 44px; padding: 8px; font: inherit; font-size: 14px; box-sizing: border-box;
+  color: var(--text); background: rgba(8, 16, 10, 0.9); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px;
+}
+#nl-relay-code { text-transform: uppercase; letter-spacing: 6px; text-align: center; font-size: 22px; }

@@ -12,7 +12,7 @@ open(out, 'w', encoding='utf-8').write(html.strip() + '\n')
 files = []
 for d, _, fs in os.walk(root):
     rel = os.path.relpath(d, root)
-    if rel.startswith('tools'):
+    if rel.startswith('tools') or rel.startswith('relay-server'):
         continue
     for f in fs:
         if f.endswith(('.js', '.css')) or f == 'LICENSE':

@@ -122,20 +122,37 @@
       <h2>Mehrspieler</h2>
       <p id="nl-msg" class="nl-msg" hidden></p>
       <section id="nl-start">
-        <p class="nl-help">Spielt zusammen mit Freunden. Einer erstellt einen Raum, die anderen treten bei. Dafür tauscht ihr zwei kurze Texte aus, zum Beispiel per Chat.</p>
+        <p id="nl-help-direct" class="nl-help">Spielt zusammen mit Freunden. Einer erstellt einen Raum, die anderen treten bei. Dafür tauscht ihr zwei kurze Texte aus, zum Beispiel per Chat.</p>
+        <p id="nl-help-relay" class="nl-help" hidden>Spielt zusammen über einen eigenen Server. Einer erstellt einen Raum und gibt den Raum-Code weiter, die anderen geben Server-Adresse und Code ein.</p>
+        <label for="nl-conn">Verbindung</label>
+        <select id="nl-conn">
+          <option value="direct">Direkt (ohne Server)</option>
+          <option value="relay">Eigener Server (Adresse eingeben)</option>
+        </select>
+        <div id="nl-relay-cfg" hidden>
+          <label for="nl-relay-url">Server-Adresse</label>
+          <input id="nl-relay-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="200" placeholder="wss://mein-server.de:8787">
+        </div>
         <button id="nl-create" class="big" type="button">RAUM ERSTELLEN</button>
         <button id="nl-join" type="button">RAUM BEITRETEN</button>
         <button id="nl-close0" type="button">Zurück</button>
       </section>
       <section id="nl-join-s" hidden>
-        <label for="nl-invite-in">1. Einladung vom Freund hier einfügen</label>
-        <textarea id="nl-invite-in" rows="3" placeholder="Einladungs-Text einfügen"></textarea>
-        <button id="nl-do-join" class="big" type="button">VERBINDEN</button>
-        <div id="nl-answer-box" hidden>
-          <label for="nl-answer-out">2. Diese Antwort an den Freund schicken</label>
-          <textarea id="nl-answer-out" rows="3" readonly></textarea>
-          <button id="nl-copy-answer" type="button">ANTWORT KOPIEREN</button>
-          <p class="nl-help">Warte, bis dein Freund die Antwort eingefügt hat …</p>
+        <div id="nl-join-relay" hidden>
+          <label for="nl-relay-code">Raum-Code vom Freund</label>
+          <input id="nl-relay-code" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" placeholder="K7QMX">
+          <button id="nl-do-join-relay" class="big" type="button">VERBINDEN</button>
+        </div>
+        <div id="nl-join-direct">
+          <label for="nl-invite-in">1. Einladung vom Freund hier einfügen</label>
+          <textarea id="nl-invite-in" rows="3" placeholder="Einladungs-Text einfügen"></textarea>
+          <button id="nl-do-join" class="big" type="button">VERBINDEN</button>
+          <div id="nl-answer-box" hidden>
+            <label for="nl-answer-out">2. Diese Antwort an den Freund schicken</label>
+            <textarea id="nl-answer-out" rows="3" readonly></textarea>
+            <button id="nl-copy-answer" type="button">ANTWORT KOPIEREN</button>
+            <p class="nl-help">Warte, bis dein Freund die Antwort eingefügt hat …</p>
+          </div>
         </div>
         <button id="nl-cancel-join" type="button">Abbrechen</button>
       </section>
@@ -143,6 +160,11 @@
         <div class="nl-code">Raum-Code <b id="nl-code">-----</b></div>
         <ul id="nl-players" class="nl-players"></ul>
         <div id="nl-info" class="nl-info"></div>
+        <div id="nl-relay-box" hidden>
+          <label for="nl-relay-share">Freunde einladen: Server-Adresse und Code weitergeben</label>
+          <textarea id="nl-relay-share" rows="2" readonly></textarea>
+          <button id="nl-copy-share" type="button">ADRESSE UND CODE KOPIEREN</button>
+        </div>
         <div id="nl-host-box" hidden>
           <label for="nl-invite-out">Freund einladen: Text kopieren und schicken</label>
           <textarea id="nl-invite-out" rows="3" readonly></textarea>

@@ -1,9 +1,11 @@
-// Mehrspieler-Menue: Raum erstellen / beitreten, Lobby, Start. Verbindung ueber net/index.js (Kopieren von Einladung und Antwort).
+// Mehrspieler-Menue: Raum erstellen / beitreten, Lobby, Start. Verbindung ueber net/index.js: direkt (Kopieren von Einladung und Antwort)
+// oder ueber einen eigenen Server (ui/net-lobby-relay.js, Standard bleibt direkt).
 // Spielstart: main.js hat session.onStart gesetzt und haengt danach net/sync an session.room. Einzelspiel bleibt unberuehrt.
 import { createRoom, joinRoom } from '../net/index.js';
 import { session } from './net-session.js';
 import { createLobby, pickStartFields, applyStartFields } from './net-lobby-core.js';
 import { readSettings } from '../app/menu.js';
+import { relayMode, applyMode, createViaServer, joinViaServer, showShare, initRelayUi } from './net-lobby-relay.js';
 import { $, showSection, say, nice, copyText, flashButton, renderPlayers, renderInfo, infoFromMenu } from './net-lobby-view.js';
 
 let room = null, lobby = null, invite = null, started = false, joining = null;
@@ -17,7 +19,9 @@ function refresh() {
   renderPlayers(lobby);
   renderInfo(lobby.info);
   const host = lobby.isHost, others = lobby.players.length - 1;
-  $('nl-host-box').hidden = !host;
+  const relay = room.kind === 'relay';
+  $('nl-host-box').hidden = !host || relay;
+  $('nl-relay-box').hidden = !host || !relay;
   $('nl-wait').hidden = host;
   $('nl-startgame').hidden = !host;
   $('nl-hide').hidden = !host;
@@ -85,6 +89,15 @@ async function newInvite() {
 
 async function createHostRoom() {
   say('');
+  if (relayMode()) {
+    $('nl-create').disabled = true;
+    const r = await createViaServer();
+    $('nl-create').disabled = false;
+    if (!r) return;
+    openLobby(r, 'host');
+    showShare(r);
+    return;
+  }
   try { openLobby(createRoom(), 'host'); } catch (e) { say(nice(e), 'err'); return; }
   await newInvite();
 }
@@ -136,8 +149,16 @@ async function joinWithInvite() {
   $('nl-do-join').disabled = false;
 }
 
+async function joinWithCode() {
+  $('nl-do-join-relay').disabled = true;
+  const r = await joinViaServer();
+  $('nl-do-join-relay').disabled = false;
+  if (r) openLobby(r, 'guest');
+}
+
 // ---------------------------------------------------------------- Verdrahtung
 function init() {
+  initRelayUi();
   $('btn-mp').addEventListener('click', () => {
     if (!room) { say(''); showSection('nl-start'); }
     else refresh();
@@ -146,7 +167,8 @@ function init() {
   $('nl-close0').addEventListener('click', () => showOverlay(false));
   $('nl-hide').addEventListener('click', () => showOverlay(false));
   $('nl-create').addEventListener('click', createHostRoom);
-  $('nl-join').addEventListener('click', () => { say(''); showSection('nl-join-s'); });
+  $('nl-join').addEventListener('click', () => { say(''); applyMode(); showSection('nl-join-s'); });
+  $('nl-do-join-relay').addEventListener('click', joinWithCode);
   $('nl-do-join').addEventListener('click', joinWithInvite);
   $('nl-cancel-join').addEventListener('click', () => { if (joining) { try { joining.cancel(); } catch (e) { /* egal */ } joining = null; } $('nl-answer-box').hidden = true; $('nl-do-join').disabled = false; say(''); showSection('nl-start'); });
   $('nl-copy-answer').addEventListener('click', async (e) => flashButton(e.currentTarget, (await copyText($('nl-answer-out').value, $('nl-answer-out'))) ? 'KOPIERT' : 'BITTE MARKIEREN UND KOPIEREN'));

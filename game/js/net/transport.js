@@ -1,6 +1,6 @@
 // Netz-Schnittstelle "Transport" und "Room" (unabhaengig von der Technik dahinter).
-// Implementierungen: rtc.js (WebRTC, direkt zwischen Geraeten). Spaeter: Relay ueber WebSocket
-// (zweite Implementierung, gleiche Schnittstelle). Spiellogik kennt nur Transport/Room.
+// Implementierungen: rtc.js (WebRTC, direkt zwischen Geraeten) und relay.js (WebSocket ueber einen eigenen Server,
+// gleiche Schnittstelle). Spiellogik kennt nur Transport/Room.
 //
 // Transport (eine Verbindung zu genau einem Gegenueber):
 //   state                      'connecting' | 'open' | 'closed'
