@@ -59,14 +59,15 @@ export class Player extends Actor {
 
     // --- look
     const real = ctx.settings.realism === 'tactical';
-    let lookX = input.lookX;
+    const ls = this.lookScale || 1;   // < 1 while zoomed (set by weapons/player-update.js)
+    let lookX = input.lookX * ls;
     if (real) {                       // turn smoothing: the body has weight
       this._lookPend += lookX;
       lookX = this._lookPend * (1 - Math.exp(-dt * 20));
       this._lookPend -= lookX;
     }
     this.yaw -= lookX;
-    this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch + input.lookY));
+    this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch + input.lookY * ls));
 
     // --- crouch (stand up only if there is room)
     const wantCrouch = input.crouch;

@@ -1,7 +1,7 @@
 // Player weapon handling, per frame: switching, knife, grenade, inspect, reload, aim / scope, fire, spread, recoil,
 // camera offsets and the viewmodel pose. Created by createWeapons (index.js).
 import { WEAPONS, GRENADE, PLAYER } from '../config.js';
-import { ORDER, BASE_FOV, TAN_BASE, THROW_TIME, THROW_RELEASE, INSPECT_TIME, MELEE_TIME, MELEE_HIT, MELEE_CD, ease, clamp } from './player-consts.js';
+import { ORDER, BASE_FOV, aimFovAt, lookScaleFor, THROW_TIME, THROW_RELEASE, INSPECT_TIME, MELEE_TIME, MELEE_HIT, MELEE_CD, ease, clamp } from './player-consts.js';
 import { createActions } from './player-actions.js';
 
 /** W: shared weapon state from createWeapons (index.js). Returns update(dt). */
@@ -33,7 +33,7 @@ export function createPlayerUpdate(W) {
         st.driving = true; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.aimT = 0; st.swPhase = 0; st.lower = 0;
         pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true);
         if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
-        st.fov = BASE_FOV; st.prevFire = false;
+        st.fov = BASE_FOV; st.prevFire = false; pl.lookScale = 1;
       }
       return;
     }
@@ -41,7 +41,7 @@ export function createPlayerUpdate(W) {
     if (!pl.alive) {
       if (st.lastAlive) {
         st.lastAlive = false; st.reloading = false; st.throwT = -1; st.meleeT = -1; st.meleeReq = false; st.aimT = 0; st.swPhase = 0; st.lower = 0;
-        pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true);
+        pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true); pl.lookScale = 1;
         if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
       }
       gren.applyShake(dt, cam);
@@ -53,14 +53,6 @@ export function createPlayerUpdate(W) {
     st.sinceShot += dt;
     st.cd -= dt;
     pl.weapon = st.id;
-
-    // --- undo the extra look speed while zoomed (sensitivity scales with the field of view)
-    const ls = Math.tan((st.fov * Math.PI) / 360) / TAN_BASE;
-    if (Math.abs(ls - 1) > 0.001 && (inp.lookX || inp.lookY)) {
-      pl.yaw += inp.lookX * (1 - ls);
-      pl.pitch = clamp(pl.pitch - inp.lookY * (1 - ls), -1.45, 1.45);
-      cam.rotation.set(pl.pitch, pl.yaw, pl.leanRoll || 0, 'YXZ');
-    }
 
     // --- weapon switching
     if (inp.slot > 0) { const id = W.loadout[inp.slot - 1]; if (id) startSwitch(id); }
@@ -128,8 +120,9 @@ export function createPlayerUpdate(W) {
     st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
     pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase);
-    const fov = BASE_FOV + (w.aimFov - BASE_FOV) * aimEase;
+    const fov = aimFovAt(w.aimFov, aimEase);
     if (Math.abs(fov - st.fov) > 0.02) { st.fov = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
+    pl.lookScale = lookScaleFor(st.fov);   // player.js scales mouse look with it next frame
     const scoped = !!w.scope && st.aimT > 0.93;
 
     // --- fire
