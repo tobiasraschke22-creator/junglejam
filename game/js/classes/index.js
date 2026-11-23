@@ -10,6 +10,7 @@ import { playerSpot } from './recon.js';
 import { createBotDuty } from './botduty.js';
 import { createClassUI } from './ui.js';
 import { createGadgets } from './gadgets/index.js';
+import { damagedTargetNear, mendTarget } from './gadgets/fx-common.js';
 import { CLASS_KEY, PARAM, DEFAULTS, params } from '../settings.js';
 import { addKill } from '../progress.js';
 import { loadoutFor } from '../weapons/unlocks.js';
@@ -109,7 +110,13 @@ export function createClasses(ctx) {
       K.prompt = { text: `E HALTEN: ${t.name.toUpperCase()} WIEDERBELEBEN`, progress: K.reviveT / REVIVE.holdTime };
     } else if (pl.classId === 'engineer') {
       const v = K.eng.damagedVehicleNear(pl);
-      if (!v) { K.engDown = 0; K.engRepair = false; return; }
+      if (!v) {
+        const g = damagedTargetNear(pl);   // Wachturm (own team) is mended like a vehicle
+        if (!g) { K.engDown = 0; K.engRepair = false; return; }
+        if (inp.useHeld) { inp.use = false; mendTarget(g, REPAIR_RATE * dt); }
+        K.prompt = { text: 'E HALTEN: WACHTURM REPARIEREN', progress: g.hp / g.maxHp };
+        return;
+      }
       if (inp.use) { K.engDown = 0.0001; inp.use = false; }            // a quick tap still enters (see below)
       if (K.engDown > 0) {
         if (inp.useHeld) { K.engDown += dt; if (K.engDown >= 0.3) K.engRepair = true; }

@@ -90,7 +90,8 @@ function onShot({ shooter, weapon, origin, dir }) {
   const ctx = S.ctx, w = WEAPONS[weapon];
   if (!shooter || !w || w.projectile || !origin || !dir) return;
   for (const t of targets.slice()) {
-    if (!t || t.dead || t.team === shooter.team) continue;
+    const mend = w.repairRate && t && t.repairable && t.team === shooter.team;   // torch mends the own team's repairable gadget
+    if (!t || t.dead || (t.team === shooter.team && !mend)) continue;
     _t.subVectors(t.pos, origin);
     const proj = _t.dot(dir);
     if (proj < 0 || proj > w.range) continue;
@@ -98,8 +99,24 @@ function onShot({ shooter, weapon, origin, dir }) {
     if (perp2 > t.r * t.r) continue;
     _n.copy(origin).addScaledVector(dir, Math.max(0, proj - Math.sqrt(t.r * t.r - perp2)));
     if (!ctx.physics.lineOfSight(origin, _n)) continue;
-    hurtTarget(t, w.damage, shooter);
+    if (mend) mendTarget(t, w.repairRate * (w.beam ? 60 / w.rpm : 1)); else hurtTarget(t, w.damage, shooter);
   }
+}
+/** Heal a repairable gadget body (turret) up to its maxHp. Returns the amount healed. */
+export function mendTarget(t, amount) {
+  if (!t || t.dead || !t.repairable || amount <= 0) return 0;
+  const before = t.hp; t.hp = Math.min(t.maxHp, t.hp + amount);
+  return t.hp - before;
+}
+/** Damaged repairable gadget of the actor's team within r metres (engineer repair ability), or null. */
+export function damagedTargetNear(actor, r = 4.2) {
+  let best = null, bd = r;
+  for (const t of targets) {
+    if (t.dead || !t.repairable || t.team !== actor.team || t.hp >= t.maxHp - 0.5) continue;
+    const d = Math.hypot(t.pos.x - actor.position.x, t.pos.z - actor.position.z);
+    if (d < bd && Math.abs(t.pos.y - actor.position.y) < 4) { bd = d; best = t; }
+  }
+  return best;
 }
 function onExplosion({ position, radius, owner, structure }) {
   if (!owner) return;

@@ -15,7 +15,7 @@ registerUse('turret', (ctx, actor, def) => {
   const foot = turretFoot(), head = turretHead();
   foot.position.set(g.x, g.y, g.z); head.position.set(g.x, g.y + 0.95, g.z); head.rotation.y = actor.yaw;
   ctx.scene.add(foot, head);
-  const t = { owner: actor, team: actor.team, pos: new THREE.Vector3(g.x, g.y + 0.7, g.z), r: 0.75, hp: def.hp, dead: false, age: 0, cd: 0.6, scan: 0, tgt: null, foot, head,
+  const t = { owner: actor, team: actor.team, pos: new THREE.Vector3(g.x, g.y + 0.7, g.z), r: 0.75, hp: def.hp, maxHp: def.hp, repairable: !!def.repairable, dead: false, age: 0, cd: 0.6, scan: 0, tgt: null, foot, head,
     kill() { const i = list.indexOf(t); if (i >= 0) list.splice(i, 1); removeTarget(t); ctx.scene.remove(foot, head); },
     onDeath() { const fx = ctx.weapons && ctx.weapons.fx; if (fx) { fx.smoke(t.pos, 1.4, 3); fx.puff(t.pos, new THREE.Vector3(0, 1, 0), 6, 1); } play('metal_hit', t.pos); t.kill(); } };
   addTarget(t);
