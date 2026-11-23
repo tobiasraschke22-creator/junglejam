@@ -83,7 +83,7 @@ try {
   }
   const kinds = await Promise.all([A, B].map((P) => P.evaluate(() => __game.net.S.room.kind)));
   check('Beide laufen über den Server (kind relay)', kinds.join() === 'relay,relay', kinds.join());
-  await B.waitForTimeout(3000);
+  await B.waitForFunction(() => __game.net.avatars.length >= 5, null, { timeout: 30000 }).catch(() => {});
   const av = await B.evaluate(() => __game.net.avatars.length);
   check('Gast sieht Host-Figur und Bots (Posen kommen an)', av >= 1 + 4, String(av));
   check('Gast: js-settings unverändert', await B.evaluate(() => { try { const s = JSON.parse(localStorage.getItem('js-settings') || '{}'); return s.mode !== 'conquest' || s.map !== 'quick'; } catch { return true; } }));

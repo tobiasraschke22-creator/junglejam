@@ -110,7 +110,7 @@ try {
     g.weapons.explode(new V(x, g.physics.heightAt(x, z) + 0.2, z), 6, 0, null, { structure: 100 });
   }, spot);
   await G.waitForFunction(() => window.__ex >= 1, null, { timeout: 10000 });
-  await sleep(300);
+  for (const P of [H, G]) await P.waitForFunction(({ x, z, h }) => window.__game.physics.heightAt(x, z) < h - 0.05, { ...spot, h: h0 }, { timeout: 20000 }).catch(() => {});
   const h1 = await probe(H), g1 = await probe(G);
   check('Host-Explosion: Gast spielt sie nach (1 Ereignis, kein Echo)', (await G.evaluate(() => window.__ex)) === 1 && (await H.evaluate(() => window.__ex)) === 1);
   check('Host-Explosion: Krater bei Host und Gast', h1 < h0 - 0.05 && g1 < g0 - 0.05, JSON.stringify({ h0, h1, g0, g1 }));
@@ -122,7 +122,7 @@ try {
     g.weapons.explode(new V(x, g.physics.heightAt(x, z) + 0.2, z), 6, 0, g.player, { structure: 100 });
   }, spot2);
   await H.waitForFunction(() => window.__ex >= 2, null, { timeout: 10000 });
-  await sleep(300);
+  await H.waitForFunction(({ x, z, h }) => window.__game.physics.heightAt(x, z) < h - 0.05, { ...spot2, h: hh0 }, { timeout: 20000 }).catch(() => {});
   const hh1 = await H.evaluate(({ x, z }) => window.__game.physics.heightAt(x, z), spot2);
   check('Gast-Explosion: Host spielt sie nach, Krater beim Host', hh1 < hh0 - 0.05, JSON.stringify({ hh0, hh1 }));
   check('Gast-Explosion: kommt nicht an den Gast zurueck (2 Ereignisse)', (await G.evaluate(() => window.__ex)) === 2);

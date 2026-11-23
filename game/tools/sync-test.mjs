@@ -58,12 +58,15 @@ try {
   // ---- 1) Gast sieht den Host laufen
   await H.evaluate(() => { const p = window.__game.player; window.__walk = setInterval(() => { p.position.x += 0.12; p.velocity.x = 2.4; }, 50); p.yaw = 1.0; });
   const track = [];
-  for (let i = 0; i < 6; i++) { await sleep(300); track.push(await G.evaluate(() => { const a = window.__game.net.avatars.find((v) => v.netId === 'host'); return [a.position.x, a.yaw]; })); }
+  const gx = () => G.evaluate(() => { const a = window.__game.net.avatars.find((v) => v.netId === 'host'); return [a.position.x, a.yaw]; });
+  track.push(await gx());
+  for (let i = 0; i < 400 && track[track.length - 1][0] - track[0][0] <= 1.8; i++) { await sleep(150); track.push(await gx()); }   // bis der Gast >1,8 m Weg gesehen hat (lastunabhaengig)
   await H.evaluate(() => clearInterval(window.__walk));
   const xs = track.map((t) => t[0]);
-  const rising = xs.every((x, i) => i === 0 || x >= xs[i - 1] - 0.01) && xs[5] - xs[0] > 1.5;
-  check('Gast sieht Host-Bewegung (steigende Position)', rising, xs.map((x) => x.toFixed(1)).join(' '));
-  await sleep(700);
+  const rising = xs.every((x, i) => i === 0 || x >= xs[i - 1] - 0.01) && xs[xs.length - 1] - xs[0] > 1.5;
+  check('Gast sieht Host-Bewegung (steigende Position)', rising, xs.filter((_, i) => i % Math.ceil(xs.length / 8) === 0).map((x) => x.toFixed(1)).join(' '));
+  const hp0 = await H.evaluate(() => { const p = window.__game.player.position; return [p.x, p.z]; });
+  await G.waitForFunction((h) => { const a = window.__game.net.avatars.find((v) => v.netId === 'host'); return Math.hypot(a.position.x - h[0], a.position.z - h[1]) < 0.3; }, hp0, { timeout: 30000 }).catch(() => {});
   const pos = [await H.evaluate(() => { const p = window.__game.player.position; return [p.x, p.z, window.__game.player.yaw]; }), await G.evaluate(() => { const a = window.__game.net.avatars.find((v) => v.netId === 'host'); return [a.position.x, a.position.z, a.yaw]; })];
   check('Nach Stillstand gleiche Position auf beiden Seiten', Math.hypot(pos[0][0] - pos[1][0], pos[0][1] - pos[1][1]) < 0.4, JSON.stringify(pos));
   check('Blickrichtung uebertragen', Math.abs(pos[0][2] - pos[1][2]) < 0.1, `${pos[0][2].toFixed(2)} / ${pos[1][2].toFixed(2)}`);
@@ -83,7 +86,7 @@ try {
   });
   check('Freie Schusslinie gefunden', !!spot);
   await G.evaluate((s) => { const p = window.__game.player; window.__hold = setInterval(() => { p.position.set(s.x, s.y + 0.05, s.z); p.velocity.set(0, 0, 0); }, 40); }, spot);
-  await sleep(1500);
+  await H.waitForFunction((s) => { const a = window.__game.net.avatars[0]; return Math.hypot(a.position.x - s.x, a.position.z - s.z) < 1.0; }, spot, { timeout: 30000 }).catch(() => {});
 
   const aim = (side) => side.evaluate(() => {
     const g = window.__game, me = g.player, other = g.net.avatars[0];
@@ -106,7 +109,8 @@ try {
   // ---- 2) Host trifft den Gast
   const a1 = await aim(H);
   const hits1 = await fire(H, 2);
-  await sleep(800);
+  await H.waitForFunction(() => window.__game.net.avatars[0].health < 100, null, { timeout: 20000 }).catch(() => {});
+  await G.waitForFunction(() => window.__game.player.health < 100, null, { timeout: 20000 }).catch(() => {});
   const hh = await hpOf(H), gg = await hpOf(G);
   check('Host-Schuss trifft den Avatar', hits1 >= 1, `Treffer ${hits1}, Abstand ${a1.dist.toFixed(1)}`);
   check('Schaden erscheint bei beiden gleich (Gast-HP)', hh.other < 100 && hh.other === gg.me, `Host sieht ${hh.other}, Gast hat ${gg.me}`);
@@ -115,7 +119,7 @@ try {
   await G.evaluate(() => clearInterval(window.__hold));
   const before = (await hpOf(H)).me;
   await G.evaluate(() => window.__game.net.S.sendHost({ t: 's.hit', id: 'host', a: 9999, w: 'rifle', at: 1, hs: 1 }));
-  await sleep(1200);
+  await H.waitForFunction((b) => window.__game.player.health < b, before, { timeout: 20000 }).catch(() => {});
   const after = (await hpOf(H)).me;
   check('Uebertriebener Schaden gekappt (hoechstens Kopfschuss-Wert)', before - after > 0 && before - after <= 54, `${before} -> ${after}`);
   await G.evaluate(() => window.__game.net.S.sendHost({ t: 's.hit', id: 'host', a: 20, w: 'rifle', at: 0 }));   // Umgebungsschaden gegen Fremde: abgelehnt
@@ -125,7 +129,8 @@ try {
   // ---- 4) Gast trifft den Host (Treffer-Meldung -> Host rechnet)
   await aim(G);
   const hits2 = await fire(G, 1);
-  await sleep(1200);
+  await H.waitForFunction((b) => window.__game.player.health < b, after, { timeout: 20000 }).catch(() => {});
+  await G.waitForFunction(() => window.__game.net.avatars[0].health < 100, null, { timeout: 20000 }).catch(() => {});
   const hh2 = await hpOf(H), gg2 = await hpOf(G);
   check('Gast-Schuss trifft den Avatar', hits2 >= 1, `Treffer ${hits2}`);
   check('Host-Spieler hat Schaden, Gast sieht denselben Wert', hh2.me < after && hh2.me === gg2.other, `Host ${hh2.me}, Gast sieht ${gg2.other}`);
@@ -138,7 +143,7 @@ try {
     await aim(H); await fire(H, 3); await sleep(250);
     if (!(await H.evaluate(() => window.__game.net.avatars[0].alive))) break;
   }
-  await sleep(800);
+  await G.waitForFunction(() => !window.__game.player.alive && window.__kills.length >= 1, null, { timeout: 30000 }).catch(() => {});
   const dead = [await H.evaluate(() => ({ av: window.__game.net.avatars[0].alive, deaths: window.__game.net.avatars[0].deaths, kills: window.__game.player.kills, score: window.__game.match.score })),
     await G.evaluate(() => ({ me: window.__game.player.alive, deaths: window.__game.player.deaths, score: window.__game.match.score, ev: window.__kills }))];
   check('Gast ist tot (beide Seiten)', !dead[0].av && !dead[1].me, JSON.stringify([dead[0].av, dead[1].me]));
@@ -147,7 +152,8 @@ try {
   await G.evaluate(() => clearInterval(window.__hold));
   await G.waitForFunction(() => window.__game.player.alive, null, { timeout: 180000 }).then(() => check('Respawn vom Host (Gast lebt wieder)', true), () => check('Respawn vom Host (Gast lebt wieder)', false));
   await H.waitForFunction(() => window.__game.net.avatars[0].alive, null, { timeout: 10000 }).catch(() => {});
-  await sleep(1500);
+  const gp = await G.evaluate(() => { const p = window.__game.player.position; return [p.x, p.z]; });
+  await H.waitForFunction((g) => { const a = window.__game.net.avatars[0]; return a.alive && a.health === 100 && Math.hypot(a.position.x - g[0], a.position.z - g[1]) < 1.5; }, gp, { timeout: 30000 }).catch(() => {});
   const rs = [await H.evaluate(() => { const a = window.__game.net.avatars[0]; return [a.position.x, a.position.z, a.health]; }), await G.evaluate(() => { const p = window.__game.player; return [p.position.x, p.position.z, p.health]; })];
   check('Respawn: gleiche Position + volle Gesundheit', Math.hypot(rs[0][0] - rs[1][0], rs[0][1] - rs[1][1]) < 1.5 && rs[0][2] === 100 && rs[1][2] === 100, JSON.stringify(rs.map((r) => r.map((v) => Math.round(v)))));
 
