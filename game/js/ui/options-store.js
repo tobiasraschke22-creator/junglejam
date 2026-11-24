@@ -10,7 +10,7 @@ const KEY = 'js-settings';
 const params = new URLSearchParams(location.search);
 const WEATHER = ['random', 'clear', 'rain'];
 const TIMES = ['day', 'dusk', 'night'];
-const QUALITIES = ['auto', 'low', 'medium', 'high', 'custom'];
+const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom'];
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',

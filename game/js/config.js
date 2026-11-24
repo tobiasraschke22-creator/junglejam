@@ -39,9 +39,13 @@ export const DIFFICULTY = {
 
 // Graphics presets. 'auto' picks one in js/render/quality.js and adapts at runtime.
 export const QUALITY = {
-  low:    { pixelRatio: 0.75, shadows: false, shadowMapSize: 1024, vegetation: 0.35, viewDist: 110, postfx: false, antialias: false, grassBlades: 0 },
-  medium: { pixelRatio: 1.0,  shadows: true,  shadowMapSize: 1024, vegetation: 0.65, viewDist: 160, postfx: false, antialias: true,  grassBlades: 25000 },
-  high:   { pixelRatio: 1.5,  shadows: true,  shadowMapSize: 2048, vegetation: 1.0,  viewDist: 230, postfx: true,  antialias: true,  grassBlades: 70000 },
+  // lvl = art tier (0 low, 1 medium, 2 high, 3 ultra). Ask "from Hoch on" as `q.lvl >= 2`, "Ultra only" as `q.lvl >= 3` (render/tier.js).
+  // Ultra runs under key 'high' (ctx.quality.key) so every `key === 'high'` branch of other modules also holds for it; q.ultra / q.name tell them apart.
+  low:    { lvl: 0, pixelRatio: 0.75, shadows: false, shadowMapSize: 1024, vegetation: 0.35, viewDist: 110, postfx: false, antialias: false, grassBlades: 0 },
+  medium: { lvl: 1, pixelRatio: 1.0,  shadows: true,  shadowMapSize: 1536, vegetation: 0.65, viewDist: 160, postfx: false, antialias: true,  grassBlades: 25000 },
+  high:   { lvl: 2, pixelRatio: 1.5,  shadows: true,  shadowMapSize: 3072, vegetation: 1.0,  viewDist: 230, postfx: true,  antialias: true,  grassBlades: 70000 },
+  // Ultra: every field of high (at least) + 4096 soft shadows over a wider box, 4x MSAA, depth-based ambient occlusion, richer bloom / sky.
+  ultra:  { lvl: 3, pixelRatio: 1.75, shadows: true,  shadowMapSize: 4096, vegetation: 1.0,  viewDist: 280, postfx: true,  antialias: true,  grassBlades: 90000, ultra: true, name: 'ultra', msaa: 4, ao: true, shadowHalf: 60 },
 };
 
 // Weapons. damage = body damage; head multiplier applied on headshots.

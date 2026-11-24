@@ -4,6 +4,8 @@
 // Usage: node game/tools/smoke.mjs [--seconds 6] [--query "d=hard&t=5"]
 //                                  [--shot out.png] [--eval "js expression run after start"]
 //                                  [--menu]   (do not autostart, screenshot the menu; --eval runs in the menu)
+//                                  [--size 640x360]  (browser window; default 1280x720; small windows make SwiftShader render Hoch/Ultra at all)
+//                                  [--canvas out.png]  (draws one frame and saves the WebGL canvas only, no HUD; works when --shot times out on very slow software GL)
 //                                  [--errlog file.log]  (append one line per console error: time in s, map, mode, text, place; default off)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -26,6 +28,8 @@ const evalExpr = opt('eval', null);
 const menu = flag('menu');
 const query = opt('query', 'd=medium&t=5&q=low');
 const errlog = opt('errlog', null);
+const canvasShot = opt('canvas', null);
+const [vw, vh] = String(opt('size', '1280x720')).split('x').map((n) => parseInt(n, 10) || 0);
 const errLines = [];   // error collector (only written with --errlog)
 const t0 = Date.now();
 const noteError = (text, where) => {
@@ -47,7 +51,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const context = await browser.newContext({ viewport: { width: vw || 1280, height: vh || 720 } });
 const page = await context.newPage();
 const errors = [];
 const fail = (text) => { errors.push(text); noteError(text, 'smoke'); };   // timeouts / eval errors
@@ -87,6 +91,10 @@ if (!menu) {
   }
 }
 if (errlog && errLines.length) { fs.mkdirSync(path.dirname(path.resolve(errlog)), { recursive: true }); fs.appendFileSync(errlog, errLines.join('\n') + '\n'); }
+if (canvasShot && !menu) {
+  const b64 = await page.evaluate(() => { const g = window.__game; g.render.render(); return g.renderer.domElement.toDataURL('image/png').split(',')[1]; }).catch((e) => { fail('CANVAS ' + e.message); return null; });
+  if (b64) { fs.mkdirSync(path.dirname(path.resolve(canvasShot)), { recursive: true }); fs.writeFileSync(canvasShot, Buffer.from(b64, 'base64')); }
+}
 if (shot) await page.screenshot({ path: shot, timeout: 120000 });
 console.log(JSON.stringify({ url, ...result, errors, logs: logs.slice(0, 15) }, null, 2));
 await browser.close();

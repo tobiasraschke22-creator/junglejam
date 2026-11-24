@@ -5,19 +5,22 @@ import { detectStartPreset } from './hwdetect.js';
 import { createAutoQuality } from './autoquality.js';
 import { customQuality } from './custom-quality.js';
 
-/** setting: 'auto' | 'low' | 'medium' | 'high' | 'custom' (then `gfx` = the individual controls, see custom-quality.js). */
+/** Preset object for a preset name. Ultra keeps key 'high' (the art tier many modules branch on) and carries q.ultra / q.name / q.lvl. */
+const preset = (name) => ({ key: name === 'ultra' ? 'high' : name, name, ...QUALITY[name] });
+
+/** setting: 'auto' | 'low' | 'medium' | 'high' | 'ultra' | 'custom' (then `gfx` = the individual controls, see custom-quality.js). Unknown values = Auto. */
 export function pickQuality(setting, gfx) {
   if (setting === 'custom') return customQuality(gfx);
-  if (setting && setting !== 'auto' && QUALITY[setting]) return { key: setting, auto: false, ...QUALITY[setting] };
+  if (setting && setting !== 'auto' && QUALITY[setting]) return { ...preset(setting), auto: false };
   const detect = detectStartPreset();
-  return { key: detect.key, auto: true, ...QUALITY[detect.key], detect };
+  return { ...preset(detect.key), auto: true, detect };
 }
 
-const MAX_PIXELS = 3.7e6; // total rendered pixels cap (about 1440p at ratio 1)
+const MAX_PIXELS = 3.7e6; // total rendered pixels cap (about 1440p at ratio 1); Ultra gets more
 /** Highest allowed pixel ratio: device ratio, preset ratio (high is capped at 1.25) and the total-pixel budget. */
 export function pixelCeiling(quality) {
-  const preset = quality.key === 'high' ? Math.min(quality.pixelRatio, 1.25) : quality.pixelRatio;
-  return Math.min(window.devicePixelRatio || 1, preset, Math.sqrt(MAX_PIXELS / Math.max(1, window.innerWidth * window.innerHeight)));
+  const cap = quality.ultra ? quality.pixelRatio : quality.key === 'high' ? Math.min(quality.pixelRatio, 1.25) : quality.pixelRatio;
+  return Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality.ultra ? 5.6e6 : MAX_PIXELS) / Math.max(1, window.innerWidth * window.innerHeight)));
 }
 
 /** Apply the fill-rate caps before the post-fx targets are created. */
@@ -29,14 +32,14 @@ export function initFillRate(ctx) {
     const m = pixelCeiling(ctx.quality) * (ctx.quality.govScale ?? 1);
     if (ctx.renderer.getPixelRatio() > m + 0.01) { ctx.renderer.setPixelRatio(m); ctx.renderer.setSize(window.innerWidth, window.innerHeight); }
   });
-  // The shadow map is re-rendered every 2nd frame (the sun box is texel-snapped, so it barely moves).
+  // The shadow map is re-rendered every 2nd frame (Ultra: every frame; the sun box is texel-snapped, so it barely moves).
   const sun = ctx.render.sun, rr = ctx.render, renderer = ctx.renderer;
   renderer.shadowMap.autoUpdate = false;
   const orig = rr.render;
   let n = 0;
   rr.render = function () {
     renderer.shadowMap.autoUpdate = false;
-    if (sun.castShadow && (n++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
+    if (sun.castShadow && (ctx.quality.ultra || (n++ & 1) === 0)) renderer.shadowMap.needsUpdate = true; // Ultra: every frame
     orig.call(rr);
   };
 }
@@ -89,6 +92,7 @@ export function createGovernor(ctx, hooks) {
       hooks.weather?.setDensity?.(view ? 0.5 : 1);
       hooks.dust?.scale(view ? 0.5 : 1);
     }
+    ctx.render.ao && (ctx.render.ao.enabled = level < 1); // Ultra: the occlusion pass is the first thing to go
     const post = level >= 6;
     if (post !== applied.post) {
       applied.post = post;

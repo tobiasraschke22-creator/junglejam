@@ -8,11 +8,12 @@ export const VEG = { few: 0.35, normal: 0.65, many: 1.0 };      // vegetation de
 export const RES = [50, 70, 85, 100];                           // % of the full pixel ratio
 
 const pick = (v, table, def) => (v in table ? v : def);
+const BASES = ['low', 'medium', 'high'];   // presets a custom setting can start from
 
 /** Controls shown for a preset (the preset's own values). */
 export function presetValues(key) {
-  const k = QUALITY[key] ? key : 'medium';
-  const q = QUALITY[k];
+  const q = QUALITY[key] || QUALITY.medium;
+  const k = BASES.includes(key) ? key : key === 'ultra' ? 'high' : 'medium';   // Ultra shows as High (its extras are not single controls)
   const nearest = (obj, v) => Object.keys(obj).reduce((a, b) => (Math.abs(obj[b] - v) < Math.abs(obj[a] - v) ? b : a));
   const full = Math.min(window.devicePixelRatio || 1, 1.25);
   const pct = Math.min(1, q.pixelRatio / full) * 100;
@@ -27,7 +28,7 @@ export function normalizeGfx(g) {
   const d = presetValues('medium');
   g = g && typeof g === 'object' ? g : {};
   return {
-    base: QUALITY[g.base] ? g.base : d.base,
+    base: BASES.includes(g.base) ? g.base : d.base,
     shadows: typeof g.shadows === 'boolean' ? g.shadows : d.shadows,
     view: pick(g.view, VIEW, d.view),
     veg: pick(g.veg, VEG, d.veg),

@@ -2,7 +2,7 @@
 // Everything that decides the start preset lives in GPU_TIERS and CAPS below; edit only those two tables.
 import { PARAM, params } from '../settings.js';
 
-const ORDER = ['low', 'medium', 'high'];
+const ORDER = ['low', 'medium', 'high', 'ultra'];
 const lowest = (a, b) => (ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b);
 
 /** GPU name -> base tier. The first matching rule wins; an unknown or hidden GPU counts as 'medium'. */
@@ -12,12 +12,16 @@ export const GPU_TIERS = [
   [/intel.*iris/i, 'medium'],
   [/\b(gt|mx) ?[0-9]{3,4}\b/i, 'low'],                       // old GeForce GT / MX
   [/radeon(\(tm\))? graphics|vega ?([3-9]|1[01])\b/i, 'low'], // Ryzen iGPU, Vega 3..11
+  [/rtx ?(20[78]0|30[789]0|40[789]0|50[789]0)|rx ?(6[89]00|7[89]00|90[78]0)|arc b[5-9]|apple m[1-9] (pro|max|ultra)/i, 'ultra'],   // strong cards: Ultra (only if the caps below allow)
   [/rtx|gtx ?(10[6-9]0|16[0-9]0|9[78]0)|rx ?[5-9][0-9]{3}|radeon pro|arc a[5-9]|apple m[0-9]/i, 'high'],
   [/geforce|gtx|radeon|rx ?[0-9]{3}\b|vega|arc|apple/i, 'medium'],
 ];
 
 /** Caps from the rest of the machine; every matching entry can only lower the tier. test(hw, tier). */
 export const CAPS = [
+  { why: 'Ultra braucht >= 6 Kerne', test: (h) => h.cores <= 5, cap: 'high' },
+  { why: 'Ultra braucht >= 8 GB RAM', test: (h) => h.mem != null && h.mem < 8, cap: 'high' },
+  { why: 'Bildschirm > 8,5 MPixel bei Ultra', test: (h, tier) => h.pixels > 8.5e6 && tier === 'ultra', cap: 'high' },
   { why: 'Kerne <= 2', test: (h) => h.cores <= 2, cap: 'low' },
   { why: 'Kerne <= 3', test: (h) => h.cores <= 3, cap: 'medium' },
   { why: 'RAM <= 2 GB', test: (h) => h.mem != null && h.mem <= 2, cap: 'low' },

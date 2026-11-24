@@ -80,7 +80,8 @@ export function createAutoQuality(ctx, setLevel) {
 /** Text lines for the performance report (copy-able text only). */
 export function describeQuality(ctx) {
   const q = ctx.quality, p = ctx.perf, pr = Math.round(ctx.renderer.getPixelRatio() * 100) / 100;
-  if (!q.auto) return [`Grafik: ${q.custom ? `Eigene (Basis ${q.key}, Schatten ${q.shadows ? 'an' : 'aus'}, Sicht ${q.viewDist} m, Pflanzen ${q.vegetation}, Nachbearbeitung ${q.postfx ? 'an' : 'aus'})` : 'manuell ' + q.key} (fest, keine Anpassung) | Pixelratio ${pr}`];
+  const nm = q.name || q.key;
+  if (!q.auto) return [`Grafik: ${q.custom ? `Eigene (Basis ${q.key}, Schatten ${q.shadows ? 'an' : 'aus'}, Sicht ${q.viewDist} m, Pflanzen ${q.vegetation}, Nachbearbeitung ${q.postfx ? 'an' : 'aus'})` : 'manuell ' + nm} (fest, keine Anpassung) | Pixelratio ${pr}`];
   const d = q.detect, a = p?.auto;
   const L = [
     `Grafik: Auto | Start-Preset ${d.key}${d.forced ? ' (erzwungen)' : ''} | GPU-Klasse ${d.tier} | RAM ${d.hw.mem ?? '?'} GB | Grenzen: ${d.why.join(', ') || '-'}`,

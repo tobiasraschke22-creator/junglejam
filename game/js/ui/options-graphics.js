@@ -1,4 +1,4 @@
-// Options, tab "Grafik": quick presets (Auto / Niedrig / Mittel / Hoch / Eigene) and five individual controls.
+// Options, tab "Grafik": quick presets (Auto / Niedrig / Mittel / Hoch / Ultra / Eigene) and five individual controls.
 // Changing an individual control switches to "Eigene": fixed values, no adaptation (render/custom-quality.js).
 // "Auto" keeps the adaptive logic of render/autoquality.js. Changes apply at the next match start.
 import { opts, saveOptions, notifyOptions } from './options-store.js';
@@ -6,10 +6,11 @@ import { el, segField } from './options-ui.js';
 import { presetValues, normalizeGfx, RES } from '../render/custom-quality.js';
 import { detectStartPreset } from '../render/hwdetect.js';
 
-const PRESETS = [['auto', 'Auto'], ['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch'], ['custom', 'Eigene']];
+const PRESETS = [['auto', 'Auto'], ['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch'], ['ultra', 'Ultra'], ['custom', 'Eigene']];
 const HINTS = {
   auto: 'Der Computer wählt die Stufe selbst und regelt bei Rucklern nach.',
   low: 'Feste Stufe, wird nicht angepasst.', medium: 'Feste Stufe, wird nicht angepasst.', high: 'Feste Stufe, wird nicht angepasst.',
+  ultra: 'Für starke Grafikkarten: weichste Schatten, Umgebungsverdeckung, 4-fache Kantenglättung, größte Sichtweite. Fest, keine Anpassung.',
   custom: 'Deine eigenen Werte. Fest, keine Anpassung.',
 };
 

@@ -9,7 +9,7 @@ export function createRenderer(container, quality) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = quality.shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = quality.ultra ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   // Ultra: PCF with a blur radius = soft penumbra at 4096
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -29,7 +29,7 @@ export function createRenderer(container, quality) {
   sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 260;
-  const S = quality.key === 'high' ? 38 : 45; // half-size of the shadow box (m): tighter = sharper + cheaper
+  const S = quality.ultra ? quality.shadowHalf : quality.key === 'high' ? 38 : 45; // half-size of the shadow box (m): tighter = sharper + cheaper
   sun.shadow.camera.left = -S; sun.shadow.camera.right = S;
   sun.shadow.camera.top = S; sun.shadow.camera.bottom = -S;
   sun.shadow.bias = -0.0004;
@@ -38,7 +38,7 @@ export function createRenderer(container, quality) {
   scene.add(sun.target);
 
   const api = {
-    renderer, scene, camera, sun, hemi,
+    renderer, scene, camera, sun, hemi, shadowHalf: S,
     composer: null,            // optional EffectComposer set by render/postfx.js
     /** Keep the shadow frustum centred on the player. */
     followShadow(pos) {

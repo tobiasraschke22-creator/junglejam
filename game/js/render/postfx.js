@@ -1,26 +1,41 @@
-// Post-processing for the "high" preset: MSAA render target -> subtle bloom -> tone mapping/output.
+// Post-processing for Hoch and Ultra: MSAA render target -> (Ultra: ambient occlusion) -> bloom -> tone mapping/output with colour grade.
+//   Hoch:  2x MSAA, subtle bloom at quarter resolution.
+//   Ultra: 4x MSAA, depth texture + AOPass (render/ssao.js, 2 full-screen draws), fuller bloom at half resolution.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { getGrade, patchOutputPass } from './grade.js';
+import { AOPass } from './ssao.js';
 
 export function createPostFx(ctx) {
   const { renderer, scene, camera } = ctx;
+  const q = ctx.quality, ultra = !!q.ultra && q.ao !== false;
   const size = renderer.getSize(new THREE.Vector2());
   const pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, {
     type: THREE.HalfFloatType,
-    samples: ctx.quality.antialias ? 2 : 0, // 2x MSAA: half the bandwidth of 4x, plenty with the alpha-to-coverage foliage
+    samples: q.antialias ? (q.msaa || 2) : 0, // 2x MSAA is plenty with the alpha-to-coverage foliage; Ultra uses 4x
   });
+  if (ultra) rt.depthTexture = new THREE.DepthTexture(size.x * pr, size.y * pr, THREE.UnsignedIntType);   // read by the AO pass
   const composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(pr);
   composer.setSize(size.x, size.y);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.16, 0.7, 0.92);
-  const bsz = bloom.setSize.bind(bloom); // bloom at quarter resolution (UnrealBloomPass already halves its input)
-  bloom.setSize = (w, h) => bsz(w / 2, h / 2);
+  ctx.render.ao = null;
+  if (ultra) {
+    const ao = new AOPass(camera, new THREE.Vector2(size.x * pr, size.y * pr));
+    composer.addPass(ao);
+    ctx.render.ao = ao;   // the governor switches it off first (quality.js)
+  }
+  const bloom = ultra
+    ? new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.22, 0.8, 0.88)
+    : new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.16, 0.7, 0.92);
+  if (!ultra) {
+    const bsz = bloom.setSize.bind(bloom); // Hoch: bloom at quarter resolution (UnrealBloomPass already halves its input)
+    bloom.setSize = (w, h) => bsz(w / 2, h / 2);
+  }
   bloom.setSize(size.x * pr, size.y * pr);
   composer.addPass(bloom);
   const out = new OutputPass();
