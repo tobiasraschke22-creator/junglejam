@@ -29,7 +29,7 @@ export function makeVegMaterial(atlas, quality, uTime) {
     sh.uniforms.uTime = uTime;
     if (bend) { sh.uniforms.uWalk = FX.walk; sh.uniforms.uSunW = sunU; }
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;' + (bend ? BEND_GLSL + '\nvarying vec3 vTint;' : ''))
+      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;' + (bend ? BEND_GLSL : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   float ph = position.x * 0.21 + position.z * 0.17;
@@ -38,8 +38,9 @@ export function makeVegMaterial(atlas, quality, uTime) {
   transformed.x += (w1 * 0.6 + w2 * 0.4) * aSway * gust;
   transformed.z += (cos(uTime * 1.6 + ph * 1.3) * 0.7 + w2 * 0.3) * aSway * gust;
 ${bend ? `  { // colour variety: dry / lush patches across the canopy, low-frequency in world space
+    // folded into the vertex colour (no own varying: an extra custom varying broke the leaf colours on Direct3D, Windows 1.0.12)
     float n1 = sin(position.x * 0.23 + position.z * 0.31 + sin(position.z * 0.17) * 2.0), n2 = sin(position.x * 0.11 - position.z * 0.19 + 1.7);
-    vTint = clamp(mix(vec3(1.0), vec3(1.14, 1.04, 0.72), smoothstep(0.45, 0.95, n1 * 0.5 + 0.5) * 0.55) * (0.93 + 0.09 * n2), 0.0, 1.5);
+    vColor = clamp(vColor, 0.0, 1.5) * clamp(mix(vec3(1.0), vec3(1.14, 1.04, 0.72), smoothstep(0.45, 0.95, n1 * 0.5 + 0.5) * 0.55) * (0.93 + 0.09 * n2), 0.0, 1.5);
   }
 ` : ''}${bend ? `  if (aSway > 0.0) { vec2 jb = jsBend(position, min(aSway * 4.0, 1.0)); transformed.x += jb.x; transformed.z += jb.y; }` : ''}
 }`);
@@ -47,8 +48,8 @@ ${bend ? `  { // colour variety: dry / lush patches across the canopy, low-frequ
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.15, 0.05);' + (bend ? TRANS_GLSL : ''));
     if (bend) sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vTint; uniform vec3 uSunW;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint;');
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSunW;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = clamp(diffuseColor.rgb, 0.0, 1.5);');   // leaf albedo never signed / absurd
   };
   return m;
 }
