@@ -19,8 +19,9 @@ export function pickQuality(setting, gfx) {
 const MAX_PIXELS = 3.7e6; // total rendered pixels cap (about 1440p at ratio 1); Ultra gets more
 /** Highest allowed pixel ratio: device ratio, preset ratio (high is capped at 1.25) and the total-pixel budget. */
 export function pixelCeiling(quality) {
-  const cap = quality.ultra ? quality.pixelRatio : quality.key === 'high' ? Math.min(quality.pixelRatio, 1.25) : quality.pixelRatio;
-  return Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality.ultra ? 5.6e6 : MAX_PIXELS) / Math.max(1, window.innerWidth * window.innerHeight)));
+  const cap = quality.ultra ? Math.min(quality.pixelRatio, 1.5) :   // Ultra: resolution cap 1.5 (was 1.75; weak cards ran 15 FPS)
+     quality.key === 'high' ? Math.min(quality.pixelRatio, 1.25) : quality.pixelRatio;
+  return Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality.ultra ? 4.2e6 : MAX_PIXELS) / Math.max(1, window.innerWidth * window.innerHeight)));
 }
 
 /** Apply the fill-rate caps before the post-fx targets are created. */

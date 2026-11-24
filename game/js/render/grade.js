@@ -60,8 +60,8 @@ export function gradeGLSL(g, vigExpr = '1.0') {
     float gl = dot(gc, vec3(0.2126, 0.7152, 0.0722));
     gc = mix(vec3(gl), gc, ${f(g.sat)});
     float gx = max(max(gc.r, gc.g), gc.b), gn = min(min(gc.r, gc.g), gc.b);
-    gc = mix(vec3(gl), gc, 1.0 + ${f(g.vib)} * (1.0 - clamp((gx - gn) / (gx + 0.0001), 0.0, 1.0)));
-    vec3 gg = clamp(pow(gc, vec3(0.4545)), 0.0, 1.0);
+    gc = mix(vec3(gl), gc, 1.0 + ${f(g.vib)} * (1.0 - clamp((gx - gn) / max(gx, 0.0001), 0.0, 1.0)));
+    vec3 gg = clamp(pow(max(gc, vec3(0.0)), vec3(0.4545)), 0.0, 1.0);
     gg = clamp((gg - 0.5) * ${f(g.con)} + 0.5, 0.0, 1.0);
     gg = mix(gg, gg * gg * (3.0 - 2.0 * gg), ${f(g.curve)});
     float gl2 = dot(gg, vec3(0.2126, 0.7152, 0.0722));
@@ -87,6 +87,8 @@ export function installChunkGrade(g) {
 /** High / Ultra: patch an OutputPass so it grades after tone mapping (no extra pass). */
 export function patchOutputPass(pass, g) {
   const m = pass.material;
+  // safety net: a stray NaN / Inf / absurd value from any material must not turn into neon pixels (min/max return the number on Direct3D)
+  m.fragmentShader = m.fragmentShader.replace('gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = texture2D( tDiffuse, vUv );\n\t\t\tgl_FragColor.rgb = min( max( gl_FragColor.rgb, vec3( 0.0 ) ), vec3( 64.0 ) );');
   m.fragmentShader = m.fragmentShader.replace('// color space', gradeGLSL(g, 'smoothstep(1.05, 0.35, length((vUv - 0.5) * vec2(1.15, 1.0)))') + '\n// color space');
   m.needsUpdate = true;
 }

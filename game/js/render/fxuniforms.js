@@ -56,7 +56,7 @@ vec2 jsBend(vec3 p, float k) {
     vec4 w = uWalk[i];
     vec2 d = p.xz - w.xz;
     float r = w.w * 1.6, l2 = dot(d, d);
-    float f = (1.0 - smoothstep(0.0, r * r, l2)) * (1.0 - smoothstep(0.8, 2.2, abs(p.y - w.y)));
+    float f = (1.0 - smoothstep(0.0, max(r * r, 1e-4), l2)) * (1.0 - smoothstep(0.8, 2.2, abs(p.y - w.y)));   // edges never equal (empty slots have r = 0)
     o += d * (f * w.w * 0.9 * inversesqrt(l2 + 0.04));
   }
   return o * k;

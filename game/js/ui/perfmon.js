@@ -14,6 +14,19 @@ export function createPerfmon(ctx) {
   const culprit = new Float64Array(SYS.length);
   const hist = []; // 1 s fps average
   const sorted = new Float32Array(N);
+  let hintT = 0, hintN = 0, hintDone = !(ctx.quality?.ultra && !ctx.quality.auto);   // Ultra picked by hand only (never when Auto chose it)
+
+  /** One-off, quiet note when a manually chosen Ultra runs below 30 FPS over 10 s. Changes no setting. */
+  function ultraHint() {
+    const el = document.createElement('div');
+    el.textContent = 'Ultra ist für diese Grafikkarte zu schwer – Hoch oder Auto empfohlen';
+    Object.assign(el.style, { position: 'fixed', left: '50%', top: '9%', transform: 'translateX(-50%)', maxWidth: '86vw', textAlign: 'center', zIndex: '30',
+      padding: '7px 14px', font: '600 13px/1.3 system-ui, sans-serif', letterSpacing: '0.5px', color: '#e8e2d0', background: 'rgba(14,18,14,0.78)',
+      border: '1px solid rgba(255,200,120,0.45)', borderRadius: '6px', pointerEvents: 'none', opacity: '0', transition: 'opacity 0.6s' });
+    document.body.appendChild(el);
+    requestAnimationFrame(() => { el.style.opacity = '1'; });
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 800); }, 9000);
+  }
 
   for (const name of EVENTS) ctx.events.on(name, (p) => {
     evLog.push({ t: matchT, name, x: p?.position ? Math.round(p.position.x) + ',' + Math.round(p.position.z) : '' });
@@ -33,14 +46,14 @@ export function createPerfmon(ctx) {
     return t ? Math.round(n * 1000 / t) : 0;
   }
   function addSpike(prev) {
-    const r = ctx.renderer.info.render;
+    const r = ctx.render?.composer && ctx.render.sceneStats ? ctx.render.sceneStats : ctx.renderer.info.render;   // with post-fx: the scene pass, not the last quad
     const sys = (e) => SYS.map((k, i) => k + ' ' + f1(e.s[i])).join(' ');
     const a = ring[(head - 2 + N) % N], b = ring[(head - 3 + N) % N];
     const sp = {
       t: matchT, ms: prev.ms, fps: fps1s(), sys: sys(prev), p1: sys(a), p2: sys(b),
       calls: r.calls, tris: r.triangles, bodies: ctx.rb?.world?.bodies?.length ?? -1,
       bots: ctx.ai?.bots?.filter((x) => x.alive).length ?? -1,
-      q: ctx.quality?.key, lvl: ctx.perf?.level, pr: f1(ctx.renderer.getPixelRatio()),
+      q: ctx.quality?.name || ctx.quality?.key, lvl: ctx.perf?.level, pr: f1(ctx.renderer.getPixelRatio()),
       ev: evLog.map((e) => `${f1(e.t)}s ${e.name}${e.x ? '@' + e.x : ''}`).join('; '),
     };
     let top = 0;
@@ -75,6 +88,7 @@ export function createPerfmon(ctx) {
         cur = ring[head];
         sumMs += ms; frames++; if (ms > maxMs) maxMs = ms;
         warm += ms;
+        if (!hintDone && warm > 3000 && (hintT += ms, ++hintN) && hintT >= 10000) { hintDone = true; if (hintN * 1000 / hintT < 30) ultraHint(); }
         if (++sinceMed >= 10 && count >= 20) {
           sinceMed = 0;
           for (let i = 0; i < count; i++) sorted[i] = ring[i].ms;
@@ -99,7 +113,7 @@ export function createPerfmon(ctx) {
         if (e) gl = g.getParameter(e.UNMASKED_RENDERER_WEBGL);
       } catch (e) { /* ignore */ }
       L.push(`Screen ${screen.width}x${screen.height} DPR ${window.devicePixelRatio} Kerne ${navigator.hardwareConcurrency} GPU ${gl}`);
-      L.push(`Qualitaet ${ctx.quality?.key} Stufe ${ctx.perf?.level} Pixelratio ${f1(ctx.renderer.getPixelRatio())} Modus ${ctx.settings?.mode}`);
+      L.push(`Qualitaet ${ctx.quality?.name || ctx.quality?.key} Regler-Stufe ${ctx.perf?.level} (0 = nichts gesenkt) Pixelratio ${f1(ctx.renderer.getPixelRatio())} Modus ${ctx.settings?.mode}`);
       describeQuality(ctx).forEach((l) => L.push(l));
       L.push(audioLine());
       let topI = 0; for (let i = 1; i < SYS.length; i++) if (culprit[i] > culprit[topI]) topI = i;

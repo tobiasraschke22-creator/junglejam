@@ -33,7 +33,7 @@ try {
       const c = window.__game, m = performance.memory;
       return {
         quality: c.quality.key, actors: c.match.actors.length, alive: c.match.actors.filter((a) => a.alive).length, time: +c.time.toFixed(1),
-        playerAlive: c.player.alive, calls: c.renderer.info.render.calls, tris: c.renderer.info.render.triangles,
+        playerAlive: c.player.alive, calls: (c.render.composer && c.render.sceneStats || c.renderer.info.render).calls, tris: (c.render.composer && c.render.sceneStats || c.renderer.info.render).triangles,
         heapMB: m ? Math.round(m.usedJSHeapSize / 1048576) : null, heapLimitMB: m ? Math.round(m.jsHeapSizeLimit / 1048576) : null,
         menuHidden: document.getElementById('menu').classList.contains('hidden'),
       };

@@ -51,11 +51,11 @@ export function installHeightFog(p, sunDir, sunCol, night) {
   #ifdef FOG_EXP2
     float fogH = max( cameraPosition.y + vFogRel.y, 0.0 );
     float fogD = fogDensity * ( 1.0 + ${f(p.k)} * exp( - fogH / ${f(p.H)} ) );
-    float fogFactor = 1.0 - exp( - fogD * fogD * vFogDepth * vFogDepth );
+    float fogFactor = 1.0 - exp( - min( fogD * fogD * vFogDepth * vFogDepth, 80.0 ) );
   #else
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
   #endif
-  ${glow > 0 ? `float fogS = max( dot( normalize( vFogRel ), ${sd} ), 0.0 );
+  ${glow > 0 ? `float fogS = max( dot( vFogRel * inversesqrt( max( dot( vFogRel, vFogRel ), 1e-8 ) ), ${sd} ), 0.0 );
   vec3 fogCol = fogColor + ${sc} * ( pow( fogS, 6.0 ) * ${f(glow)} + pow( fogS, 24.0 ) * ${f(glow * 0.8)} ) * fogFactor;` : 'vec3 fogCol = fogColor;'}
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogCol, fogFactor );
 #endif`;

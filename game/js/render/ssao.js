@@ -14,7 +14,7 @@ uniform sampler2D tDepth;
 uniform mat4 uProj, uProjInv;
 varying vec2 vUv;
 float rawD(vec2 uv) { return texture2D(tDepth, uv).x; }
-vec3 viewPos(vec2 uv, float d) { vec4 c = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return c.xyz / c.w; }
+vec3 viewPos(vec2 uv, float d) { vec4 c = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return c.xyz / (abs(c.w) > 1e-9 ? c.w : 1e-9); }
 `;
 
 const AO_FRAG = /* glsl */`${COMMON}
@@ -33,9 +33,9 @@ void main() {
   vec3 pd = viewPos(vUv - vec2(0.0, tx.y), rawD(vUv - vec2(0.0, tx.y)));
   vec3 dx = abs(pr.z - P.z) < abs(P.z - pl.z) ? pr - P : P - pl;
   vec3 dy = abs(pu.z - P.z) < abs(P.z - pd.z) ? pu - P : P - pd;
-  vec3 N = normalize(cross(dx, dy));
+  vec3 N = cross(dx, dy); N *= inversesqrt(max(dot(N, N), 1e-12));
   if (dot(N, P) > 0.0) N = -N;
-  vec3 T = normalize(abs(N.y) < 0.95 ? cross(N, vec3(0.0, 1.0, 0.0)) : cross(N, vec3(1.0, 0.0, 0.0)));
+  vec3 T = abs(N.y) < 0.95 ? cross(N, vec3(0.0, 1.0, 0.0)) : cross(N, vec3(1.0, 0.0, 0.0)); T *= inversesqrt(max(dot(T, T), 1e-12));
   vec3 B = cross(N, T);
   float rad = uRadius * (0.75 + 0.5 * ign(gl_FragCoord.xy + uTime));
   float rot = ign(gl_FragCoord.xy) * 6.2831853;
@@ -75,10 +75,10 @@ void main() {
     float w = 1.0 / (0.002 + abs(z - z0) * 6.0 / max(z0, 1.0));
     sum += texture2D(tAO, uv).r * w; wsum += w;
   }
-  float ao = sum / wsum;
+  float ao = clamp(sum / max(wsum, 1e-6), 0.0, 1.0);
   float lum = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
   float k = uStrength * (1.0 - 0.45 * smoothstep(1.0, 4.0, lum));   // bright sunlit pixels keep more of their light
-  gl_FragColor = vec4(col.rgb * mix(1.0, ao, k), col.a);
+  gl_FragColor = vec4(col.rgb * mix(1.0, ao, clamp(k, 0.0, 1.0)), col.a);
 }`;
 
 export class AOPass extends Pass {

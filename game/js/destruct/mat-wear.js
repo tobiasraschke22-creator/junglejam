@@ -19,7 +19,7 @@ const VERT = `#include <begin_vertex>
 
 const NOISE = `
 ${VARY}
-float jwK;
+float jwK = 0.0;
 float jwh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float jwn(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -68,7 +68,7 @@ export function addWear(mat, kind) {
       .replace('#include <common>', `#include <common>\n#define WEAR_W ${(WIDTH[kind] || 0.05).toFixed(3)}\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   {
-    vec3 c = diffuseColor.rgb; float ch;
+    vec3 c = diffuseColor.rgb; float ch = 0.0;
     float k = jwEdge(ch); jwK = k;
     float up = jwA.y;
     float m = jwn(jwW * 0.23) * 0.65 + jwn(jwW * 0.9) * 0.35;

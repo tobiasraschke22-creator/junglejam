@@ -106,7 +106,7 @@ export function createTracers(scene, count) {
         if (!t.active) continue;
         t.age += dt;
         const head = Math.min(t.total, t.age * t.speed);
-        const tail = Math.max(0, head - t.tail);
+        const tail = Math.max(0, head - Math.max(t.tail, Math.min(60, t.speed * dt * 1.1)));   // at low FPS the streak spans one frame step: no gaps (dashed lines)
         if (tail >= t.total - 0.01) { t.active = false; t.mesh.visible = false; continue; }
         const len = Math.max(0.05, head - tail);
         const mid = (head + tail) * 0.5;

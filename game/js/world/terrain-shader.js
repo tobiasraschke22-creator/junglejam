@@ -20,7 +20,7 @@ uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
 uniform float uWet, uWaterY; uniform vec3 uGrassTint, uRockTint;${hi ? ' varying float vAO;' : ''}
 varying float vScorch;
 varying vec4 vSplat; varying float vDirt; varying vec3 vWPos; varying vec3 vWN;
-float gH;
+float gH = 0.0;
 float shore = 0.0;
 vec4 dual(sampler2D t, vec2 p) {
   vec4 a = texture2D(t, p * 0.27);
@@ -29,7 +29,8 @@ vec4 dual(sampler2D t, vec2 p) {
   return a;
 }
 vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
-  vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp));
+  vec3 sx = dFdx(sp), sy = dFdy(sp);
+  sx *= inversesqrt(max(dot(sx, sx), 1e-12)); sy *= inversesqrt(max(dot(sy, sy), 1e-12));
   vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
   float det = dot(sx, r1);
   vec3 gr = sign(det) * (dh.x * r1 + dh.y * r2);
@@ -46,7 +47,7 @@ vec4 cr;
 {
   vec4 rx = texture2D(tRock, vWPos.zy * 0.27), rz = texture2D(tRock, vWPos.xy * 0.27);
   vec4 ry = ${hi ? 'texture2D(tRock, vWPos.xz * 0.27)' : 'rx'};
-  vec3 bw = pow(abs(wn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+  vec3 bw = abs(wn); bw *= bw; bw *= bw; bw /= max(bw.x + bw.y + bw.z, 1e-6);
   cr = rx * bw.x + ry * bw.y + rz * bw.z;
   cr.rgb *= uRockTint;
 }

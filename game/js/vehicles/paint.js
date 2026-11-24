@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const VARY = 'varying vec3 jvL; varying float jvUp;';
 const FUNCS = `${VARY}
-float jvM;
+float jvM = 0.0;
 float jvh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float jvn(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -29,7 +29,7 @@ export function weatherPaint(mat, dirt = 1) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${VARY}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-  jvL = position; jvUp = normalize(mat3(modelMatrix) * normal).y;`);
+  jvL = position; { vec3 jvN = mat3(modelMatrix) * normal; jvUp = clamp(jvN.y * inversesqrt(max(dot(jvN, jvN), 1e-12)), -1.0, 1.0); }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FUNCS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>

@@ -87,7 +87,7 @@ void main() {
   float depthT = smoothstep(0.0, 1.5, vDepth);
 #ifdef RICH
   // depth colour: red is absorbed first, then green; shallow water shows the lit sand / mud below (translucent green)
-  vec3 absorb = exp(-vec3(1.15, 0.38, 0.22) * vDepth * 1.3);
+  vec3 absorb = exp(-vec3(1.15, 0.38, 0.22) * clamp(vDepth, 0.0, 12.0) * 1.3);   // negative depth would overflow exp()
   vec3 body = uDeep * (1.0 - absorb) + uShallow * absorb * 1.15;
   body = mix(body, mix(uShallow, uDeep, depthT), 0.35);
   body += uSunCol * (0.05 * (1.0 - depthT) + 0.03 * pow(max(dot(vec3(0.0, 1.0, 0.0), uSun), 0.0), 2.0) * (1.0 - 0.5 * depthT));

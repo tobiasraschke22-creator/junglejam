@@ -11,9 +11,11 @@ export function setVegSun(v) { sunU.value = v; }
 /** Looking towards the sun through foliage: leaves glow yellow-green (backlit), fades with the sun below the horizon. */
 const TRANS_GLSL = `
 {
-  vec3 rdW = normalize(-vViewPosition * mat3(viewMatrix));
-  float tr = pow(clamp(dot(rdW, uSunW), 0.0, 1.0), 3.0) * smoothstep(0.0, 0.2, uSunW.y);
-  totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.32) * tr * 0.5;
+  vec3 rdW = -vViewPosition * mat3(viewMatrix);
+  rdW *= inversesqrt(max(dot(rdW, rdW), 1e-8));               // never normalize(0): NaN on Direct3D
+  float trd = clamp(dot(rdW, uSunW), 0.0, 1.0);
+  float tr = trd * trd * trd * clamp(uSunW.y * 5.0, 0.0, 1.0);   // plain products instead of pow(): no undefined corner cases
+  totalEmissiveRadiance += clamp(diffuseColor.rgb, 0.0, 1.0) * vec3(0.95, 1.0, 0.32) * tr * 0.5;
 }`;
 
 export function makeVegMaterial(atlas, quality, uTime) {
@@ -37,7 +39,7 @@ export function makeVegMaterial(atlas, quality, uTime) {
   transformed.z += (cos(uTime * 1.6 + ph * 1.3) * 0.7 + w2 * 0.3) * aSway * gust;
 ${bend ? `  { // colour variety: dry / lush patches across the canopy, low-frequency in world space
     float n1 = sin(position.x * 0.23 + position.z * 0.31 + sin(position.z * 0.17) * 2.0), n2 = sin(position.x * 0.11 - position.z * 0.19 + 1.7);
-    vTint = mix(vec3(1.0), vec3(1.14, 1.04, 0.72), smoothstep(0.45, 0.95, n1 * 0.5 + 0.5) * 0.55) * (0.93 + 0.09 * n2);
+    vTint = clamp(mix(vec3(1.0), vec3(1.14, 1.04, 0.72), smoothstep(0.45, 0.95, n1 * 0.5 + 0.5) * 0.55) * (0.93 + 0.09 * n2), 0.0, 1.5);
   }
 ` : ''}${bend ? `  if (aSway > 0.0) { vec2 jb = jsBend(position, min(aSway * 4.0, 1.0)); transformed.x += jb.x; transformed.z += jb.y; }` : ''}
 }`);

@@ -81,7 +81,7 @@ if (!menu) {
       score: g.match.score, timeLeft: Math.round(g.match.timeLeft), actors: g.match.actors.length,
       alive: g.match.actors.filter((a) => a.alive).length,
       player: { pos: g.player.position.toArray().map((v) => +v.toFixed(2)), health: g.player.health, alive: g.player.alive },
-      drawCalls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles,
+      drawCalls: (g.render.composer && g.render.sceneStats || g.renderer.info.render).calls, triangles: (g.render.composer && g.render.sceneStats || g.renderer.info.render).triangles,
     };
   });
 } else {

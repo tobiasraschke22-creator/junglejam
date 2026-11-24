@@ -22,7 +22,13 @@ export function createPostFx(ctx) {
   const composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(pr);
   composer.setSize(size.x, size.y);
-  composer.addPass(new RenderPass(scene, camera));
+  const scenePass = new RenderPass(scene, camera);
+  // renderer.info is reset by every render() call, so after the post passes it only describes the last full-screen quad
+  // (calls 1 / tris 1). Keep the numbers of the scene pass itself for the performance report (ui/perfmon.js, tools).
+  const stats = ctx.render.sceneStats = { calls: 0, triangles: 0 };
+  const passRender = scenePass.render.bind(scenePass);
+  scenePass.render = (...a) => { passRender(...a); const r = renderer.info.render; stats.calls = r.calls; stats.triangles = r.triangles; };
+  composer.addPass(scenePass);
   ctx.render.ao = null;
   if (ultra) {
     const ao = new AOPass(camera, new THREE.Vector2(size.x * pr, size.y * pr));
@@ -37,6 +43,10 @@ export function createPostFx(ctx) {
     bloom.setSize = (w, h) => bsz(w / 2, h / 2);
   }
   bloom.setSize(size.x * pr, size.y * pr);
+  // same safety net in front of the bloom: one bad pixel would otherwise be smeared over the whole screen by the blur
+  const hp = bloom.materialHighPassFilter;
+  hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv );\n\t\t\ttexel.rgb = min( max( texel.rgb, vec3( 0.0 ) ), vec3( 64.0 ) );');
+  hp.needsUpdate = true;
   composer.addPass(bloom);
   const out = new OutputPass();
   patchOutputPass(out, ctx.render?.grade || getGrade('jungle', 'day')); // colour grade folded into the existing output pass
