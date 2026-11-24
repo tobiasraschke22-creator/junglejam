@@ -1,6 +1,7 @@
 // Pooled bullet-hole decals, tracer streaks, world-space muzzle flashes and shockwave rings.
 import * as THREE from 'three';
 import { holeTexture, flashTexture } from './textures.js';
+import { flashVariants } from './flash-variants.js';
 
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
@@ -116,11 +117,12 @@ export function createTracers(scene, count) {
   };
 }
 
-export function createWorldFlashes(scene, count) {
-  const mat = new THREE.SpriteMaterial({ map: flashTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+export function createWorldFlashes(scene, count, rich = false) {
+  const base = new THREE.SpriteMaterial({ map: flashTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  const vars = rich ? flashVariants() : null;   // Mittel+: own material per sprite (own rotation) and star variants
   const pool = [];
   for (let i = 0; i < count; i++) {
-    const s = new THREE.Sprite(mat);
+    const s = new THREE.Sprite(rich ? base.clone() : base);
     s.visible = false; s.renderOrder = 13;
     scene.add(s);
     pool.push({ s, t: 0 });
@@ -132,6 +134,7 @@ export function createWorldFlashes(scene, count) {
       f.s.position.copy(pos);
       f.s.scale.setScalar(size * (0.8 + Math.random() * 0.5));
       f.s.material.rotation = Math.random() * 6.28;
+      if (vars) { f.s.material.map = vars[(Math.random() * vars.length) | 0]; f.s.scale.x *= 0.85 + Math.random() * 0.5; }
       f.s.visible = true; f.t = 0.06;
     },
     update(dt) {

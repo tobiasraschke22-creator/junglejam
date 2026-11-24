@@ -1,7 +1,7 @@
 // Tiny particle system (one THREE.Points draw call): dust puffs, splinters, flames, smoke, leaves.
 import * as THREE from 'three';
 
-const N = 520;
+const N_LOW = 520, N_RICH = 760;   // particle pool size (Mittel+ gets more room for the richer fire / smoke)
 
 const VERT = `
 attribute vec3 aCol;
@@ -70,6 +70,9 @@ const _v2 = new THREE.Vector2();
 const rnd = Math.random;
 
 export function createFx(ctx) {
+  const rich = ctx.quality?.key !== 'low';
+  const N = rich ? N_RICH : N_LOW;
+  const col1 = new Float32Array(N * 3), grad = new Uint8Array(N);   // Mittel+: end colour of the flame / smoke gradient
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const size = new Float32Array(N), alpha = new Float32Array(N), hard = new Float32Array(N), seed = new Float32Array(N);
   for (let i = 0; i < N; i++) seed[i] = Math.random();
@@ -87,7 +90,7 @@ export function createFx(ctx) {
   geo.setAttribute('aHard', dyn(hard, 1));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 600 } }, vertexShader: VERT, fragmentShader: ctx.quality?.key === 'low' ? FRAG : FRAG_RICH,
+    uniforms: { uScale: { value: 600 } }, vertexShader: VERT, fragmentShader: rich ? FRAG_RICH : FRAG,
     transparent: true, depthWrite: false,
   });
   const points = new THREE.Points(geo, mat);
@@ -96,7 +99,7 @@ export function createFx(ctx) {
   points.name = 'destruct-fx';
   ctx.scene.add(points);
 
-  function emit(x, y, z, vx, vy, vz, l, a, b, rgb, g, dr, al, hd) {
+  function emit(x, y, z, vx, vy, vz, l, a, b, rgb, g, dr, al, hd, rgb2) {
     const i = head; head = (head + 1) % N;
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
     vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz;
@@ -104,6 +107,8 @@ export function createFx(ctx) {
     col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
     life[i] = maxL[i] = l; s0[i] = a; s1[i] = b; grav[i] = g; drag[i] = dr; a0[i] = al; hard[i] = hd;
     size[i] = a; alpha[i] = 0;
+    grad[i] = rgb2 && rich ? 1 : 0;
+    if (grad[i]) { _c.setRGB(rgb2[0], rgb2[1], rgb2[2], THREE.SRGBColorSpace); col1[i * 3] = _c.r; col1[i * 3 + 1] = _c.g; col1[i * 3 + 2] = _c.b; }
   }
 
   const api = {
@@ -134,7 +139,7 @@ export function createFx(ctx) {
     flame(x, y, z, n) {
       for (let i = 0; i < n; i++) {
         emit(x + (rnd() - 0.5) * 0.4, y, z + (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.8, 1.5 + rnd() * 2, (rnd() - 0.5) * 0.8,
-          0.4 + rnd() * 0.35, 1.0, 0.3, [1, 0.45 + rnd() * 0.3, 0.1], -1.2, 1, 0.9, 0);
+          0.4 + rnd() * 0.35, 1.0, 0.3, [1, 0.62 + rnd() * 0.3, 0.2], -1.2, 1, 0.9, 0, [0.75, 0.12, 0.03]);   // yellow core -> deep red tip
       }
     },
     /** Gas jet: white vapour streaming along dir (unit vector). */
@@ -163,13 +168,13 @@ export function createFx(ctx) {
     },
     ember(x, y, z, n) {
       for (let i = 0; i < n; i++) {
-        emit(x, y, z, (rnd() - 0.5) * 1.6, 1.5 + rnd() * 2.5, (rnd() - 0.5) * 1.6, 0.8 + rnd() * 1.2, 0.07, 0.03, [1, 0.55 + rnd() * 0.3, 0.15], -1.5, 0.4, 1, 1);
+        emit(x, y, z, (rnd() - 0.5) * 1.6, 1.5 + rnd() * 2.5, (rnd() - 0.5) * 1.6, 0.8 + rnd() * 1.2, 0.07, 0.03, [1, 0.55 + rnd() * 0.3, 0.15], -1.5, 0.4, 1, 1, [0.5, 0.08, 0.02]);
       }
     },
     smoke(x, y, z, n, size = 0.7) {
       for (let i = 0; i < n; i++) {
         emit(x + (rnd() - 0.5) * 0.5, y, z + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.6, 1 + rnd(), (rnd() - 0.5) * 0.6,
-          1.3 + rnd() * 1.0, size, size * 3.2, [0.16, 0.16, 0.16], -0.3, 0.8, 0.5, 0);
+          1.3 + rnd() * 1.0, size, size * 3.2, [0.16, 0.16, 0.16], -0.3, 0.8, 0.5, 0, [0.42, 0.41, 0.4]);   // dark -> thin grey
       }
     },
     leaves(x, y, z, n) {
@@ -192,6 +197,10 @@ export function createFx(ctx) {
         vel[i * 3 + 1] = vel[i * 3 + 1] * (hard[i] > 0.5 ? 1 : damp) - grav[i] * dt;
         pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
         size[i] = s0[i] + (s1[i] - s0[i]) * k;
+        if (grad[i]) {
+          const c = i * 3, e = Math.min(1, k * 1.4) * Math.min(1, dt * 4);
+          col[c] += (col1[c] - col[c]) * e; col[c + 1] += (col1[c + 1] - col[c + 1]) * e; col[c + 2] += (col1[c + 2] - col[c + 2]) * e;
+        }
         alpha[i] = a0[i] * Math.min(1, k * 7) * (1 - k * k);
       }
       if (any || api._dirty) {

@@ -137,7 +137,7 @@ export function createFire(S) {
           while (f.acc > 1) {
             f.acc -= 1;
             const x = p.pos.x + (rnd() - 0.5) * p.ext.x * 1.4, z = p.pos.z + (rnd() - 0.5) * p.ext.z * 1.4, y = p.pos.y + p.ext.y * 0.6;
-            fx.flame(x, y, z, 2);
+            fx.flame(x, y, z, qk === 'low' ? 2 : 3);
             if (rnd() < 0.45) fx.smoke(x, y + 0.2, z, 1, 0.6);
             if (rnd() < 0.3) fx.ember(x, y + 0.2, z, 1);
           }

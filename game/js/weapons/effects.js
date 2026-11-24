@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Particles, lin, F_GROUND, F_FLUTTER, F_WIND } from './particles.js';
 import { FX } from '../render/fxuniforms.js';   // wind only (visual-only file, like the particle shaders)
 import { createDecals, createTracers, createWorldFlashes, createRings } from './decals.js';
+import { createRich, impactKey } from './effects-rich.js';
 
 const C = {
   dust: lin(0xa39274), dustDark: lin(0x6e5d44), dirt: lin(0x4a3a28), sand: lin(0xc2ae82),
@@ -21,10 +22,11 @@ export function createEffects(ctx) {
   const add = new Particles(scene, low ? 220 : 380, true, !low);
   const decals = createDecals(scene, low ? 56 : 110, ctx.settings?.timeOfDay);
   const tracers = createTracers(scene, low ? 24 : 44);
-  const flashes = createWorldFlashes(scene, 10);
+  const flashes = createWorldFlashes(scene, 10, !low);
   const rings = createRings(scene, 4);
   const heightAt = (x, z) => ctx.physics.heightAt(x, z);
   const WF = low ? 0 : F_WIND, LF = low ? 1 : 1.3;   // medium / high: smoke drifts with the wind, lingers 30 % longer and dissolves
+  const rich = low ? null : createRich(normal, add, WF, LF);   // layered explosion + extra impact debris (effects-rich.js)
 
   // one shared light (adding/removing lights would recompile every material)
   const light = new THREE.PointLight(0xffa860, 0, 30, 2);
@@ -120,8 +122,10 @@ export function createEffects(ctx) {
   return {
     heightAt,
     impact(material, point, nrm, size = 0.085, hole = true) {
-      const fn = IMPACT[material] || IMPACT.dirt;
+      const key = rich ? impactKey(material) : material;
+      const fn = IMPACT[key] || IMPACT.dirt;
       fn(point, nrm);
+      if (rich) rich.impact(IMPACT[key] ? key : 'dirt', point, nrm);
       if (hole && material !== 'flesh' && material !== 'water' && material !== 'leaf') decals.add(point, nrm, material, size);
     },
     /** Smoke + flame behind a rocket travelling from a to b (call once per step). */
@@ -193,6 +197,7 @@ export function createEffects(ctx) {
         const a = (i / 14) * 6.28 + Math.random() * 0.3, s = r(5, 10) * k;
         normal.emit(pos.x, g + 0.4, pos.z, Math.cos(a) * s, r(0.3, 1), Math.sin(a) * s, r(0.9, 1.5), 1.4 * k, 3.6 * k, C.dust, C.dustDark, 0.5, 0, 2.2);
       }
+      if (rich) rich.explosion(pos, k, g);
       // dirt chunks + sparks
       for (let i = 0; i < 16; i++) {
         const a = Math.random() * 6.28, s = r(2, 8) * k;

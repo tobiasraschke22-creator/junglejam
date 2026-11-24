@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { makeMaterials } from './materials.js';
 import { makeEnvMap, flashTexture, flashSideTexture } from './textures.js';
+import { flashVariants } from './flash-variants.js';
 import { buildRifle, buildSniper, buildPistol, buildGrenade } from './models.js';
 import { rightGripHand } from './hands.js';
 import { buildKnifeRig } from './models-knife.js';
@@ -33,7 +34,8 @@ const SET = {
 /** att = weapon attachments (attachments.js): shown on the model, muzzle flash follows a suppressor / brake. */
 export function createViewmodel(ctx, att) {
   const env = makeEnvMap(ctx.renderer);
-  const M = makeMaterials(env);
+  const richGfx = ctx.quality?.key !== 'low';   // Mittel+: worn-metal shader, flash variants
+  const M = makeMaterials(env, richGfx);
   const matList = Object.values(M).filter((m) => m.isMeshStandardMaterial);
   for (const m of matList) m.userData.base = { c: m.color.clone(), e: m.envMapIntensity };
 
@@ -126,6 +128,11 @@ export function createViewmodel(ctx, att) {
       st.krzv += (Math.random() - 0.5) * c.kr * 0.8;
       st.flashT = 0.055;
       star.rotation.z = Math.random() * 6.28;
+      if (richGfx) {   // Mittel+: another star shape and a differently long side cone each shot
+        const fv = flashVariants();
+        flashMat.map = fv[(Math.random() * fv.length) | 0];
+        side1.scale.x = side2.scale.x = 0.75 + Math.random() * 0.8;
+      }
       const k = c.fk != null ? c.fk : st.id === 'rpg' ? 2.2 : st.id === 'sniper' ? 1.5 : st.id === 'pistol' ? 0.75 : st.id === 'smg' ? 0.8 : 1;
       flash.scale.setScalar(k * (st.flashMul || 1) * (0.75 + Math.random() * 0.5));
       flash.visible = !st.hidden;

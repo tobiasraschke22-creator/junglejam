@@ -1,13 +1,14 @@
 // Shared PBR materials for the first-person weapon models.
 import * as THREE from 'three';
+import { wear } from './materials-wear.js';
 import { woodTexture, metalDetail, polymerDetail, uniformTexture, tacGloveTexture } from './textures.js';
 
-export function makeMaterials(env) {
+export function makeMaterials(env, rich = false) {
   const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.0, ...o });
   const wood = woodTexture(), uniform = uniformTexture(), glove = tacGloveTexture();
   const [metalMap, metalBump] = metalDetail();
   const [polyMap, polyBump] = polymerDetail();
-  return {
+  const M = {
     // parkerized receiver / barrel metal with grain + edge-wear flecks
     metal: std({ color: 0x6b7279, map: metalMap, bumpMap: metalBump, bumpScale: 0.6, roughnessMap: metalBump, metalness: 0.9, roughness: 0.62, envMapIntensity: 1.3 }),
     dark: std({ color: 0x353a3f, map: metalMap, bumpMap: metalBump, bumpScale: 0.5, roughnessMap: metalBump, metalness: 0.85, roughness: 0.6, envMapIntensity: 1.1 }),
@@ -25,4 +26,12 @@ export function makeMaterials(env) {
     pad: std({ color: 0x45483f, metalness: 0.0, roughness: 0.8, envMapIntensity: 0.2 }),
     strap: std({ color: 0x15171a, metalness: 0.3, roughness: 0.5, envMapIntensity: 0.6 }),
   };
+  if (rich) {   // Mittel+: worn edges, scratches, gloss where bare metal shows (materials-wear.js)
+    wear(M.metal, 'metal', { col: [0.62, 0.64, 0.66], amt: 0.75, rough: 0.3, metal: 1.0, scr: 0.16, cells: 5 });
+    wear(M.dark, 'dark', { col: [0.5, 0.52, 0.54], amt: 0.7, rough: 0.32, metal: 1.0, scr: 0.14, cells: 5 });
+    wear(M.steel, 'steel', { col: [0.8, 0.82, 0.84], amt: 0.4, rough: 0.2, metal: 1.0, scr: 0.12, cells: 6 });
+    wear(M.polymer, 'poly', { col: [0.3, 0.31, 0.32], amt: 0.5, rough: 0.5, metal: 0.05, scr: 0.1, cells: 4, lo: 0.5 });
+    wear(M.wood, 'wood', { col: [0.55, 0.42, 0.28], amt: 0.45, rough: 0.35, metal: 0.0, scr: 0.1, cells: 3 });
+  }
+  return M;
 }

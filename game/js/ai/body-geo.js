@@ -1,6 +1,7 @@
 // Procedural soldier geometry: one merged, vertex-coloured mesh per rigid body part, shared by all bots of a team.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { patchFabric, ACCENT_MIX } from './body-fabric.js';
 
 // Pose constants shared with body.js (metres).
 export const DIM = {
@@ -78,7 +79,7 @@ mat3 headRot(vec3 l) {
   return mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy) * mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0);
 }`;
 
-export function makeBotMaterial() {
+export function makeBotMaterial(rich = false) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
   // team colour: vertices with aMask = 1 take the per-instance aAccent colour
   m.onBeforeCompile = (sh) => {
@@ -86,8 +87,10 @@ export function makeBotMaterial() {
       .replace('#include <common>', '#include <common>\nattribute float aMask;\nattribute float aHead;\nattribute vec3 aAccent;\nattribute vec3 aLook;\n' + HEAD_GLSL)
       .replace('#include <beginnormal_vertex>', 'mat3 hR = aHead > 0.5 ? headRot(aLook) : mat3(1.0);\n#include <beginnormal_vertex>\nobjectNormal = hR * objectNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = NECK + hR * (transformed - NECK);')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, aAccent, aMask);\n#endif');
+      .replace('#include <color_vertex>', '#include <color_vertex>\n' + (rich ? ACCENT_MIX : '#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, aAccent, aMask);\n#endif'));
+    if (rich) patchFabric(sh);   // Mittel+: fabric grain, folds, per-bot variation (body-fabric.js)
   };
+  if (rich) m.customProgramCacheKey = () => 'bot-fabric';
   return m;
 }
 

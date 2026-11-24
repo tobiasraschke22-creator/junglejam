@@ -23,7 +23,7 @@ export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
   const nav = new NavGrid(ctx.physics);
   const paths = new PathService(nav);
-  const material = makeBotMaterial();
+  const material = makeBotMaterial(ctx.quality?.key !== 'low');
   const bots = [];
   const botLights = createBotLights(ctx, bots);
 
