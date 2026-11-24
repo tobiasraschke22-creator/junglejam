@@ -169,12 +169,22 @@ export function createVehicles(ctx) {
     return h;
   }
 
+  /** Dev console: put an extra jeep or tank at a free spot chosen by the caller (respawns there after its wreck burnt out). */
+  function spawnGround(kind, team, x, z, yaw = 0) {
+    const sp = { team, x, z, yaw, tank: kind === 'tank' };
+    spots.push(sp);
+    const v = spawn(sp);
+    list.push(v);
+    return v;
+  }
+
   placeHelis(ctx, spawnHeli);                                  // map pads / Frontlinie: one helicopter per team
 
   return {
     list,
     nearest,
     spawnHeli,
+    spawnGround,
     eject,
     crews,
     update(dt) {

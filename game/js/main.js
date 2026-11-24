@@ -21,6 +21,7 @@ import { createInput } from './input/index.js';
 import { createHUD } from './ui/hud.js';
 import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
+import { createDevConsole } from './ui/devconsole.js';
 import { showIntro } from './ui/intro.js';
 import { createAudio } from './audio/index.js';
 import { Player } from './player/player.js';
@@ -136,6 +137,7 @@ async function start(settings) {
   ctx.gameplay = createGameplay(ctx);     // streak rewards, charges, supply crates, team commands, spectator, capture mode
   ctx.hud = createHUD(ctx);
   ctx.perfmon = createPerfmon(ctx);
+  ctx.devConsole = createDevConsole(ctx);   // Entwickler-Konsole (Taste ^)
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
   events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); });

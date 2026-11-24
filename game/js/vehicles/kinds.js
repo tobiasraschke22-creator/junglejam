@@ -39,7 +39,7 @@ export function createKinds(ctx) {
 
   const KINDS = {
     jeep: {
-      make: (sp, id) => new Jeep(ctx, sp.team, sp.x, sp.z, YAW[sp.team], id),
+      make: (sp, id) => new Jeep(ctx, sp.team, sp.x, sp.z, sp.yaw != null ? sp.yaw : YAW[sp.team], id),
       reset: (v) => chase.reset(v),
       drive: driveJeep,
       hud: (v) => ({ name: 'Jeep', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: JEEP_HP }),
