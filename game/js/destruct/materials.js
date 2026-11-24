@@ -5,6 +5,7 @@ import { createTextures } from './textures.js';
 import { adobeTexture } from './adobe-mat.js';
 import { buildLeafAtlas, buildBarkTexture } from '../world/leafatlas.js';
 import { lumaRough } from './rough.js';
+import { addWear } from './mat-wear.js';
 import { getWorldEnv, applyWorldEnv } from '../render/envmap.js';
 import { MAP_ID } from '../world/layout.js';
 
@@ -90,10 +91,10 @@ function foliageMaterial(ctx, aniso, uTime) {
 
 export function createMaterials(ctx) {
   const aniso = Math.min(4, ctx.renderer.capabilities.getMaxAnisotropy?.() || 1);
-  const t = createTextures(aniso);
+  const bump = ctx.quality?.key !== 'low';
+  const t = createTextures(aniso, bump);                     // medium/high: knotty boards, lichen sandstone, spalled concrete
   const uTime = { value: 0 };
   const barkTex = buildBarkTexture(ctx.quality?.key === 'low' ? 256 : 512, aniso);
-  const bump = ctx.quality?.key !== 'low';
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
   const withBump = (map, scale) => (bump ? { bumpMap: map, bumpScale: scale } : {});
   const lr = (m, lo, hi) => (bump ? lumaRough(m, lo, hi) : m); // medium/high only
@@ -115,6 +116,7 @@ export function createMaterials(ctx) {
   };
   for (const k of ['wood', 'stone', 'concrete', 'adobe', 'drum', 'thatch', 'crate', 'sandbag']) lr(M[k]);
   lr(M.tank, 0.7, 1.15); lr(M.barrel, 0.6, 1.2); lr(M.bamboo, 0.85, 1.05);
+  if (bump) for (const [k, kind] of [['wood', 'wood'], ['crate', 'wood'], ['stone', 'stone'], ['adobe', 'stone'], ['concrete', 'concrete']]) addWear(M[k], kind);   // chipped edges + patina (box pools only)
   if (bump) { // medium/high: glossy materials reflect a small tinted sky probe (no extra draw call or pass)
     const sd = ctx.render?.sun ? ctx.render.sun.position.clone().normalize() : new THREE.Vector3(0.8, 0.58, -0.18).normalize();
     const tod = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';

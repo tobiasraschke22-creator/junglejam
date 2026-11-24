@@ -2,6 +2,7 @@
 // Forward is -Z, origin = hull centre (see jeep.js). Wheels are separate groups (steer + spin).
 import * as THREE from 'three';
 import { ModelBuilder } from '../weapons/modelkit.js';
+import { upgradeVehicleMaterials } from './paint.js';
 
 export const WHEEL_R = 0.38;
 export const MOUNTS = [   // wheel mount points (hull-local), front pair first
@@ -18,7 +19,7 @@ function noiseTex() {
 }
 
 let shared = null;
-export function materials(env) {
+export function materials(env, quality = 'low') {
   if (shared) return shared;
   const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
   const tex = noiseTex();
@@ -33,6 +34,7 @@ export function materials(env) {
     char: std({ color: 0x151412, roughness: 0.95, metalness: 0.1, envMapIntensity: 0.2 }),
     skin: std({ color: 0xc89b7a, roughness: 0.8 }),
   };
+  if (quality !== 'low') upgradeVehicleMaterials(shared);   // clear coat + mud / dust / chips (vehicles/paint.js)
   return shared;
 }
 
@@ -57,7 +59,7 @@ function buildWheel(M, treads) {
 
 /** Returns { root, wheels[4], body, driver, hull(Group for burn tint) }. team = 'A' | 'B'. */
 export function buildJeep(env, team, quality) {
-  const M = materials(env);
+  const M = materials(env, quality);
   const low = quality === 'low';
   const root = new THREE.Group();
   const body = new THREE.Group();

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { ModelBuilder } from '../weapons/modelkit.js';
 import { materials } from './jeep-model.js';
+import { weatherPaint } from './paint.js';
 import { TRACK, buildTrack, trackMaterials } from './tank-tracks.js';
 
 export const TURRET_PIVOT = new THREE.Vector3(0, 0.55, 0.35);   // hull-local
@@ -11,7 +12,7 @@ export const GUN_PIVOT = new THREE.Vector3(0, 0.34, -1.55);      // turret-local
 export const BARREL_LEN = 4.3;
 
 let armor = null;
-function armorMats(M) {
+function armorMats(M, quality) {
   if (armor) return armor;
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -29,11 +30,12 @@ function armorMats(M) {
   };
   armor.camo.map = t; armor.camo.bumpMap = null; armor.camo.color.set(0xffffff); armor.camo.roughness = 0.75; armor.camo.metalness = 0.25;
   armor.plate.color.set(0x3f4a2e);
+  if (quality !== 'low') { weatherPaint(armor.camo); weatherPaint(armor.plate); }   // clone() drops the shader patch of M.paint
   return armor;
 }
 
 export function buildTank(env, team, quality) {
-  const M = materials(env), A = armorMats(M);
+  const M = materials(env, quality), A = armorMats(M, quality);
   const low = quality === 'low';
   const ts = M.team[team];
   const root = new THREE.Group();

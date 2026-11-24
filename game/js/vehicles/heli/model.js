@@ -24,7 +24,7 @@ function figure(M, ts, pos) {
 
 /** Returns { root, glass, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials }. */
 export function buildHeli(env, team, quality) {
-  const M = materials(env), low = quality === 'low';
+  const M = materials(env, quality), low = quality === 'low';
   const ts = M.team[team];
   const root = new THREE.Group();
   const hb = new ModelBuilder();

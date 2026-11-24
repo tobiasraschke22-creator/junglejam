@@ -1,33 +1,7 @@
 // Procedural canvas textures for all destructible props (no external images).
-import * as THREE from 'three';
+import { canvasTex, paint } from './textures-base.js';
 import { fbm, clamp01, mix, smooth, TAU } from './noise.js';
-
-function canvasTex(w, h, draw, aniso, repeat = true) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  draw(g, w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = aniso;
-  return t;
-}
-
-/** Fill a canvas per pixel: fn(u, v, px[r,g,b,a]) with u,v in [0,1). */
-function paint(g, w, h, fn) {
-  const img = g.createImageData(w, h);
-  const d = img.data, px = [0, 0, 0, 255];
-  let i = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      px[3] = 255;
-      fn(x / w, y / h, px);
-      d[i++] = px[0]; d[i++] = px[1]; d[i++] = px[2]; d[i++] = px[3];
-    }
-  }
-  g.putImageData(img, 0, 0);
-}
+import { woodRich, stoneRich, concreteRich } from './textures-rich.js';
 
 // ---------------------------------------------------------------- wood
 function woodPx(u, v, o, k = 0) {
@@ -39,13 +13,15 @@ function woodPx(u, v, o, k = 0) {
   o[0] = mix(92, 206, t); o[1] = mix(62, 152, t); o[2] = mix(38, 98, t);
 }
 
-function woodTex(aniso) {
-  return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => woodPx(u, v, o)), aniso);
+function woodTex(aniso, rich) {
+  const px = rich ? woodRich : woodPx;
+  return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => px(u, v, o)), aniso);
 }
 
-function crateTex(aniso) {
+function crateTex(aniso, rich) {
+  const px = rich ? woodRich : woodPx;
   return canvasTex(256, 256, (g, w, h) => {
-    paint(g, w, h, (u, v, o) => woodPx(u, v, o, 7));
+    paint(g, w, h, (u, v, o) => px(u, v, o, 7));
     // boards
     for (let i = 0; i < 5; i++) {
       const y = (i * h) / 5;
@@ -81,7 +57,8 @@ function crateTex(aniso) {
 }
 
 // ---------------------------------------------------------------- stone / sand / thatch
-function stoneTex(aniso) {
+function stoneTex(aniso, rich) {
+  if (rich) return canvasTex(256, 256, (g, w, h) => paint(g, w, h, stoneRich), aniso);
   return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => {
     const n1 = fbm(u, v, 4, 4, 5, 31), n2 = fbm(u, v, 16, 16, 3, 37);
     const crack = Math.abs(fbm(u, v, 5, 5, 3, 41) - 0.5) * 2;
@@ -94,7 +71,8 @@ function stoneTex(aniso) {
   }), aniso);
 }
 
-function concreteTex(aniso) {
+function concreteTex(aniso, rich) {
+  if (rich) return canvasTex(256, 256, (g, w, h) => paint(g, w, h, concreteRich), aniso);
   return canvasTex(256, 256, (g, w, h) => paint(g, w, h, (u, v, o) => {
     const n1 = fbm(u, v, 4, 4, 5, 131), n2 = fbm(u, v, 24, 24, 3, 137), pit = clamp01((fbm(u, v, 40, 40, 2, 139) - 0.72) * 9);
     const stain = clamp01((fbm(u, v, 3, 6, 4, 141) - 0.5) * 3);
@@ -241,9 +219,10 @@ function paint2(g, x, y, w, h) {
   }
 }
 
-export function createTextures(aniso = 4) {
+/** `rich` (medium/high): board/knot wood, lichen sandstone, spalled concrete (textures-rich.js). */
+export function createTextures(aniso = 4, rich = false) {
   return {
-    wood: woodTex(aniso), concrete: concreteTex(aniso), crate: crateTex(aniso), stone: stoneTex(aniso), sandbag: sandbagTex(aniso),
+    wood: woodTex(aniso, rich), concrete: concreteTex(aniso, rich), crate: crateTex(aniso, rich), stone: stoneTex(aniso, rich), sandbag: sandbagTex(aniso),
     thatch: thatchTex(aniso), bamboo: bambooTex(aniso), barrel: barrelTex(aniso), tank: tankTex(aniso),
   };
 }

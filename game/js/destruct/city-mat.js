@@ -8,6 +8,8 @@ import * as G from './geoms.js';
 import { MATS, REGION_POOLS, REGION_N } from './core.js';
 import { patch, BOX_UV } from './materials.js';
 import { lumaRough } from './rough.js';
+import { addWear } from './mat-wear.js';
+import { addGlassLife } from './mat-glass.js';
 import { applyWorldEnv } from '../render/envmap.js';
 import { plasterTex, brickTex, panelTex, leafTex } from './city-mat-tex.js';
 import { addGrime } from './city-grime.js';
@@ -35,7 +37,12 @@ export function createCity(ctx, m) {
     cglow: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
   };
   mats.cgreen = greenMaterial(aniso, m.uTime, !low);
-  if (bump) { lumaRough(mats.cplaster, 0.85, 1.06); lumaRough(mats.cbrick, 0.8, 1.08); lumaRough(mats.cpanel, 0.74, 1.08); }
+  if (bump) {   // medium/high: clear-coated car paint, edge wear + patina on walls / paint, glass fresnel + curtains / rooms behind the panes
+    const cm = mats.cmetal, p = new THREE.MeshPhysicalMaterial({ color: cm.color, roughness: 0.38, metalness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.18 });
+    mats.cmetal = p;
+    lumaRough(mats.cplaster, 0.85, 1.06); lumaRough(mats.cbrick, 0.8, 1.08); lumaRough(mats.cpanel, 0.74, 1.08);
+    addWear(mats.cplaster, 'plaster'); addWear(mats.cbrick, 'brick'); addWear(mats.cpanel, 'concrete'); addWear(mats.cmetal, 'metal');
+  }
   for (const k of ['cplaster', 'cbrick', 'cpanel']) addGrime(mats[k], { cheap: low, strength: k === 'cpanel' ? 0.9 : 1 });   // soot / rain runs / damp patches from world position
   addGrime(mats.cmetal, { cheap: low, strength: 0.8, band: 0.8, runs: false });   // road dirt on the lower body of cars (and pole feet)
   if (!low) { const gt = graffitiAtlas(aniso); for (const k of ['cbrick', 'cpanel']) addGraffiti(mats[k], gt); }   // tags + drips on street-level brick / concrete (not the plaster interiors)
@@ -43,6 +50,7 @@ export function createCity(ctx, m) {
   const tod = ctx.settings?.timeOfDay;
   if (tod === 'night') mats.cglass.emissive = new THREE.Color(0x223344), mats.cglass.emissiveIntensity = 0.5;
   if (tod === 'night' || tod === 'dusk') litGlass(mats.cglass, tod === 'night' ? 1.7 : 1.1);   // warm lit windows (tinted panes only)
+  if (bump) addGlassLife(mats.cglass, tod === 'night' ? 0.18 : tod === 'dusk' ? 0.55 : 1);
   if (!low) { addRain(mats.cglass, 'glass', m.uTime); addRain(mats.cmetal, 'roof', m.uTime); }   // beads / runs on panes, splash rings + sheen on car roofs (only while FX.uWet > 0)
 
   // surface sounds / dust for the new materials (core.js MATS is shared + mutable)
