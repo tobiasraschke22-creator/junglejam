@@ -3,6 +3,18 @@ import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { FX, BEND_GLSL } from '../render/fxuniforms.js';
 import { FEATURES } from './layout.js';
+import { isHigh } from './qtier.js';
+
+// Sun direction for the leaf translucency (medium+). The live vector of the atmosphere is plugged in by world/index.js.
+const sunU = { value: new THREE.Vector3(0.35, 0.8, 0.45).normalize() };
+export function setVegSun(v) { sunU.value = v; }
+/** Looking towards the sun through foliage: leaves glow yellow-green (backlit), fades with the sun below the horizon. */
+const TRANS_GLSL = `
+{
+  vec3 rdW = normalize(-vViewPosition * mat3(viewMatrix));
+  float tr = pow(clamp(dot(rdW, uSunW), 0.0, 1.0), 3.0) * smoothstep(0.0, 0.2, uSunW.y);
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.32) * tr * 0.5;
+}`;
 
 export function makeVegMaterial(atlas, quality, uTime) {
   const m = new THREE.MeshLambertMaterial({
@@ -13,9 +25,9 @@ export function makeVegMaterial(atlas, quality, uTime) {
   if (bend) m.customProgramCacheKey = () => 'js-veg-bend';
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime;
-    if (bend) sh.uniforms.uWalk = FX.walk;
+    if (bend) { sh.uniforms.uWalk = FX.walk; sh.uniforms.uSunW = sunU; }
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;' + (bend ? BEND_GLSL : ''))
+      .replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime;' + (bend ? BEND_GLSL + '\nvarying vec3 vTint;' : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   float ph = position.x * 0.21 + position.z * 0.17;
@@ -23,11 +35,18 @@ export function makeVegMaterial(atlas, quality, uTime) {
   float w1 = sin(uTime * 1.9 + ph), w2 = sin(uTime * 3.3 + ph * 1.7 + 1.3);
   transformed.x += (w1 * 0.6 + w2 * 0.4) * aSway * gust;
   transformed.z += (cos(uTime * 1.6 + ph * 1.3) * 0.7 + w2 * 0.3) * aSway * gust;
-${bend ? `  if (aSway > 0.0) { vec2 jb = jsBend(position, min(aSway * 4.0, 1.0)); transformed.x += jb.x; transformed.z += jb.y; }` : ''}
+${bend ? `  { // colour variety: dry / lush patches across the canopy, low-frequency in world space
+    float n1 = sin(position.x * 0.23 + position.z * 0.31 + sin(position.z * 0.17) * 2.0), n2 = sin(position.x * 0.11 - position.z * 0.19 + 1.7);
+    vTint = mix(vec3(1.0), vec3(1.14, 1.04, 0.72), smoothstep(0.45, 0.95, n1 * 0.5 + 0.5) * 0.55) * (0.93 + 0.09 * n2);
+  }
+` : ''}${bend ? `  if (aSway > 0.0) { vec2 jb = jsBend(position, min(aSway * 4.0, 1.0)); transformed.x += jb.x; transformed.z += jb.y; }` : ''}
 }`);
     // soft light bleeding through leaves + ambient bounce so shadowed foliage stays green
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.15, 0.05);');
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.15, 0.05);' + (bend ? TRANS_GLSL : ''));
+    if (bend) sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTint; uniform vec3 uSunW;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint;');
   };
   return m;
 }
@@ -37,8 +56,8 @@ ${bend ? `  if (aSway > 0.0) { vec2 jb = jsBend(position, min(aSway * 4.0, 1.0))
  * camera in a toroidal grid. Height and density come from a float data texture (height, mask).
  */
 export function makeGrass(count, quality, terrain, uTime) {
-  const R = quality.key === 'high' ? 30 : 24;
-  count = Math.floor(count * (quality.key === 'high' ? 0.45 : 0.55)); // side of the wrapped square, metres
+  const R = isHigh(quality) ? 30 : 24;
+  count = Math.floor(count * (isHigh(quality) ? 0.45 : 0.55)); // side of the wrapped square, metres
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.7, 0.5, 0, 0.7, 0.5, 0, 0, 1, 0], 3));
   g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
@@ -54,7 +73,7 @@ export function makeGrass(count, quality, terrain, uTime) {
   const uniforms = {
     uTime, uCam: { value: new THREE.Vector3() }, uR: { value: R },
     tH: { value: terrain.dataTex }, uHalf: { value: MAP.size / 2 }, uN: { value: MAP.size + 1 },
-    uWalk: FX.walk,
+    uWalk: FX.walk, uSunW: sunU,
     uGT: { value: new THREE.Vector3(...(FEATURES.grassTint || [1, 1, 1])) },   // map hook: dry steppe colour (Gebirge)
   };
   const bend = quality.key !== 'low';
@@ -66,7 +85,7 @@ export function makeGrass(count, quality, terrain, uTime) {
       .replace('#include <common>', `#include <common>
 attribute vec4 aInst; attribute float aVar;
 uniform float uTime, uR, uHalf, uN; uniform vec3 uCam, uGT; uniform highp sampler2D tH;
-varying vec3 vGC;${bend ? BEND_GLSL : ''}`)
+varying vec3 vGC; varying float vGY;${bend ? BEND_GLSL : ''}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `
 vec2 o = aInst.xy * uR;
@@ -88,10 +107,17 @@ vec3 transformed = vec3(base.x + ca * position.x * 0.05 * (1.0 - y * 0.55) + sa 
 ${bend ? `vec2 jb = jsBend(vec3(base.x, hm.x, base.y), y * y * 1.3 + y * 0.4);
 transformed.x += jb.x; transformed.z += jb.y; transformed.y -= length(jb) * 0.35;` : ''}
 vGC = mix(vec3(0.025, 0.05, 0.012), mix(vec3(0.07, 0.14, 0.025), vec3(0.13, 0.20, 0.04), aVar), y) * (0.75 + 0.5 * fract(aInst.w * 7.0)) * uGT;
+vGY = y;
+${bend ? `{ // meadow patches (lush / dry) and soft, lighter blade tips
+  float pv = sin(base.x * 0.045 + sin(base.y * 0.031) * 2.0) * sin(base.y * 0.052 + 1.3) * 0.5 + 0.5;
+  vGC *= mix(vec3(0.92, 1.05, 0.9), vec3(1.15, 1.02, 0.78), smoothstep(0.3, 0.75, pv));
+  vGC = mix(vGC, vGC * vec3(1.5, 1.45, 1.1) + vec3(0.012, 0.016, 0.0), y * y * 0.6);
+}` : ''}
 `);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGC;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGC; varying float vGY;' + (bend ? 'uniform vec3 uSunW;' : ''))
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vGC;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (bend ? 'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.08, 0.12, 0.03) * vGY;' + TRANS_GLSL : ''))
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
   const mesh = new THREE.Mesh(g, mat);

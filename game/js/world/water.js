@@ -75,17 +75,48 @@ void main() {
     #include <fog_fragment>
     return;
   }
+#ifdef RICH
+  float cosT = max(dot(N, V), 0.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0) * (1.0 - 0.35 * pow(1.0 - cosT, 12.0));   // Schlick, F0 of water 0.02
+  fres = mix(fres, min(1.0, fres + 0.08), 1.0 - smoothstep(0.0, 0.35, V.y));                      // glancing view over the surface: a bit more mirror
+#else
   float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
+#endif
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 refl = skyCol(R);
   float depthT = smoothstep(0.0, 1.5, vDepth);
+#ifdef RICH
+  // depth colour: red is absorbed first, then green; shallow water shows the lit sand / mud below (translucent green)
+  vec3 absorb = exp(-vec3(1.15, 0.38, 0.22) * vDepth * 1.3);
+  vec3 body = uDeep * (1.0 - absorb) + uShallow * absorb * 1.15;
+  body = mix(body, mix(uShallow, uDeep, depthT), 0.35);
+  body += uSunCol * (0.05 * (1.0 - depthT) + 0.03 * pow(max(dot(vec3(0.0, 1.0, 0.0), uSun), 0.0), 2.0) * (1.0 - 0.5 * depthT));
+  // caustic glints on the shallow bed
+  float cau = n1.x * n2.y + n2.x * n3.y;
+  body += uSunCol * 0.09 * smoothstep(0.1, 0.55, cau * 1.4 + 0.2) * (1.0 - smoothstep(0.0, 0.9, vDepth));
+#else
   vec3 body = mix(uShallow, uDeep, depthT);
   // a little brightening from the sun in shallow water
   body += uSunCol * 0.04 * (1.0 - depthT);
+#endif
   vec3 col = mix(body, refl, fres);
+#ifdef RICH
+  // sun glitter: tight highlight on the wave facets, scaled with sun height so it does not light up at night
+  vec3 Hh = normalize(uSun + V);
+  float spec = pow(max(dot(N, Hh), 0.0), 700.0) * 3.0 + pow(max(dot(N, Hh), 0.0), 90.0) * 0.18;
+  col += uSunCol * spec * smoothstep(0.02, 0.2, uSun.y) * (0.4 + 0.6 * fres);
+#endif
   // shoreline foam + faint foam streaks
   float wob = n2.x * 0.08 + n3.y * 0.05;
+#ifdef RICH
+  // shore foam: lapping band that pulses along the bank + a ragged outer edge, plus bubbles
+  float lap = 0.5 + 0.5 * sin(uTime * 1.4 + vWorld.z * 0.9 + n2.x * 3.0);
+  float edgeW = 0.26 + 0.1 * lap;
+  float foam = (1.0 - smoothstep(0.02, edgeW, vDepth + wob * 1.4)) * (0.6 + 0.4 * n1.z);
+  foam += (1.0 - smoothstep(0.0, 0.07, abs(vDepth - 0.34 - 0.08 * lap + wob * 0.8))) * 0.28 * smoothstep(0.35, 0.7, n3.y * 0.5 + 0.5);
+#else
   float foam = (1.0 - smoothstep(0.02, 0.30, vDepth + wob)) * (0.65 + 0.35 * n1.z);
+#endif
   foam += smoothstep(0.62, 0.9, n3.x * 0.5 + n1.y * 0.5 + 0.5) * 0.12 * (1.0 - depthT);
   col = mix(col, vec3(0.88, 0.93, 0.9), clamp(foam, 0.0, 0.85));
   float alpha = mix(0.50, 0.93, depthT);
@@ -136,7 +167,7 @@ export function buildWater(ctx, sky, uTime) {
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-    defines: q.key === 'low' ? {} : { WAVES: 1, RIPPLES: 1 },
+    defines: q.key === 'low' ? {} : { WAVES: 1, RIPPLES: 1, RICH: 1 },
   });
   // merge() clones values: re-link the shared ones
   mat.uniforms.uTime = uTime;

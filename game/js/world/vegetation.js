@@ -1,6 +1,7 @@
 // Vegetation placement: scatters trees, palms, undergrowth, rocks and logs with seeded RNG,
 // respects lanes / props / bases / temple keep-outs, and bakes everything into per-tile meshes.
 import * as THREE from 'three';
+import { isHigh } from './qtier.js';
 import { MAP } from '../config.js';
 import { mulberry32, fbm2, smoothstep, clamp } from '../core/noise.js';
 import { PROPS, BASES, TEMPLE, WEST_RUINS, RIVER, FEATURES, riverDist } from './layout.js';
@@ -110,7 +111,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut, detail
     if (!clear(x, z, { pd: 3.2, base: 14, temple: 18, ruins: 12, prop: 3.4, ny: 0.82, water: 0.6 })) return;
     if (hNear(treeH, x, z, 3.0)) return;
     const y = hAt(x, z);
-    const pb = q.key === 'high' ? B(tall, x, z) : B(low, x, z), pk = BB(x, z);
+    const pb = isHigh(q) ? B(tall, x, z) : B(low, x, z), pk = BB(x, z);
     const { out: pt, parts } = track([pb, pk], () => P.palm(pb, pk, x, y, z, rng, detail));
     const pcol = phys.addCylinder(x, z, y - 0.5, y + 8, 0.3, { static: true, material: 'wood' });
     palms.push({ kind: 'palm', x, y, z, r: 0.3, H: Math.max(4, pt.top - y), hp: 120, alive: true, collider: pcol, parts, t: -1 });

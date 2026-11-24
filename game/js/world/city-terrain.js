@@ -1,6 +1,7 @@
 // Berlin ground mesh: same chunk records as the jungle terrain (crater updates keep working), but shaded from the
 // painted control maps: asphalt / cobbles / footway slabs / earth + road markings, wet in rain, scorched by blasts.
 import * as THREE from 'three';
+import { isHigh } from './qtier.js';
 import { MAP } from '../config.js';
 import { buildCityTiles, paintCityMaps } from './city-tex.js';
 import { FX } from '../render/fxuniforms.js';
@@ -9,7 +10,7 @@ import { MAP_ID, CITY } from './layout.js';
 
 export function buildCityTerrain(ctx) {
   const q = ctx.quality;
-  const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), q.key === 'high' ? 8 : 4);
+  const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), isHigh(q) ? 8 : 4);
   const T = buildCityTiles(q.key === 'low' ? 256 : 512, aniso);
   const maps = paintCityMaps(q.key === 'low' ? 1024 : 2048, aniso);
   const g = ctx.grid, half = g.half, n = g.n;
@@ -25,6 +26,7 @@ export function buildCityTerrain(ctx) {
   const tod = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
   const env = q.key !== 'low' && ctx.settings?.weather !== 'clear' ? getWorldEnv(ctx.renderer, MAP_ID, tod, ctx.render.sun.position.clone().normalize()) : null;
   if (env) { mat.envMap = env.map; mat.envMapIntensity = 0; mat.defines.WETENV = 1; }
+  const RICH = q.key !== 'low';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
@@ -52,12 +54,26 @@ vec3 bumpN(vec3 sp, vec3 sn, vec2 dh) {
 vec2 wp = vWPos.xz;
 vec2 cuv = (wp + uHalf) / uSize;
 vec3 cw = texture2D(tCtrl, cuv).rgb, mk = texture2D(tMark, cuv).rgb;
-vec3 a0 = texture2D(tAsph, wp * 0.22).rgb, a1 = texture2D(tAsph, wp * 0.031 + 0.3).rgb;
+vec3 a0 = texture2D(tAsph, wp * 0.22).rgb, a1 = texture2D(tAsph, ${RICH ? 'vec2(0.8 * wp.x + 0.6 * wp.y, 0.8 * wp.y - 0.6 * wp.x)' : 'wp'} * 0.031 + 0.3).rgb;
 vec3 cb = texture2D(tCob, wp * 0.62).rgb, pv = texture2D(tPav, wp * 0.5).rgb, dt = texture2D(tDirt, wp * 0.3).rgb * uDirtTint;
 vec3 asph = a0 * (0.75 + 0.5 * a1.r);
 float ws = cw.r + cw.g + cw.b + 1e-3;
 vec3 alb = (asph * cw.r + cb * cw.g + pv * cw.b) / ws;
 alb = mix(alb, dt, mk.b);
+${RICH ? `{ // graphics upgrade (medium+): kerb gutter dirt + dust drift, moss in cobble joints, lived-in patches, sun-bleached slabs
+  float ws0 = ws;
+  vec2 o = vec2(0.45) / uSize;
+  vec3 cE = texture2D(tCtrl, cuv + vec2(o.x, 0.0)).rgb + texture2D(tCtrl, cuv - vec2(o.x, 0.0)).rgb + texture2D(tCtrl, cuv + vec2(0.0, o.x)).rgb + texture2D(tCtrl, cuv - vec2(0.0, o.x)).rgb;
+  float edge = clamp(abs(cE.r * 0.25 - cw.r / ws0) * 2.2 + abs(cE.g * 0.25 - cw.g / ws0) * 1.4, 0.0, 1.0) * (1.0 - mk.b);
+  float grime = cN(wp * 1.9) * 0.6 + cN(wp * 5.3) * 0.4;
+  alb *= 1.0 - edge * (0.28 + 0.2 * grime);
+  alb = mix(alb, vec3(0.34, 0.30, 0.24), edge * 0.18 * smoothstep(0.45, 0.8, grime));
+  float jt = (cw.g / ws0) * (1.0 - smoothstep(0.1, 0.24, dot(cb, vec3(0.33))));
+  alb = mix(alb, vec3(0.13, 0.19, 0.07) * (0.7 + 0.6 * cN(wp * 3.1)), jt * 0.5 * smoothstep(0.35, 0.7, cN(wp * 0.35 + 2.0)) * (1.0 - uSnow));
+  float lp = cN(wp * 0.09 + 7.0);
+  alb *= mix(vec3(1.0), vec3(1.05, 1.02, 0.94), smoothstep(0.45, 0.75, lp) * (cw.b / ws0 + cw.g / ws0) * 0.8);
+  alb *= 1.0 - 0.1 * smoothstep(0.55, 0.8, cN(wp * 0.27 - 3.0)) * (cw.r / ws0);
+}` : ''}
 float lumH = dot(alb, vec3(0.33));
 gH = lumH;
 alb = mix(alb, vec3(0.78, 0.78, 0.74), mk.r * 0.85);
@@ -88,6 +104,7 @@ diffuseColor.rgb *= alb * 1.5;
 `)
       .replace('#include <roughnessmap_fragment>', `
 float roughnessFactor = mix(0.95, 0.38, clamp(uWet * 0.8 + cw.r * uWet * 0.2, 0.0, 1.0));
+${RICH ? 'roughnessFactor = clamp(roughnessFactor + (macro - 0.5) * 0.22 * (1.0 - uWet) - 0.08 * smoothstep(0.7, 0.95, cN(wp * 0.6)) * cw.r / ws, 0.05, 1.0);' : ''}
 #ifdef WETENV
 roughnessFactor = mix(roughnessFactor, 0.07, smoothstep(0.1, 0.5, gPud));
 #endif

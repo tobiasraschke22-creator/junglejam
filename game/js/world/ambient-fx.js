@@ -2,7 +2,7 @@
 // a few birds circling high above the map (day / dusk, not in rain) and fireflies drifting around the camera
 // (dusk / night). Not created on quality "low". Hidden (no draw call) while neither kind is active.
 import * as THREE from 'three';
-
+import { isHigh } from './qtier.js';
 const VERT = /* glsl */`
 attribute vec4 aP; attribute float aK;
 uniform float uTime, uScale, uBird, uFly; uniform vec3 uCam;
@@ -52,7 +52,7 @@ export function createAmbientFx(ctx, atmo, weatherKind) {
   const birdOn = !night && weatherKind !== 'rain';
   const flyOn = night || dusk;
   if (!birdOn && !flyOn) return null;
-  const nB = birdOn ? 6 : 0, nF = flyOn ? (q.key === 'high' ? 70 : 42) : 0, N = nB + nF;
+  const nB = birdOn ? 6 : 0, nF = flyOn ? (isHigh(q) ? 70 : 42) : 0, N = nB + nF;
   let s = 987654;
   const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   const aP = new Float32Array(N * 4), aK = new Float32Array(N);

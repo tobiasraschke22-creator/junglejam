@@ -9,7 +9,8 @@ import { createDustFx } from '../render/dustfx.js';
 import { buildTerrain } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildLeafAtlas, buildBarkTexture } from './leafatlas.js';
-import { makeVegMaterial, makeGrass } from './vegmat.js';
+import { makeVegMaterial, makeGrass, setVegSun } from './vegmat.js';
+import { isHigh } from './qtier.js';
 import { buildTemple, makeStoneMaterial } from './temple.js';
 import { buildBoardwalks, makeWoodMaterial } from './boardwalks.js';
 import { buildVegetation } from './vegetation.js';
@@ -33,12 +34,13 @@ export async function buildWorld(ctx) {
   const t0 = performance.now();
   const q = ctx.quality;
   const uTime = { value: 0 };
-  const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), q.key === 'high' ? 8 : 4);
+  const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), isHigh(q) ? 8 : 4);
 
   const atmo = buildAtmosphere(ctx, uTime);
   const terrain = buildTerrain(ctx);
   const water = FEATURES.water === false && !damConfig() ? null : buildWater(ctx, atmo, uTime);   // the dam flood shares the river material
   const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
+  setVegSun(atmo.sunDir);
   const vegMat = makeVegMaterial(atlas, q, uTime);
   const barkTex = buildBarkTexture(q.key === 'low' ? 256 : 512, aniso);
   const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, vertexColors: true, emissive: 0x2a2118, ...(q.key !== 'low' ? { bumpMap: barkTex, bumpScale: 1.4 } : {}) });

@@ -2,6 +2,7 @@
 // flee when somebody runs / walks close, shoots or blows something up nearby, then glide back down to the square.
 // Not created on quality "low". CPU: a few dozen matrix writes per frame.
 import * as THREE from 'three';
+import { isHigh } from './qtier.js';
 import { CITY } from './layout.js';
 
 function pigeonGeometry() {
@@ -27,7 +28,7 @@ export function createPigeons(ctx) {
   if (q.key === 'low') return null;
   const squares = CITY.SQUARES.filter((s) => s.cx !== undefined && Math.abs(s.cz) < 70);   // the two big squares
   if (!squares.length) return null;
-  const N = q.key === 'high' ? 24 : 16;
+  const N = isHigh(q) ? 24 : 16;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(pigeonGeometry(), mat, N);
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false; mesh.name = 'pigeons';

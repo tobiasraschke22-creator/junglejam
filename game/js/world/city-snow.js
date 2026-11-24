@@ -1,6 +1,7 @@
 // Snowfall for the winter map: camera-wrapped flakes (billboard quads, 1 draw call, analytic motion in the vertex shader).
 // Not created on quality "low" (no extra draw call there; the snow cover itself is just ground / roof colour).
 import * as THREE from 'three';
+import { isHigh } from './qtier.js';
 
 const VERT = /* glsl */`
 attribute vec2 aCorner; attribute vec4 aInst;
@@ -33,7 +34,7 @@ void main() {
 export function createSnow(ctx) {
   const q = ctx.quality;
   if (q.key === 'low') return null;
-  const N = q.key === 'high' ? 2200 : 1200, R = 22, H = 16;
+  const N = isHigh(q) ? 2200 : 1200, R = 22, H = 16;
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
   g.setAttribute('aCorner', new THREE.Float32BufferAttribute([-1, -1, 1, -1, 1, 1, -1, 1], 2));
