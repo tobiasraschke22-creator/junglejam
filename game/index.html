@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="css/cmd-map.css">
   <link rel="stylesheet" href="css/intro.css">
   <link rel="stylesheet" href="css/net-lobby.css">
+  <link rel="stylesheet" href="css/loading.css">
+  <link rel="stylesheet" href="css/polish.css">
   <script type="importmap">
   {
     "imports": {
@@ -220,12 +222,14 @@
     <div class="panel">
       <h2 id="end-title">Sieg!</h2>
       <p id="end-score"></p>
+      <div id="end-stats" class="end-stats"></div>
       <div id="end-table"></div>
       <button id="btn-again" class="big">NOCHMAL</button>
       <button id="btn-menu">Hauptmenü</button>
     </div>
   </div>
 
+  <script type="module" src="js/ui/loading.js"></script>
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/ui/menu.js"></script>
   <script type="module" src="js/ui/options.js"></script>
