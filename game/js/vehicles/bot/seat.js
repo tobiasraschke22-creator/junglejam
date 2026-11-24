@@ -60,7 +60,7 @@ export function syncSeat(v, bot, role) {
 
 /** After the shared eject(): the bot is a walker again. */
 export function unseatBot(bot) {
-  bot.vehRole = null;
+  bot.vehRole = null; bot.keepSeat = false;
   bot.body.root.visible = bot.alive;
   bot.height = PLAYER.height; bot.crouching = false;
   bot.path = null; bot.hasGoal = false; bot.replan = true; bot.pathFail = false;

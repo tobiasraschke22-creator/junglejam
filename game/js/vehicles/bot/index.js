@@ -100,7 +100,7 @@ export function createCrews(ctx, { list, eject, fire }) {
       return;
     }
     const drv = v.driver;                                     // passenger: ride until the driver stops / is gone
-    if (!drv || (drv.isPlayer ? v.speed < 2 : (drv.drive && drv.drive.state === 'park' && v.speed < 2.5))) { leave(bot); return; }
+    if (!drv || (drv.isPlayer ? v.speed < 2 && !bot.keepSeat : (drv.drive && drv.drive.state === 'park' && v.speed < 2.5))) { leave(bot); return; }
     seatGunStep(ctx, s, bot, v, 'pass', dt);
   }
 

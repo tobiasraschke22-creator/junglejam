@@ -1,0 +1,18 @@
+/* Sitzplatz-Tausch: kleine Sitzanzeige im Fahrzeug (Stil wie hud.css / polish.css). Nur Aussehen. */
+.seat-panel { position: fixed; z-index: 6; right: calc(env(safe-area-inset-right, 0px) + 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); min-width: 210px; padding: 8px 12px 9px; display: none; flex-direction: column; gap: 3px; pointer-events: none; font-family: var(--font, system-ui, sans-serif); color: #eef3e8; background: rgba(8, 14, 10, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; }
+.seat-panel.on { display: flex; animation: seatIn 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes seatIn { from { opacity: 0; transform: translateY(8px); } }
+.sp-title { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; opacity: 0.75; }
+.sp-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; font-size: 13px; border-radius: 6px; border-left: 3px solid transparent; background: rgba(255, 255, 255, 0.05); }
+.sp-row kbd { font: 800 11px/1 inherit; padding: 3px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); letter-spacing: 0.5px; }
+.sp-row span { flex: 1; }
+.sp-row b { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 800; }
+.sp-row.you { border-left-color: #ffd08a; background: rgba(255, 157, 46, 0.18); }
+.sp-row.you b { color: #ffd08a; }
+.sp-row.bot b { color: #9be15d; }
+.sp-row.human b { color: #7fb4ff; }
+.sp-row.free { opacity: 0.6; }
+.sp-hint { margin-top: 2px; font-size: 11px; letter-spacing: 0.5px; opacity: 0.8; text-align: right; }
+.sp-msg { margin-top: 2px; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #ffd08a; text-align: right; }
+.sp-msg.bad { color: #ff7a6a; }
+@media (prefers-reduced-motion: reduce) { .seat-panel.on { animation: none; } }

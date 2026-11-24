@@ -9,6 +9,7 @@ import { Heli, createHeliDrive } from './heli/index.js';
 import { createChaseCam } from './chase-cam.js';
 import { createTankDrive } from './tank-drive.js';
 import { RELOAD as TANK_RELOAD } from './tank-fire.js';
+import { drivePassenger } from './jeep-passenger.js';
 
 const YAW = { A: Math.PI, B: 0 };
 const _q = new THREE.Quaternion();
@@ -41,8 +42,8 @@ export function createKinds(ctx) {
     jeep: {
       make: (sp, id) => new Jeep(ctx, sp.team, sp.x, sp.z, sp.yaw != null ? sp.yaw : YAW[sp.team], id),
       reset: (v) => chase.reset(v),
-      drive: driveJeep,
-      hud: (v) => ({ name: 'Jeep', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: JEEP_HP }),
+      drive: (dt, v, pl, inp) => (v.passenger === pl ? drivePassenger(ctx, v, pl, inp) : driveJeep(dt, v, pl, inp)),
+      hud: (v) => ({ name: v.passenger === ctx.player ? 'Jeep · Beifahrer' : 'Jeep', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: JEEP_HP }),
       rams: true,
     },
     tank: {

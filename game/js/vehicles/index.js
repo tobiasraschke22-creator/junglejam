@@ -12,6 +12,7 @@ import { createRunOver } from './runover.js';
 import { PASS_SIDES } from './bot/seat.js';
 import { findHeliSpot, heliSpotFree } from './heli/spot.js';
 import { placeHelis } from './heli/places.js';
+import { createSeatSwap } from './seat-swap.js';
 
 const RESPAWN = 45;
 
@@ -178,6 +179,7 @@ export function createVehicles(ctx) {
     return v;
   }
 
+  const seats = createSeatSwap(ctx, kinds);                    // F5..F8 / N: change seats (swap with bots)
   placeHelis(ctx, spawnHeli);                                  // map pads / Frontlinie: one helicopter per team
 
   return {
@@ -187,6 +189,7 @@ export function createVehicles(ctx) {
     spawnGround,
     eject,
     crews,
+    seats,
     update(dt) {
       const pl = ctx.player, inp = ctx.input.state;
       if (!pl) return;
@@ -216,6 +219,7 @@ export function createVehicles(ctx) {
       crews.update(dt);
       if (pl.vehicle) { kinds.drive(dt, pl.vehicle, pl, inp); if (kinds.rams(pl.vehicle)) runOver(pl.vehicle, dt); wasDriving = true; }
       else if (wasDriving) { wasDriving = false; }
+      seats.update(dt);
     },
     hudInfo() {
       const pl = ctx.player;
