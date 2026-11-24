@@ -84,7 +84,8 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 ## 5. Status
 - Fertig: Ausbaustufen 1–3 (Dschungel, Berlin, Gefecht, Eroberung, Sandkasten, Klassen, Panzer, Jeeps, Realismus, Nacht, Wetter, FPS-Tracker, Windows-Version); Ausbaustufe 4 zum Teil, Grafik-Feinschliff offen.
 - Erledigt: Berlin-Obergeschosse-Navigation, Levolution-Sound, Lean live, Tank-Bots als Fahrer, Helikopter-Startplätze.
-- Offen: nichts aus den Bauplänen (Stand 2026-11-23).
+- Offen: nichts aus den Bauplänen (Stand 2026-11-24).
+- Bauplan 18 (Grafik-Upgrade und Politur) fertig; Windows 1.0.12.
 - Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
@@ -93,6 +94,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - 2026-11-04 – Commit 52970e4 (WIP Ausbaustufe 4), letzter Commit vor der Architektur v4.0.
 - 2026-11-12 – Stand ff1fb5b: Windows-Version 1.0.8 im Release desktop-latest, Ausbaustufe 5 weitgehend abgeschlossen.
 - 2026-11-23 – Stand 3ef8fa6: alle Baupläne abgeschlossen, Windows 1.0.10, Netz-Tests inkl. Neuverbinden OK.
+- 2026-11-24 – Grafik-Upgrade (Bauplan 18), Windows 1.0.12. Code-Stand e4666f6 (Vorgänger des Build-Commits, der Version und Vermerke setzt).
 
 ## 7. Bauplan Ausbaustufe 5 (Feinschliff, erstellt 2026-11-04)
 Ausbaustufe 5: E1 erledigt.
@@ -273,10 +275,10 @@ Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push.
 
 ## 18. Bauplan Grafik-Upgrade und Politur (erstellt 2026-11-24)
 Auftrag: komplettes Grafik-Upgrade in allen Bereichen und auf allen Karten, Programm polieren. Festgelegt (Dispatcher): Nur PC. Neue Grafikstufe „Ultra“ für starke Grafikkarten; Hoch und Mittel werden sichtbar schöner bei höchstens ca. 15 % mehr Zeichenaufrufen; Niedrig bleibt gleich teuer. Automatik wählt nach Hardware. Alles prozedural, keine fremden Assets. Vorher-Bilder und Zahlen: Scratchpad gfx/baseline.md.
-- [ ] E1 Render-Pipeline: Stufe Ultra, besseres Tonemapping/Farbabstimmung je Karte, Himmel, Nebel/Dunst, Schatten, Umgebungsverdeckung, Bloom, Kantenglättung [sonnet-gruendlich]
-- [ ] E2 Gelände, Vegetation, Wasser auf allen Karten [sonnet-gruendlich]
-- [ ] E3 Materialien und Bauwerke (Holz, Beton, Ziegel, Metall, Glas, Gebäude, Fahrzeuge) [sonnet-gruendlich]
-- [ ] E4 Figuren, Ego-Waffen, Effekte (Mündungsfeuer, Explosionen, Feuer, Rauch, Einschläge) [sonnet-standard]
-- [ ] E5 Programm-Politur: Menüs, HUD, Lade- und Endbildschirm, Übergänge, Texte [sonnet-standard]
-- [ ] E6 Prüfer, Vorher/Nachher-Vergleich (imgdiff), Leistungsvergleich je Stufe [sonnet-pruefer]
-- [ ] E7 Abschluss: Windows-Version neu bauen, Sicherheits-Stand [haiku-scout]
+- [x] E1 Render-Pipeline: Stufe Ultra, besseres Tonemapping/Farbabstimmung je Karte, Himmel, Nebel/Dunst, Schatten, Umgebungsverdeckung, Bloom, Kantenglättung [sonnet-gruendlich] – fertig: Ultra mit Umgebungsverdeckung, 4x Kantenglättung, 4096-Schatten, Höhennebel, Himmel, Farbabstimmung je Karte.
+- [x] E2 Gelände, Vegetation, Wasser auf allen Karten [sonnet-gruendlich] – fertig: Gelände, Vegetation und Wasser verbessert, ab Mittel.
+- [x] E3 Materialien und Bauwerke (Holz, Beton, Ziegel, Metall, Glas, Gebäude, Fahrzeuge) [sonnet-gruendlich] – fertig: Materialien, Bauwerke und Fahrzeuglack verbessert.
+- [x] E4 Figuren, Ego-Waffen, Effekte (Mündungsfeuer, Explosionen, Feuer, Rauch, Einschläge) [sonnet-standard] – fertig: Figuren, Waffen und Effekte verbessert.
+- [x] E5 Programm-Politur: Menüs, HUD, Lade- und Endbildschirm, Übergänge, Texte [sonnet-standard] – fertig: Lade-, Endbildschirm und Menü poliert.
+- [x] E6 Prüfer, Vorher/Nachher-Vergleich (imgdiff), Leistungsvergleich je Stufe [sonnet-pruefer] – fertig: Prüfer OK, 14 Karten 0 Konsolenfehler, Niedrig wie vorher, Mittel max. +2 % Zeichenaufrufe.
+- [x] E7 Abschluss: Windows-Version neu bauen, Sicherheits-Stand [haiku-scout] – fertig: Windows 1.0.12 im Release desktop-latest.
