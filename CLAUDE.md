@@ -270,3 +270,13 @@ Festgelegt vom Auftraggeber: je Klasse (assault/Sturm, medic/Sanitäter, enginee
 - [x] E8 Handy-Ansicht prüfen (390×844, Hoch- und Querformat): Gadget-Knopf, HUD, Loadout-Menü [sonnet-pruefer] – Hochformat-Fix Chip/Minikarte (97318e3); danach entfallen (keine Handyversion)
 Ablauf: Nach jeder Etappe Prüfer, Commit mit [skip ci], Push.
 - Vermerk (2026-11-13): Waffen- und Gadget-Auswahl wanderte in die Klassenwahl (`classes/loadout-ui.js`, in `classes/ui.js` eingebunden; Handy: Karten 2 Spalten, Knopf EINSATZ klebt unten); Options-Tab "Ausrüstung" ist nur noch ein Verweis. Speicher unverändert.
+
+## 18. Bauplan Grafik-Upgrade und Politur (erstellt 2026-11-24)
+Auftrag: komplettes Grafik-Upgrade in allen Bereichen und auf allen Karten, Programm polieren. Festgelegt (Dispatcher): Nur PC. Neue Grafikstufe „Ultra“ für starke Grafikkarten; Hoch und Mittel werden sichtbar schöner bei höchstens ca. 15 % mehr Zeichenaufrufen; Niedrig bleibt gleich teuer. Automatik wählt nach Hardware. Alles prozedural, keine fremden Assets. Vorher-Bilder und Zahlen: Scratchpad gfx/baseline.md.
+- [ ] E1 Render-Pipeline: Stufe Ultra, besseres Tonemapping/Farbabstimmung je Karte, Himmel, Nebel/Dunst, Schatten, Umgebungsverdeckung, Bloom, Kantenglättung [sonnet-gruendlich]
+- [ ] E2 Gelände, Vegetation, Wasser auf allen Karten [sonnet-gruendlich]
+- [ ] E3 Materialien und Bauwerke (Holz, Beton, Ziegel, Metall, Glas, Gebäude, Fahrzeuge) [sonnet-gruendlich]
+- [ ] E4 Figuren, Ego-Waffen, Effekte (Mündungsfeuer, Explosionen, Feuer, Rauch, Einschläge) [sonnet-standard]
+- [ ] E5 Programm-Politur: Menüs, HUD, Lade- und Endbildschirm, Übergänge, Texte [sonnet-standard]
+- [ ] E6 Prüfer, Vorher/Nachher-Vergleich (imgdiff), Leistungsvergleich je Stufe [sonnet-pruefer]
+- [ ] E7 Abschluss: Windows-Version neu bauen, Sicherheits-Stand [haiku-scout]
