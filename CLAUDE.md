@@ -86,6 +86,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - Erledigt: Berlin-Obergeschosse-Navigation, Levolution-Sound, Lean live, Tank-Bots als Fahrer, Helikopter-Startplätze.
 - Offen: nichts aus den Bauplänen (Stand 2026-11-24).
 - Bauplan 18 (Grafik-Upgrade und Politur) fertig; Windows 1.0.12.
+- 2026-11-24: Entwickler-Konsole (^, pups, Spawnmenü F2), Feldmörser Pionier (Taktikkarte, Verfolgerkamera), Sitzplatz-Tausch (F5–F8, N), Grafik-Fixes Direct3D (Pflanzenfarben, offen bis Test auf echter GPU); Windows 1.0.13.
 - Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
@@ -95,6 +96,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - 2026-11-12 – Stand ff1fb5b: Windows-Version 1.0.8 im Release desktop-latest, Ausbaustufe 5 weitgehend abgeschlossen.
 - 2026-11-23 – Stand 3ef8fa6: alle Baupläne abgeschlossen, Windows 1.0.10, Netz-Tests inkl. Neuverbinden OK.
 - 2026-11-24 – Grafik-Upgrade (Bauplan 18), Windows 1.0.12. Code-Stand e4666f6 (Vorgänger des Build-Commits, der Version und Vermerke setzt).
+- 2026-11-24 – Windows 1.0.13 (Konsole, Feldmörser, Sitztausch), Code-Stand c565bfe.
 
 ## 7. Bauplan Ausbaustufe 5 (Feinschliff, erstellt 2026-11-04)
 Ausbaustufe 5: E1 erledigt.
