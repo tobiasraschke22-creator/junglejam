@@ -173,7 +173,7 @@ export const ATTACHMENTS = {
     big:  { name: 'Großes Magazin', info: 'Die Hälfte mehr Schuss im Magazin, dafür längeres Nachladen.', mag: 1.5, reload: 1.15 },
     fast: { name: 'Schnellmagazin', info: 'Nachladen um ein knappes Drittel schneller.', reload: 0.7 },
   },
-  slotsFor: { rpg: ['sight', 'mag'], glauncher: ['sight', 'mag'], atl: ['sight', 'mag'], thrown: ['mag'], mortar_l: ['sight', 'mag'], stinger: ['sight', 'mag'], cutter: ['mag'], silencer_dmr: ['sight', 'mag'] },
+  slotsFor: { rpg: ['sight', 'mag'], glauncher: ['sight', 'mag'], atl: ['sight', 'mag'], thrown: ['mag'], mortar_l: ['sight', 'mag'], stinger: ['sight', 'mag'], mortar: [], cutter: ['mag'], silencer_dmr: ['sight', 'mag'] },
 };
 
 export const GRENADE = {

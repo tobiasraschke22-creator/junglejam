@@ -62,7 +62,10 @@ export function createClasses(ctx) {
     else if (target === pl) toast(`WIEDERBELEBT VON ${medic ? medic.name.toUpperCase() : 'EINEM SANITÄTER'}`);
   });
 
-  const loadoutOf = () => loadoutFor(ctx.player && ctx.player.classId ? ctx.player.classId : K.pending, ctx.settings && ctx.settings.mode);
+  const loadoutOf = () => {
+    const l = loadoutFor(ctx.player && ctx.player.classId ? ctx.player.classId : K.pending, ctx.settings && ctx.settings.mode);
+    return ctx.net && ctx.net.active ? l.map((id) => (id === 'mortar' ? 'rpg' : id)) : l;   // Feldmörser: im Mehrspieler gesperrt (Flugobjekte nicht synchronisiert)
+  };
   ctx.events.on('kill', ({ killer, victim }) => {   // player kills raise the level that unlocks weapons and attachments
     if (!killer || !killer.isPlayer || !victim || victim === killer || victim.team === killer.team) return;
     const up = addKill();

@@ -6,6 +6,7 @@ import { createMinimap } from './minimap.js';
 import { createConquestHud } from './hud-conquest.js';
 import { createFrontlineHud } from './hud-frontline.js';
 import { createCmdMap } from './cmd-map.js';
+import { createMortarMap } from './mortar-map.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -91,6 +92,7 @@ export function createHUD(ctx) {
   const cq = ctx.match.conquest || null;       // conquest (flags + tickets, hud-conquest.js); null in the other modes
   const conquest = cq ? createConquestHud(ctx, root, E, text, flag) : null;
   const frontline = ctx.match.frontline ? createFrontlineHud(ctx, root, E, text, flag) : null;   // Frontlinie: Stützpunkte (hud-frontline.js)
+  ctx.mortarMap = createMortarMap(ctx);   // Taktikkarte des Feldmörsers (öffnet nur weapons/mortar.js)
   if (ctx.match.frontline) ctx.cmdMap = createCmdMap(ctx);   // Kommandokarte, Taste M (cmd-map.js)
 
   const fx = createFx(ctx, root);
@@ -140,7 +142,7 @@ export function createHUD(ctx) {
     text(E.wName, (info.name || '').toUpperCase());
     text(E.aMag, String(info.ammo ?? 0));
     text(E.aRes, '/ ' + (info.reserve === Infinity ? '∞' : (info.reserve ?? 0)));
-    text(E.unit, WEAPONS[info.weaponId]?.projectile ? 'RAKETEN' : '');
+    text(E.unit, info.weaponId === 'mortar' ? 'GRANATEN' : WEAPONS[info.weaponId]?.projectile ? 'RAKETEN' : '');
     flag(E.ammo, 'low', info.mag > 0 && (info.ammo ?? 1) <= Math.ceil(info.mag * 0.25));
     flag(E.reload, 'on', !!info.reloading);
     if (info.reloading) E.rBar.style.width = (Math.max(0, Math.min(1, info.reloadProgress || 0)) * 100).toFixed(0) + '%';
@@ -192,7 +194,7 @@ export function createHUD(ctx) {
     const scoped = !!info.scoped;
     const real = ctx.settings.realism === 'tactical';
     flag(E.cross, 'real', real);
-    flag(E.cross, 'off', scoped || !p.alive || (driving && !vehCross) || (real && !info.aiming));
+    flag(E.cross, 'off', scoped || info.noCross || !p.alive || (driving && !vehCross) || (real && !info.aiming));
     flag(E.stam, 'on', real && p.alive && !driving && (p.stamina < 0.995 || p.staminaLock));
     if (real) { E.stamI.style.width = (p.stamina * 100).toFixed(0) + '%'; flag(E.stam, 'lock', p.staminaLock); }
     if (!scoped) {

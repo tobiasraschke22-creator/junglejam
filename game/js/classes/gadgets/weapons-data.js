@@ -73,6 +73,15 @@ export const WEAPONS_NEW = {
     speed: 70, gravity: 0.8, blastRadius: 5, structureDamage: 200, crater: 0.3, scale: 1.0,
     meta: { cls: 'engineer', loadoutSlot: 1, level: 5, eff: 400, modes: ['frontlinie'], role: 'Flugabwehr: Lenkrakete auf Helikopter, nur Frontlinie, 2 Schuss, Nachschub per Versorgung' },
   },
+  mortar: {
+    name: 'Feldmörser', slot: 4, auto: false, damage: 150, headMul: 1, rpm: 20, projectile: true,
+    mag: 1, reserve: 5, reload: 3.0, range: 300, falloffStart: 300, sound: 'mortar_plop', model: 'rifle',
+    spread: 0, spreadMove: 0, spreadAim: 0, recoil: 0, aimFov: 75, moveMul: 0.9,
+    blastRadius: 7, structureDamage: 450, crater: 0.8, scale: 0.7,
+    // Feldmörser (weapons/mortar*.js): aufstellen, Taktikkarte, Ziel setzen, Bogenschuss; Werte der Logik hier gebündelt
+    mortar: { minRange: 40, maxRange: 300, setup: 1.5, scatter: 3, angle: 62, gravity: 9.81, followDelay: 0.25 },
+    meta: { cls: 'engineer', loadoutSlot: 1, level: 1, eff: 300, role: 'Tragbarer Mörser: aufstellen, auf der Taktikkarte Ziel setzen (40–300 m), Bogenschuss mit Flächenschaden, Feuertaste halten = Verfolgerkamera' },
+  },
   // ---- Aufklärer (recon)
   bolt: {
     name: 'Hirsch', slot: 2, auto: false, damage: 105, headMul: 2.0, rpm: 45, bolt: true,
@@ -98,6 +107,6 @@ export const WEAPONS_NEW = {
 export const WEAPONS_NEW_BY_CLASS = {
   assault: ['burst', 'bullpup', 'breacher'],
   medic: ['needle', 'carbhealer', 'dartgun'],
-  engineer: ['drum', 'mortar_l', 'cutter', 'stinger'],
+  engineer: ['drum', 'mortar_l', 'cutter', 'stinger', 'mortar'],
   recon: ['bolt', 'silencer_dmr', 'revolver'],
 };

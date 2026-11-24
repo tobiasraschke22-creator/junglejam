@@ -16,6 +16,7 @@ import { ORDER, DEFAULT_LOADOUT, BASE_FOV, TACTICAL_RELOAD, clamp } from './play
 import { createPlayerUpdate } from './player-update.js';
 import { createSlow } from './slow.js';
 import { createLockon } from './lockon.js';
+import { createMortar } from './mortar.js';
 
 const _fr = new THREE.Vector3();
 
@@ -33,6 +34,7 @@ export function createWeapons(ctx) {
   const flash = createFlashlight(ctx);
   const lock = createLockon(ctx, play);
   const art = createArtillery(ctx, fx, gren.explode, play);
+  const mortar = createMortar(ctx, fx, vm.materials, gren.explode, play);   // Feldmörser (mortar.js)
 
   const ammo = {};
   const refill = () => {
@@ -52,7 +54,7 @@ export function createWeapons(ctx) {
   };
   const muzzleW = new THREE.Vector3();
   // shared state for player-update.js / player-actions.js (W.loadout changes with the class at every spawn)
-  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, slow, lock, startRaise, startSwitch, startReload };
+  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, slow, lock, mortar, startRaise, startSwitch, startReload };
 
   function startRaise() { st.swPhase = 2; st.sw = 0; st.lower = 1; }
 
@@ -110,6 +112,8 @@ export function createWeapons(ctx) {
     attach,
     /** Ammo state of the player's weapons ({ id: { mag, reserve } }) for class abilities / HUD. */
     ammo,
+    /** Field mortar (mortar.js): state for the tactical map (ui/mortar-map.js): check / setTarget / ready / position / target. */
+    mortar,
     /** Earned artillery strike state for the HUD. */
     special() { return art.info(); },
     fireRocket(shooter, origin, dir, id) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr, id); },
@@ -132,7 +136,7 @@ export function createWeapons(ctx) {
       return {
         weaponId: st.id, name: w.name, ammo: a.mag, mag: w.mag, reserve: sandbox ? Infinity : a.reserve,
         reloading: st.reloading, reloadProgress: st.reloading ? clamp(st.rt / st.rdur, 0, 1) : 0,
-        grenades: pl ? pl.grenades : 0, scoped: !!w.scope && st.aimT > 0.93, aiming: st.aimT > 0.5, spread: st.spread,
+        grenades: pl ? pl.grenades : 0, scoped: !!w.scope && st.aimT > 0.93, aiming: st.aimT > 0.5, spread: st.spread, noCross: mortar.hideView(),
       };
     },
     /** Test / debug access. */

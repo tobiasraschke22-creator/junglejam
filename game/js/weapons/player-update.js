@@ -6,7 +6,7 @@ import { createActions } from './player-actions.js';
 
 /** W: shared weapon state from createWeapons (index.js). Returns update(dt). */
 export function createPlayerUpdate(W) {
-  const { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, play, muzzleW, startRaise, startSwitch, startReload, slow, lock } = W;
+  const { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, play, muzzleW, startRaise, startSwitch, startReload, slow, lock, mortar } = W;
   const { shoot, shadeUpdate, throwNow } = createActions(W);
   const sandbox = !!(ctx.settings && ctx.settings.mode === 'sandbox');
   let gTimer = 0;
@@ -17,6 +17,7 @@ export function createPlayerUpdate(W) {
     // world effects always run
     gren.update(dt);
     rockets.update(dt);
+    mortar.world(dt, W);
     slow.update();
     art.update(dt);
     fx.update(dt);
@@ -118,7 +119,7 @@ export function createPlayerUpdate(W) {
     const canAim = !st.reloading && st.swPhase === 0 && st.throwT < 0 && st.meleeT < 0 && !pl.sprinting;
     const real = ctx.settings.realism === 'tactical';
     const aimTime = (w.scope ? 0.22 : 0.15) * (w.adsTime || 1) * (real ? 1.6 : 1);
-    st.aimT = clamp(st.aimT + ((inp.aim && canAim) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
+    st.aimT = clamp(st.aimT + ((inp.aim && canAim && !w.mortar) ? dt / aimTime : -dt / (aimTime * 0.8)), 0, 1);
     const aimEase = ease(st.aimT);
     pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase) * (pl.dartSlow || 1);
     lock.update(dt, pl, w, aimEase);
@@ -126,6 +127,7 @@ export function createPlayerUpdate(W) {
     if (Math.abs(fov - st.fov) > 0.02) { st.fov = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
     pl.lookScale = lookScaleFor(st.fov);   // player.js scales mouse look with it next frame
     const scoped = !!w.scope && st.aimT > 0.93;
+    mortar.player(dt, W, w, inp);   // field mortar: place / target / fire / chase camera (mortar.js); only acts while it is the current weapon
 
     // --- fire
     const fireEdge = inp.fire && !st.prevFire;
@@ -134,7 +136,7 @@ export function createPlayerUpdate(W) {
     if (st.queuedT > 0) st.queuedT -= dt;
     if (w.burst && fireEdge && st.burstLeft <= 0 && st.cd <= 0.05 && !busy && !st.reloading) st.burstLeft = Math.min(w.burst.shots, a.mag);   // burst rifle: one pull = one burst
     if (!w.burst || busy || st.reloading) st.burstLeft = 0;
-    const wantFire = w.burst ? st.burstLeft > 0 : w.auto ? inp.fire : st.queuedT > 0;
+    const wantFire = w.mortar ? false : w.burst ? st.burstLeft > 0 : w.auto ? inp.fire : st.queuedT > 0;
     let shots = 0;
     while (wantFire && st.cd <= 0 && !busy && !st.reloading && !ctx.match.over && shots < 2) {
       if (a.mag <= 0) {
@@ -189,7 +191,7 @@ export function createPlayerUpdate(W) {
     if (st.useT >= 0) { st.useT += dt; if (st.useT > 0.45) st.useT = -1; }
     st.useP = st.useT >= 0 ? st.useT / 0.45 : -1;
     st.sprintT += ((pl.sprinting && pl.moving && st.sinceShot > 0.3 ? 1 : 0) - st.sprintT) * Math.min(1, dt * 7);
-    vm.setHidden(scoped);
+    vm.setHidden(scoped || mortar.hideView());
     flash.update(dt, scoped);
     scope.set(scoped ? 1 : 0);
     shadeUpdate(dt, pl);
@@ -206,6 +208,7 @@ export function createPlayerUpdate(W) {
     });
     cam.updateMatrixWorld(true);
     vm.muzzleWorld(muzzleW);
+    mortar.camera(dt, W);   // chase camera of the field mortar overrides the view while it runs
   }
 
   return update;
