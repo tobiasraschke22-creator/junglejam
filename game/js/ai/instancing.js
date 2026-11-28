@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TEAMS } from '../config.js';
 import { getTemplates } from './body-geo.js';
 
-const CAP = 24;                 // bots
+const CAP = 72;                 // bots (Frontlinie 32 gegen 32 = 63 Bots; Puffer darf nie kleiner als die Zahl der Instanzen sein, sonst zeichnet die GPU das ganze Buendel nicht)
 const DETAIL = 55;              // m: full model (casts shadows) up to here, silhouette beyond
 const NEAR_ALWAYS = 40;         // m: kept even when off screen (their shadows may be visible)
 const TYPES = [
@@ -40,7 +40,9 @@ export function createBotRenderer(S, material) {
 
   let curVar = 0;
   function put(key, matrix, rgb, look) {
-    const m = meshes[key], i = counts[key]++;
+    const m = meshes[key];
+    if (counts[key] >= m.instanceMatrix.count) return;   // Kapazitaet nie ueberschreiten
+    const i = counts[key]++;
     matrix.toArray(m.instanceMatrix.array, i * 16);
     const a = m.geometry.attributes.aAccent.array;
     a[i * 3] = rgb[0]; a[i * 3 + 1] = rgb[1]; a[i * 3 + 2] = rgb[2];
