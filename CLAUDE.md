@@ -67,6 +67,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - `desktop/` – 2 Dateien, 168 Zeilen. Windows-Version (Electron), lädt game/ über app://
 - `.github/workflows/` – 0 Dateien, 0 Zeilen. desktop.yml (Windows-Build, Release desktop-latest), pages.yml (GitHub Pages)
 - `yml` – 53 Zeilen. Android-Workflow aus dem alten Projekt – unangetastet, liegt falsch
+- `android/` – Android-App (WebView, Maus-Erfassung, Brücke game/js/input/android-bridge.js), Build per .github/workflows/android.yml
 
 ## 4. Lexikon (Namen exakt so verwenden)
 - Einstellungen (localStorage 'js-settings'): difficulty (easy/medium/hard/elite), teamSize, quality (low/medium/high/auto), sensitivity, map (jungle/berlin/berlin-hof/berlin-park/berlin-site/berlin-winter/berlin-spree und Dschungel-Varianten), mode (tdm/conquest/capture/sandbox/frontlinie), weather, timeOfDay, realism (off/tactical).
@@ -87,6 +88,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - Offen: nichts aus den Bauplänen (Stand 2026-11-24).
 - Bauplan 18 (Grafik-Upgrade und Politur) fertig; Windows 1.0.12.
 - 2026-11-24: Entwickler-Konsole (^, pups, Spawnmenü F2), Feldmörser Pionier (Taktikkarte, Verfolgerkamera), Sitzplatz-Tausch (F5–F8, N), Grafik-Fixes Direct3D (Pflanzenfarben, offen bis Test auf echter GPU); Windows 1.0.13.
+- 2026-11-28: Android-Version für Tablet mit Tastatur und Maus (android/, Workflow android.yml, Release android-latest, JungleStrike-1.0.13.apk); nur im CI gebaut, auf echtem Gerät noch ungetestet.
 - Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
