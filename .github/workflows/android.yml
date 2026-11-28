@@ -1,0 +1,77 @@
+name: Android build (APK)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read version (desktop/package.json)
+        id: ver
+        working-directory: ${{ github.workspace }}
+        run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release APK
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Name the APK and verify the signature
+        id: apk
+        run: |
+          set -e
+          out="JungleStrike-${{ steps.ver.outputs.version }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$out"
+          ls -la "$out"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$out" | head -5
+          echo "file=android/$out" >> "$GITHUB_OUTPUT"
+
+      # Optional copy: the release below is the real delivery.
+      - name: Upload workflow artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: JungleStrike-Android
+          path: ${{ steps.apk.outputs.file }}
+          if-no-files-found: error
+
+      # Move the rolling release tag to this commit: delete the old release (and its tag), then publish again.
+      - name: Remove previous android-latest release
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete android-latest --cleanup-tag --yes || true
+
+      - name: Publish GitHub Release (android-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          target_commitish: ${{ github.sha }}
+          name: Jungle Strike – Android (neuester Stand)
+          body: |
+            Android-Version von Jungle Strike (Tablet mit Bluetooth-Tastatur und -Maus).
+            - **JungleStrike-…apk** – signiert, direkt installierbar (Installation aus unbekannten Quellen erlauben)
+            Stand: ${{ github.sha }}
+          files: ${{ steps.apk.outputs.file }}
+          overwrite_files: true
+          make_latest: 'false'
+          fail_on_unmatched_files: true

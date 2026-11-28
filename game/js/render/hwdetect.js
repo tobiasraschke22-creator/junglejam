@@ -22,6 +22,7 @@ export const CAPS = [
   { why: 'Ultra braucht >= 6 Kerne', test: (h) => h.cores <= 5, cap: 'high' },
   { why: 'Ultra braucht >= 8 GB RAM', test: (h) => h.mem != null && h.mem < 8, cap: 'high' },
   { why: 'Bildschirm > 8,5 MPixel bei Ultra', test: (h, tier) => h.pixels > 8.5e6 && tier === 'ultra', cap: 'high' },
+  { why: 'Android-Tablet (Mobil-GPU) nie Ultra/Hoch', test: (h) => h.android, cap: 'medium' },
   { why: 'Kerne <= 2', test: (h) => h.cores <= 2, cap: 'low' },
   { why: 'Kerne <= 3', test: (h) => h.cores <= 3, cap: 'medium' },
   { why: 'RAM <= 2 GB', test: (h) => h.mem != null && h.mem <= 2, cap: 'low' },
@@ -52,6 +53,7 @@ export function detectHardware() {
     mem: navigator.deviceMemory ?? null, // GB, Chrome only (bucketed, max 8)
     gpu: gpuName() || '?',
     sw, sh, dpr, pixels: sw * sh * dpr * dpr,
+    android: !!window.AndroidBridge,
   };
 }
 

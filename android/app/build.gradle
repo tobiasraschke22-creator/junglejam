@@ -1,0 +1,90 @@
+import javax.inject.Inject
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Version comes from desktop/package.json (one place for Windows and Android): 1.0.13 -> versionCode 10013.
+def appVersion = new JsonSlurper().parse(file('../../desktop/package.json')).version as String
+def vp = appVersion.tokenize('.').collect { it as int }
+def appVersionCode = vp[0] * 10000 + vp[1] * 100 + vp[2]
+
+// Copies game/ into the generated assets (without tools, relay server and docs), as assets/game/...
+abstract class CopyGameTask extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getGameDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutDir()
+
+    @Inject
+    abstract FileSystemOperations getFs()
+
+    @TaskAction
+    void copyGame() {
+        fs.sync { spec ->
+            spec.from(gameDir) {
+                exclude 'tools/**', 'relay-server/**', 'ARCHITECTURE.md', '**/*.map', '**/.DS_Store', '**/*.md'
+            }
+            spec.into(outDir.dir('game'))
+        }
+    }
+}
+
+android {
+    namespace 'com.junglestrike.game'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.junglestrike.game'
+        minSdk 26
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersion
+    }
+
+    // One fixed key in the repo (no secret): every build has the same signature, so updates install over each other.
+    signingConfigs {
+        release {
+            storeFile file('../release.keystore')
+            storePassword 'junglestrike'
+            keyAlias 'junglestrike'
+            keyPassword 'junglestrike'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+def copyGame = tasks.register('copyGame', CopyGameTask) {
+    gameDir.set(layout.projectDirectory.dir('../../game'))
+    outDir.set(layout.buildDirectory.dir('generated/gameAssets'))
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(copyGame, CopyGameTask::getOutDir)
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+}

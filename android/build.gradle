@@ -1,0 +1,4 @@
+// Jungle Strike Android shell: a WebView that runs game/ from the app assets (see game/ARCHITECTURE.md, "Android-Version").
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

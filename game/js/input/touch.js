@@ -9,7 +9,7 @@ export function attachTouch(state, refresh) {
   attachTouchOrders(state);
   attachTouchGadget(state);
   let coarse = false;
-  try { coarse = matchMedia('(pointer: coarse)').matches || /[?&]touch=1/.test(location.search); } catch { /* ignore */ }
+  try { coarse = (matchMedia('(pointer: coarse)').matches && !window.AndroidBridge) || /[?&]touch=1/.test(location.search); } catch { /* ignore */ }   // Android app: keyboard + mouse, touch UI only with ?touch=1
   if (coarse) document.body.classList.add('touch-ui');
   const set = (v) => { state.useTouch = v; btn.classList.toggle('on', v); if (refresh) refresh(); };
   btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ } set(true); state.use = true; });
