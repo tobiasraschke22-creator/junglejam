@@ -89,6 +89,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - Bauplan 18 (Grafik-Upgrade und Politur) fertig; Windows 1.0.12.
 - 2026-11-24: Entwickler-Konsole (^, pups, Spawnmenü F2), Feldmörser Pionier (Taktikkarte, Verfolgerkamera), Sitzplatz-Tausch (F5–F8, N), Grafik-Fixes Direct3D (Pflanzenfarben, offen bis Test auf echter GPU); Windows 1.0.13.
 - 2026-11-28: Android-Version für Tablet mit Tastatur und Maus (android/, Workflow android.yml, Release android-latest, JungleStrike-1.0.13.apk); nur im CI gebaut, auf echtem Gerät noch ungetestet.
+- 2026-12-02: 3 neue Häuserkampf-Karten Altstadt (urban-altstadt), Industriestadt (urban-industrie), Neonviertel (urban-neon), je 160 m, begehbare Häuser, eigenes Ereignis; Bot-Puffer-Fix (72); Windows + Android 1.0.15.
 - Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
@@ -99,6 +100,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - 2026-11-23 – Stand 3ef8fa6: alle Baupläne abgeschlossen, Windows 1.0.10, Netz-Tests inkl. Neuverbinden OK.
 - 2026-11-24 – Grafik-Upgrade (Bauplan 18), Windows 1.0.12. Code-Stand e4666f6 (Vorgänger des Build-Commits, der Version und Vermerke setzt).
 - 2026-11-24 – Windows 1.0.13 (Konsole, Feldmörser, Sitztausch), Code-Stand c565bfe.
+- 2026-12-02 – Version 1.0.15 (3 Stadtkarten), Code-Stand 7fc3180.
 
 ## 7. Bauplan Ausbaustufe 5 (Feinschliff, erstellt 2026-11-04)
 Ausbaustufe 5: E1 erledigt.
