@@ -2,8 +2,8 @@
 import { tint } from './util.js';
 import { K } from './b-town-kit.js';
 
-/** Wooden slab of level k over the local rect {x0,x1,z0,z1}, tiled (<= 3.4 m) around an optional hole {x0,x1,z0,z1} (stairwell). */
-export function buildSlab(B, k, rect, hole) {
+/** Wooden slab of level k over the local rect {x0,x1,z0,z1}, tiled (<= 3.4 m) around an optional hole {x0,x1,z0,z1} (stairwell). o: optional { pool, mat, tint, hp } (Altstadt: adobe roofs). */
+export function buildSlab(B, k, rect, hole, o = {}) {
   const { S, obj, rnd } = B;
   const lines = (lo, hi, keys) => {
     const ks = [lo, ...keys.filter((v) => v > lo + 0.01 && v < hi - 0.01), hi], out = [lo];
@@ -18,7 +18,7 @@ export function buildSlab(B, k, rect, hole) {
     for (let j = 0; j < zs.length - 1; j++) {
       const x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
       if (hole && mx > hole.x0 && mx < hole.x1 && mz > hole.z0 && mz < hole.z1) continue;
-      const part = S.part(obj, { pool: 'wood', at: [mx, B.L(k) - K.T / 2, mz], size: [x1 - x0 - 0.01, K.T, z1 - z0 - 0.01], hp: 300, mat: 'wood', tint: tint(rnd, B.cfg.slab || [0.8, 0.68, 0.52], 0.08), frag: 2, kind: 'floor' });
+      const part = S.part(obj, { pool: o.pool || 'wood', at: [mx, B.L(k) - K.T / 2, mz], size: [x1 - x0 - 0.01, K.T, z1 - z0 - 0.01], hp: o.hp ?? 300, mat: o.mat || 'wood', tint: tint(rnd, o.tint || B.cfg.slab || [0.8, 0.68, 0.52], 0.08), frag: 2, kind: 'floor' });
       S.cell(obj, [part]);
       const gr = B.group(`sl${k}|${i >> 1}|${j >> 1}`, null);
       part.group = gr; gr.members.push(part);

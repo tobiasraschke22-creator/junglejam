@@ -1,7 +1,10 @@
 // Quiet jungle bed: insects, wind, river (near the river only) and random birds.
 import { riverX } from '../world/layout.js';
+import { MAP_VARIANT } from '../maps/active.js';
+import { createTownAmbient } from './ambient-town.js';
 
 export function createAmbient(e, ctx) {
+  if (MAP_VARIANT === 'urban-altstadt') return createTownAmbient(e, ctx);   // wind, flies and a far town murmur instead of the jungle bed
   const ac = e.ac;
   const bus = ac.createGain();
   bus.gain.value = 0.5;

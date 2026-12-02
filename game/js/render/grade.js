@@ -37,8 +37,9 @@ const TRIM = {
   'berlin-site':    T(0.98, 1.06, [1.03, 1.0, 0.94], [0, 0, 0], [0.014, 0.008, -0.010]),
   'berlin-winter':  T(0.80, 1.06, [0.98, 1.0, 1.05], [-0.004, 0.0, 0.016]),
   'berlin-spree':   T(1.0, 1.04, [0.98, 1.01, 1.03], [-0.004, 0.006, 0.012]),
-  'urban-neon':     T(1.22, 1.06, [1.04, 0.96, 1.08], [0.014, -0.006, 0.026], [0.018, 0.0, 0.020]),   // cool magenta night: rich neon colours, violet shadows
+  'urban-altstadt': T(1.08, 1.08, [1.05, 0.99, 0.9], [0.006, 0.002, -0.004], [0.026, 0.014, -0.02]),   // midday heat: warm sand, hard contrast, golden highlights
   'urban-industrie': T(0.62, 1.08, [0.96, 0.99, 1.04], [-0.006, 0.0, 0.014], [0.004, 0.002, 0.0]),   // cold, desaturated concrete grey
+  'urban-neon':     T(1.22, 1.06, [1.04, 0.96, 1.08], [0.014, -0.006, 0.026], [0.018, 0.0, 0.020]),   // cool magenta night: rich neon colours, violet shadows
 };
 const mul3 = (a, b) => a.map((v, i) => v * b[i]);
 const add3 = (a, b) => a.map((v, i) => v + b[i]);

@@ -32,6 +32,7 @@ import { damConfig } from '../levolution/dam/config.js';
 import { createCity } from './city-mat.js';
 import { buildApartment } from './b-city-building.js';
 import { buildCityProp } from './b-city-street.js';
+import { buildOriental } from './b-or-index.js';
 import { addCityClutter } from './b-city-clutter.js';
 import { addCityDetail } from './b-city-detail.js';
 
@@ -93,7 +94,7 @@ export function createDestruct(ctx) {
             case 'watertower': buildWaterTower(S, p, rnd); break;
             case 'silo': buildSilo(S, p, rnd); break;
             case 'apt': buildApartment(S, p, rnd); break;
-            default: if (!buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
+            default: if (!buildOriental(S, p, rnd) && !buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
           }
         } catch (e) { console.error('[destruct] failed to build', p.type, e); }
       });
