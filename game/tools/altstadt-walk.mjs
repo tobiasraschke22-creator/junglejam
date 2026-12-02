@@ -84,7 +84,7 @@ async function botsRun(n, seconds) {
   let seed = 4321;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // goals = one of the 8 nearest real upper-floor posts of the bot (floors.js; nav nodes on storeys / roofs): reached = within 4 m and 1.8 m height
-  const posts = () => S.posts.list.filter((p) => !p.dead && p.y - ph.heightAt(p.x, p.z) > 2.8);
+  const posts = () => S.posts.list.filter((p) => !p.dead && !(p.badUntil > S.time) && p.y - ph.heightAt(p.x, p.z) > 2.8);
   const goalOf = (b) => { const l = posts().filter((q) => Math.hypot(q.x - b.position.x, q.z - b.position.z) > 10).sort((q, r) => Math.hypot(q.x - b.position.x, q.z - b.position.z) - Math.hypot(r.x - b.position.x, r.z - b.position.z)).slice(0, 8), p = l[Math.floor(rnd() * l.length)]; return p ? { x: p.x, z: p.z, y: p.y, k: Math.round((p.y - 0.6) / 2.8), roof: false, post: p } : null; };
   const bots = g.ai.createBots({ A: 0, B: n });
   for (let i = 0; i < 900 && S.posts.list.length < 120; i++) g.simulate(0.1);          // let the post scan finish

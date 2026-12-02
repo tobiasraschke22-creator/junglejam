@@ -88,6 +88,7 @@ export function createAI(ctx) {
   };
 
   S.onStuck = (bot) => {
+    if (bot.goalMode === 'post' && bot.goalActive && bot.stuckCount >= 1 && S.posts) S.posts.giveUp(bot);   // do not keep running into a blocked post
     if (bot.stuckCount >= 2 && nav.tower && nav.tower.snap(bot.position.x, bot.position.y, bot.position.z, _n)) {
       bot.position.set(_n.x, _n.y + 0.05, _n.z); bot.velocity.set(0, 0, 0);      // wedged inside the tower: back onto its walk graph
       bot.stuckCount = 0; bot.path = null; bot.hasGoal = false; bot.goalActive = false;

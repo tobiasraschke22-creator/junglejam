@@ -24,14 +24,14 @@ function nstall(S, p, R) {
   K.glow([0, 2.0, 0.2], [w - 0.4, 0.04, 0.04], [1.0, 0.8, 0.5], { k: 1.2 });
   for (let i = 0, n = Math.max(2, Math.round(w / 0.8)); i < n; i++) {                       // glyph strip on the awning edge
     const x = ((i + 0.5) / n - 0.5) * (w - 0.3);
-    for (const [x0, y0, x1, y1] of glyph(R)) K.glow([x + (x0 + x1 - 1) * 0.14, 2.42 - (y0 + y1) * 0.11, 0.94], [Math.max(0.035, (x1 - x0) * 0.28), Math.max(0.035, (y1 - y0) * 0.22), 0.04], c, { k: 2 });
+    for (const [x0, y0, x1, y1] of K.low ? glyph(R).slice(0, 2) : glyph(R)) K.glow([x + (x0 + x1 - 1) * 0.14, 2.42 - (y0 + y1) * 0.11, 0.94], [Math.max(0.035, (x1 - x0) * 0.28), Math.max(0.035, (y1 - y0) * 0.22), 0.04], c, { k: 2 });
   }
   K.halo(0, 2.1, 1.2, c, w * 1.6, 2.6);
   const pot = K.part('drum', [-w * 0.2, 1.08, 0.35], [0.5, 0.36, 0.5], 40, 'metal', t([0.55, 0.57, 0.6]), { frag: 1 }); pot.phys = false;
   K.part('cmetal', [w * 0.22, 1.0, 0.32], [0.45, 0.1, 0.4], 30, 'metal', t([0.12, 0.12, 0.13])).phys = false;
   const sp = K.obj.toWorld(-w * 0.2, 1.3, 0.35);
   (S.neon.steam ||= []).push({ x: sp.x, y: sp.y, z: sp.z, s: 1 });
-  for (let i = 0; i < 3 + (R() < 0.5 ? 1 : 0); i++) {                                       // plastic stools
+  for (let i = 0, ns = K.low ? 1 : 3 + (R() < 0.5 ? 1 : 0); i < ns; i++) {                      // plastic stools (Niedrig: one)
     const x = (R() - 0.5) * (w + 0.6), z = 1.4 + R() * 0.7, s = K.part('cplaster', [x, 0.22, z], [0.32, 0.44, 0.32], 30, 'plaster', t(pickOf(R, STOOL)), { frag: 1, rot: [0, R() * 3, 0] });
     s.phys = false;
   }
@@ -40,6 +40,7 @@ function nstall(S, p, R) {
 
 function nvend(S, p, R) {
   const K = neonKit(S, p, R, 'nvend', 0.5, 0.5), c = pickOf(R, PALETTE), body = pickOf(R, MACH);
+  if (K.low && R() < 0.5) return;                                   // Niedrig: half of the vending machines (triangle budget)
   const b = K.solid('cmetal', [0, 0.95, 0], [0.85, 1.9, 0.8], 150, 'metal', t(body, 0.8));
   const panel = K.glow([0, 1.15, 0.41], [0.7, 1.3, 0.04], c, { k: 1.8 }); K.link(panel, [b], 1);
   K.glow([0, 1.78, 0.41], [0.6, 0.12, 0.04], pickOf(R, PALETTE), { k: 2.4 }).phys = false;
@@ -57,7 +58,7 @@ const loc = (K, x, y, z) => { const d = K.obj.toLocal({ x, y: y + K.obj.y, z });
 
 function nlantern(S, p, R) {
   const K = neonKit(S, { x: (p.ax + p.bx) / 2, z: (p.az + p.bz) / 2, rot: 0 }, R, 'nlantern', 1, 1, 0);
-  const a = loc(K, p.ax, p.ay, p.az), b = loc(K, p.bx, p.by, p.bz), n = p.n || 7, pts = sagLine(K, a, b, n, 0.7);
+  const a = loc(K, p.ax, p.ay, p.az), b = loc(K, p.bx, p.by, p.bz), n = K.low ? Math.ceil((p.n || 7) / 2) : p.n || 7, pts = sagLine(K, a, b, n, 0.7);
   for (let i = 0; i < n; i++) K.beam('cmetal', pts[i], pts[i + 1], 0.025, 'metal', t([0.05, 0.05, 0.06]), 8);
   const warm = [[1.0, 0.25, 0.1], [1.0, 0.55, 0.12], [1.0, 0.2, 0.35]];
   for (let i = 1; i < n; i++) {
@@ -69,18 +70,18 @@ function nlantern(S, p, R) {
 
 function ncable(S, p, R) {
   const K = neonKit(S, { x: (p.ax + p.bx) / 2, z: (p.az + p.bz) / 2, rot: 0 }, R, 'ncable', 1, 1, 0);
-  const a = loc(K, p.ax, p.ay, p.az), b = loc(K, p.bx, p.by, p.bz), strands = p.n || 3, segs = 4;
+  const a = loc(K, p.ax, p.ay, p.az), b = loc(K, p.bx, p.by, p.bz), strands = K.low ? 1 : p.n || 3, segs = K.low ? 2 : 4;   // Niedrig: one strand, two segments (triangle budget)
   for (let s = 0; s < strands; s++) {
     const o = [(R() - 0.5) * 0.14, (R() - 0.5) * 0.12, (R() - 0.5) * 0.14], pts = sagLine(K, [a[0] + o[0], a[1] + o[1], a[2] + o[2]], [b[0] + o[0], b[1] + o[1], b[2] + o[2]], segs, 0.35 + R() * 0.4);
     for (let i = 0; i < segs; i++) K.beam('cmetal', pts[i], pts[i + 1], 0.03 + R() * 0.02, 'metal', t([0.03, 0.03, 0.035]), 8);
   }
   const m = sagLine(K, a, b, 2, 0.5)[1];
-  K.dark([m[0], m[1] - 0.02, m[2]], [0.18, 0.3, 0.18], 12).phys = false;           // junction box on the bundle
+  if (!K.low) K.dark([m[0], m[1] - 0.02, m[2]], [0.18, 0.3, 0.18], 12).phys = false;   // junction box on the bundle
 }
 
 function nac(S, p, R) {
   const n = p.n || 3, K = neonKit(S, p, R, 'nac', 2, 0.5, 0), y = p.y ?? 7, w = p.w || 3;
-  if (K.low && R() < 0.5) return;                                   // Niedrig: half of the AC clusters (triangle budget)
+  if (K.low && R() < 0.75) return;                                  // Niedrig: a quarter of the AC clusters (triangle budget)
   const rack = K.dark([0, y - 0.3, 0.22], [w, 0.05, 0.4], 40); rack.phys = false;
   for (let i = 0; i < n; i++) {
     const x = ((i + 0.5) / n - 0.5) * w, u = K.part('cmetal', [x, y, 0.28], [0.7, 0.5, 0.45], 40, 'metal', t([0.78, 0.8, 0.82], 0.55), { frag: 1 });

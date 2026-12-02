@@ -12,6 +12,7 @@ export const URBAN_ALTSTADT = cityMap({
   description: 'Orientalische Altstadt in der Mittagshitze: enge Gassen, Basar, Moscheehof mit Brunnen und Minarett, begehbare Lehmhäuser mit Dachterrassen.',
   SIZE,
   FEATURES: {
+    noVehicles: true,   // narrow lanes: no parked jeeps / tanks (they stood on the squares)
     tod: { day: { dir: [0.38, 0.86, -0.22], sunCol: 0xfff0cc, light: [1.0, 0.93, 0.78], sun: 3.7, hemiSky: 0xe0d2b4, hemiGround: 0xa89070, hemi: 1.45, horizon: 0xe8d6b0, zenith: 0x6f9fd0, greyH: 0x9a8f7e, fog: 1.45, exposure: 0.95 } },
   },
   CITY: {

@@ -22,14 +22,14 @@ function nroof(S, p, R) {
   K.link(tank, legs, 2); K.cell(tank, { cyl: { x: tw.x, z: tw.z, y0: K.obj.y + top + 1.4, y1: K.obj.y + top + 3.2, r: 1.0 }, material: 'metal' });
   K.dark([tx, top + 3.28, tz], [2.1, 0.08, 2.1], 40);
   // antenna masts with red aircraft lights
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (K.low ? 1 : 2); i++) {
     const ax = rx(), az = rz(), h = 4 + R() * 3.5;
     const mast = K.solid('cmetal', [ax, top + h / 2, az], [0.1, h, 0.1], 90, 'metal', t([0.45, 0.45, 0.5]));
     const bar = K.part('cmetal', [ax, top + h * 0.8, az], [1.1, 0.05, 0.05], 30, 'metal', t([0.5, 0.5, 0.55])); bar.phys = false; K.link(bar, [mast], 1);
     const l = K.glow([ax, top + h + 0.08, az], [0.12, 0.12, 0.12], [1.0, 0.08, 0.08], { k: 3, keep: true }); K.link(l, [mast], 1);
   }
   // roof AC row + a small roof sign facing the street (front = local +z)
-  for (let i = 0, m = 2 + Math.floor(R() * 3), ax = rx(), az = rz(); i < m; i++) K.part('cmetal', [ax + i * 1.0, top + 0.4, az], [0.85, 0.7, 0.8], 40, 'metal', t([0.7, 0.72, 0.74], 0.5), { frag: 1 }).phys = false;
+  for (let i = 0, m = K.low ? 1 : 2 + Math.floor(R() * 3), ax = rx(), az = rz(); i < m; i++) K.part('cmetal', [ax + i * 1.0, top + 0.4, az], [0.85, 0.7, 0.8], 40, 'metal', t([0.7, 0.72, 0.74], 0.5), { frag: 1 }).phys = false;
   const c = pickOf(R, PALETTE), sx = rx();
   K.glow([sx, top + 1.1, d / 2 - 0.6], [2.2, 0.12, 0.08], c, { k: 2.2 });
   K.glow([sx, top + 1.7, d / 2 - 0.6], [2.2, 0.12, 0.08], pickOf(R, PALETTE), { k: 2.2 });
@@ -49,7 +49,7 @@ function nfire(S, p, R) {
     if (i > 0) {                                                                   // diagonal flight from the landing below
       const y0 = ys[i - 1], sx = i % 2 ? -0.5 : 0.5;
       for (const s of [-0.3, 0.3]) K.beam('cmetal', [sx + s, y0 + 0.05, D + 0.2], [-sx + s, y, 0.2], 0.05, 'metal', steel, 10);
-      for (let k = 1; k < 6; k++) { const u = k / 6; K.part('cmetal', [sx - 2 * sx * u, y0 + (y - y0) * u, D + 0.2 - (D) * u], [0.7, 0.03, 0.18], 10, 'metal', steel).phys = false; }
+      for (let k = 1; k < (K.low ? 3 : 6); k++) { const u = k / 6; K.part('cmetal', [sx - 2 * sx * u, y0 + (y - y0) * u, D + 0.2 - (D) * u], [0.7, 0.03, 0.18], 10, 'metal', steel).phys = false; }
     }
   });
   const y0 = BK.F0 + 2.7;

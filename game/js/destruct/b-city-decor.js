@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise.js';
 import { K } from './b-city-wall.js';
+import { CITY } from '../world/layout.js';
 import { createDecorExtra } from './b-city-decor-extra.js';
 
 const PASTEL = [[0.95, 0.9, 0.78], [0.8, 0.88, 0.8], [0.85, 0.82, 0.9], [0.95, 0.85, 0.82], [0.96, 0.96, 0.94], [0.7, 0.62, 0.5]];
@@ -18,7 +19,7 @@ const q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ax = new THREE.Ve
 /** Decor helper for one apartment block. B = building context (b-city-building.js). */
 export function createDecor(B, seed) {
   const { S, obj, plat } = B, R = mulberry32(seed | 0), { TO } = K;
-  const tod = S.ctx.settings?.timeOfDay, low = S.ctx.quality?.key === 'low';   // low: only the large-scale decor (shutters, balconies, signs ...)
+  const tod = S.ctx.settings?.timeOfDay, low = S.ctx.quality?.key === 'low', slim = low && CITY.slim;   // low: only the large-scale decor (shutters, balconies, signs ...)
   const signK = tod === 'night' ? 1.5 : tod === 'dusk' ? 0.9 : 0.5;
   /** Piece on a facade run o: along = position along the wall, y = absolute local y, off = distance from the wall centre line (outward). */
   function put(o, grp, pool, mat, along, y, w, h, t, off, tn, opt = {}) {
@@ -36,6 +37,7 @@ export function createDecor(B, seed) {
 
   return {
     window(o, k, a, b, sill, top, grp) {
+      if (slim) return;
       if (extra) extra.window(o, k, a, b, sill, top, grp);
       const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
       if (low && r < 0.24) { /* no small window detail on low */ }
@@ -82,7 +84,7 @@ export function createDecor(B, seed) {
         const col = pick(R, SIGN);
         put(o, grp, 'cglow', 'metal', c, y0 + 2.62, w + 0.6, 0.4, 0.08, TO / 2 + 0.04, col.map((v) => v * signK));
       }
-      if (R() < 0.3) {
+      if (!slim && R() < 0.3) {
         const col = jit(pick(R, SHUTTER), 0.1);
         q.setFromAxisAngle(ay, yawOf(o)); qa.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.38); q.multiply(qa);
         put(o, grp, 'cplaster', 'plaster', c, y0 + 2.45, w + 0.7, 0.04, 0.95, TO / 2 + 0.4, col, { q: q.clone(), size: [w + 0.7, 0.04, 0.95] });

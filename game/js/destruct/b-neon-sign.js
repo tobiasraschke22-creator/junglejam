@@ -25,6 +25,7 @@ function glyphs(K, R, { cx, cy, cz, w, h, n: n0, c, dir, th, side }) {
 
 /** Thin glowing frame (4 strips) in the plane of a plate. */
 function frame(K, cx, cy, cz, w, h, t, c, th, vertical) {
+  if (K.low && w * h < 8) return;                                       // Niedrig: small signs without the glow frame (triangle budget)
   if (!vertical) {
     for (const s of [-1, 1]) { K.glow([cx, cy + s * (h / 2 - t / 2), cz], [w, t, th], c); K.glow([cx + s * (w / 2 - t / 2), cy, cz], [t, h, th], c); }
   } else {
@@ -50,6 +51,7 @@ function hangOn(S, obj, plate, lx, ly, wide) {
 
 function nband(S, p, rnd) {
   const R = rnd, w = p.w || 4, h = p.h || 0.6, K = neonKit(S, p, rnd, 'nband', w / 2, 0.3, 0);
+  if (K.low && R() < 0.4) return;                                        // Niedrig: 40 % of the facade bands (triangle budget)
   const [c1, c2] = colors(p, R), y = p.y ?? 3.1, z = 0.07;
   const plate = K.dark([0, y, 0.04], [w, h + 0.16, 0.08], 40, null, { frag: 0 });
   plate.phys = false; hangOn(S, K.obj, plate, 0, y, w);
@@ -60,6 +62,7 @@ function nband(S, p, rnd) {
 
 function nblade(S, p, rnd) {
   const R = rnd, len = p.len || 3, D = 1.0, K = neonKit(S, p, rnd, 'nblade', 0.6, D, 0), y = p.y ?? 5;
+  if (K.low && R() < 0.35) return;                                       // Niedrig: 35 % of the blade signs
   const [c1, c2] = colors(p, R), tint = dk(R);
   const plate = K.part('cmetal', [0, y, D / 2 + 0.1], [0.12, len, D], 70, 'metal', { r: tint[0], g: tint[1], b: tint[2] }, { frag: 1 });
   K.cell(plate, { material: 'metal' });

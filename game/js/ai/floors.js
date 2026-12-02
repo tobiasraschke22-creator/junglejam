@@ -75,6 +75,12 @@ export function createPosts(S) {
     return true;
   }
 
+  /** Does the nav grid lead all the way to the post (not a partial path to the nearest node)? One search per chosen post. */
+  function reachable(bot, p) {
+    const q = nav.findPath(bot.position.x, bot.position.z, bot.position.y, p.x, p.z, p.y);
+    return !!q && !q.partial && q.length > 0 && Math.abs(q.h[q.h.length - 1] - p.y) < 1.2;
+  }
+
   const load = (p) => { let n = 0; for (const b of S.bots) if (b.alive && b.post === p && b.goalMode === 'post') n++; return n; };
 
   const api = {
@@ -116,14 +122,16 @@ export function createPosts(S) {
         const d = Math.hypot(p.x - px, p.z - pz);
         if (d > MAX_WALK || d < NEAR_END) continue;
         if (flag && Math.hypot(p.x - flag.x, p.z - flag.z) > 45) continue;       // objective bots keep to their flag
-        if (!valid(p)) continue;
+        if (!valid(p) || p.badUntil > S.time) continue;
         const w = (0.5 + Math.min(1.2, p.score / 4)) * Math.exp(-d / 35) / (1 + load(p) * 2.5);
         ws.push(w); ps.push(p); tot += w;
       }
       if (!ps.length) return null;
       let r = Math.random() * tot;
       for (let i = 0; i < ps.length; i++) { r -= ws[i]; if (r <= 0) { pick = ps[i]; break; } }
-      return pick || ps[ps.length - 1];
+      pick = pick || ps[ps.length - 1];
+      if (!pick.tower && !reachable(bot, pick)) { pick.badUntil = S.time + 90; return null; }   // roof post on another height without a way there (plank bridge gap): skip it
+      return pick;
     },
 
     /** Make the post the bot's goal. The tower graph is not part of the grid: its posts skip the grid snapping. */
@@ -132,6 +140,9 @@ export function createPosts(S) {
       else setGoal(bot, p.x, p.z, 'post', S, p.y);
       bot.post = p; bot.goalYaw = p.yaw;
     },
+
+    /** Bot got stuck on the way to a post (neighbour roof at another height): mute that post for 2 min so nobody picks it again. */
+    giveUp(bot) { if (bot.post) bot.post.badUntil = S.time + 120; bot.post = null; },
 
     /** Bot stands at its post and the enemy is not on top of it: stay and shoot (no strafing / approaching). */
     holding(bot, e) {

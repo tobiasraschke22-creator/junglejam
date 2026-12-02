@@ -45,11 +45,14 @@ export function buildAtmosphere(ctx, uTime) {
   const zenith = new THREE.Color(P.zenith);
   const sunCol = new THREE.Color(P.sunCol);
 
+  // far plane; FEATURES.lowFar = per-map cap on Niedrig (dense night map: fog hides the cut, tablet triangle budget)
+  const viewFar = (s) => Math.min((q.key === 'low' ? q.viewDist * 0.88 : q.viewDist) * s, q.key === 'low' && FEATURES.lowFar ? FEATURES.lowFar * s : Infinity);
+
   // --- fog / background
   const dens = 1.55 * P.fog / q.viewDist;
   scene.fog = new THREE.FogExp2(horizon.clone().multiplyScalar(0.98), dens);
   scene.background = horizon; // shared: weather changes the colour in place
-  camera.far = q.key === 'low' ? q.viewDist * 0.88 : q.viewDist;
+  camera.far = viewFar(1);
   camera.updateProjectionMatrix();
 
   // --- lights
@@ -100,7 +103,7 @@ export function buildAtmosphere(ctx, uTime) {
   /** Governor: shorten the view (camera far + denser fog so the cut-off is hidden). */
   function setViewScale(s) {
     viewScale = s;
-    camera.far = (q.key === 'low' ? q.viewDist * 0.88 : q.viewDist) * s;
+    camera.far = viewFar(s);
     camera.updateProjectionMatrix();
     baseDens = dens / s;
     if (!under) fogFromSky();
