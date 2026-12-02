@@ -43,6 +43,7 @@ export function createGrenades(ctx, fx, materials) {
     g.mesh.position.copy(g.pos);
     g.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     play('grenade_throw', shooter && shooter.isPlayer ? null : origin);
+    ctx.events.emit('grenadeThrown', { shooter, origin });
   }
 
   function bounce(g, normal, rest, fr, snd) {

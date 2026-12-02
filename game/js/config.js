@@ -80,7 +80,7 @@ export const WEAPONS = {
   // Rocket launcher (player only): 2 rockets per life, explodes on impact. damage = blast damage at the centre.
   rpg: {
     name: 'Raketenwerfer', slot: 4, auto: false, damage: 190, headMul: 1, rpm: 40,
-    mag: 1, reserve: 1, reload: 2.8, range: 320, falloffStart: 320,
+    mag: 1, reserve: 4, reload: 2.8, range: 320, falloffStart: 320,
     spread: 0.006, spreadMove: 0.02, spreadAim: 0.0015, recoil: 0.06, aimFov: 52,
     speed: 58, gravity: 3.2, blastRadius: 9, structureDamage: 520, crater: 1.1, projectile: true,
   },

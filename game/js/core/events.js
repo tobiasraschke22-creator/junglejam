@@ -14,8 +14,10 @@
 //   'matchEnd'   { winner: 'A'|'B'|null, score: {A,B} }
 //   'pause' / 'resume'
 //   'flagCaptured' { flag, team } / 'flagNeutral' { flag, lostBy }
+//   'grenadeThrown' { shooter, origin }                      (audio/radio.js bot call "Granate!")
 //   'artilleryIncoming', 'footstep', 'revive', 'treeFelled', 'levolution'
 //   'vehicleEnter', 'vehicleExit', 'vehicleCrash', 'weaponFired'
+//   'partDestroyed' { obj, attacker }                       (a part the PLAYER broke; career/world-watch.js counts buildings / cars)
 // Log: events.log() -> [{ t, name, info }] (oldest first, last LOG_SIZE entries).
 
 const LOG_SIZE = 200;

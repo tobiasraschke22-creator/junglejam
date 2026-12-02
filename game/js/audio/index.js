@@ -6,11 +6,17 @@ import { createAmbient } from './ambient.js';
 import { createEngineVoices } from './vehicle-sound.js';
 import { createRainBed } from './rain.js';
 import { getAC, prime, wake, hold, dropClosed } from './context.js';
+import { createMusic } from './music.js';
+import { createReverb } from './reverb.js';
+import { createRadio } from './radio.js';
+import { MAP_VARIANT } from '../maps/active.js';
 import { VoiceManager, categoryOf, PRI_W, CAPS, TOTAL_CAP } from './voices.js';
 
 export function createAudio(ctx, acOverride) {
   let engine = null;
   let ambient = null;
+  let music = null, reverb = null, radio = null;
+  let musicVol = 0.5;           // user volume of the music bus (0..1), kept across context restarts
   let mgr = null;               // voice budget (caps, stealing), built together with the engine
   const recipes = new Map();    // name -> normalised recipe (builders stay random per call)
   const skipFar = {};           // name -> last far start time (de-duplicates distant gunfire)
@@ -29,6 +35,9 @@ export function createAudio(ctx, acOverride) {
     const e = ensure();
     if (!e || ambient) return;
     try { ambient = createAmbient(e, ctx); } catch (err) { ambient = null; }
+    try { music = createMusic(e, ctx, MAP_VARIANT); music.setVolume(musicVol); } catch (err) { music = null; }
+    try { reverb = createReverb(e, ctx, MAP_VARIANT); } catch (err) { reverb = null; }
+    try { radio = createRadio(e, ctx); } catch (err) { radio = null; }
   }
 
   function unlock() {
@@ -179,11 +188,14 @@ export function createAudio(ctx, acOverride) {
     engine(key, rpm, load, vol, pitch) { try { const v = engineVoices(); if (v) v.set(key, rpm, load, vol, pitch); } catch (err) { /* ignore */ } },
     /** Stop a persistent loop started with play(name) (e.g. 'rain_loop'). */
     stopLoop(name) { const l = loops.get(name); if (!l) return; l.want = false; try { l.handle && l.handle.stop(); } catch (err) { /* ignore */ } loops.delete(name); },
+    /** Background music volume 0..1 (own bus `engine.music`, independent of sfx/ambience). */
+    setMusicVolume(v) { musicVol = Math.max(0, Math.min(1, +v || 0)); if (music) music.setVolume(musicVol); },
+    getMusicVolume() { return musicVol; },
     engineStop(key) { try { if (engines) engines.stop(key); } catch (err) { /* ignore */ } },
     update(dt) {
       try {
         if (engine && !acOverride && engine.ac.state === 'closed') {     // context was closed from outside: start over
-          dropClosed(); engine = mgr = ambient = engines = null;
+          dropClosed(); try { radio && radio.dispose(); } catch (e2) { /* ignore */ } engine = mgr = ambient = engines = music = reverb = radio = null;
           for (const l of loops.values()) l.handle = null;
           ensure();
         }
@@ -192,6 +204,9 @@ export function createAudio(ctx, acOverride) {
         startLoops();
         if (!ambient) startAmbient();
         if (ambient) ambient.update(dt, mgr.busy);
+        if (music) music.update(dt);
+        if (reverb) reverb.update(dt);
+        if (radio) radio.update(dt);
       } catch (err) { /* audio must never break the game */ }
     },
     /** Numbers for the performance report (js/ui/perfmon.js). */

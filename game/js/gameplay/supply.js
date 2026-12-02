@@ -2,9 +2,11 @@
 // with the use key: 3 uses per crate. Bots do not use them. Also home of the shared refill (crate + charges).
 import * as THREE from 'three';
 import { GRENADE, MAP } from '../config.js';
-import { BASES, SPAWNS } from '../world/layout.js';
+import { BASES, SPAWNS, FLAGS, MAP_VARIANT } from '../world/layout.js';
 import { codeLabel } from '../input/bindings.js';
 
+// Large maps get an extra crate at every flag / strongpoint (usable by both teams).
+const FLAG_MAPS = new Set(['gebirge', 'frontline-nord', 'berlin']);
 export const CRATE = { uses: 3, reach: 2.8, hx: 0.55, hy: 0.3, hz: 0.32 };
 const _hits = [];
 
@@ -33,8 +35,8 @@ function crateTexture() {
 }
 
 /** Free spot near the team base: flat, dry, no collider in the way. */
-function findSpot(ctx, team) {
-  const ph = ctx.physics, b = BASES[team], list = SPAWNS[team] || [];
+function findSpot(ctx, team, at) {
+  const ph = ctx.physics, b = at || BASES[team], list = at ? [] : (SPAWNS[team] || []);
   const cands = [];
   for (const sp of list) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; cands.push([sp.x + Math.cos(a) * 3.2, sp.z + Math.sin(a) * 3.2]); }
   for (let r = 4; r <= 14; r += 2) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; cands.push([b.x + Math.cos(a) * r, b.z + Math.sin(a) * r]); }
@@ -53,15 +55,18 @@ export function createSupply(ctx, ui, play, charges) {
   const crates = [];
   const tints = { A: new THREE.Color(0.72, 0.86, 1.0), B: new THREE.Color(1.0, 0.76, 0.7), empty: new THREE.Color(0.32, 0.32, 0.32) };
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(CRATE.hx * 2, CRATE.hy * 2, CRATE.hz * 2),
-    new THREE.MeshStandardMaterial({ map: crateTexture(), roughness: 0.85, metalness: 0.05 }), 2);
+    new THREE.MeshStandardMaterial({ map: crateTexture(), roughness: 0.85, metalness: 0.05 }), 12);
   mesh.frustumCulled = false;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-  for (const team of ['A', 'B']) {
-    const s = findSpot(ctx, team), i = crates.length, yaw = team === 'A' ? 0.4 : -0.4;
+  const sites = ['A', 'B'].map((t) => ({ team: t, at: null }));
+  if (FLAG_MAPS.has(MAP_VARIANT)) for (const f of FLAGS || []) sites.push({ team: 'any', at: f });
+  mesh.count = sites.length;
+  for (const site of sites) {
+    const team = site.team, s = findSpot(ctx, team, site.at), i = crates.length, yaw = team === 'A' ? 0.4 : team === 'B' ? -0.4 : 1.1;
     const c = { team, x: s.x, y: s.y, z: s.z, uses: CRATE.uses, i };
     m4.compose(new THREE.Vector3(s.x, s.y + CRATE.hy, s.z), q.setFromEuler(e.set(0, yaw, 0)), one);
     mesh.setMatrixAt(i, m4);
-    mesh.setColorAt(i, tints[team]);
+    mesh.setColorAt(i, tints[team] || tints.A.clone().lerp(tints.B, 0.5));
     c.collider = ctx.physics.addBox(s.x, s.y + CRATE.hy, s.z, CRATE.hx, CRATE.hy, CRATE.hz, yaw, { static: true, material: 'wood', crate: true });
     const b = ctx.physics.bounds(c.collider);
     crates.push(c);
@@ -74,7 +79,7 @@ export function createSupply(ctx, ui, play, charges) {
     const k = ctx.settings.keys || {};
     return codeLabel(ctx.input.state.realism ? k.use : (k.use2 || k.use) || 'KeyE');
   };
-  const near = (p) => crates.find((c) => c.team === p.team && Math.hypot(c.x - p.position.x, c.z - p.position.z) < CRATE.reach && Math.abs(c.y - p.position.y) < 2.5) || null;
+  const near = (p) => crates.find((c) => (c.team === p.team || c.team === 'any') && Math.hypot(c.x - p.position.x, c.z - p.position.z) < CRATE.reach && Math.abs(c.y - p.position.y) < 2.5) || null;
 
   /** Use the crate: refill, one use less. Returns 'ok' | 'full' | 'empty' | null (no crate near). */
   function use(p) {
