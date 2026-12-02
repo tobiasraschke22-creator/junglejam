@@ -1,4 +1,4 @@
-// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze / Ausrüstung.
+// Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze / Ausrüstung / Karriere.
 // Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
 import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
 import { buildGraphics } from './options-graphics.js';
@@ -7,9 +7,10 @@ import { loadLayoutLabels } from '../input/bindings.js';
 import { el, segField, sliderField } from './options-ui.js';
 import { buildAttach } from './options-attach.js';
 import { buildLoadout } from './options-loadout.js';
+import { buildCareer } from '../career/tab.js';
 
 const $ = (id) => document.getElementById(id);
-const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel'], ['att', 'Aufsätze'], ['load', 'Ausrüstung']];
+const TABS = [['gfx', 'Grafik'], ['keys', 'Steuerung'], ['game', 'Spiel'], ['att', 'Aufsätze'], ['load', 'Ausrüstung'], ['career', 'Karriere']];
 let tab = 'gfx', inGame = false;
 
 function buildGame(root) {
@@ -52,14 +53,16 @@ function redraw() {
   if (tab === 'gfx') buildGraphics(col, { inGame, redraw });
   else if (tab === 'att') buildAttach(col, { inGame, redraw });
   else if (tab === 'load') buildLoadout(col, { inGame, redraw });
+  else if (tab === 'career') buildCareer(col);
   else buildGame(col);
 }
 
 function setTab(t) { cancelCapture(); tab = t; redraw(); }
 
 /** Show the screen. `game` = opened from the pause menu (notes: graphics apply at the next match start). */
-export function openOptions({ game = false } = {}) {
+export function openOptions({ game = false, tab: want } = {}) {
   inGame = game;
+  if (TABS.some(([id]) => id === want)) tab = want;
   $('options').classList.remove('hidden');
   redraw();
 }

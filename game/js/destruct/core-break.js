@@ -43,6 +43,7 @@ export function installBreak(S) {
   S.destroyPart = (part, opts = {}) => {
     if (!part.alive) return;
     part.alive = false;
+    if (opts.attacker && opts.attacker.isPlayer) S.ctx.events.emit('partDestroyed', { obj: part.obj, attacker: opts.attacker });   // career: destruction credit
     const m = MATS[part.mat] || MATS.wood;
     const power = opts.power ?? 3;
     const vel = opts.vel || kickVel(opts.dir, power);

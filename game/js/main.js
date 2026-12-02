@@ -17,6 +17,7 @@ import { createVehicles } from './vehicles/index.js';
 import { createWeapons } from './weapons/index.js';
 import { createClasses } from './classes/index.js';
 import { createGameplay } from './gameplay/index.js';
+import { createCareer } from './career/index.js';
 import { createInput } from './input/index.js';
 import { createHUD } from './ui/hud.js';
 import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
@@ -136,6 +137,7 @@ async function start(settings) {
   ctx.ai.createBots(sandbox || session.role === 'guest' ? { A: 0, B: 0 } : hostFill || { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
   if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
+  ctx.career = createCareer(ctx);         // experience, ranks, challenges, match statistics (event bus; update runs in classes.update)
   ctx.gameplay = createGameplay(ctx);     // streak rewards, charges, supply crates, team commands, spectator, capture mode
   ctx.hud = createHUD(ctx);
   ctx.perfmon = createPerfmon(ctx);

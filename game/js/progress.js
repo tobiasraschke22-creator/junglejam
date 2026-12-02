@@ -1,10 +1,13 @@
-// Player progress: level from kills (saved in localStorage 'js-settings', field `progress`) and the chosen class loadout
-// (field `loadout` { classId: [primary, secondary] }) and the chosen gadget per class (field `gadgets` { classId: gadgetId }). Own tiny read/merge/write: every other field of the save stays untouched.
-// Old saves have neither field: level 1 (saves that already had attachments start at level 5 so nothing they set up is locked).
+// Player progress (saved in localStorage 'js-settings', field `progress` { kills, xp }): experience -> rank (career/ranks.js) -> unlock level 1-8,
+// the chosen class loadout (field `loadout` { classId: [primary, secondary] }) and the chosen gadget per class (field `gadgets` { classId: gadgetId }).
+// Own tiny read/merge/write: every other field of the save stays untouched.
+// Old saves have only `kills` (xp = kills x 100, so the old level is kept) or no field (saves that already had attachments start like level 5).
+import { LEVEL_RANK, rankOf, levelOfRank, rankXp } from './career/ranks.js';
+
 const KEY = 'js-settings';
-/** Kills needed for level 1, 2, 3 ... (last entry = max level). */
-export const LEVEL_KILLS = [0, 5, 15, 30, 50, 80, 120, 170];
-export const MAX_LEVEL = LEVEL_KILLS.length;
+const LEGACY_KILLS = [0, 5, 15, 30, 50, 80, 120, 170];   // old level thresholds (kills)
+const XP_PER_LEGACY_KILL = 100;
+export const MAX_LEVEL = LEVEL_RANK.length;
 
 const read = () => {
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
@@ -12,32 +15,46 @@ const read = () => {
 const write = (patch) => {
   try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch })); } catch (e) { /* the game works without saving */ }
 };
+/** Fresh copy of the whole save / merge a patch into it (also used by career/store.js; other fields stay untouched). */
+export const readSave = read;
+export const writeSave = write;
 
-let cache = null;
+let cache = null, dirty = false, timer = 0;
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function load() {
   if (cache) return cache;
   const s = read(), p = s.progress;
   let kills = p && Number.isFinite(p.kills) && p.kills >= 0 ? Math.floor(p.kills) : 0;
-  if (!p && s.attachments && Object.keys(s.attachments).length) kills = LEVEL_KILLS[4];   // old save with attachments
-  const lo = s.loadout && typeof s.loadout === 'object' && !Array.isArray(s.loadout) ? s.loadout : {};
-  const ga = s.gadgets && typeof s.gadgets === 'object' && !Array.isArray(s.gadgets) ? s.gadgets : {};
-  cache = { kills, loadout: lo, gadgets: ga };
+  let xp = p && Number.isFinite(p.xp) && p.xp >= 0 ? Math.floor(p.xp) : kills * XP_PER_LEGACY_KILL;
+  if (!p && s.attachments && Object.keys(s.attachments).length) { kills = LEGACY_KILLS[4]; xp = kills * XP_PER_LEGACY_KILL; }   // old save with attachments
+  cache = { kills, xp, loadout: isObj(s.loadout) ? s.loadout : {}, gadgets: isObj(s.gadgets) ? s.gadgets : {} };
   return cache;
 }
 
-export const kills = () => load().kills;
-export function levelOf(k) { let l = 1; for (let i = 1; i < MAX_LEVEL; i++) if (k >= LEVEL_KILLS[i]) l = i + 1; return l; }
-export const level = () => levelOf(load().kills);
-/** Kills still missing for the next level (0 at max level). */
-export const killsToNext = () => (level() >= MAX_LEVEL ? 0 : LEVEL_KILLS[level()] - load().kills);
+/** Write pending experience now (also on page leave and every second after a change). */
+export function flush() {
+  clearTimeout(timer); timer = 0;
+  if (!dirty || !cache) return;
+  dirty = false;
+  write({ progress: { kills: cache.kills, xp: cache.xp } });
+}
+if (typeof addEventListener === 'function') { addEventListener('pagehide', flush); addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); }
 
-/** Count a kill of the player; returns the new level when it just went up, else 0. */
-export function addKill() {
-  const c = load(), before = levelOf(c.kills);
-  c.kills++;
-  write({ progress: { kills: c.kills } });
-  const after = levelOf(c.kills);
-  return after > before ? after : 0;
+export const kills = () => load().kills;
+export const xp = () => load().xp;
+export const rank = () => rankOf(load().xp);
+export const level = () => levelOfRank(rank());
+/** Experience still missing for the next unlock level (0 at max level). */
+export const xpToNextLevel = () => (level() >= MAX_LEVEL ? 0 : Math.max(0, rankXp(LEVEL_RANK[level()]) - load().xp));
+
+/** Add experience (and finished kills); returns { rank, level } = the new value when it just went up, else 0. */
+export function addXp(amount, killCount = 0) {
+  const c = load(), r0 = rankOf(c.xp), l0 = levelOfRank(r0);
+  c.xp += Math.max(0, Math.floor(amount)); c.kills += killCount;
+  dirty = true;
+  if (!timer) timer = setTimeout(flush, 1000);
+  const r1 = rankOf(c.xp), l1 = levelOfRank(r1);
+  return { rank: r1 > r0 ? r1 : 0, level: l1 > l0 ? l1 : 0 };
 }
 
 /** Saved loadout choice of a class ([primary, secondary] ids or undefined). Not validated here (see weapons/unlocks.js). */
@@ -55,3 +72,4 @@ export function setGadgetChoice(cls, id) {
   c.gadgets = { ...c.gadgets, [cls]: id };
   write({ gadgets: c.gadgets });
 }
+

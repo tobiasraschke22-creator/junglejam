@@ -12,7 +12,6 @@ import { createClassUI } from './ui.js';
 import { createGadgets } from './gadgets/index.js';
 import { damagedTargetNear, mendTarget } from './gadgets/fx-common.js';
 import { CLASS_KEY, PARAM, DEFAULTS, params } from '../settings.js';
-import { addKill } from '../progress.js';
 import { loadoutFor } from '../weapons/unlocks.js';
 
 const _o = new THREE.Vector3(), _f = new THREE.Vector3(), _v = new THREE.Vector3();
@@ -66,11 +65,6 @@ export function createClasses(ctx) {
     const l = loadoutFor(ctx.player && ctx.player.classId ? ctx.player.classId : K.pending, ctx.settings && ctx.settings.mode);
     return ctx.net && ctx.net.active ? l.map((id) => (id === 'mortar' ? 'rpg' : id)) : l;   // Feldmörser: im Mehrspieler gesperrt (Flugobjekte nicht synchronisiert)
   };
-  ctx.events.on('kill', ({ killer, victim }) => {   // player kills raise the level that unlocks weapons and attachments
-    if (!killer || !killer.isPlayer || !victim || victim === killer || victim.team === killer.team) return;
-    const up = addKill();
-    if (up) toast(`STUFE ${up}: NEUE AUSRÜSTUNG FREIGESCHALTET`);
-  });
 
   // ---------------------------------------------------------------- player abilities
   function useAbility(pl) {
@@ -175,6 +169,7 @@ export function createClasses(ctx) {
         } else K.prompt = null;
       }
       K.gadgets.update(dt);
+      if (ctx.career) ctx.career.update(dt);   // career: destroyed vehicles / buildings (same loop in tick and in simulate)
       if (!ctx.match.over) duty.update();
       if (ui) ui.update(dt);
     },
