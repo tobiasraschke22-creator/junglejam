@@ -4,7 +4,7 @@
 // module moves the player with the vehicle and sets the camera (third-person chase).
 import * as THREE from 'three';
 import { PLAYER, MAP } from '../config.js';
-import { BASES } from '../world/layout.js';
+import { BASES, FEATURES } from '../world/layout.js';
 import { createKinds } from './kinds.js';
 import { findTankSpot, spotUsable } from './tank-spot.js';
 import { createCrews } from './bot/index.js';
@@ -63,7 +63,8 @@ export function createVehicles(ctx) {
   const spawn = (sp) => kinds.spawn(sp, nextId++);
   const spots = [];
   const takenBy = { A: [], B: [] };
-  for (const team of ['A', 'B']) {
+  const teams = FEATURES.noVehicles ? [] : ['A', 'B'];   // map flag: dense street-fight maps (Industriestadt) have no parked jeeps / tanks
+  for (const team of teams) {
     for (let i = 0; i < (low ? 1 : 2) + (MAP.size > 300 ? 1 : 0); i++) {   // the big Gebirge map gets one more jeep per team
       const s = findSpot(team, takenBy[team]);
       takenBy[team].push(s);
@@ -73,7 +74,7 @@ export function createVehicles(ctx) {
   }
 
   // one battle tank per team (both maps), parked on flat ground near the base
-  for (const team of ['A', 'B']) {
+  for (const team of teams) {
     const s = findTankSpot(ctx, team, takenBy[team]);
     takenBy[team].push([s.x, s.z]);
     const sp = { team, x: s.x, z: s.z, yaw: s.yaw, tank: true };

@@ -17,6 +17,7 @@ const LOADERS = {
   'berlin-site': async () => (await import('./berlin-site/layout.js')).BERLIN_SITE,
   'berlin-winter': async () => (await import('./berlin-winter/layout.js')).BERLIN_WINTER,
   'berlin-spree': async () => (await import('./berlin-spree/layout.js')).BERLIN_SPREE,
+  'urban-industrie': async () => (await import('./urban-industrie/layout.js')).URBAN_INDUSTRIE,
 };
 
 /** Map definition for a settings.map value (unknown ids fall back to the jungle). */

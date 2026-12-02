@@ -9,6 +9,7 @@ import * as THREE from 'three';
 const FOG = {                       // k: extra ground density, H: falloff height (m), glow: sun in-scatter strength
   jungle:  { k: 0.34, H: 16, glow: 0.30 },
   berlin:  { k: 0.20, H: 24, glow: 0.22 },
+  'urban-industrie': { k: 0.5, H: 18, glow: 0.0 },        // grey drizzle mist over the ruins
   gebirge: { k: 0.42, H: 70, glow: 0.28 },
   'frontline-nord': { k: 0.30, H: 40, glow: 0.26 },
   'jungle-swamp': { k: 0.52, H: 10, glow: 0.30 },

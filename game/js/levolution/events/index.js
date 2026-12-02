@@ -15,6 +15,7 @@ const LOADERS = {
   'berlin-site': () => import('./berlin-site.js'),
   'berlin-winter': () => import('./berlin-winter.js'),
   'berlin-spree': () => import('./berlin-spree.js'),
+  'urban-industrie': () => import('./urban-industrie.js'),
   'frontline-nord': () => import('./frontline-nord.js'),
 };
 

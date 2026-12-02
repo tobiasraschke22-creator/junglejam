@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fbm, clamp01, mix, hash2 } from '../destruct/noise.js';
 import { CITY } from './layout.js';
+import { MAP } from '../config.js';
 
 function tile(size, fn, aniso) {
   const c = document.createElement('canvas');
@@ -69,7 +70,7 @@ function dataTex(canvas) {
 /** Control maps (px x px over the 240 m map): ctrl = (asphalt, cobble, paver) weights, mark = (white paint, yellow paint, dirt). */
 export function paintCityMaps(px, aniso = 4) {
   const { ROADS, SQUARES, LIMIT, lawn = [], dirt = [], marks } = CITY;
-  const SZ = 240, half = SZ / 2, k = px / SZ;
+  const SZ = MAP.size, half = SZ / 2, k = px / SZ;
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
   const cc = mk(), mc = mk(), g = cc.getContext('2d'), m = mc.getContext('2d');
   const R = (ctx, col, x0, x1, z0, z1) => { ctx.fillStyle = col; ctx.fillRect((x0 + half) * k, (z0 + half) * k, (x1 - x0) * k, (z1 - z0) * k); };
