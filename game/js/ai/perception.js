@@ -5,7 +5,10 @@ import { noteHeard, noteSeen } from './recall.js';
 const _eye = new THREE.Vector3(), _chest = new THREE.Vector3(), _head = new THREE.Vector3();
 
 /** Scan interval (s) for a bot; engaged bots look more often. */
-function scanInterval(bot) { return bot.target ? 0.12 : 0.2 + Math.random() * 0.06; }
+function scanInterval(bot) {
+  const q = 0.55 + 0.45 * Math.min(1, bot.diff.reaction / 0.55);      // hard / elite bots look around more often
+  return (bot.target ? 0.12 : 0.2 + Math.random() * 0.06) * q;
+}
 
 export function updatePerception(bot, dt, S) {
   bot.scanT -= dt;
@@ -93,7 +96,7 @@ function hunDur(D) { return D.reaction < 0.3 ? 9 : D.reaction < 0.4 ? 7 : D.reac
 function acquire(bot, e, S) {
   bot.target = e;
   bot.fireAfter = S.time + bot.diff.reaction * (0.25 + Math.random() * 0.4);
-  if (e.isPlayer) bot.fireAfter = Math.max(bot.fireAfter, S.time + 0.3 + bot.diff.reaction * (0.5 + Math.random() * 0.3));   // fair reaction time vs the human
+  if (e.isPlayer) bot.fireAfter = Math.max(bot.fireAfter, S.time + (bot.diff.humanDelay ?? 0.3) + bot.diff.reaction * (0.5 + Math.random() * 0.3));   // fair reaction time vs the human (shrinks on hard / elite)
   bot.burstLeft = 0; bot.burstPause = 0;
   bot.trackT = 0;
   bot.cs = bot.cs === 1 ? 1 : bot.cs;

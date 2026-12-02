@@ -1,4 +1,5 @@
 // Bots: creation, shared AI state (navigation, team contact info), event wiring, per-frame update.
+import { createUnstick } from './unstick.js';
 import { DIFFICULTY, TEAMS, BOT_NAMES } from '../config.js';
 import { WAYPOINTS } from '../world/layout.js';
 import { NavGrid, PathService } from './nav.js';
@@ -76,7 +77,7 @@ export function createAI(ctx) {
     if (ctx.classes) ctx.classes.assignBot(bot);       // class: weapon, role, grenades, rockets
     const r = Math.random();
     bot.lane = r < 0.4 ? 'center' : r < 0.7 ? 'west' : 'east';
-    bot.flanker = bot.role === 'rifle' && S.diff.flank && Math.random() < 0.35;
+    bot.flanker = bot.role === 'rifle' && S.diff.flank && Math.random() < (S.diff.flankChance ?? 0.35);
     bot.aggr = Math.random();
     bot.lastWp = null;
     bot.spotIdx = Math.floor(Math.random() * 3);
@@ -113,6 +114,7 @@ export function createAI(ctx) {
   S.objective = ctx.match.conquest || ctx.match.frontline ? createObjective(S) : null;
   if (memoryEnabled()) S.memory = createMemory(S);   // Ausbaustufe 9: memory grid + recall + free goals (off with ?aimem=0)
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
+  S.unstick = createUnstick(S);               // 20 s Stillstand ohne Absicht -> nächster freier Nav-Punkt (unstick.js)
   S.posts = createPosts(S);                   // Ausbaustufe 8 E5: upper-floor fighting posts (floors.js)
 
   // ------------------------------------------------------------------ events
@@ -167,7 +169,7 @@ export function createAI(ctx) {
       S.ragdolls.update(dt);
       S.hazards.update();
       if (S.objective) S.objective.update();
-      for (let i = 0; i < bots.length; i++) bots[i].update(dt);
+      for (let i = 0; i < bots.length; i++) { S.unstick.step(bots[i], dt); bots[i].update(dt); }
       S.botRender.update();
       botLights.update();
     },

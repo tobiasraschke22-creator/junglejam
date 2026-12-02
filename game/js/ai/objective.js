@@ -76,7 +76,7 @@ export function createObjective(S) {
         const near = ph.query(x - 2, z - 2, x + 2, z + 2, S._qtmp || (S._qtmp = []));
         let cover = 0;
         for (const c of near) { if (!c.active) continue; const bb = ph.bounds(c); if (bb.maxY - ph.heightAt(x, z) > 0.8 && x > bb.minX - 2 && x < bb.maxX + 2 && z > bb.minZ - 2 && z < bb.maxZ + 2) { cover = 1; break; } }
-        const s = cover + Math.random() * 0.6;
+        const s = cover + Math.random() * 0.6 - (Math.hypot(x - bot.position.x, z - bot.position.z) < 5 ? 1 : 0);   // do not pick a spot right under our feet (looks like standing still)
         if (s > bestScore) { bestScore = s; best = { x, z }; }
       }
       // the temple flag stands on a pyramid: use its tiers / top (the zone allows 14 m of height difference)

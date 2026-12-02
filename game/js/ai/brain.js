@@ -82,6 +82,8 @@ export function updateBias(bot, dt) {
   const tg = bot.target;
   const kind = (D.accuracy < 0.3 ? 2.1 : D.accuracy < 0.5 ? 1.25 : D.accuracy < 0.7 ? 1.05 : 1) * (tg && tg.isPlayer ? (D.accuracy < 0.3 ? 1.4 : D.accuracy < 0.5 ? 1.2 : 1) : 1);   // easy bots are sloppy, and gentle with the human
   let s = kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
+  const fd = tg && D.farAim !== undefined && D.farAim < 1 ? Math.hypot(tg.position.x - bot.position.x, tg.position.z - bot.position.z) : 0;
+  if (fd > 40) s *= lerp(1, D.farAim, Math.min(1, (fd - 40) / 35));   // better aim at range on hard / elite
   bot.sigma = s;
   bot.aimBiasY = (Math.random() * 2 - 1) * s;
   bot.aimBiasP = (Math.random() * 2 - 1) * s * 0.7;

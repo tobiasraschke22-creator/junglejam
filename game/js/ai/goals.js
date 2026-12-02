@@ -62,11 +62,11 @@ export function pickGoal(bot, S) {
   // contact reports from teammates
   const ct = S.contact[bot.team];
   if (ct && now - ct.t < 25) {
-    if (bot.flanker && Math.random() < 0.75) {
+    if (bot.flanker && Math.random() < (D.flankPush ?? 0.75)) {
       const w = flankGoal(bot, ct);
       if (w) { setGoal(bot, w.x + (Math.random() - 0.5) * 8, w.z + (Math.random() - 0.5) * 8, 'flank', S); return; }
     }
-    if (Math.hypot(ct.x - px, ct.z - pz) > 22 && Math.random() < 0.45) {
+    if (Math.hypot(ct.x - px, ct.z - pz) > 22 && Math.random() < (D.contactChance ?? 0.45)) {
       const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 16;
       setGoal(bot, ct.x + Math.cos(a) * r, ct.z + Math.sin(a) * r, 'contact', S);
       return;

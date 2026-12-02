@@ -112,8 +112,8 @@ export function tryGrenade(bot, S, dt) {
   if (lost < 0.7 || lost > 9) return;
   const lk = bot.lastKnown;
   const dist = Math.hypot(lk.x - bot.position.x, lk.z - bot.position.z);
-  if (dist < 10 || dist > 32) return;
-  const chance = D.accuracy > 0.75 ? 0.7 : D.accuracy > 0.55 ? 0.4 : 0.2;
+  if (dist < 10 || dist > (D.grenadeMax ?? 32)) return;
+  const chance = D.grenadeChance ?? (D.accuracy > 0.75 ? 0.7 : D.accuracy > 0.55 ? 0.4 : 0.2);
   if (Math.random() > chance) return;
   bot.eyePosition(_from);
   _to.set(lk.x, S.ctx.physics.heightAt(lk.x, lk.z) + 0.3, lk.z);
@@ -125,5 +125,5 @@ export function tryGrenade(bot, S, dt) {
   bot.throwT = 0;
   bot.yaw = Math.atan2(-(lk.x - bot.position.x), -(lk.z - bot.position.z));     // face the throw
   bot.body.startThrow();
-  bot.grenadeCd = now + (D.accuracy > 0.75 ? 12 : D.accuracy > 0.55 ? 20 : 40) + Math.random() * 6;
+  bot.grenadeCd = now + (D.grenadeCd ?? (D.accuracy > 0.75 ? 12 : D.accuracy > 0.55 ? 20 : 40)) + Math.random() * 6;
 }
