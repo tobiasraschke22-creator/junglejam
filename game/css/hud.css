@@ -163,7 +163,7 @@
 .d-count { margin-top: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.85; }
 
 /* vehicle panel + enter hint */
-.h-vehicle { display: none; right: calc(var(--sr) + 24px); bottom: calc(var(--sb) + 22px); min-width: 170px; padding: 8px 14px 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; text-align: right; }
+.h-vehicle { display: none; right: calc(var(--sr) + 24px); bottom: calc(var(--sb) + 22px); min-width: 170px; width: max-content; max-width: min(360px, 30vw); padding: 8px 14px 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; text-align: right; }
 .h-vehicle.on { display: block; }
 .h-weapon.off { display: none; }
 .v-name { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; opacity: 0.75; }
@@ -177,7 +177,7 @@
 .v-rel.on { display: block; }
 .v-rel i { background: linear-gradient(90deg, #d79a3a, #f3c25a); }
 .v-rel i.rdy { background: linear-gradient(90deg, #6fd35a, #a6ec66); }
-.v-hint { font-size: 10px; letter-spacing: 1.2px; opacity: 0.7; margin-top: 3px; }
+.v-hint { font-size: 10px; letter-spacing: 0.6px; line-height: 1.4; opacity: 0.8; margin-top: 3px; white-space: normal; overflow-wrap: anywhere; }
 .v-hint:empty { display: none; }
 .a-unit { font-size: 10px; font-weight: 800; letter-spacing: 1.2px; color: #f4c95d; }
 .a-unit:empty { display: none; }
@@ -250,3 +250,6 @@
 #touch-orders .sup button { border-color: rgba(255, 157, 46, 0.75); }
 #touch-orders button.on { background: rgba(244, 201, 93, 0.75); color: #000; }
 @media (max-height: 500px) { #touch-orders { right: calc(env(safe-area-inset-right, 0px) + 108px); bottom: calc(env(safe-area-inset-bottom, 0px) + 170px); } }
+
+body.veh-on .h-streak { bottom: calc(var(--sb) + 170px); }
+body.veh-on .seat-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + 206px); }

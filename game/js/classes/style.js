@@ -2,7 +2,7 @@
 export const CSS = `
 #cls-start { position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 14px) calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 14px);
-  background: radial-gradient(ellipse at center, rgba(14, 26, 18, 0.93), rgba(4, 8, 5, 0.97)); overflow: auto; color: #fff; font-family: system-ui, sans-serif; }
+  background: radial-gradient(ellipse at center, #0e1a12, #040805); overflow: auto; color: #fff; font-family: system-ui, sans-serif; }
 #cls-start.on { display: flex; }
 #cls-start h2 { margin: 0; font-weight: 900; font-size: clamp(18px, 4.4vh, 30px); letter-spacing: 4px; }
 .cls-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(1000px, 100%); }

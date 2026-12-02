@@ -1,5 +1,6 @@
 // Low-level WebAudio helpers: master bus, cached noise buffers, layer rendering (pooled helper nodes).
 import { NodePool } from './pool.js';
+import { levels, onLevels } from './levels.js';
 
 const FILTER = { lp: 'lowpass', bp: 'bandpass', hp: 'highpass' };
 const OSC = { sine: 'sine', square: 'square', saw: 'sawtooth', tri: 'triangle' };
@@ -25,6 +26,15 @@ export class Engine {
     this.amb = ac.createGain();
     this.amb.gain.value = 0.5;
     this.amb.connect(this.master);
+
+    const apply = () => {   // user volume sliders: master x0.7, effects x1, atmosphere x0.5 (base values)
+      const t = ac.currentTime;
+      this.master.gain.setTargetAtTime(0.7 * levels.master, t, 0.02);
+      this.sfx.gain.setTargetAtTime(levels.sfx, t, 0.02);
+      this.amb.gain.setTargetAtTime(0.5 * levels.amb, t, 0.02);
+    };
+    this.master.gain.value = 0.7 * levels.master; this.sfx.gain.value = levels.sfx; this.amb.gain.value = 0.5 * levels.amb;
+    onLevels(apply);
 
     this.buffers = {};
     this.pool = new NodePool(ac);

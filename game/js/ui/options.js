@@ -4,7 +4,7 @@ import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-sto
 import { buildGraphics } from './options-graphics.js';
 import { buildKeys, cancelCapture, controlsHint } from './options-keys.js';
 import { loadLayoutLabels } from '../input/bindings.js';
-import { el, segField } from './options-ui.js';
+import { el, segField, sliderField } from './options-ui.js';
 import { buildAttach } from './options-attach.js';
 import { buildLoadout } from './options-loadout.js';
 
@@ -31,6 +31,13 @@ function buildGame(root) {
   });
   f.appendChild(range);
   root.appendChild(f);
+  const live = (key) => (v) => { opts[key] = v; saveOptions(); notifyOptions(); };   // acts at once, saved at once
+  const pct = (v) => Math.round(v * 100) + ' %';
+  root.appendChild(el('h3', 'opt-h', 'Ton und Sicht'));
+  root.appendChild(sliderField('Gesamtlautstärke', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volMaster, live('volMaster')));
+  root.appendChild(sliderField('Effekte', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volSfx, live('volSfx')));
+  root.appendChild(sliderField('Atmosphäre', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volAmb, live('volAmb')));
+  root.appendChild(sliderField('Sichtfeld', { min: 70, max: 100, step: 1, fmt: (v) => v + '°' }, () => opts.fov, live('fov')));
   if (inGame) root.appendChild(el('p', 'opt-note warn', 'Wetter und Tageszeit gelten ab dem nächsten Spielstart. Die Empfindlichkeit wirkt sofort.'));
 }
 

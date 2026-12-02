@@ -169,6 +169,7 @@ export function createHUD(ctx) {
     // vehicle panel / enter hint
     const driving = !!p.vehicle;
     flag(E.veh, 'on', driving);
+    document.body.classList.toggle('veh-on', driving);   // css/hud.css lifts the seat list + streak dots above the taller vehicle panel
     flag(E.weapon, 'off', driving);
     let vehCross = false;
     if (driving) {

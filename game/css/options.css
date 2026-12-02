@@ -4,12 +4,12 @@
 .menu-panel .brand .hint { text-align: left; margin-top: 18px; max-width: 34ch; font-size: 12px; }
 
 #options { z-index: 70; background: radial-gradient(ellipse at 30% 40%, #14301a, #050c07); }
-.opt-panel { max-width: 1200px; max-height: 100%; gap: 12px; padding: 18px 24px; }
+.opt-panel { max-width: 1200px; max-height: 100%; gap: 12px; padding: 18px 24px; display: flex; flex-direction: column; }
 .opt-panel h2 { margin: 0; font-size: 22px; }
 .opt-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .opt-tabs button { flex: 1; min-height: 42px; padding: 8px 2px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; color: #c8d6c0; background: rgba(30, 44, 26, 0.85); }
 .opt-tabs button.on { background: linear-gradient(180deg, #ffb24d, #e8791a); color: #1b1004; border-color: #ffd08a; }
-.opt-body { display: flex; flex-direction: column; gap: 10px; min-height: min(430px, 56vh); overflow-y: auto; padding-right: 2px; } /* fixed height: the tab bar does not jump between tabs */
+.opt-body { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: min(430px, 56vh); overflow-y: auto; padding-right: 2px; } /* fixed height: the tab bar does not jump between tabs */
 .opt-narrow { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 880px; margin: 0 auto; }
 .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
 .opt-h { margin: 8px 0 2px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--warm); font-weight: 800; }
@@ -36,8 +36,28 @@
 .keys-foot .reset { flex: 0 0 auto; font-size: 13px; padding: 7px 14px; }
 
 @media (max-width: 1100px) { .keys-grid { grid-template-columns: repeat(2, 1fr); } }
+/* wide: the long last section (Sonstiges) uses two columns so that every row fits without cutting */
+@media (min-width: 1101px) {
+  .keys-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 18px; }
+  .keys-grid .keybtn { flex-basis: 84px; font-size: 12px; }
+  .keys-grid .key-row .kl { font-size: 12px; }
+  .keys-sec:nth-child(4) { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-content: start; }
+  .keys-sec:nth-child(4) .opt-h { grid-column: 1 / -1; }
+}
 @media (max-width: 720px) { .opt-grid { grid-template-columns: 1fr; } }
 
 /* attachments tab (options-attach.js) */
 .att-info { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid rgba(255, 157, 46, 0.25); border-radius: 6px; background: rgba(20, 30, 18, 0.6); }
 .att-sum { margin: 2px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text); }
+
+/* low windows: tighter panel, the body takes all the height that is left (no cut-off rows) */
+@media (max-height: 700px) {
+  #options { padding: 8px; }
+  .opt-panel { padding: 10px 18px; gap: 8px; max-height: calc(100vh - 16px); }
+  .opt-panel h2 { font-size: 18px; }
+  .opt-tabs button { min-height: 34px; padding: 5px 2px; }
+  .opt-body { min-height: 0; gap: 8px; }
+  .opt-narrow { gap: 8px; }
+  #opt-back { min-height: 40px; font-size: 16px; margin-top: 0; }
+  .key-row { min-height: 30px; }
+}

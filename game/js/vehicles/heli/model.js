@@ -22,12 +22,12 @@ function figure(M, ts, pos) {
   return g;
 }
 
-/** Returns { root, glass, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials }. */
+/** Returns { root, glass, frame, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials }. */
 export function buildHeli(env, team, quality) {
   const M = materials(env, quality), low = quality === 'low';
   const ts = M.team[team];
   const root = new THREE.Group();
-  const hb = new ModelBuilder();
+  const hb = new ModelBuilder(), fb = new ModelBuilder();
   // own, lighter glass (the shared jeep glass is dark + strongly reflective: a haze over the whole view); heli.js hides it in the cockpit view
   const glass = M.glass.clone(); glass.opacity = 0.18; glass.envMapIntensity = 0.35; glass.depthWrite = false;
 
@@ -42,7 +42,7 @@ export function buildHeli(env, team, quality) {
   hb.box(glass, 1.5, 1.17, 0.03, 0, 0.57, -2.15, 0.75, 0, 0);                                 // windscreen
   for (const s of [-1, 1]) {
     hb.box(glass, 0.03, 0.82, 1.4, s * 0.84, 0.57, -1.3);                                     // side panes
-    hb.box(M.dark, 0.07, 0.86, 0.07, s * 0.8, 0.57, -2.1);                                      // corner pillars
+    fb.box(M.dark, 0.07, 0.86, 0.07, s * 0.8, 0.57, -2.1);                                      // corner pillars (outside view only)
   }
   hb.rbox(M.dark, 1.4, 0.22, 0.45, 0.04, 0, 0.26, -1.98);                                       // instrument console
   for (let i = 0; i < 4; i++) hb.box(M.lamp, 0.1, 0.02, 0.08, -0.5 + i * 0.33, 0.375, -1.93);
@@ -75,6 +75,8 @@ export function buildHeli(env, team, quality) {
   hb.sphere(M.lamp, 0.07, 0, -0.3, -2.7, 1, 1, 0.7, 8);                                          // nose lamp
   hb.cylY(M.dark, 0.04, 0.05, 0.3, DOOR.pivot[0], 0.1, DOOR.pivot[2], 6);                      // door gun pedestal
   hb.build(root);
+  const frame = new THREE.Group();   // windscreen frame: hidden in the cockpit view (it showed up as a black bar next to the pilot's eye)
+  fb.build(frame); root.add(frame);
 
   // ---------------------------------------------------------------- main rotor
   const rotor = new THREE.Group();
@@ -116,5 +118,5 @@ export function buildHeli(env, team, quality) {
   root.add(driver, gunner);
 
   if (!low) root.traverse((o) => { if (o.isMesh && o.material !== glass && o !== disc) o.castShadow = true; });
-  return { root, glass, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials: M, team: ts };
+  return { root, glass, frame, rotor, disc, tailRotor, doorYaw, doorPitch, doorMuzzle, driver, gunner, materials: M, team: ts };
 }

@@ -76,7 +76,8 @@ export class Heli extends VehicleBase {
     this.tickGuns(dt);
     // clear view from the player's seat: the glass panes only show from outside (frame, pillars and console stay)
     const pl = this.ctx.player;
-    this.model.glass.visible = !(pl && pl.vehicle === this && (this.passenger === pl || this.cockpitView));
+    const inside = !!(pl && pl.vehicle === this && (this.passenger === pl || this.cockpitView));
+    this.model.glass.visible = !inside; this.model.frame.visible = !inside;
     // nobody at the controls in the air (pilot killed): the machine falls
     if (!this.driver && !this.dead && !this.grounded && this.agl > 4) { this.emptyT = (this.emptyT || 0) + dt; if (this.emptyT > 1.2) this.takeDamage(MAX_HP * 2, null); } else this.emptyT = 0;
     // rotor: spins up while somebody sits in it, winds down otherwise

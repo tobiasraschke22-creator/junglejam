@@ -5,6 +5,8 @@
 import { defaultBindings, normalizeBindings } from '../input/bindings.js';
 import { PARAM, DEFAULTS, setBotVehicles, setAttachmentChoice } from '../settings.js';
 import { normalizeGfx, presetValues } from '../render/custom-quality.js';
+import { setLevels } from '../audio/levels.js';
+import { setBaseFov } from '../weapons/player-consts.js';
 
 const KEY = 'js-settings';
 const params = new URLSearchParams(location.search);
@@ -14,7 +16,7 @@ const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom'];
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
-  gfx: { ...presetValues('medium') }, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {},
+  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, fov: 75, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {},
 };
 const listeners = new Set();
 /** Called after every change made in the options screen (main.js uses it to update a running game). */
@@ -39,6 +41,12 @@ export function writeStored(patch) {
 
 const oneOf = (v, list, def) => (list.includes(v) ? v : def);
 
+/** Volume and field of view act at once (no match restart). */
+function applyLiveOptions() {
+  setLevels({ master: opts.volMaster, sfx: opts.volSfx, amb: opts.volAmb });
+  setBaseFov(opts.fov);
+}
+
 /** Fill `opts` from the saved settings and the URL. Saved values are skipped when `d` is in the URL (test runs), like before. */
 export function loadOptions() {
   const saved = readStored(), useSaved = !params.has('d');
@@ -49,6 +57,10 @@ export function loadOptions() {
   opts.sensitivity = s >= 0.3 && s <= 2.5 ? s : 1;
   opts.quality = oneOf(from('quality', 'q'), QUALITIES, 'auto');
   opts.gfx = normalizeGfx(saved.gfx);
+  const num = (v, lo, hi, def) => (typeof v === 'number' && v >= lo && v <= hi ? v : def);   // old saves: defaults
+  opts.volMaster = num(saved.volMaster, 0, 1, 1); opts.volSfx = num(saved.volSfx, 0, 1, 1); opts.volAmb = num(saved.volAmb, 0, 1, 1);
+  opts.fov = num(saved.fov, 70, 100, 75);
+  applyLiveOptions();
   opts.keys = normalizeBindings(saved.keys);   // keys always come from the saved settings
   const bv = params.has(PARAM.botVehicles) ? params.get(PARAM.botVehicles) !== '0' : saved.botVehicles;
   opts.botVehicles = typeof bv === 'boolean' ? bv : DEFAULTS.botVehicles;   // old saves: default
@@ -62,10 +74,11 @@ export function loadOptions() {
 export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
-    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, botVehicles: opts.botVehicles, attachments: opts.attachments,
+    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, fov: opts.fov, botVehicles: opts.botVehicles, attachments: opts.attachments,
   });
   setBotVehicles(opts.botVehicles);
   setAttachmentChoice(opts.attachments);
+  applyLiveOptions();
 }
 
 loadOptions();

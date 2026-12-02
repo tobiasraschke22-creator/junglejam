@@ -24,3 +24,18 @@ export function segField(label, items, value, onPick) {
   f.appendChild(seg);
   return f;
 }
+
+/**
+ * Labelled slider (same look as the sensitivity slider). get() / set(value) read and write the option,
+ * the value text is updated while dragging (no redraw, so the slider keeps its grip).
+ */
+export function sliderField(label, { min, max, step, fmt }, get, set) {
+  const f = el('label', 'field sens');
+  const val = el('span', 'sens-val', fmt(get()));
+  f.append(el('span', 'fl', label), val);
+  const range = el('input');
+  Object.assign(range, { type: 'range', min: String(min), max: String(max), step: String(step), value: String(get()) });
+  range.addEventListener('input', () => { const v = parseFloat(range.value); set(v); val.textContent = fmt(v); });
+  f.appendChild(range);
+  return f;
+}

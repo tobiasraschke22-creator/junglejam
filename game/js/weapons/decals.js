@@ -76,7 +76,7 @@ export function createDecals(scene, count, tod) {
 
 export function createTracers(scene, count) {
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const pool = [];
   for (let i = 0; i < count; i++) {
     const m = new THREE.Mesh(geo, mat);
@@ -94,8 +94,8 @@ export function createTracers(scene, count) {
       t.total = t.d.length();
       if (t.total < 1.5) return;
       t.d.divideScalar(t.total);
-      t.age = 0; t.speed = speed; t.w = width;
-      t.tail = Math.min(16, 2 + t.total * 0.3);
+      t.age = 0; t.speed = speed; t.w = width < 0.1 ? width * 0.65 : width;   // thin small-arms tracers (artillery keeps its width)
+      t.tail = Math.min(7, 1.2 + t.total * 0.12);   // short streak, no laser look
       t.active = true;
       _qq.setFromUnitVectors(_z, t.d);
       t.mesh.quaternion.copy(_qq);

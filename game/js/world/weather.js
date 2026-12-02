@@ -57,7 +57,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
   const wind = new THREE.Vector2(2.2, 1.0);
   const mat = new THREE.ShaderMaterial({
     vertexShader: STREAK_V, fragmentShader: STREAK_F, side: THREE.DoubleSide,
-    uniforms: { uCam: { value: new THREE.Vector3() }, uTime, uR: { value: R }, uH: { value: H }, uSpeed: { value: 17 }, uLen: { value: 0.75 }, uW: { value: 0.007 }, uWind: { value: wind }, uAlpha: { value: 0 } },
+    uniforms: { uCam: { value: new THREE.Vector3() }, uTime, uR: { value: R }, uH: { value: H }, uSpeed: { value: 17 }, uLen: { value: 0.45 }, uW: { value: 0.0045 }, uWind: { value: wind }, uAlpha: { value: 0 } },
     transparent: true, depthWrite: false,
   });
   out.setDensity = (f) => { g.instanceCount = Math.max(40, Math.floor(N * f)); }; // governor hook
