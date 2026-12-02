@@ -39,7 +39,7 @@ export function buildAtmosphere(ctx, uTime) {
   const q = ctx.quality;
 
   const todKey = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
-  const P = MAP_ID === 'berlin' ? { ...TOD[todKey], ...CITY_TOD[todKey] } : { ...TOD[todKey], ...(FEATURES.tod?.[todKey] || {}) };   // FEATURES.tod: per-map sky / light overrides (Gebirge)
+  const P = MAP_ID === 'berlin' ? { ...TOD[todKey], ...CITY_TOD[todKey], ...(FEATURES.tod?.[todKey] || {}) } : { ...TOD[todKey], ...(FEATURES.tod?.[todKey] || {}) };   // FEATURES.tod: per-map sky / light overrides (Gebirge)
   const sunDir = new THREE.Vector3(...P.dir).normalize();
   const horizon = new THREE.Color(P.horizon);
   const zenith = new THREE.Color(P.zenith);

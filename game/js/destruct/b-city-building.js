@@ -23,8 +23,8 @@ export function buildApartment(S, p, rnd) {
   const n = p.floors || 3, w = p.w, d = p.d, plat = p.style === 'plattenbau';
   const g = groundRange(S.physics, p.x, p.z, w / 2, d / 2, p.rot);
   const obj = S.obj('apt', p, g.min - 0.03);
-  const pal = (plat ? PLAT : PAL)[Math.floor(rnd() * (plat ? PLAT : PAL).length)];
-  const brick = BRICK[Math.floor(rnd() * BRICK.length)], plasterShop = !plat && rnd() < 0.3;      // some shop floors are plastered, not brick
+  const pal = p.pal || (plat ? PLAT : PAL)[Math.floor(rnd() * (plat ? PLAT : PAL).length)];   // p.pal / p.brick: map-specific paint (Neonviertel)
+  const brick = p.brick || BRICK[Math.floor(rnd() * BRICK.length)], plasterShop = !plat && rnd() < 0.3;      // some shop floors are plastered, not brick
   const R2 = mulberry32(Math.round(p.x * 131 + p.z * 17) | 0), litP = LIT[S.ctx.settings?.timeOfDay] || 0;
 
   // ---- local -> world axis mapping (rot is a multiple of 90 deg) for snapping to odd world coordinates

@@ -51,6 +51,7 @@ export async function buildCityWorld(ctx) {
   const pigeons = createPigeons(ctx);
   const life = createCityLife(ctx, atmo);
   const cones = createLightCones(ctx, atmo);          // dusk / night only: street-lamp cones + pavement pools (1 draw call)
+  const extras = CITY.extras ? (await CITY.extras()).default(ctx, atmo) : null;   // map-specific world effects (CITY.extras: Neonviertel = neon glow, steam, coloured lights)
   // soft contact shadows under parked cars and benches (low / medium: same single instanced draw call as the actors' blobs)
   atmo.blobs?.setStatic(PROPS.filter((p) => p.type === 'car' || p.type === 'bench').map((p) => (p.type === 'car'
     ? { x: p.x, z: p.z, sx: 6.0, sz: 3.1, yaw: p.rot } : { x: p.x, z: p.z, sx: 2.8, sz: 1.5, yaw: p.rot })));
@@ -87,6 +88,7 @@ export async function buildCityWorld(ctx) {
       pigeons?.update(dt);
       life.update(dt);
       cones?.update(dt);
+      extras?.update(dt);
     },
   };
 }

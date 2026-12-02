@@ -97,7 +97,9 @@ async function start(settings) {
   const events = new Events();
   flow.attach(events);
   // map choice: swap the layout data before the height grid and the world are built
-  applyMap(await loadMap(settings.map));
+  const mapDef = await loadMap(settings.map);
+  applyMap(mapDef);
+  if (mapDef?.FORCE) settings = { ...settings, ...mapDef.FORCE };   // map-fixed weather / time of day (Neonviertel: night + rain); the saved menu settings stay untouched
   const grid = buildHeightGrid();
   const physics = new Physics(grid);
   const r = createRenderer($('app'), quality);
