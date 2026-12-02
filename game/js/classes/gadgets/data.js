@@ -77,5 +77,5 @@ export const RESERVED = {
   classes: ['assault', 'medic', 'engineer', 'recon'],
 };
 
-/** Hoechste Freischaltstufe (progress.js LEVEL_KILLS hat 8 Eintraege). */
+/** Hoechste Freischaltstufe (entspricht progress.js MAX_LEVEL = LEVEL_RANK mit 8 Stufen, career/ranks.js). */
 export const MAX_LEVEL = 8;

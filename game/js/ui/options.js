@@ -38,6 +38,7 @@ function buildGame(root) {
   root.appendChild(sliderField('Gesamtlautstärke', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volMaster, live('volMaster')));
   root.appendChild(sliderField('Effekte', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volSfx, live('volSfx')));
   root.appendChild(sliderField('Atmosphäre', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volAmb, live('volAmb')));
+  root.appendChild(sliderField('Musik', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volMusic, live('volMusic')));
   root.appendChild(sliderField('Sichtfeld', { min: 70, max: 100, step: 1, fmt: (v) => v + '°' }, () => opts.fov, live('fov')));
   if (inGame) root.appendChild(el('p', 'opt-note warn', 'Wetter und Tageszeit gelten ab dem nächsten Spielstart. Die Empfindlichkeit wirkt sofort.'));
 }

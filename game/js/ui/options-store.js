@@ -16,7 +16,7 @@ const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom'];
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
-  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, fov: 75, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {},
+  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, fov: 75, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {},
 };
 const listeners = new Set();
 /** Called after every change made in the options screen (main.js uses it to update a running game). */
@@ -59,6 +59,7 @@ export function loadOptions() {
   opts.gfx = normalizeGfx(saved.gfx);
   const num = (v, lo, hi, def) => (typeof v === 'number' && v >= lo && v <= hi ? v : def);   // old saves: defaults
   opts.volMaster = num(saved.volMaster, 0, 1, 1); opts.volSfx = num(saved.volSfx, 0, 1, 1); opts.volAmb = num(saved.volAmb, 0, 1, 1);
+  opts.volMusic = num(saved.volMusic, 0, 1, 0.5);   // music: applied at game start (main.js), old saves: 0.5
   opts.fov = num(saved.fov, 70, 100, 75);
   applyLiveOptions();
   opts.keys = normalizeBindings(saved.keys);   // keys always come from the saved settings
@@ -74,7 +75,7 @@ export function loadOptions() {
 export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
-    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, fov: opts.fov, botVehicles: opts.botVehicles, attachments: opts.attachments,
+    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, botVehicles: opts.botVehicles, attachments: opts.attachments,
   });
   setBotVehicles(opts.botVehicles);
   setAttachmentChoice(opts.attachments);
