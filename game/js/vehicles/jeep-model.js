@@ -1,7 +1,7 @@
 // Procedural military jeep: olive body, open cab, windshield frame, roll bar, spare wheel, team stripe.
 // Forward is -Z, origin = hull centre (see jeep.js). Wheels are separate groups (steer + spin).
 import * as THREE from 'three';
-import { ModelBuilder } from '../weapons/modelkit.js';
+import { ModelBuilder, SOFT } from '../weapons/modelkit.js';
 import { upgradeVehicleMaterials } from './paint.js';
 
 export const WHEEL_R = 0.38;
@@ -63,7 +63,7 @@ export function buildJeep(env, team, quality) {
   const low = quality === 'low';
   const root = new THREE.Group();
   const body = new THREE.Group();
-  const b = new ModelBuilder();
+  const b = new ModelBuilder(low ? {} : SOFT);
   // tub, floor, hood, fenders
   b.rbox(M.paint, 1.7, 0.16, 3.5, 0.04, 0, -0.27, 0);
   b.rbox(M.paint, 1.72, 0.42, 2.1, 0.07, 0, -0.02, 0.62);                     // rear tub / side panels

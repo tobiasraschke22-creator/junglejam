@@ -30,6 +30,7 @@ import { MAP_ID } from '../world/layout.js';
 import { buildDam } from './b-dam.js';
 import { damConfig } from '../levolution/dam/config.js';
 import { createCity } from './city-mat.js';
+import { chamferBox } from './mat-bevel.js';
 import { buildApartment } from './b-city-building.js';
 import { buildCityProp } from './b-city-street.js';
 import { buildOriental } from './b-or-index.js';
@@ -51,7 +52,7 @@ export function createDestruct(ctx) {
     pools[`adobe@${r}`] = new Pool(`adobe@${r}`, G.unitBox(), m.adobe, 60);
     pools[`sandbag@${r}`] = new Pool(`sandbag@${r}`, G.sandbagGeometry(low), m.sandbag, 30);
     pools[`bamboo@${r}`] = new Pool(`bamboo@${r}`, G.unitCylinder(low ? 6 : 8, low), m.bamboo, 30);
-    pools[`crate@${r}`] = new Pool(`crate@${r}`, G.unitBox(), m.crate, 12);
+    pools[`crate@${r}`] = new Pool(`crate@${r}`, low ? G.unitBox() : chamferBox(), m.crate, 12);
     pools[`thatch@${r}`] = new Pool(`thatch@${r}`, G.unitBox(), m.thatch, 24);
     pools[`barrel@${r}`] = new Pool(`barrel@${r}`, G.barrelGeometry(low ? 8 : 14), m.barrel, 6);
     pools[`trunk@${r}`] = new Pool(`trunk@${r}`, G.unitTrunk(low ? 8 : 12), m.trunk, 8);

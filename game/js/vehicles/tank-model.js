@@ -2,7 +2,7 @@
 // Parts: hull (glacis, skirts, engine deck), running gear (tank-tracks.js), turret yawing about the ring,
 // gun group pitching about the trunnion (barrel slides back on recoil), coax MG, commander hatch, team markings.
 import * as THREE from 'three';
-import { ModelBuilder } from '../weapons/modelkit.js';
+import { ModelBuilder, SOFT } from '../weapons/modelkit.js';
 import { materials } from './jeep-model.js';
 import { weatherPaint } from './paint.js';
 import { TRACK, buildTrack, trackMaterials } from './tank-tracks.js';
@@ -42,7 +42,7 @@ export function buildTank(env, team, quality) {
 
   // ---------------------------------------------------------------- hull
   const hull = new THREE.Group();
-  const hb = new ModelBuilder();
+  const hb = new ModelBuilder(low ? {} : SOFT);
   hb.profile(A.camo, [[-3.55, -0.5], [-3.55, -0.05], [-2.55, 0.5], [-0.9, 0.56], [2.5, 0.56], [3.4, 0.42], [3.45, -0.5]], 2.3, 0.05);
   hb.rbox(A.plate, 2.5, 0.5, 0.2, 0.05, 0, -0.18, -3.5, 0.5, 0, 0);                      // nose armour lip
   for (const s of [-1, 1]) {
@@ -78,7 +78,7 @@ export function buildTank(env, team, quality) {
   // ---------------------------------------------------------------- turret
   const turret = new THREE.Group();
   turret.position.copy(TURRET_PIVOT);
-  const tb = new ModelBuilder();
+  const tb = new ModelBuilder(low ? {} : SOFT);
   tb.profile(A.camo, [[-1.55, 0.02], [-1.75, 0.34], [-1.3, 0.78], [0.55, 0.86], [1.35, 0.74], [1.85, 0.4], [1.75, 0.02]], 2.1, 0.06);
   tb.rbox(A.camo, 1.5, 0.5, 0.9, 0.08, 0, 0.44, 1.95);                                       // bustle / ammo stowage
   tb.rbox(A.plate, 1.1, 0.5, 0.22, 0.05, 0, 0.36, -1.72);                                    // gun mantlet

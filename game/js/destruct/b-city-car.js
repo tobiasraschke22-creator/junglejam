@@ -16,10 +16,11 @@ export function buildCar(S, p, rnd) {
   if (rnd() < 0.55) c.setHex(PAINT[Math.floor(rnd() * PAINT.length)]);          // most cars get a realistic muted colour
   const dirt = 0.72 + rnd() * 0.28;                                              // dusty / washed
   const paint = (k = 1) => tint(rnd, [c.r * k * dirt, c.g * k * dirt, c.b * k * dirt], 0.05);
+  const CAR = S.ctx?.quality?.key === 'low' ? 'cmetal' : 'ccar';           // medium+: own pool with rounded chamfer boxes (city-mat.js)
   const mk = (pool, at, size, mat, tn, hp = 1e9, frag = 0) => S.part(obj, { pool, at, size, hp, mat, tint: tn, frag, kind: 'car' });
-  const body = mk('cmetal', [0, 0.6, 0], [4.3, 0.6, 1.8], 'metal', paint());
-  const cab = mk('cmetal', [-0.25, 1.12, 0], [2.3, 0.48, 1.62], 'metal', paint(0.92));
-  const wheels = [[-1.4, -0.8], [-1.4, 0.8], [1.4, -0.8], [1.4, 0.8]].map(([x, z]) => mk('cmetal', [x, 0.33, z], [0.66, 0.66, 0.24], 'metal', DARK));
+  const body = mk(CAR, [0, 0.6, 0], [4.3, 0.6, 1.8], 'metal', paint());
+  const cab = mk(CAR, [-0.25, 1.12, 0], [2.3, 0.48, 1.62], 'metal', paint(0.92));
+  const wheels = [[-1.4, -0.8], [-1.4, 0.8], [1.4, -0.8], [1.4, 0.8]].map(([x, z]) => mk(CAR, [x, 0.33, z], [0.66, 0.66, 0.24], 'metal', DARK));
   const glass = [
     mk('cglass', [-0.25, 1.14, 0.82], [2.0, 0.34, 0.03], 'glass', tint(rnd, [0.9, 1, 1], 0.1), 6, 1),
     mk('cglass', [-0.25, 1.14, -0.82], [2.0, 0.34, 0.03], 'glass', tint(rnd, [0.9, 1, 1], 0.1), 6, 1),

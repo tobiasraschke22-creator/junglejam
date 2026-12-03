@@ -3,12 +3,14 @@
 // its exact distance to the nearest edge of the face: chipped / rounded corners that catch light, on every wall block, board,
 // slab and (because debris reuses the pools) on every freshly broken piece. World-position noise adds large-scale patina.
 //   kind: 'wood' | 'stone' | 'concrete' | 'plaster' | 'brick' | 'metal'
+import { BEVEL_FRAG, CHAMFER_VERT } from './mat-bevel.js';
 const VARY = 'varying vec3 jwP; varying vec3 jwH; varying vec3 jwN; varying vec3 jwW; varying vec3 jwA;';
 
-const VERT = `#include <begin_vertex>
+const vert = (chamfer) => `#include <begin_vertex>
 #ifdef USE_INSTANCING
   {
     vec3 jwS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+    ${chamfer ? CHAMFER_VERT : ''}
     jwP = position * jwS; jwH = 0.5 * jwS; jwN = abs(normal);
     jwW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
     jwA = normalize(mat3(modelMatrix) * (mat3(instanceMatrix) * normal));
@@ -58,14 +60,22 @@ const KIND = {
 const MACRO = { stone: 0.26, concrete: 0.34, plaster: 0.2, brick: 0.26, wood: 0.22, metal: 0.0 };
 const WIDTH = { stone: 0.07, concrete: 0.06, plaster: 0.05, brick: 0.05, wood: 0.035, metal: 0.03 };
 
-export function addWear(mat, kind) {
+const BEV = { stone: 0.09, concrete: 0.08, plaster: 0.08, brick: 0.07, wood: 0.05, metal: 0.06 };   // bevel width (m) per kind
+
+/**
+ * opts.bevel (default true): soft edge normals (mat-bevel.js). opts.chamfer = radius in m: the pool uses chamferBox() geometry, the
+ * vertex shader rounds the silhouette to that radius (then the fragment bevel is skipped, the geometry already shades smooth).
+ */
+export function addWear(mat, kind, opts = {}) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   const body = KIND[kind] || KIND.stone, macro = (MACRO[kind] || 0).toFixed(2);
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VARY}`).replace('#include <begin_vertex>', VERT);
+    if (opts.chamfer) sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define JW_CHAMFER ${opts.chamfer.toFixed(3)}`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VARY}`).replace('#include <begin_vertex>', vert(!!opts.chamfer));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define WEAR_W ${(WIDTH[kind] || 0.05).toFixed(3)}\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\n#define WEAR_W ${(WIDTH[kind] || 0.05).toFixed(3)}\n${opts.chamfer ? '' : `#define BEV_W ${(BEV[kind] || 0.05).toFixed(3)}\n#define BEV_K 0.92\n`}${NOISE}`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${opts.bevel === false || opts.chamfer ? '' : BEVEL_FRAG}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 c = diffuseColor.rgb; float ch = 0.0;
@@ -79,6 +89,6 @@ export function addWear(mat, kind) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = clamp(roughnessFactor + jwK * 0.18 + ${kind === 'metal' ? '(jwn(jwW * 2.3) - 0.5) * 0.35' : '0.0'}, 0.05, 1.0);`);
   };
-  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '|wear' + kind;
+  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '|wear' + kind + (opts.chamfer ? 'c' + opts.chamfer : opts.bevel === false ? 'n' : 'b');
   return mat;
 }

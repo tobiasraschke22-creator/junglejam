@@ -2,7 +2,7 @@
 // Parts: belly tub + cabin shell with glass, open right door with a swivelling door gun, tail boom with spinning tail rotor,
 // main rotor (blades + soft disc), skids, stub wings with rocket pods, chin cannon, pilot and gunner silhouettes.
 import * as THREE from 'three';
-import { ModelBuilder } from '../../weapons/modelkit.js';
+import { ModelBuilder, SOFT } from '../../weapons/modelkit.js';
 import { materials } from '../jeep-model.js';
 import { SEAT, DOOR } from './consts.js';
 
@@ -27,7 +27,7 @@ export function buildHeli(env, team, quality) {
   const M = materials(env, quality), low = quality === 'low';
   const ts = M.team[team];
   const root = new THREE.Group();
-  const hb = new ModelBuilder(), fb = new ModelBuilder();
+  const hb = new ModelBuilder(low ? {} : SOFT), fb = new ModelBuilder(low ? {} : SOFT);
   // own, lighter glass (the shared jeep glass is dark + strongly reflective: a haze over the whole view); heli.js hides it in the cockpit view
   const glass = M.glass.clone(); glass.opacity = 0.18; glass.envMapIntensity = 0.35; glass.depthWrite = false;
 

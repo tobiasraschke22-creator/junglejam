@@ -116,7 +116,8 @@ export function createMaterials(ctx) {
   };
   for (const k of ['wood', 'stone', 'concrete', 'adobe', 'drum', 'thatch', 'crate', 'sandbag']) lr(M[k]);
   lr(M.tank, 0.7, 1.15); lr(M.barrel, 0.6, 1.2); lr(M.bamboo, 0.85, 1.05);
-  if (bump) for (const [k, kind] of [['wood', 'wood'], ['crate', 'wood'], ['stone', 'stone'], ['adobe', 'stone'], ['concrete', 'concrete']]) addWear(M[k], kind);   // chipped edges + patina (box pools only)
+  if (bump) for (const [k, kind] of [['wood', 'wood'], ['stone', 'stone'], ['adobe', 'stone'], ['concrete', 'concrete']]) addWear(M[k], kind);   // chipped edges + patina (box pools only)
+  if (bump) addWear(M.crate, 'wood', { chamfer: 0.035 });   // crates: rounded silhouette (chamferBox pool geometry, index.js) instead of the fragment bevel
   if (bump) { // medium/high: glossy materials reflect a small tinted sky probe (no extra draw call or pass)
     const sd = ctx.render?.sun ? ctx.render.sun.position.clone().normalize() : new THREE.Vector3(0.8, 0.58, -0.18).normalize();
     const tod = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';

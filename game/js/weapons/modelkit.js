@@ -1,6 +1,6 @@
 // Tiny helper to build merged, PBR-materialled models out of boxes / cylinders / spheres.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -8,8 +8,12 @@ const _e = new THREE.Euler();
 const _s = new THREE.Vector3(1, 1, 1);
 const _p = new THREE.Vector3();
 
+/** Options for vehicle bodies on medium+ (smooth bevel shading, 3 bevel segments). */
+export const SOFT = { crease: 0.8, bevSeg: 3 };
+
 export class ModelBuilder {
-  constructor() { this.by = new Map(); }
+  /** opts.crease (rad): smooth the normals of rbox/profile bevels (vertex count unchanged); opts.bevSeg: bevel segments for bevels >= 4 cm (default 2). Default = old behaviour. */
+  constructor(opts = {}) { this.by = new Map(); this.crease = opts.crease || 0; this.bevSeg = opts.bevSeg || 2; }
 
   _add(geo, mat, x, y, z, rx, ry, rz, sx = 1, sy = 1, sz = 1) {
     _e.set(rx || 0, ry || 0, rz || 0, 'YXZ');
@@ -61,9 +65,9 @@ export class ModelBuilder {
     const sh = new THREE.Shape();
     const hw = w / 2 - r, hh = h / 2 - r;
     sh.moveTo(-hw, -hh); sh.lineTo(hw, -hh); sh.lineTo(hw, hh); sh.lineTo(-hw, hh); sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 2, curveSegments: 1 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: r >= 0.04 ? this.bevSeg : 2, curveSegments: 1 });
     g.translate(0, 0, -(d - 2 * r) / 2);
-    return this._add(g, mat, x, y, z, rx, ry, rz);
+    return this._add(this.crease ? toCreasedNormals(g, this.crease) : g, mat, x, y, z, rx, ry, rz);
   }
 
   /**
@@ -75,10 +79,10 @@ export class ModelBuilder {
     pts.forEach((p, i) => (i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])));
     sh.closePath();
     const depth = Math.max(0.0001, width - 2 * bevel);
-    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 2, curveSegments: 4 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: bevel >= 0.04 ? this.bevSeg : 2, curveSegments: 4 });
     g.translate(0, 0, -depth / 2);
     g.rotateY(-Math.PI / 2);   // shape x -> gun z, extrusion -> gun x
-    return this._add(g, mat, x, y, z, 0, 0, 0);
+    return this._add(this.crease ? toCreasedNormals(g, this.crease) : g, mat, x, y, z, 0, 0, 0);
   }
 
   /** Surface of revolution around the Z axis. pts = [[radius, z], ...] (z grows toward the shooter). */
