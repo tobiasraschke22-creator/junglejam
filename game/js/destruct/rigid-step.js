@@ -39,7 +39,13 @@ export function installStep(ctx, rb, recs, write) {
         const d = Math.hypot(a.position.x - b.position.x, ay - b.position.y, a.position.z - b.position.z);
         if (d > rec.radius * 0.8 + 0.4) continue;
         rec.cd.set(a, ctx.time + 0.6);
-        const dmg = Math.min(90, rec.mass * sp * 0.025);
+        let dmg = Math.min(35, rec.mass * sp * 0.025);     // per piece cap; debris is rarely lethal
+        const w = a._debrisWin;                           // per victim: at most 40 damage per second from all debris
+        if (!w || ctx.time - w.t0 >= 1) a._debrisWin = { t0: ctx.time, sum: 0 };
+        const win = a._debrisWin;
+        dmg = Math.min(dmg, 40 - win.sum);
+        if (dmg <= 0) continue;
+        win.sum += dmg;
         _v.set(b.velocity.x, b.velocity.y, b.velocity.z).normalize();
         ctx.match.applyDamage(a, dmg, rec.attacker, { weapon: 'debris', dir: _v.clone(), noScore: !rec.attacker });
         a.velocity && (a.velocity.x += b.velocity.x * 0.15, a.velocity.z += b.velocity.z * 0.15);
