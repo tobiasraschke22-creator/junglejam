@@ -5,8 +5,9 @@
 import { defaultBindings, normalizeBindings } from '../input/bindings.js';
 import { PARAM, DEFAULTS, setBotVehicles, setAttachmentChoice } from '../settings.js';
 import { normalizeGfx, presetValues } from '../render/custom-quality.js';
-import { setLevels } from '../audio/levels.js';
+import { setLevels, setVoiceEnabled } from '../audio/levels.js';
 import { setBaseFov } from '../weapons/player-consts.js';
+import { setMouseInvertY } from '../input/mouse-prefs.js';
 
 const KEY = 'js-settings';
 const params = new URLSearchParams(location.search);
@@ -16,7 +17,7 @@ const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom'];
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
-  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, fov: 75, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {},
+  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, fov: 75, invertY: false, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {}, voice: true,
 };
 const listeners = new Set();
 /** Called after every change made in the options screen (main.js uses it to update a running game). */
@@ -45,6 +46,7 @@ const oneOf = (v, list, def) => (list.includes(v) ? v : def);
 function applyLiveOptions() {
   setLevels({ master: opts.volMaster, sfx: opts.volSfx, amb: opts.volAmb });
   setBaseFov(opts.fov);
+  setMouseInvertY(opts.invertY);
 }
 
 /** Fill `opts` from the saved settings and the URL. Saved values are skipped when `d` is in the URL (test runs), like before. */
@@ -60,12 +62,15 @@ export function loadOptions() {
   const num = (v, lo, hi, def) => (typeof v === 'number' && v >= lo && v <= hi ? v : def);   // old saves: defaults
   opts.volMaster = num(saved.volMaster, 0, 1, 1); opts.volSfx = num(saved.volSfx, 0, 1, 1); opts.volAmb = num(saved.volAmb, 0, 1, 1);
   opts.volMusic = num(saved.volMusic, 0, 1, 0.5);   // music: applied at game start (main.js), old saves: 0.5
-  opts.fov = num(saved.fov, 70, 100, 75);
+  opts.fov = num(saved.fov, 70, 110, 75);
+  opts.invertY = saved.invertY === true;   // old saves: off
   applyLiveOptions();
   opts.keys = normalizeBindings(saved.keys);   // keys always come from the saved settings
   const bv = params.has(PARAM.botVehicles) ? params.get(PARAM.botVehicles) !== '0' : saved.botVehicles;
   opts.botVehicles = typeof bv === 'boolean' ? bv : DEFAULTS.botVehicles;   // old saves: default
   setBotVehicles(opts.botVehicles);
+  opts.voice = typeof saved.voice === 'boolean' ? saved.voice : true;   // old saves: on
+  setVoiceEnabled(opts.voice);
   // weapon attachments: kept as saved (cleaned only when used, so locked / unknown entries never vanish); old saves: none
   opts.attachments = saved.attachments && typeof saved.attachments === 'object' && !Array.isArray(saved.attachments) ? saved.attachments : {};
   setAttachmentChoice(opts.attachments);
@@ -75,9 +80,10 @@ export function loadOptions() {
 export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
-    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, botVehicles: opts.botVehicles, attachments: opts.attachments,
+    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, invertY: opts.invertY, botVehicles: opts.botVehicles, attachments: opts.attachments, voice: opts.voice,
   });
   setBotVehicles(opts.botVehicles);
+  setVoiceEnabled(opts.voice);
   setAttachmentChoice(opts.attachments);
   applyLiveOptions();
 }

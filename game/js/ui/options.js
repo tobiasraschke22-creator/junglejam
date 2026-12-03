@@ -18,6 +18,8 @@ function buildGame(root) {
   const grid = el('div', 'opt-grid');
   grid.appendChild(segField('Wetter', [['random', 'Zufall'], ['clear', 'Sonne'], ['rain', 'Gewitter']], opts.weather, (v) => { opts.weather = v; commit(); }));
   grid.appendChild(segField('Tageszeit', [['day', 'Tag'], ['dusk', 'Abend'], ['night', 'Nacht']], opts.timeOfDay, (v) => { opts.timeOfDay = v; commit(); }));
+  grid.appendChild(segField('Sprachausgabe', [[true, 'An'], [false, 'Aus']], opts.voice, (v) => { opts.voice = v; commit(); }));
+  grid.appendChild(segField('Y-Achse umkehren', [[false, 'Aus'], [true, 'An']], opts.invertY, (v) => { opts.invertY = v; commit(); }));
   grid.appendChild(segField('Bots fahren Fahrzeuge', [[true, 'An'], [false, 'Aus']], opts.botVehicles, (v) => { opts.botVehicles = v; commit(); }));
   root.appendChild(grid);
   const f = el('label', 'field sens');
@@ -39,7 +41,7 @@ function buildGame(root) {
   root.appendChild(sliderField('Effekte', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volSfx, live('volSfx')));
   root.appendChild(sliderField('Atmosphäre', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volAmb, live('volAmb')));
   root.appendChild(sliderField('Musik', { min: 0, max: 1, step: 0.05, fmt: pct }, () => opts.volMusic, live('volMusic')));
-  root.appendChild(sliderField('Sichtfeld', { min: 70, max: 100, step: 1, fmt: (v) => v + '°' }, () => opts.fov, live('fov')));
+  root.appendChild(sliderField('Sichtfeld', { min: 70, max: 110, step: 1, fmt: (v) => v + '°' }, () => opts.fov, live('fov')));
   if (inGame) root.appendChild(el('p', 'opt-note warn', 'Wetter und Tageszeit gelten ab dem nächsten Spielstart. Die Empfindlichkeit wirkt sofort.'));
 }
 

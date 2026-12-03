@@ -213,7 +213,7 @@ export function createAudio(ctx, acOverride) {
     stats() {
       if (!mgr) return { peak: 0, active: 0, dropped: 0, stolen: 0, skipped: 0, state: engine ? engine.ac.state : 'none', cap: TOTAL_CAP, pooled: 0, made: 0, reused: 0, byCat: {} };
       const p = engine.pool;
-      return { peak: mgr.peak, active: mgr.count, dropped: mgr.dropped, stolen: mgr.stolen, skipped: mgr.skipped, state: engine.ac.state, cap: TOTAL_CAP, caps: CAPS, pooled: p.pooled, made: p.made, reused: p.reused, byCat: mgr.byCat };
+      return { peak: mgr.peak, active: mgr.count, dropped: mgr.dropped, stolen: mgr.stolen, skipped: mgr.skipped, state: engine.ac.state, cap: TOTAL_CAP, caps: CAPS, pooled: p.pooled, made: p.made, reused: p.reused, byCat: mgr.byCat, radio: radio ? radio.stats : null };
     },
     /** Test helper: render a sound offline and return {peak, rms, seconds}. */
     async _measure(name, seconds = 2, position = null) {

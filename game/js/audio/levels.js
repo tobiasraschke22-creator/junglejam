@@ -11,3 +11,8 @@ export function setLevels(patch) {
   subs.forEach((f) => { try { f(lv); } catch (e) { /* ignore */ } });
 }
 export const onLevels = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+
+// Sprachausgabe (Optionsschalter "voice", Standard an): Bot-Rufe hoerbar oder nicht.
+let voiceOn = true;
+export const voiceEnabled = () => voiceOn;
+export const setVoiceEnabled = (on) => { voiceOn = on !== false; };
