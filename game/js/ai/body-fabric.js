@@ -1,15 +1,7 @@
 // Uniform fabric for the instanced bot material (Mittel und höher, shader only, same meshes and instances):
 // per-bot brightness / tone variation (instance attribute aVar), woven cloth grain, wrinkle folds and more
-// restrained team accent colours. Detail fades out with distance (fwidth) so it never shimmers.
-export const FABRIC_VERT_DECL = 'attribute float aVar;\nvarying float vVar;\nvarying vec3 vObj;\n';
-
-/** Replacement for the accent mix in the vertex shader: team colour slightly desaturated and darker (less neon). */
-export const ACCENT_MIX = `#ifdef USE_COLOR
-vec3 accN = aAccent; float accL = dot(accN, vec3(0.299, 0.587, 0.114));
-accN = mix(vec3(accL), accN, 0.78) * 0.82;
-vColor.rgb = mix(vColor.rgb, accN, aMask);
-#endif
-vVar = aVar;`;
+// (the restrained team accent colour and per-bot tone / part variants are in body-vary.js). Detail fades out with distance (fwidth) so it never shimmers.
+export const FABRIC_VERT_DECL = 'varying vec3 vObj;\n';   // aVar / vVar are declared in body-vary.js
 
 const FRAG_BODY = /* glsl */`
 #include <color_fragment>

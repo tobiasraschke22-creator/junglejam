@@ -23,6 +23,7 @@ export function createBotRenderer(S, material) {
     accent.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aAccent', accent);
     geo.setAttribute('aVar', new THREE.InstancedBufferAttribute(new Float32Array(cap), 1));   // per-bot look variation 0..1 (body-fabric.js)
+    geo.setAttribute('aFx', new THREE.InstancedBufferAttribute(new Float32Array(cap), 1));    // hit flash 0..1 (body.flinch, body-vary.js)
     geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3));   // head yaw/pitch/roll (torso only; zeros elsewhere)
     const m = new THREE.InstancedMesh(geo, material, cap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -38,7 +39,7 @@ export function createBotRenderer(S, material) {
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere();
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
 
-  let curVar = 0;
+  let curVar = 0, curFx = 0;
   function put(key, matrix, rgb, look) {
     const m = meshes[key];
     if (counts[key] >= m.instanceMatrix.count) return;   // Kapazitaet nie ueberschreiten
@@ -47,6 +48,7 @@ export function createBotRenderer(S, material) {
     const a = m.geometry.attributes.aAccent.array;
     a[i * 3] = rgb[0]; a[i * 3 + 1] = rgb[1]; a[i * 3 + 2] = rgb[2];
     m.geometry.attributes.aVar.array[i] = curVar;
+    m.geometry.attributes.aFx.array[i] = curFx;
     if (look) { const l = m.geometry.attributes.aLook.array; l[i * 3] = look[0]; l[i * 3 + 1] = look[1]; l[i * 3 + 2] = look[2]; }
   }
 
@@ -70,6 +72,7 @@ export function createBotRenderer(S, material) {
         if (d2 > near2) { sph.center.set(bot.position.x, bot.position.y + 1, bot.position.z); sph.radius = 2.4; if (!frustum.intersectsSphere(sph)) continue; }
         const rgb = accentRGB[bot.team];
         curVar = (bi * 0.6180339 + 0.17) % 1;
+        curFx = body.dead ? 0 : Math.min(1, body.flinch * 1.25) ** 2;
         if (d2 <= det2) {
           body.root.updateMatrixWorld(true);
           put('pelvis', body.hips.matrixWorld, rgb);
@@ -93,7 +96,7 @@ export function createBotRenderer(S, material) {
       for (const [key] of TYPES) {
         const m = meshes[key], n = counts[key];
         m.count = n; m.visible = n > 0;
-        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; m.geometry.attributes.aVar.needsUpdate = true; if (key === 'torso') m.geometry.attributes.aLook.needsUpdate = true; }
+        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; m.geometry.attributes.aVar.needsUpdate = true; m.geometry.attributes.aFx.needsUpdate = true; if (key === 'torso') m.geometry.attributes.aLook.needsUpdate = true; }
       }
     },
   };

@@ -47,8 +47,8 @@ export function poseArms(b, dt, bot) {
   const sway = Math.sin(b.phase * 2) * 0.012 * mv;
   // keep the barrel along the body's facing despite the aim-stance twist of hips + spine
   const twist = b.spine.rotation.y + b.hips.rotation.y;
-  const rx = lerp(LOW.rx, HIGH.rx, a) + bot.pitch * 0.4 + b.recoil * 0.09 + rw2 * 0.4 + fs * 0.15 - b.sprintW * 0.1 * (1 - a);
-  wp.position.set(lerp(LOW.x, HIGH.x, a) - twist * 0.1, lerp(LOW.y, HIGH.y, a) - rw2 * 0.09 - fs * 0.04 + sway, lerp(LOW.z, HIGH.z, a) + b.recoil * 0.05 + rw2 * 0.03);
+  const rx = lerp(LOW.rx, HIGH.rx, a) + bot.pitch * 0.4 + b.recoil * 0.09 + rw2 * 0.4 + fs * 0.3 - b.sprintW * 0.1 * (1 - a);
+  wp.position.set(lerp(LOW.x, HIGH.x, a) - twist * 0.1, lerp(LOW.y, HIGH.y, a) - rw2 * 0.09 - fs * 0.07 + sway, lerp(LOW.z, HIGH.z, a) + b.recoil * 0.05 + rw2 * 0.03);
   wp.rotation.set(rx, -twist, -rw2 * 0.5 + sway * 2);
   wp.updateMatrix();
 

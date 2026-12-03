@@ -67,16 +67,16 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const lt = clamp((bot.leanOffset.x * rx + bot.leanOffset.z * rz) / 0.4, -1, 1);
   b.leanV += (lt - b.leanV) * Math.min(1, dt * 10);
   const l = b.leanV;
-  b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.03 - b.revW * 0.12, 0);
+  b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
   b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 + sinP * 0.04 * moving);
 
   const lean = b.lean += ((sp * 0.22 + c * 0.22) - b.lean) * Math.min(1, dt * 7);
   const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(
-    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.28 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
-    sinP * 0.07 * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.1,
-    -l * 0.3 + b.flinchSide * fs * 0.2 - side * 0.05,
+    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.42 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
+    sinP * 0.07 * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.2,
+    -l * 0.3 + b.flinchSide * fs * 0.32 - side * 0.05,
   );
 }
 
@@ -99,12 +99,12 @@ export function poseHead(b, dt, bot) {
   const k = Math.min(1, dt * 12);
   b.headYaw += (ty - b.headYaw) * k;
   b.headPitch += (clamp(tp, -0.6, 0.6) - b.headPitch) * k;
-  b.headRoll += ((-0.1 * b.aim + b.leanV * 0.18 + b.flinchSide * b.flinchS * 0.15) - b.headRoll) * k;
+  b.headRoll += ((-0.1 * b.aim + b.leanV * 0.18 + b.flinchSide * b.flinchS * 0.25) - b.headRoll) * k;
   b.look[0] = b.headYaw; b.look[1] = b.headPitch; b.look[2] = b.headRoll;
 }
 
 /** Hit reaction envelope: fast attack, slower recovery. */
 export function flinchStep(b, dt) {
-  b.flinch = Math.max(0, b.flinch - dt * 3.2);
+  b.flinch = Math.max(0, b.flinch - dt * 2.5);
   b.flinchS += (b.flinch - b.flinchS) * Math.min(1, dt * 24);
 }

@@ -1,0 +1,86 @@
+// Body part geometry of the bot soldier: rounded forms (ellipsoids, tapered tubes, capsules with few segments).
+// Per-bot variants (headgear, face cover, pack, skin, cloth tone) live in the SAME meshes and are switched in the
+// vertex shader through the vertex attribute aPart (body-vary.js) - no extra draw calls or instances.
+import * as THREE from 'three';
+import { part, box, cyl, cap, ell, tube, merge, PART as K } from './body-prim.js';
+
+// One neutral palette for both teams; accent parts (accent: true) take the team colour per instance.
+export const PAL = { camo: 0x727a5a, pants: 0x626a4b, vest: 0x3a414b, accent: 0xffffff, helmet: 0x4d5640, band: 0xffffff };
+const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, METAL2 = 0x3a3d41, SCOPE = 0x181a1c, HAIR = 0x2b2119, WRAP = 0x3c4136;
+
+export function buildTorso(p) {
+  const L = [];
+  L.push(part(tube(0.40, 0.33, 0.46, 0.23, 12), p.camo, { pos: [0, 0.25, 0], camo: true, kind: K.CLOTH }));         // chest, waist-narrowed
+  L.push(part(ell(0.47, 0.15, 0.25, 10, 5), p.camo, { pos: [0, 0.44, 0.005], camo: true, kind: K.CLOTH }));         // shoulder yoke
+  L.push(part(tube(0.45, 0.39, 0.30, 0.285, 12), p.vest, { pos: [0, 0.27, 0.005], kind: K.VEST }));                // plate carrier
+  L.push(part(box(0.28, 0.19, 0.045), METAL2, { pos: [0, 0.31, -0.155], kind: K.VEST }));                          // chest plate
+  L.push(part(tube(0.46, 0.46, 0.05, 0.30, 12), p.accent, { pos: [0, 0.41, 0.005], accent: true }));               // team band
+  for (const sx of [-1, 1]) {
+    L.push(part(ell(0.11, 0.07, 0.16, 6, 4), p.accent, { pos: [sx * 0.21, 0.5, 0], accent: true }));               // shoulder patch
+    L.push(part(box(0.09, 0.11, 0.05), METAL, { pos: [sx * 0.11, 0.14, -0.155], kind: K.VEST }));                  // mag pouches
+  }
+  L.push(part(box(0.09, 0.09, 0.05), METAL, { pos: [0, 0.14, -0.155], kind: K.VEST }));
+  L.push(part(ell(0.30, 0.34, 0.14, 8, 5), p.helmet, { pos: [0, 0.30, 0.2], camo: true, kind: K.PACK }));           // backpack
+  L.push(part(cyl(0.045, 0.17, 6), METAL, { pos: [0.1, 0.4, 0.2], kind: K.RADIO }));                                // radio ...
+  L.push(part(cyl(0.005, 0.34, 4), METAL, { pos: [0.11, 0.62, 0.21], kind: K.RADIO }));                            // ... + antenna
+  // head (turns about the neck via aLook)
+  L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
+  L.push(part(ell(0.185, 0.225, 0.215, 12, 10), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
+  L.push(part(ell(0.035, 0.045, 0.05, 5, 3), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
+  for (const sx of [-1, 1]) L.push(part(ell(0.03, 0.065, 0.045, 5, 3), SKIN, { pos: [sx * 0.093, 0.615, 0.0], head: true, kind: K.SKIN }));   // ears
+  L.push(part(ell(0.2, 0.05, 0.07, 8, 3), SCOPE, { pos: [0, 0.64, -0.075], head: true, kind: K.GLASSES }));         // glasses / goggles
+  L.push(part(ell(0.2, 0.115, 0.215, 10, 4), WRAP, { pos: [0, 0.565, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face
+  const hel = new THREE.SphereGeometry(0.128, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  L.push(part(hel, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true, head: true, kind: K.HELMET }));
+  L.push(part(cyl(0.131, 0.034, 12), p.band, { pos: [0, 0.642, 0.005], scale: [1, 1, 1.08], accent: true, head: true, kind: K.HELMET }));   // team helmet band
+  L.push(part(cyl(0.112, 0.08, 10), p.helmet, { pos: [0, 0.685, 0], camo: true, head: true, kind: K.BOONIE }));     // soft hat crown
+  L.push(part(cyl(0.2, 0.012, 12), p.helmet, { pos: [0, 0.655, 0], camo: true, head: true, kind: K.BOONIE }));      // soft hat brim
+  L.push(part(new THREE.SphereGeometry(0.104, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.55), HAIR, { pos: [0, 0.628, 0.006], scale: [1, 1, 1.05], head: true, kind: K.HAIR }));
+  return merge(L);
+}
+
+export function buildArm(p) {
+  const upper = [
+    part(cap(0.052, 0.17, 2, 10), p.camo, { pos: [0, -0.135, 0], camo: true, kind: K.CLOTH }),
+    part(cyl(0.058, 0.055, 8), p.accent, { pos: [0, -0.09, 0], accent: true }),                                       // armband
+  ];
+  const fore = [
+    part(cap(0.046, 0.17, 2, 10), p.camo, { pos: [0, -0.125, 0], camo: true, kind: K.CLOTH }),
+    part(ell(0.085, 0.1, 0.105, 8, 5), GLOVE, { pos: [0, -0.275, 0] }),                                               // gloved hand
+  ];
+  return { upper: merge(upper), fore: merge(fore) };
+}
+
+export function buildLeg(p) {
+  const thigh = merge([
+    part(cap(0.09, 0.30, 2, 10), p.pants, { pos: [0, -0.23, 0], camo: true, kind: K.CLOTH }),
+    part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket
+  ]);
+  const shin = merge([
+    part(cap(0.07, 0.26, 2, 10), p.pants, { pos: [0, -0.2, 0], camo: true, kind: K.CLOTH }),
+    part(cyl(0.078, 0.12, 10), BOOT, { pos: [0, -0.305, 0] }),                                                          // boot shaft
+    part(ell(0.125, 0.115, 0.3, 10, 6), BOOT, { pos: [0, -0.35, -0.05] }),                                              // boot, rounded toe
+    part(ell(0.1, 0.1, 0.07, 6, 3), METAL, { pos: [0, -0.02, -0.075], kind: K.VEST }),                                 // knee pad
+  ]);
+  return { thigh, shin };
+}
+
+export function buildPelvis(p) {
+  return merge([
+    part(tube(0.35, 0.34, 0.2, 0.22, 12), p.pants, { pos: [0, 0.03, 0], camo: true, kind: K.CLOTH }),
+    part(tube(0.37, 0.37, 0.05, 0.235, 12), METAL, { pos: [0, 0.14, 0] }),                                           // belt
+  ]);
+}
+
+/** Low-poly silhouette for distant bots (> 55 m, static standing pose, ~130 triangles). Same variation attributes as the near parts. */
+export function buildFar(p) {
+  return merge([
+    part(cyl(0.1, 0.9, 5), p.pants, { pos: [-0.1, 0.45, 0], kind: K.CLOTH }),
+    part(cyl(0.1, 0.9, 5), p.pants, { pos: [0.1, 0.45, 0], kind: K.CLOTH }),
+    part(tube(0.44, 0.38, 0.55, 0.28, 6), p.vest, { pos: [0, 1.22, 0], kind: K.VEST }),
+    part(box(0.45, 0.07, 0.3), p.accent, { pos: [0, 1.38, 0], accent: true }),
+    part(ell(0.2, 0.24, 0.22, 6, 3), SKIN, { pos: [0, 1.66, 0], kind: K.SKIN }),
+    part(new THREE.SphereGeometry(0.13, 6, 3, 0, Math.PI * 2, 0, Math.PI * 0.56), p.helmet, { pos: [0, 1.7, 0], kind: K.HELMET }),
+    part(box(0.07, 0.1, 0.95), METAL, { pos: [0.1, 1.2, -0.4] }),
+  ]);
+}

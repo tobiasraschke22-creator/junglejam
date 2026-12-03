@@ -8,21 +8,24 @@ export const F_FLUTTER = 2;  // leaf-like sideways wobble
 export const F_WIND = 4;     // smoke: drifts with the wind (this.wind), stretches along it and erodes (rich shader)
 
 const VERT = /* glsl */`
-attribute float aSize; attribute float aAlpha; attribute vec3 aColor; attribute float aSeed;
+attribute float aSize; attribute float aAlpha; attribute vec3 aColor; attribute float aSeed; attribute float aGap;
 uniform float uScale; uniform float uFogD;
-varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog;
+varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog; varying float vGap; varying vec2 vWu;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   float dist = max(-mv.z, 0.05);
   gl_PointSize = clamp(aSize * uScale / dist, 1.5, 420.0);
   gl_Position = projectionMatrix * mv;
-  vColor = aColor; vAlpha = aAlpha; vSeed = aSeed;
+  // soft edges without a depth buffer: fade near the camera (no hard clip) and towards the terrain (aGap = height above ground in radii)
+  float nf = clamp((dist - 0.3) / (aSize * 0.5 + 0.2), 0.0, 1.0);
+  vColor = aColor; vAlpha = aAlpha * nf * nf * (3.0 - 2.0 * nf); vSeed = aSeed; vGap = aGap;
+  vWu = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xy;
   vFog = 1.0 - exp(-uFogD * uFogD * dist * dist);
 }`;
 
 const FRAG = /* glsl */`
 uniform vec3 uFogColor; uniform float uAdd;
-varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog;
+varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog; varying float vGap; varying vec2 vWu;
 void main() {
   vec2 p = gl_PointCoord - 0.5;
   float d = length(p) * 2.0;
@@ -31,6 +34,7 @@ void main() {
   float a = smoothstep(1.0, 0.3, d * lump) * vAlpha;
   float n = 0.78 + 0.22 * sin(p.x * 11.0 + vSeed * 40.0) * sin(p.y * 11.0 + vSeed * 23.0);
   a *= mix(n, 1.0, uAdd);
+  a *= smoothstep(-0.1, 0.3, vGap + dot(vec2(p.x, -p.y) * 2.0, vWu));   // soft where the sprite meets the ground
   vec3 c = mix(vColor, uFogColor, vFog * (1.0 - uAdd));
   a *= 1.0 - vFog * uAdd * 0.85;
   gl_FragColor = vec4(c, a);
@@ -43,7 +47,7 @@ void main() {
 // fire gets a white-hot core and ragged flame tongues. Same sprite count, a little more ALU per fragment.
 const FRAG_RICH = /* glsl */`
 uniform vec3 uFogColor; uniform float uAdd; uniform vec3 uLd; uniform vec2 uWv;
-varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog;
+varying vec3 vColor; varying float vAlpha; varying float vSeed; varying float vFog; varying float vGap; varying vec2 vWu;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -75,6 +79,7 @@ void main() {
     a *= smoothstep(dis - 0.25, dis + 0.05, n * 0.9 + 0.1);
     c = mix(c, uFogColor, vFog);
   }
+  a *= smoothstep(-0.1, 0.3, vGap + dot(vec2(p.x, -p.y) * 2.0, vWu));   // soft where the sprite meets the ground
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -108,6 +113,7 @@ export class Particles {
     this.attrSize = mk(this.size, 1, 'aSize');
     this.attrAlpha = mk(this.alpha, 1, 'aAlpha');
     mk(this.seed, 1, 'aSeed');
+    this.gap = f(1); this.attrGap = mk(this.gap, 1, 'aGap');   // height above the terrain in sprite radii (soft ground contact)
     g.setDrawRange(0, 0);
     this.uniforms = {
       uScale: { value: 800 }, uFogD: { value: 0 }, uFogColor: { value: new THREE.Color(0x9fbfa8) }, uAdd: { value: additive ? 1 : 0 }, uLd: { value: new THREE.Vector3(0, 0, 0) }, uWv: { value: new THREE.Vector2(0, 0) },
@@ -147,7 +153,7 @@ export class Particles {
     this.c1[k] = c1[0]; this.c1[k + 1] = c1[1]; this.c1[k + 2] = c1[2];
     this.col[k] = c0[0]; this.col[k + 1] = c0[1]; this.col[k + 2] = c0[2];
     this.age[i] = 0; this.life[i] = life; this.s0[i] = s0; this.s1[i] = s1; this.a0[i] = a0;
-    this.size[i] = s0; this.alpha[i] = 0; this.seed[i] = Math.random();
+    this.size[i] = s0; this.alpha[i] = 0; this.seed[i] = Math.random(); this.gap[i] = 9;
     this.grav[i] = grav; this.drag[i] = drag; this.flags[i] = flags;
     this.attrSeedDirty = true;
   }
@@ -161,7 +167,7 @@ export class Particles {
       this.pos[d + j] = this.pos[s + j]; this.vel[d + j] = this.vel[s + j];
       this.col[d + j] = this.col[s + j]; this.c0[d + j] = this.c0[s + j]; this.c1[d + j] = this.c1[s + j];
     }
-    this.size[dst] = this.size[src]; this.alpha[dst] = this.alpha[src]; this.seed[dst] = this.seed[src];
+    this.gap[dst] = this.gap[src]; this.size[dst] = this.size[src]; this.alpha[dst] = this.alpha[src]; this.seed[dst] = this.seed[src];
     this.age[dst] = this.age[src]; this.life[dst] = this.life[src];
     this.s0[dst] = this.s0[src]; this.s1[dst] = this.s1[src]; this.a0[dst] = this.a0[src];
     this.grav[dst] = this.grav[src]; this.drag[dst] = this.drag[src]; this.flags[dst] = this.flags[src];
@@ -202,6 +208,7 @@ export class Particles {
           this.life[i] = Math.min(life, age + 0.35);
         }
         this.size[i] = this.s0[i] + (this.s1[i] - this.s0[i]) * Math.sqrt(u);
+        this.gap[i] = (P[k + 1] - heightAt(P[k], P[k + 2])) / Math.max(0.05, this.size[i] * 0.5);
         const fadeIn = Math.min(1, age * 14);
         this.alpha[i] = this.a0[i] * fadeIn * (1 - u) * (1 - u * u * 0.3);
         const c = i * 3;
@@ -220,6 +227,7 @@ export class Particles {
     this.attrCol.needsUpdate = true;
     this.attrSize.needsUpdate = true;
     this.attrAlpha.needsUpdate = true;
+    this.attrGap.needsUpdate = true;
     const sd = this.points.geometry.attributes.aSeed;
     sd.needsUpdate = true;
   }
