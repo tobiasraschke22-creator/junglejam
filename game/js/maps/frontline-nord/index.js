@@ -19,6 +19,7 @@ export const FRONTLINE_NORD = {
     vegDetail: addFrontlineDetail,                                      // E4: flowers, hedgerows, forest edge, orchards, cloth (veg-detail.js)
     vegetation: () => import('../../world/mountain-veg.js'),
     extras: () => import('./extras.js'),
+    terrainLod: { chunkHigh: 80, high: { levels: [{ f: 1, below: 55 }, { f: 2, below: 130 }, { f: 4 }] }, medium: { levels: [{ f: 1, below: 70 }, { f: 2, below: 150 }, { f: 4 }] } },   // terrain distance levels (world/terrain-lod.js)
     noDetail: true,                                                   // skip the Gebirge village / field decoration of mountain-veg
     vegTone: (x, z) => [0.78 + 0.12 * Math.sin(x * 0.03 + z * 0.02), 1.0 + 0.1 * Math.sin(z * 0.025), 0.62],   // fresh green instead of dry steppe
     treeDensity: (x, z) => forestMask(x, z) * 2.2 * (1 - mountainMask(x, z)), treeCell: 8,

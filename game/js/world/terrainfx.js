@@ -25,6 +25,7 @@ export function createTerrainFx(ctx, terrain) {
     const R = (e.radius ?? 3) * 1.2;
     for (const c of chunks) {
       if (maxX < c.x0 || minX > c.x0 + c.per || maxZ < c.z0 || minZ > c.z0 + c.per) continue;
+      c.base ||= new Float32Array(c.m * c.m); c.born ||= new Float32Array(c.m * c.m);
       const i0 = Math.max(0, Math.floor((minX - c.x0) / c.step) - 1), i1 = Math.min(c.m - 1, Math.ceil((maxX - c.x0) / c.step) + 1);
       const j0 = Math.max(0, Math.floor((minZ - c.z0) / c.step) - 1), j1 = Math.min(c.m - 1, Math.ceil((maxZ - c.z0) / c.step) + 1);
       for (let j = j0; j <= j1; j++) {

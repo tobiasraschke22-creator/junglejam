@@ -6,6 +6,7 @@ import { BASES, TEMPLE, WEST_RUINS, RIVER, FEATURES, riverDist, pathDist } from 
 import { buildGroundTextures } from './texgen.js';
 import { isHigh, isUltra } from './qtier.js';
 import { patchMaterial } from './terrain-shader.js';
+import { createTerrainLod, lodIndices } from './terrain-lod.js';
 
 /** Per-grid-point surface classification, shared with vegetation + grass. */
 export function classify(x, z, h, ny, rd, pd) {
@@ -59,12 +60,14 @@ export function buildTerrain(ctx) {
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
   const g = ctx.grid, half = g.half, n = g.n;
   const step = isHigh(q) ? 1 : 2; // 2 m mesh on phones (physics height differs by a few cm)
-  const CH = Math.max(1, Math.round(MAP.size / (q.key === 'low' ? 240 : 120))); // chunks per side (fewer draw calls): 240 m chunks on low, 120 m otherwise
+  const lodCfg = FEATURES.terrainLod && q.key !== 'low' && !/[?&]terrainlod=0\b/.test(location.search) ? FEATURES.terrainLod : null;   // map hook: distance levels (world/terrain-lod.js)
+  const chunkM = q.key === 'low' ? 240 : lodCfg && isHigh(q) ? lodCfg.chunkHigh : 120;
+  const CH = Math.max(1, Math.round(MAP.size / chunkM)); // chunks per side (fewer draw calls): 240 m chunks on low, 120 m otherwise (LOD map on Hoch: smaller)
   const per = MAP.size / CH; // metres per chunk
   const rich = q.key !== 'low';
 
   // ---- classification on the full 1 m grid (also feeds grass + vegetation)
-  const cls = new Array(n * n);
+  const splat = new Float32Array(n * n * 4), dirtG = new Float32Array(n * n);   // packed classification (no object per grid point)
   const mask = new Float32Array(n * n * 2);
   const pathGrid = new Float32Array(n * n);
   const normal = new THREE.Vector3();
@@ -75,7 +78,8 @@ export function buildTerrain(ctx) {
       const pd = pathDist(x, z);
       pathGrid[iz * n + ix] = pd;
       const c = classify(x, z, h, normal.y, riverDist(x, z), pd);
-      cls[iz * n + ix] = c;
+      const o = (iz * n + ix) * 4;
+      splat[o] = c.g; splat[o + 1] = c.s; splat[o + 2] = c.m; splat[o + 3] = c.r; dirtG[iz * n + ix] = c.d;
       const m = Math.max(0, c.g * (1 - c.d * 1.2)) * (h > MAP.waterLevel + 0.35 ? 1 : 0) * smoothstep(0.84, 0.93, normal.y);
       mask[(iz * n + ix) * 2] = h;
       mask[(iz * n + ix) * 2 + 1] = Math.min(1, m * 1.2 + (c.s * 0.25) * (1 - c.d));
@@ -93,7 +97,8 @@ export function buildTerrain(ctx) {
 
   const group = new THREE.Group();
   group.name = 'terrain';
-  const chunks = [];
+  const chunks = [], meshes = [];
+  let sharedIdx = null, chunkM1 = 0;
   for (let cz = 0; cz < CH; cz++) {
     for (let cx = 0; cx < CH; cx++) {
       const x0 = -half + cx * per, z0 = -half + cz * per;
@@ -112,22 +117,13 @@ export function buildTerrain(ctx) {
           const hd = g.data[Math.max(0, iz - 1) * n + ix], hu = g.data[Math.min(n - 1, iz + 1) * n + ix];
           normal.set(hl - hr, 2, hd - hu).normalize();
           nor[v * 3] = normal.x; nor[v * 3 + 1] = normal.y; nor[v * 3 + 2] = normal.z;
-          const c = cls[iz * n + ix];
-          spl[v * 4] = c.g; spl[v * 4 + 1] = c.s; spl[v * 4 + 2] = c.m; spl[v * 4 + 3] = c.r;
-          dirt[v] = c.d;
+          const o = (iz * n + ix) * 4;
+          spl[v * 4] = splat[o]; spl[v * 4 + 1] = splat[o + 1]; spl[v * 4 + 2] = splat[o + 2]; spl[v * 4 + 3] = splat[o + 3];
+          dirt[v] = dirtG[iz * n + ix];
           if (ao) ao[v] = concavity(g, n, ix, iz, hgt);
         }
       }
-      const idx = new (m * m > 65535 ? Uint32Array : Uint16Array)((m - 1) * (m - 1) * 6);
-      let t = 0;
-      for (let j = 0; j < m - 1; j++) {
-        for (let i = 0; i < m - 1; i++) {
-          const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
-          // alternate the diagonal to avoid directional artefacts; winding gives +Y normals
-          if ((i + j) % 2) { idx[t++] = a; idx[t++] = c; idx[t++] = b; idx[t++] = b; idx[t++] = c; idx[t++] = d; }
-          else { idx[t++] = a; idx[t++] = c; idx[t++] = d; idx[t++] = a; idx[t++] = d; idx[t++] = b; }
-        }
-      }
+      sharedIdx ||= new THREE.BufferAttribute(new (m * m > 65535 ? Uint32Array : Uint16Array)(lodIndices(m, 1)), 1);   // alternating diagonals, +Y winding; one buffer for all chunks
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -135,12 +131,12 @@ export function buildTerrain(ctx) {
       geo.setAttribute('aDirt', new THREE.BufferAttribute(dirt, 1));
       geo.setAttribute('aScorch', new THREE.BufferAttribute(scorch, 1));
       if (ao) geo.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
-      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      geo.setIndex(sharedIdx);
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
-      group.add(mesh);
-      chunks.push({ geo, x0, z0, m, step, per, pos, nor, scorch, base: new Float32Array(m * m), born: new Float32Array(m * m), active: new Set() });
+      group.add(mesh); meshes.push(mesh); chunkM1 = m;
+      chunks.push({ geo, x0, z0, m, step, per, pos, nor, scorch, base: null, born: null, active: new Set() });   // base / born: made on the first crater (terrainfx.js)
     }
   }
   ctx.scene.add(group);
@@ -150,5 +146,6 @@ export function buildTerrain(ctx) {
   dataTex.minFilter = dataTex.magFilter = THREE.NearestFilter;
   dataTex.needsUpdate = true;
 
-  return { group, material: mat, uniforms, cls, pathGrid, dataTex, mask, chunks, textures: T };
+  const lod = lodCfg ? createTerrainLod(ctx, chunks, meshes, chunkM1, isHigh(q) ? lodCfg.high : lodCfg.medium) : null;
+  return { group, material: mat, uniforms, lod, pathGrid, dataTex, mask, chunks, textures: T };
 }

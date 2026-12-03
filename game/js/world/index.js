@@ -99,6 +99,7 @@ export async function buildWorld(ctx) {
       if (grass) grass.uniforms.uCam.value.copy(ctx.camera.position);
       lightfx?.update();
       terrainFx.update(dt);
+      terrain.lod?.update(dt);
       plantFx.update(dt);
       treeFx.update(dt);
       waterFx.update(dt);
