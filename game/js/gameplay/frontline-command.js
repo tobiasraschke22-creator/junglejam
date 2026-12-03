@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { FRONTLINE } from './frontline-rules.js';
 import { SUPPORT_LABEL } from './frontline-support.js';
 import { botSupport } from './frontline-bot-support.js';
+import { attackShare } from '../ai/objective.js';
+import { createAssault } from './frontline-assault.js';
 
 const _fwd = new THREE.Vector3();
 
@@ -14,6 +16,7 @@ export function createCommand(fl) {
   const ctx = fl.match.ctx, R = FRONTLINE.command;
   const next = { A: 3, B: 3 };       // nächster Zeitpunkt (match.time) für Bot-Kommandanten-Entscheidungen
   let playerCd = 0;                  // match.time, ab dem der Spieler wieder Befehle geben darf
+  const assault = createAssault(fl);   // Bereitstellung + gleichzeitiger Angriff (frontline-assault.js)
   const orders = () => (ctx.ai && ctx.ai.S.orders) || null;
   const gui = () => (ctx.gameplay && ctx.gameplay.ui) || null;
 
@@ -87,25 +90,62 @@ export function createCommand(fl) {
     },
   };
 
-  /** Bot-Kommandant: jedem Trupp ohne gültigen Befehl einen Stützpunkt zuweisen (60 % Angriff, Rest Verteidigung). */
+  /** Bester Angriffspunkt: nah an den eigenen Trupps, wenig Gegner in 45 m, wenig Verteidiger-Zulauf (alle Angreifer ballen sich dort). */
+  function focusPost(team, open, all) {
+    const lead = all.filter((s) => s.leader);
+    if (!lead.length || !open.length) return null;
+    const cx = lead.reduce((a, s) => a + s.leader.position.x, 0) / lead.length, cz = lead.reduce((a, s) => a + s.leader.position.z, 0) / lead.length;
+    const foes = fl.match.actors.filter((a) => a.alive && a.team !== team);
+    let best = null, bs = Infinity;
+    for (const p of open) {
+      const n = foes.reduce((c, a) => c + (Math.hypot(a.position.x - p.x, a.position.z - p.z) < 45 ? 1 : 0), 0);
+      const sc = Math.hypot(p.x - cx, p.z - cz) + n * 14 - (p.owner ? 0 : 40);   // neutrale Punkte zuerst
+      if (sc < bs) { bs = sc; best = p; }
+    }
+    return best;
+  }
+
+  /** Bot-Kommandant: jedem Trupp ohne gültigen Befehl einen Stützpunkt zuweisen (60 % Angriff, Rest Verteidigung).
+   *  Angreifer gehen gemeinsam auf einen Punkt (focusPost); der Sprengziel-Trupp bekommt das Sprengziel (ai/objective-sab.js). */
   function botOrders(team, cmdr, O) {
     const owned = fl.posts.filter((p) => p.owner === team), open = fl.posts.filter((p) => p.owner !== team);
     const all = fl.squads.list[team];
-    const nAtk = !owned.length ? all.length : !open.length ? 0 : Math.max(1, Math.round(all.length * 0.6));
+    const nAtk = !owned.length ? all.length : !open.length ? 0 : Math.max(1, Math.round(all.length * attackShare(owned.length, fl.posts.length)));
     const load = new Map();
     const enemy = team === 'A' ? 'B' : 'A';
+    const sabO = ctx.ai && ctx.ai.S.objective && ctx.ai.S.objective.sab ? ctx.ai.S.objective.sab.squadOrder(team) : null;
+    const sabAtk = sabO && sabO.kind === 'attack';                            // Sprengziel-Angriff: alle Angreifer gehen auf diesen Punkt
+    const focus = sabAtk ? sabO.post : focusPost(team, open, all);
+    const atkSquads = all.filter((q) => q.leader && (q.index < nAtk || (sabAtk && sabO.key === q.key)));
+    const stage = focus && atkSquads.length > 1 ? assault.stageFor(team, focus, atkSquads) : null;   // null = angreifen
+    if (ctx.ai && ctx.ai.S.objective) ctx.ai.S.objective.sab.setStage(team, sabAtk ? stage : null);
     for (const s of all) {
       if (!s.leader) continue;
-      const atk = s.index < nAtk;
       const cur = O.squadOrder(s.key);
-      if (cur && cur.post && (cur.kind === 'attack') === (cur.post.owner !== team) && (cur.kind === 'attack') === atk) {
+      if (sabO && sabO.key === s.key && !(sabAtk && stage)) {                                    // Sprengziel: Angreifer legen, Verteidiger halten
+        if (!(cur && cur.post === sabO.post && cur.kind === sabO.kind)) O.issue(team, sabO.kind, cmdr, { time: R.orderTime, target: { x: sabO.x, z: sabO.z }, post: sabO.post, squad: s.key });
+        load.set(sabO.post, (load.get(sabO.post) || 0) + 1);
+        continue;
+      }
+      const atk = s.index < nAtk || (sabAtk && sabO.key === s.key);
+      if (atk && focus && stage && cur && cur.kind === 'cover' && !cur.post && Math.hypot(cur.target.x - stage.x, cur.target.z - stage.z) < 4) { load.set(focus, (load.get(focus) || 0) + 1); continue; }   // wartet an der Bereitstellung
+      if (atk && focus && stage) {
+        O.issue(team, 'cover', cmdr, { time: 14, target: stage, post: null, squad: s.key });
+        load.set(focus, (load.get(focus) || 0) + 1); continue;
+      }
+      if (cur && cur.post && (cur.kind === 'attack') === (cur.post.owner !== team) && (cur.kind === 'attack') === atk
+        && !(atk && focus && cur.post !== focus && fl.match.time - cur.t > 30)) {
         load.set(cur.post, (load.get(cur.post) || 0) + 1); continue;     // Befehl noch sinnvoll
       }
-      const pool = atk && open.length ? open : owned.length ? owned : open;
-      let best = null, bs = Infinity;
-      for (const p of pool) {
-        const sc = Math.hypot(p.x - s.leader.position.x, p.z - s.leader.position.z) + (load.get(p) || 0) * 30 + (!atk && (p.contested || p.count[enemy] > 0) ? -40 : 0);
-        if (sc < bs) { bs = sc; best = p; }
+      let best = null;
+      if (atk && focus) best = focus;
+      else {
+        const pool = atk && open.length ? open : owned.length ? owned : open;
+        let bs = Infinity;
+        for (const p of pool) {
+          const sc = Math.hypot(p.x - s.leader.position.x, p.z - s.leader.position.z) + (load.get(p) || 0) * 30 + (!atk && (p.contested || p.count[enemy] > 0) ? -40 : 0);
+          if (sc < bs) { bs = sc; best = p; }
+        }
       }
       if (!best) continue;
       load.set(best, (load.get(best) || 0) + 1);

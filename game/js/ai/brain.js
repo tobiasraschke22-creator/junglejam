@@ -186,8 +186,10 @@ function combat(bot, e, dt, S) {
   let mx = rx * bot.strafeDir * 0.9 + fx * approach, mz = rz * bot.strafeDir * 0.9 + fz * approach;
   const bn = S.hazards.barrelNear(bot, 4.5);                       // do not stand next to an explosive barrel in a fight
   if (bn) { const ax = bot.position.x - bn.cx, az = bot.position.z - bn.cz, al = Math.hypot(ax, az) || 1; mx += (ax / al) * 1.6; mz += (az / al) * 1.6; }
+  const sp = bot.sabTask && S.objective && S.objective.sab.push(bot);   // Frontlinie: Sprengziel-Bots rücken im Gefecht zum Ziel vor (ai/objective-sab.js)
+  if (sp) { mx = mx * 0.35 + sp.x; mz = mz * 0.35 + sp.z; }
   const ml = Math.hypot(mx, mz);
-  const settle = D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
+  const settle = !sp && D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
   if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? WALK : WALK * (0.5 + 0.5 * D.strafe));
   else if (!settle) bot.wantCrouch = bot.combatCrouch;
 }

@@ -33,6 +33,7 @@ export function elevatedY(S, x, y, z) {
 export function pickGoal(bot, S) {
   const D = bot.diff, now = S.time;
   const px = bot.position.x, pz = bot.position.z;
+  if (bot.sabTask && S.objective && S.objective.pickGoal(bot)) return;   // Frontlinie: Sprengziel-Auftrag vor Befehlen / Erinnerung (objective-sab.js)
   const od = S.orders && S.orders.goalFor(bot);                 // player's team command (keys 5-7), see orders.js
   if (od) { setGoal(bot, od.x, od.z, od.mode, S, od.y); return; }
   const mg = S.memory && memoryGoal(bot, S);                    // own recall (seen / heard) or remembered hot spot, see goals-free.js

@@ -63,6 +63,9 @@ export const FRONTLINE = {
     pointsDetonate: 40,   // Punkte für den Angreifer bei Sprengung
     pointsDefuse: 20,     // Punkte für den Verteidiger bei Entschärfung
     pauseAfter: 60,       // Sekunden Pause, bevor das nächste Sabotageziel erscheint
+    farAfter: 55,         // nach so vielen Sekunden ohne Angreifer naeher als farDist (m) wird das Ziel verlegt
+    farDist: 110,
+    relocateAfter: 160,   // Sekunden, nach denen ein nicht gelegtes Ziel an anderer Stelle neu erscheint (Angreifer kommen nicht durch)
   },
 
   // ---- Transportziel (optional, später) --------------------------------------------------------

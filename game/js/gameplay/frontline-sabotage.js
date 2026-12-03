@@ -16,7 +16,7 @@ const other = (t) => (t === 'A' ? 'B' : 'A');
 export function createSabotage(fl) {
   const ctx = fl.match.ctx, ph = ctx.physics, ev = ctx.events;
   const play = (n, pos) => ctx.audio?.play?.(n, pos);
-  let view = null, beep = 0, clock = 0;
+  let view = null, beep = 0, clock = 0, lastPost = null;
   const S = {
     wait: R.startDelay, active: false, armed: false, post: null, x: 0, y: 0, z: 0,
     attacker: null, defender: null, plant: 0, fuse: 0, defuse: 0, defusing: false, planting: false, planter: null,
@@ -29,10 +29,29 @@ export function createSabotage(fl) {
   /** Spieler müssen die Benutzen-Taste halten, Bots zählen allein durchs Dastehen. */
   const acting = (a) => (a === ctx.player ? !!ctx.input?.state.useHeld : a.netUse ?? true);   // netUse: Taste eines Netz-Gastes (net/sync/frontline-orders.js)
 
+  /** Ziel waehlen, das die Angreifer erreichen koennen: kleinster mittlerer Abstand der 8 naechsten Angreifer, Verteidiger in 40 m kosten Meter. */
+  function pickPost(posts) {
+    let best = null, bs = Infinity;
+    for (const p of posts) {
+      const atk = other(p.owner), ds = [];
+      let defN = 0;
+      for (const a of fl.match.actors) {
+        if (!a.alive) continue;
+        const d = Math.hypot(a.position.x - p.x, a.position.z - p.z);
+        if (a.team === atk) ds.push(d); else if (d < 40) defN++;
+      }
+      ds.sort((x, y) => x - y);
+      const top = ds.slice(0, 8);
+      const sc = (top.length ? top.reduce((s, v) => s + v, 0) / top.length : 999) + defN * 12 + Math.random() * 15 + (p === lastPost ? 80 : 0);   // zuletzt verwaistes Ziel nicht gleich wieder
+      if (sc < bs) { bs = sc; best = p; }
+    }
+    return best;
+  }
+
   function create() {
     const posts = fl.posts.filter((p) => p.owner);
     if (!posts.length) return false;
-    const post = posts[Math.floor(Math.random() * posts.length)];
+    const post = pickPost(posts);
     let spot = null;
     for (let i = 0; i < 14 && !spot; i++) {
       const a = Math.random() * Math.PI * 2, r = R.siteRing * (0.7 + Math.random() * 0.5);
@@ -40,6 +59,7 @@ export function createSabotage(fl) {
       if (y > -0.8 && !ph.overlapSphere(x, y + 0.5, z, 0.6).length) spot = { x, y, z };
     }
     spot = spot || { x: post.x + R.siteRing, y: ph.heightAt(post.x + R.siteRing, post.z), z: post.z };
+    S.age = 0;
     Object.assign(S, { active: true, armed: false, post, plant: 0, fuse: 0, defuse: 0, defusing: false, planting: false, planter: null, ...spot });
     S.defender = post.owner; S.attacker = other(post.owner);
     view = createSabView(ctx.scene, S.x, S.y, S.z);
@@ -75,13 +95,18 @@ export function createSabotage(fl) {
       if (!o) { view?.dispose(); view = null; S.active = false; S.wait = 5; return; }
       if (o !== S.defender) { S.defender = o; S.attacker = other(o); S.plant = 0; }
     }
-    let att = 0, def = 0, lead = null, defActing = false;
+    let att = 0, def = 0, lead = null, defActing = false, minAtk = Infinity;
     for (const a of fl.match.actors) {
+      if (a.alive && a.team === S.attacker) minAtk = Math.min(minAtk, Math.hypot(a.position.x - S.x, a.position.z - S.z));
       if (!near(a)) continue;
       if (a.team === S.attacker) { att++; if (acting(a)) { lead = a; } }
       else { def++; if (acting(a)) defActing = true; }
     }
     S.near.att = att; S.near.def = def;
+    // Ziel unerreichbar (zu weit weg oder kein Angreifer kommt durch): neues Ziel an anderer Stelle, das Angreifer erreichen koennen
+    if (!S.armed && ((S.age += dt) > R.relocateAfter || (S.age > R.farAfter && minAtk > R.farDist))) {
+      lastPost = S.post; view?.dispose(); view = null; S.active = false; S.wait = 2; return;
+    }
     if (!S.armed) {
       S.planting = !!lead;
       if (lead) { S.planter = lead; S.plant = Math.min(1, S.plant + dt / R.armTime); }
