@@ -90,6 +90,7 @@ Jede Einzeldatei steht in `game/ARCHITECTURE.md` (Schnittstellen, Dateibesitz). 
 - 2026-11-24: Entwickler-Konsole (^, pups, Spawnmenü F2), Feldmörser Pionier (Taktikkarte, Verfolgerkamera), Sitzplatz-Tausch (F5–F8, N), Grafik-Fixes Direct3D (Pflanzenfarben, offen bis Test auf echter GPU); Windows 1.0.13.
 - 2026-11-28: Android-Version für Tablet mit Tastatur und Maus (android/, Workflow android.yml, Release android-latest, JungleStrike-1.0.13.apk); nur im CI gebaut, auf echtem Gerät noch ungetestet.
 - 2026-12-02: 3 neue Häuserkampf-Karten Altstadt (urban-altstadt), Industriestadt (urban-industrie), Neonviertel (urban-neon), je 160 m, begehbare Häuser, eigenes Ereignis; Bot-Puffer-Fix (72); Windows + Android 1.0.15.
+- 2026-12-03: Tester-Schleife (Ziel ≥ 85 %): R1 72 %, R2 77 %, R3 79 % (1.0.17). Runde 4 gebaut und gepusht: HUD-Stapel, Mittel/Schwer getrennt + Trümmerdeckel, Bot-Stimmen, Kosmetik (Tarnungen/Titel/Rahmen), Gefangennahme als Teammodus, weiche Kanten ab Mittel. Frontlinie-Sprengziel nur WIP (Berlin gelegt, nord/gebirge noch nicht). **Pause auf Wunsch des Auftraggebers.** Beim Weitermachen: Sprengziel nord/gebirge fertig, capsync-test prüfen (Gast sieht Gefangenen lebendig), Prüfer, Version 1.0.18 bauen, Links an Auftraggeber, Tester Runde 4 (Bericht r3 im Scratchpad tester/r3).
 - Ziel-Link: Artifact Version 8, https://claude.ai/artifact/3abxaDBXfc4TNwSyTrr2AH. Repo: tobiasraschke22-creator/junglejam, Zweig main, Windows-Release desktop-latest.
 
 ## 6. Sicherheits-Stände
