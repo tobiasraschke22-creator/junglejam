@@ -11,6 +11,7 @@ import { computeSniperSpots } from './tactics.js';
 import { createRagdolls } from './ragdoll.js';
 import { createHazards } from './hazards.js';
 import { createObjective } from './objective.js';
+import { createCaptureBots } from './capture-bot.js';
 import { createBotRenderer } from './instancing.js';
 import { createBotLights } from './botlights.js';
 import { createNavQueue } from './nav-queue.js';
@@ -112,6 +113,7 @@ export function createAI(ctx) {
   S.hazards = createHazards(S);
   S.botRender = createBotRenderer(S, material);
   S.objective = ctx.match.conquest || ctx.match.frontline ? createObjective(S) : null;
+  S.capBots = ctx.settings.mode === 'capture' ? createCaptureBots(S) : null;   // Gefangennahme: bots carry prisoners (ai/capture-bot.js)
   if (memoryEnabled()) S.memory = createMemory(S);   // Ausbaustufe 9: memory grid + recall + free goals (off with ?aimem=0)
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
   S.unstick = createUnstick(S);               // 20 s Stillstand ohne Absicht -> nächster freier Nav-Punkt (unstick.js)

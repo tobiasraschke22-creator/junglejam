@@ -1,14 +1,17 @@
-// Mode "Gefangennahme" (m=capture): a downed enemy bot is picked up by the player (use key), carried to the own base
-// and counts as one capture point. Player only: bots carry nothing. Kills give no points in this mode (core/match.js).
+// Mode "Gefangennahme" (m=capture): a downed enemy bot is picked up (player: use key, bots: capture-bots.js + ai/capture-bot.js),
+// carried to the own base and counts as one capture point for that team. Kills give no points in this mode (core/match.js).
+// The player carries only enemy bots and is never carried by bots. Network guests only display (net/sync/capture-sync.js).
 import * as THREE from 'three';
 import { BASES } from '../world/layout.js';
 import { codeLabel } from '../input/bindings.js';
+import { createCaptureBots, placeBody } from './capture-bots.js';
 
 export const CAPTURE = { limit: 5, hold: 14, pickup: 2.4, deliverR: 9, carrySpeed: 0.72 };
 const _f = new THREE.Vector3();
 
 export function createCapture(ctx, ui, play) {
   const C = { prisoner: null, captures: 0 };
+  C.bots = createCaptureBots(ctx, ui, CAPTURE);              // bot carriers of both teams
   const m = ctx.match;
   const rev = () => ctx.classes && ctx.classes.revive;
   const useLabel = () => {
@@ -16,21 +19,15 @@ export function createCapture(ctx, ui, play) {
     return codeLabel(ctx.input.state.realism ? k.use : (k.use2 || k.use) || 'KeyE');
   };
 
-  // Enemy bots stay down long enough to be picked up (the revive system keeps them in `downed`).
+  // Fallen bots of both teams stay down long enough to be picked up (the revive system keeps them in `downed`).
   ctx.events.on('kill', ({ victim, weapon }) => {
-    const p = ctx.player;
-    if (!p || !victim || victim.isPlayer || victim.team === p.team || weapon === 'fall' || weapon === 'collapse') return;
+    if (!ctx.player || !victim || victim.isPlayer || weapon === 'fall' || weapon === 'collapse') return;
     victim.respawnTimer = Math.max(victim.respawnTimer, CAPTURE.hold);
     const d = rev() && rev().downed.get(victim);
     if (d) d.t = Math.max(d.t, CAPTURE.hold);
   });
 
-  const root = (b) => b.body && b.body.root;
-  function place(b, x, y, z, yaw) {
-    b.position.set(x, y, z);
-    const r = root(b);
-    if (r) { r.position.set(x, y, z); r.rotation.y = yaw; }
-  }
+  const place = placeBody;
 
   C.pickUp = (bot) => {
     if (C.prisoner || !bot || bot.alive) return false;
@@ -67,6 +64,7 @@ export function createCapture(ctx, ui, play) {
   C.update = (dt) => {
     const p = ctx.player, st = ctx.input.state;
     if (!p) return;
+    C.bots.update();
     if (C.prisoner) {
       const b = C.prisoner;
       if (!p.alive) return C.drop('GEFANGENER VERLOREN');

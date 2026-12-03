@@ -36,6 +36,8 @@ export function think(bot, dt, S) {
     // shooting an explosive barrel next to enemies
   } else if (bot.rpgT > 0) {
     rpgStep(bot, S, dt);                                          // raising / aiming the launcher
+  } else if (bot.carrying && S.capBots && S.capBots.carry(bot, dt)) {
+    // Gefangennahme: carrying a prisoner to the own base (ai/capture-bot.js)
   } else if (e && bot.cs > 0 && now < bot.huntUntil + 2) {
     coverStep(bot, e, seen, dt, S);
     if (bot.cs === 3) peekTarget = e;
@@ -43,6 +45,8 @@ export function think(bot, dt, S) {
     retreat(bot, e, seen, dt, S);
   } else if (!seen && S.ctx.classes && S.ctx.classes.botStep(bot, dt, S)) {
     // class duty: medic walking to / reviving a downed team mate
+  } else if (!seen && S.capBots && S.capBots.step(bot, dt)) {
+    // Gefangennahme: fetching a fallen enemy, escorting or hunting a carrier (ai/capture-bot.js)
   } else if (seen) {
     combat(bot, e, dt, S);
   } else if (e && now < bot.huntUntil) {

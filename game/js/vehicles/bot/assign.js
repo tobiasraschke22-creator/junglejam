@@ -26,7 +26,7 @@ function passHolder(v) {
 
 /** Is this bot free for vehicle duty right now? */
 function free(bot, S, now) {
-  if (!bot.alive || bot.vehicle || bot.vehTask || bot.role === 'sniper' || bot.vehCd > now) return false;
+  if (!bot.alive || bot.vehicle || bot.vehTask || bot.role === 'sniper' || bot.carrying || bot.vehCd > now) return false;
   if (bot.target && now - bot.targetSeenT < 3) return false;
   if (bot.throwT >= 0 || bot.rpgT > 0 || bot.cs > 0 || bot.barrelC || now - bot.lastHitT < 3 || bot.dodgeT > 0) return false;
   if (!bot.goalActive || SKIP_MODES.has(bot.goalMode)) return false;
