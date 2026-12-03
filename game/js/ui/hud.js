@@ -7,6 +7,7 @@ import { createConquestHud } from './hud-conquest.js';
 import { createFrontlineHud } from './hud-frontline.js';
 import { createCmdMap } from './cmd-map.js';
 import { createMortarMap } from './mortar-map.js';
+import { createHudQueue } from './hud-queue.js';
 
 const HTML = `
 <div class="h-vig"></div>
@@ -62,6 +63,7 @@ function hintKeys(ctx, use) {
 }
 
 export function createHUD(ctx) {
+  const queue = createHudQueue();
   const useKey = () => useKeyLabel(ctx);
   const root = document.getElementById('hud');
   root.innerHTML = HTML;
@@ -226,11 +228,13 @@ export function createHUD(ctx) {
 
     fx.update(dt);
     map.update(dt);
+    queue.update(dt);
   }
 
   return {
     show() { root.classList.remove('hidden'); },
     hide() { root.classList.add('hidden'); },
     update,
+    queue,
   };
 }

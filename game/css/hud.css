@@ -269,3 +269,14 @@ body.veh-on .seat-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + 206px)
   #cls-death .cd-note { display: none; }
   body > div[style*="top: 9%"] { top: 58px !important; font-size: 12px !important; padding: 3px 10px !important; max-width: 56vw; white-space: normal !important; text-align: center; }
 }
+
+/* HUD-Ordnung: Funk-Textzeile unter Minikarte (128 px) + Klassen-Chip; Chip schmal bei Fensterbreite <= 900 px (deckt den Punktestand nicht) */
+#radio-feed { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 146px); display: flex; flex-direction: column; gap: 3px; z-index: 6; pointer-events: none; max-width: min(300px, 34vw); }
+#radio-feed .feed-row { overflow: hidden; }
+@media (max-width: 900px) {
+  body #cls-chip { left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 142px); transform: none; padding: 2px 6px 2px 4px; gap: 5px; border-radius: 8px; max-width: 150px; }
+  body #cls-chip svg { width: 14px; height: 14px; }
+  body #cls-chip .cc-n { font-size: 9px; letter-spacing: 1px; }
+  body #cls-chip .cc-a { display: none; }
+  #radio-feed { top: calc(env(safe-area-inset-top, 0px) + 176px); }
+}
