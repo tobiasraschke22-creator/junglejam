@@ -2,11 +2,12 @@
 // the chosen class loadout (field `loadout` { classId: [primary, secondary] }) and the chosen gadget per class (field `gadgets` { classId: gadgetId }).
 // Own tiny read/merge/write: every other field of the save stays untouched.
 // Old saves have only `kills` (xp = kills x 100, so the old level is kept) or no field (saves that already had attachments start like level 5).
-import { LEVEL_RANK, rankOf, levelOfRank, rankXp } from './career/ranks.js';
+import { LEVEL_RANK, rankOf, levelOfRank, rankXp, migrateXp } from './career/ranks.js';
 
 const KEY = 'js-settings';
 const LEGACY_KILLS = [0, 5, 15, 30, 50, 80, 120, 170];   // old level thresholds (kills)
 const XP_PER_LEGACY_KILL = 100;
+const XP_CURVE = 2;   // version of the experience curve stored in progress.v (2 = career/ranks.js since the smoothing)
 export const MAX_LEVEL = LEVEL_RANK.length;
 
 const read = () => {
@@ -28,6 +29,10 @@ function load() {
   let xp = p && Number.isFinite(p.xp) && p.xp >= 0 ? Math.floor(p.xp) : kills * XP_PER_LEGACY_KILL;
   if (!p && s.attachments && Object.keys(s.attachments).length) { kills = LEGACY_KILLS[4]; xp = kills * XP_PER_LEGACY_KILL; }   // old save with attachments
   cache = { kills, xp, loadout: isObj(s.loadout) ? s.loadout : {}, gadgets: isObj(s.gadgets) ? s.gadgets : {} };
+  if (!p || p.v !== XP_CURVE) {   // curve v1 -> v2 (career/ranks.js): same rank and share inside it, so the unlock level stays
+    cache.xp = migrateXp(xp); dirty = true;
+    if (!timer) timer = setTimeout(flush, 1000);
+  }
   return cache;
 }
 
@@ -36,7 +41,7 @@ export function flush() {
   clearTimeout(timer); timer = 0;
   if (!dirty || !cache) return;
   dirty = false;
-  write({ progress: { kills: cache.kills, xp: cache.xp } });
+  write({ progress: { kills: cache.kills, xp: cache.xp, v: XP_CURVE } });
 }
 if (typeof addEventListener === 'function') { addEventListener('pagehide', flush); addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); }
 

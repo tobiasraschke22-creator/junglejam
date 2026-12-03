@@ -2,7 +2,7 @@
 import { career, saveCareer } from './store.js';
 import { MAX_RANK } from './ranks.js';
 
-export const BADGE_XP = 250;
+export const BADGE_XP = 150;
 // stat = key of career().totals ('rank' = current rank); n = value needed; glyph = icon shape (icons.js); tier = colour 0..3
 export const BADGES = [
   { id: 'first', name: 'Erstes Blut', stat: 'kills', n: 1, glyph: 'target', tier: 0 },
