@@ -4,7 +4,7 @@
 // frontline-sabotage.js (Sprengziel), frontline-squads/-command/-support/-bot-support.js (Befehlskette, E5). `flags` = `posts` (gleiche Form wie conquest.flags: Welt-Fahnen, Minikarte, Bot-Ziele).
 // Abschüsse zählen über match.score (killPoints); Zeit und Punktelimit setzt match.js aus den Regeln.
 import { FRONTLINE, squadLayout } from './frontline-rules.js';
-import { FLAGS } from '../world/layout.js';
+import { FLAGS, FRONTLINE_DATA } from '../world/layout.js';
 import { updatePost } from './frontline-capture.js';
 import { createForward } from './frontline-spawn.js';
 import { createSabotage } from './frontline-sabotage.js';
@@ -25,8 +25,8 @@ export class Frontline {
     this.match = match;
     this.rules = FRONTLINE;
     const ph = match.ctx.physics;
-    // Stützpunkte = die Flaggen-Orte der aktiven Karte (Karte „Frontlinie Nord" liefert später eigene)
-    this.posts = pickEven(FLAGS, FRONTLINE.posts.count).map((f) => ({
+    // Stützpunkte: Kartendaten (maps/<id>/frontline.js, mit Vorposten-Standort) oder die gleichmäßig verteilten Flaggen der Karte
+    this.posts = (FRONTLINE_DATA ? FRONTLINE_DATA.posts : pickEven(FLAGS, FRONTLINE.posts.count)).map((f) => ({
       ...f, y: ph.heightAt(f.x, f.z), owner: null, progress: 0, contested: false, count: { A: 0, B: 0 }, held: 0,
     }));
     this.flags = this.posts;

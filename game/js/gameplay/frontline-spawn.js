@@ -14,7 +14,10 @@ export function createForward(fl) {
   // Standort je Stützpunkt: flachster Platz auf 8 Richtungen, nicht im Wasser
   for (const post of fl.posts) {
     let best = null, bs = Infinity;
-    for (let i = 0; i < 8; i++) {
+    if (post.outpost) {                                  // Kartendaten: fester, geprüfter Standort
+      const o = post.outpost;
+      best = { x: o.x, z: o.z, y: ph.heightAt(o.x, o.z), rot: o.rot || 0 };
+    } else for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.4, x = post.x + Math.cos(a) * OFFSET, z = post.z + Math.sin(a) * OFFSET;
       const y = ph.heightAt(x, z);
       const s = (y < -0.6 ? 100 : 0) + Math.abs(y - post.y) + Math.abs(ph.heightAt(x + 1.5, z) - y) + Math.abs(ph.heightAt(x, z + 1.5) - y);

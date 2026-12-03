@@ -1,4 +1,5 @@
 // Start menu: segmented buttons synced to the (hidden) selects that main.js reads, plus jungle backdrop.
+import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP } from '../maps/frontline-maps.js';
 function syncSeg(seg) {
   const sel = document.getElementById(seg.dataset.for);
   if (!sel) return;
@@ -10,24 +11,27 @@ function syncTeamSizes(modeChanged) {
   const mode = document.getElementById('opt-mode'), size = document.getElementById('opt-teamsize');
   if (!mode || !size) return;
   const fl = mode.value === 'frontlinie', n = parseInt(size.value, 10);
+  const map = document.getElementById('opt-map'), cap = (fl && map && FRONTLINE_MAPS[map.value] || {}).maxTeam || 32;   // Berlin: höchstens 16
   if (fl && !(n >= 8 && n <= 32)) size.value = '16';                 // Standard der Frontlinie
+  else if (fl && n > cap) size.value = String(cap);                  // kleinere Karte: größte erlaubte Stufe
   else if (!fl && n > 8) size.value = '5';                           // zurück zum normalen Standard
   const seg = document.querySelector('.seg[data-for="opt-teamsize"]');
-  for (const b of seg.children) b.hidden = (b.dataset.cls === 'fl' && !fl) || (b.dataset.cls === 'std' && fl);
+  for (const b of seg.children) b.hidden = (b.dataset.cls === 'fl' && (!fl || parseInt(b.dataset.v, 10) > cap)) || (b.dataset.cls === 'std' && fl);
   syncSeg(seg);
 }
 
-// Kartenliste: Frontlinie zeigt nur frontline-nord, alle anderen Modi blenden sie aus
-const FL_MAP = 'frontline-nord';
+// Kartenliste: Frontlinie zeigt nur die Karten aus maps/frontline-maps.js (Nord, Gebirge, Berlin), alle anderen Modi alle außer frontline-nord
+const FL_MAP = FRONTLINE_DEFAULT_MAP;
 let lastMap = 'jungle';   // zuletzt gewählte normale Karte (für den Rückweg aus Frontlinie)
-function syncMaps(modeChanged) {
+function syncMaps() {
   const mode = document.getElementById('opt-mode'), map = document.getElementById('opt-map');
   if (!mode || !map) return;
   const fl = mode.value === 'frontlinie';
   if (map.value !== FL_MAP) lastMap = map.value;
-  if (fl) { if (modeChanged) map.value = FL_MAP; }
+  if (fl) { if (!FRONTLINE_MAPS[map.value]) map.value = FRONTLINE_MAPS[lastMap] ? lastMap : FL_MAP; }
   else if (map.value === FL_MAP) map.value = lastMap;
-  for (const o of map.options) o.hidden = o.disabled = fl ? o.value !== FL_MAP : o.value === FL_MAP;
+  for (const o of map.options) o.hidden = o.disabled = fl ? !FRONTLINE_MAPS[o.value] : o.value === FL_MAP;
+  syncTeamSizes();
 }
 
 function paintBackdrop(cv) {
@@ -75,10 +79,10 @@ function init() {
   }
   syncTeamSizes();
   const modeSel = document.getElementById('opt-mode');
-  if (modeSel) modeSel.addEventListener('change', () => syncMaps(true));
+  if (modeSel) modeSel.addEventListener('change', () => syncMaps());
   const mapSel = document.getElementById('opt-map');
-  if (mapSel) mapSel.addEventListener('change', () => { if (mapSel.value !== FL_MAP) lastMap = mapSel.value; });
-  syncMaps(!!modeSel && modeSel.value === 'frontlinie');
+  if (mapSel) mapSel.addEventListener('change', () => { if (mapSel.value !== FL_MAP) lastMap = mapSel.value; syncTeamSizes(); });
+  syncMaps();
   const cv = document.getElementById('menu-bg');
   if (cv) { paintBackdrop(cv); let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => paintBackdrop(cv), 150); }); }
 }

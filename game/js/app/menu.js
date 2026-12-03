@@ -4,6 +4,7 @@
 import { opts } from '../ui/options-store.js';
 import { STORAGE_KEY, PARAM, DEFAULTS, params, TEST } from '../settings.js';
 import { frontlineTeamSize } from '../gameplay/frontline-rules.js';
+import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP } from '../maps/frontline-maps.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +12,7 @@ export function readSettings() {
   const mode = $('opt-mode').value, size = parseInt($('opt-teamsize').value, 10);
   return {
     difficulty: $('opt-difficulty').value,
-    teamSize: mode === 'frontlinie' ? frontlineTeamSize(size) : size,   // Frontlinie: 8 bis 32, sonst 16
+    teamSize: mode === 'frontlinie' ? frontlineTeamSize(size, $('opt-map').value) : size,   // Frontlinie: 8 bis 32, sonst 16
     quality: opts.quality,
     gfx: { ...opts.gfx },
     sensitivity: opts.sensitivity,
@@ -37,9 +38,9 @@ export function applyParamsToMenu() {
       if (!params.has(PARAM.realism)) $('opt-realism').value = saved.realism || DEFAULTS.realism;
     }
   } catch (e) { /* storage unavailable */ }
-  // Frontlinie gibt es nur auf frontline-nord (und umgekehrt): Auswahl korrigieren, Speicher bleibt unberührt
+  // Frontlinie gibt es nur auf den Karten der Liste (maps/frontline-maps.js) und frontline-nord nur dort: Auswahl korrigieren, Speicher bleibt unberührt
   const fl = $('opt-mode').value === 'frontlinie', mapSel = $('opt-map');
-  if (fl && mapSel.value !== 'frontline-nord') mapSel.value = 'frontline-nord';
+  if (fl && !FRONTLINE_MAPS[mapSel.value]) mapSel.value = FRONTLINE_DEFAULT_MAP;
   else if (!fl && mapSel.value === 'frontline-nord') mapSel.value = DEFAULTS.map;
 }
 
