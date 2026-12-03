@@ -6,6 +6,7 @@ import { BADGES, badgeValue, hasBadge, BADGE_XP } from './badges.js';
 import { RANKS, rankInfo } from './ranks.js';
 import { rankBadge, medalIcon } from './icons.js';
 import { el } from '../ui/options-ui.js';
+import { cosmeticBlock } from './cosmetics-ui.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('de-DE');
 const pct = (a, b) => (b > 0 ? Math.round((100 * Math.min(a, b)) / b) + ' %' : '–');
@@ -78,5 +79,9 @@ function rankList(root) {
 
 /** Build the tab into `root`. */
 export function buildCareer(root) {
-  rankCard(root); dailyBlock(root); badgeBlock(root); statBlock(root); rankList(root);
+  rankCard(root); dailyBlock(root); badgeBlock(root);
+  const cos = el('div'); root.appendChild(cos);
+  const redo = () => { cos.replaceChildren(); cosmeticBlock(cos, redo); };
+  redo();
+  statBlock(root); rankList(root);
 }

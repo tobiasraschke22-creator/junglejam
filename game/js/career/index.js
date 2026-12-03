@@ -10,6 +10,7 @@ import { careerToast, rankUpBanner } from './toast.js';
 import { XP, MELEE, SIDEARM, PRECISION, EXPLOSIVE, LONGSHOT_M, FLAG_RADIUS } from './rewards.js';
 import { createWorldWatch } from './world-watch.js';
 import { rankOf, levelOfRank } from './ranks.js';
+import { checkCosmetics } from './cosmetics.js';
 
 const fresh = () => ({
   kills: 0, deaths: 0, headshots: 0, shots: 0, hits: 0, vehicles: 0, buildings: 0, flags: 0, revives: 0, streak: 0, bestStreak: 0, damage: 0,
@@ -31,6 +32,7 @@ export function createCareer(ctx) {
     const up = progress.addXp(n, killCount);
     if (up.rank) {
       checkBadges(progress.rank(), hooks);
+      checkCosmetics(careerToast);
       if (!M.summary) rankUpBanner(up.rank, up.level);
     }
   }
@@ -51,6 +53,7 @@ export function createCareer(ctx) {
       careerToast(`Abzeichen: ${b.name}`, 'badge', `+${BADGE_XP} Erfahrung`);
       M.badges.push(b.name);
       gain('Abzeichen', BADGE_XP);
+      checkCosmetics(careerToast);
     },
   };
 
@@ -70,7 +73,7 @@ export function createCareer(ctx) {
     checkBadges(progress.rank(), hooks);
   }
 
-  ev.on('matchStart', () => { M = fresh(); watch.reset(); });
+  ev.on('matchStart', () => { M = fresh(); watch.reset(); checkCosmetics(careerToast); });
   ev.on('weaponFired', () => { M.shots++; M.shotHit = false; M.shotHead = false; tot('shots'); });
 
   ev.on('hit', (e) => {

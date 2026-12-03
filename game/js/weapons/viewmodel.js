@@ -15,6 +15,7 @@ import { animateParts, animateHands } from './viewmodel-parts.js';
 import { motion, newMotion, LAND } from './viewmodel-motion.js';
 import { buildArsenal, ARSENAL_SET, arsenalReload, arsenalInspect } from './viewmodel-arsenal.js';
 import { createAttachView } from './attachments-view.js';
+import { createCamo } from './viewmodel-camo.js';
 
 const S = 0.25;
 const TAN_BASE = Math.tan((75 * Math.PI) / 360);
@@ -85,6 +86,7 @@ export function createViewmodel(ctx, att) {
     ld: 0, ldv: 0, prevLand: 0, meleeAlt: 1, prevMelee: -1, insp: 0, inspP: 0, strafe: 0, drawT: 0, ...newMotion(),
   };
   const attachView = createAttachView(M);
+  const camo = createCamo(M);
   let cur = models.rifle;
   const hands = { st, rig, throwRig, handGrenade, knifeRig };
   let flashHome = null;
@@ -99,6 +101,7 @@ export function createViewmodel(ctx, att) {
     flash.visible = false;
     st.flashT = 0;
     applyAttach();
+    camo.apply(id, st.shade);
   }
   /** Redraw the attachments of the current weapon (weapon change or new choice). */
   function applyAttach() {
@@ -158,6 +161,7 @@ export function createViewmodel(ctx, att) {
     update(dt, s) {
       st.t += dt;
       if (att && att.version !== st.attV) applyAttach();
+      camo.apply(st.id, st.shade);
       const cfg = SET[st.id];
       const aim = s.aimT * s.aimT * (3 - 2 * s.aimT);
       reset(A);

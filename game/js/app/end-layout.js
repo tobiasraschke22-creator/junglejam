@@ -3,7 +3,20 @@
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
 
+import { currentTitle, currentFrame } from '../career/cosmetics.js';
+
 let built = false, open = true;
+
+/** Name tag under the score: frame colour + title (only when chosen in the career tab). */
+function nameTag(head) {
+  let t = document.getElementById('end-nametag');
+  if (!t) { t = el('div', 'end-nametag'); t.id = 'end-nametag'; head.appendChild(t); }
+  const title = currentTitle(), frame = currentFrame();
+  t.hidden = !title && !frame;
+  t.textContent = title ? title.name : '';
+  t.style.borderColor = frame ? frame.color : '';
+  t.classList.toggle('framed', !!frame);
+}
 
 /** Build the layout once; later calls only sync the fold button with the saved state. */
 export function endLayout() {
@@ -21,6 +34,7 @@ export function endLayout() {
     foot.append($('btn-again'), $('btn-menu'));
     panel.replaceChildren(head, body, foot);
   }
+  nameTag(document.querySelector('#end .end-head'));
   sync();
   return body();
 }
