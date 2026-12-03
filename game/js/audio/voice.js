@@ -3,7 +3,7 @@
 // for own team calls: speechSynthesis plays outside WebAudio (no pan, no filter), but `volume` follows the sliders and the
 // distance. In Electron it works offline only with a system voice (otherwise voices list is empty = formant fallback only).
 import { speakFormant } from './voice-formant.js';
-import { pitchOf } from './voice-lines.js';
+import { pitchOf, colorOf } from './voice-lines.js';
 import { levels, voiceEnabled } from './levels.js';
 
 export function createVoice(e, ctx) {
@@ -16,7 +16,7 @@ export function createVoice(e, ctx) {
   if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', pickVoice); } catch (err) { /* ignore */ } }
   const radioBand = ac.createBiquadFilter();
   radioBand.type = 'bandpass'; radioBand.frequency.value = 1700; radioBand.Q.value = 0.9;
-  const radioOut = ac.createGain(); radioOut.gain.value = 1.6;
+  const radioOut = ac.createGain(); radioOut.gain.value = 1.3;
   radioBand.connect(radioOut); radioOut.connect(e.sfx);
   const stats = { formant: 0, speech: 0 };
 
@@ -46,7 +46,7 @@ export function createVoice(e, ctx) {
       } catch (err) { /* fall back to formant */ }
     }
     stats.formant++;
-    const g = ac.createGain(); g.gain.value = 0.5 * atten;
+    const g = ac.createGain(); g.gain.value = Math.min(1, 1.0 * atten);
     let tail = g;
     if (!radio && dist > 12) {
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(900, 6000 / (1 + dist / 12));
@@ -56,7 +56,7 @@ export function createVoice(e, ctx) {
       const pn = ac.createStereoPanner(); pn.pan.value = pan; tail.connect(pn); tail = pn;
     }
     tail.connect(radio ? radioBand : e.sfx);
-    const dur = speakFormant(e, text, g, pitchOf(bot.name), ac.currentTime + 0.05);
+    const dur = speakFormant(e, text, g, pitchOf(bot.name) * (0.97 + Math.random() * 0.06), ac.currentTime + 0.05, colorOf(bot.name));
     setTimeout(() => { try { g.disconnect(); } catch (err) { /* ignore */ } }, (dur + 0.5) * 1000);
     return true;
   }

@@ -3,21 +3,22 @@
 // (one call every 4-10 s per side, per-kind pause, chance). Triggers: events (grenadeThrown, kill, flagCaptured, damage)
 // and read-only polling of bot state (reload, new target, low health).
 import { createVoice } from './voice.js';
-import { LINES } from './voice-lines.js';
+import { LINES, pickText } from './voice-lines.js';
 import { voiceEnabled } from './levels.js';
+import { WEAPONS } from '../config.js';
 
 const MAX_FRIEND = 110, MAX_ENEMY = 55;
-const gapRand = () => 4 + Math.random() * 6;
+const gapRand = () => 4 + Math.random() * 3;   // global pause between two calls (about one call per 4-7 s)
 
 export function createRadio(e, ctx) {
   const ac = e.ac, voice = createVoice(e, ctx);
   const lastKind = { f: {}, e: {} };
-  const next = { f: 0, e: 0 };          // clock time when the side may call again
+  const next = { all: 0 };              // clock time when anyone may call again (global, urgent calls skip it)
   let poll = 0, clock = 0;
   const prev = new WeakMap();           // bot -> { reload, target, low }
   const stats = { calls: 0, friend: 0, enemy: 0 };
   const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:12px;top:56px;display:flex;flex-direction:column;gap:3px;z-index:6;pointer-events:none';
+  box.id = 'radio-feed';   // Lage: css/hud.css (unter Minikarte und Klassen-Chip)
   document.body.appendChild(box);
 
   function click() {
@@ -43,21 +44,35 @@ export function createRadio(e, ctx) {
   const dist = (a) => Math.hypot(a.position.x - ctx.player.position.x, a.position.z - ctx.player.position.z);
   const ready = (a) => a && !a.isPlayer && a.alive && ctx.player && ctx.match && !ctx.match.over;
 
-  function say(kind, bot) {
+  function say(kind, bot, dead) {
     const L = LINES[kind];
-    if (!L || !ready(bot) || ac.state !== 'running' || !voiceEnabled()) return;
+    if (!L || !(dead ? bot && !bot.isPlayer && ctx.player && ctx.match && !ctx.match.over : ready(bot)) || ac.state !== 'running' || !voiceEnabled()) return;
     const friend = bot.team === ctx.player.team, side = friend ? 'f' : 'e';
     if (dist(bot) > (friend ? MAX_FRIEND : MAX_ENEMY)) return;
-    if (clock < next[side] || clock - (lastKind[side][kind] ?? -99) < L.gap || Math.random() > L.p) return;
-    if (!voice.speak(L.text, bot, friend)) return;
-    next[side] = clock + gapRand(); lastKind[side][kind] = clock;
+    if (clock < next.all - (L.pri ? 2 : 0) || clock - (lastKind[side][kind] ?? -99) < L.gap || Math.random() > L.p) return;
+    const text = pickText(L);
+    if (!voice.speak(text, bot, friend)) return;
+    next.all = clock + gapRand(); lastKind[side][kind] = clock;
     stats.calls++; stats[friend ? 'friend' : 'enemy']++;
-    if (friend) { click(); show(bot.name || 'Funk', L.text, bot.team); }
+    if (friend) { click(); show(bot.name || 'Funk', text, bot.team); }
   }
 
   const ev = ctx.events;
   ev.on('grenadeThrown', ({ shooter }) => { if (ready(shooter)) say('grenade', shooter); });
-  ev.on('kill', ({ killer, victim }) => { if (killer && killer !== victim && ready(killer)) say('kill', killer); });
+  ev.on('kill', ({ killer, victim }) => {
+    if (killer && killer !== victim && ready(killer)) say('kill', killer);
+    else if (victim && !victim.isPlayer && Math.random() < 0.6) say('death', victim, true);
+  });
+  ev.on('spawn', ({ actor }) => { if (actor && actor.team === ctx.player?.team && ctx.match && clock > 3) setTimeout(() => say('follow', actor), 1500); });
+  ev.on('sabotageArmed', ({ team }) => {
+    if (!ctx.match || !ctx.player) return;
+    let best = null, bd = 60;
+    for (const a of ctx.match.actors) {
+      if (a.isPlayer || !a.alive || a.team !== team) continue;
+      const d = dist(a); if (d < bd) { bd = d; best = a; }
+    }
+    if (best) say('plant', best);
+  });
   ev.on('flagCaptured', ({ flag, team }) => {
     if (!ctx.match || !flag || flag.x === undefined) return;
     let best = null, bd = 40;
@@ -68,7 +83,11 @@ export function createRadio(e, ctx) {
     }
     if (best) say('flag', best);
   });
-  ev.on('damage', ({ target, amount }) => { if (amount > 0 && ready(target) && target.health < target.maxHealth * 0.8) say('cover', target); });
+  ev.on('damage', ({ target, amount }) => {
+    if (!(amount > 0) || !ready(target)) return;
+    if (target.health < target.maxHealth * 0.3) say('retreat', target);
+    else if (target.health < target.maxHealth * 0.8) say(Math.random() < 0.5 ? 'hit' : 'cover', target);
+  });
 
   return {
     stats,
@@ -79,7 +98,10 @@ export function createRadio(e, ctx) {
       poll = 0.25;
       for (const a of ctx.match.actors) {
         if (a.isPlayer || !a.alive || a.reloadT === undefined) continue;
-        const p = prev.get(a) || { reload: 0, target: null, low: 0 };
+        const p = prev.get(a) || { reload: 0, target: null, low: 0, ammo: 0 };
+        const w = WEAPONS[a.weapon], lowAmmo = a.mags && w && a.mags[a.weapon] <= Math.max(2, w.mag * 0.15) ? 1 : 0;
+        if (lowAmmo && !p.ammo && a.team === ctx.player.team) say('ammo', a);
+        p.ammo = lowAmmo;
         const low = a.health < a.maxHealth * 0.4 ? 1 : 0;
         if (a.reloadT > 0 && !p.reload) say('reload', a);
         if (a.target && a.target.alive && !p.target) say('spotted', a);
