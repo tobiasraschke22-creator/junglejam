@@ -253,3 +253,19 @@
 
 body.veh-on .h-streak { bottom: calc(var(--sb) + 170px); }
 body.veh-on .seat-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + 206px); }
+
+/* Tod-Anzeige bei kleinen Fenstern (640x360 und niedriger): Titel oben, Klassenleiste unten, Zuschauerzeile unter der Punkteanzeige.
+   Die Zuschauerzeile ist ein Gameplay-Label ohne Klasse (gameplay/ui.js, Lage top:9%); hier per Inline-Stil gesucht. */
+@media (max-height: 440px) {
+  .h-death { justify-content: flex-start; padding-top: calc(var(--st) + 96px); gap: 2px; }
+  .d-title { font-size: 24px; letter-spacing: 6px; }
+  .d-by { font-size: 14px; }
+  .d-count { margin-top: 2px; font-size: 12px; }
+  #cls-death { bottom: 6px; gap: 3px; width: min(560px, calc(100vw - 16px)); }
+  #cls-death .cd-title { font-size: 11px; }
+  #cls-death .cd-btn { min-height: 42px; flex-direction: row; gap: 6px; }
+  #cls-death .cd-btn svg { width: 16px; height: 16px; }
+  #cls-death .cd-btn small { display: none; }
+  #cls-death .cd-note { display: none; }
+  body > div[style*="top: 9%"] { top: 58px !important; font-size: 12px !important; padding: 3px 10px !important; max-width: 56vw; white-space: normal !important; text-align: center; }
+}

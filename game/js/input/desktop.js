@@ -1,6 +1,7 @@
 // Keyboard + mouse (pointer lock) input. Which key does what comes from the bindings (bindings.js, edited in the
 // options menu); the defaults are the keys the game always used. Keyboard and mouse buttons share one "held" set.
 import { ACTIONS, ALT } from './bindings.js';
+import { mouseInvertY } from './mouse-prefs.js';
 
 const MOUSE_SCALE = 0.0022;
 
@@ -65,7 +66,7 @@ export function attachDesktop(state, canvas, getSensitivity, getBindings) {
     if (document.pointerLockElement !== canvas) return;
     const s = MOUSE_SCALE * getSensitivity();
     state.lookX += e.movementX * s;
-    state.lookY -= e.movementY * s;
+    state.lookY += (mouseInvertY() ? e.movementY : -e.movementY) * s;   // options: Y-Achse umkehren
   };
   const onMouseDown = (e) => {
     if (document.pointerLockElement !== canvas) return;

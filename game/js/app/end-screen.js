@@ -2,6 +2,7 @@
 import { TEAMS } from '../config.js';
 import { rankBadge } from '../career/icons.js';
 import { rankInfo, rankName } from '../career/ranks.js';
+import { endLayout } from './end-layout.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,7 +16,7 @@ function statsHtml(ctx, s) {
   if (!s) return cell(k, 'Abschüsse') + cell(d, 'Tode') + cell(kd, 'Verhältnis');
   return cell(k, 'Abschüsse') + cell(d, 'Tode') + cell(kd, 'Verhältnis') + cell(s.headshots, 'Kopfschüsse')
     + cell(s.accuracy == null ? '–' : Math.round(s.accuracy * 100) + ' %', 'Genauigkeit') + cell(s.bestStreak, 'Beste Serie')
-    + cell(s.vehicles, 'Fahrzeuge zerstört') + cell(s.buildings, 'Gebäude zerstört') + cell(s.flags, 'Flaggen eingenommen');
+    + cell(s.vehicles, 'Fahrzeuge') + cell(s.buildings, 'Gebäude') + cell(s.flags, 'Flaggen');
 }
 
 /** Experience block: gain, breakdown, rank bar (animated from the old to the new value), rank-up, finished challenges / badges. */
@@ -52,6 +53,7 @@ export function showEnd(ctx, e) {
   Object.assign(ctx.input.state, { moveX: 0, moveY: 0, fire: false, aim: false, sprint: false, crouch: false });
   const mine = ctx.player.team;
   const end = $('end');
+  endLayout();
   end.classList.remove('win', 'lose', 'draw');
   end.classList.add(winner === null ? 'draw' : winner === mine ? 'win' : 'lose');
   $('end-title').textContent = winner === null ? 'Unentschieden' : winner === mine ? 'Sieg!' : 'Niederlage';

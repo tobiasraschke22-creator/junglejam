@@ -55,3 +55,27 @@
 .end-xp .ex-lines li { display: flex; justify-content: space-between; gap: 8px; }
 .end-xp .ex-up { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--accent); }
 .end-xp .ex-ch { font-size: 12px; color: #ffd08a; }
+
+/* Endbildschirm kompakt (app/end-layout.js): Kopf und Knöpfe fest, Mitte scrollt nur im Notfall, Spielerliste einklappbar.
+   1280x720 passt ohne Seitenscrollen. */
+#end .panel.end-panel { width: min(600px, 100%); max-width: 600px; max-height: calc(100vh - 32px); padding: 14px 18px 16px; gap: 0; display: flex; flex-direction: column; overflow: hidden; }
+#end .end-head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#end-title { font-size: 34px; letter-spacing: 6px; }
+#end-title::after { width: 56px; margin-top: 6px; }
+#end-score { font-size: 18px; margin: 0; }
+#end .end-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+#end .end-stats { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#end .end-stats div { padding: 4px 2px; }
+#end .end-stats b { font-size: 18px; }
+#end .end-stats small { font-size: 9px; letter-spacing: 1px; white-space: nowrap; }
+#end .end-xp { padding: 8px 10px; gap: 6px; }
+#end .end-xp .ex-top { gap: 10px; }
+#end .end-xp .ex-top svg { width: 36px; height: 36px; flex: none; }
+#end .end-xp .ex-gain { font-size: 18px; }
+#end .end-xp .ex-lines { font-size: 11px; }
+#end .end-xp .ex-up, #end .end-xp .ex-ch { font-size: 11px; }
+#end .end-toggle { flex: none; min-height: 30px; padding: 4px 10px; font-size: 12px; letter-spacing: 1px; }
+#end-table { flex: none; max-height: min(22vh, 170px); overflow-y: auto; }
+#end-table[hidden] { display: none; }
+#end .end-foot { flex: none; display: flex; gap: 8px; margin-top: 12px; }
+#end .end-foot button { flex: 1 1 0; min-height: 44px; margin: 0; }
