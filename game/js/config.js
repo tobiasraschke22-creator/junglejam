@@ -34,9 +34,9 @@ export const PLAYER = {
 // farAim = aim error factor at 75 m+ (1 = none), contactChance = chance to rush a reported contact, flankPush = chance that a flanker takes its flank route.
 export const DIFFICULTY = {
   easy:   { label: 'Leicht', reaction: 0.9,  accuracy: 0.25, aimSpeed: 2.0, viewDist: 45, fov: 100, burst: 3, grenades: false, flank: false, strafe: 0.2, humanDelay: 0.3, flankChance: 0, grenadeChance: 0.2, grenadeCd: 40, grenadeMax: 32, farAim: 1, contactChance: 0.45, flankPush: 0.75 },
-  medium: { label: 'Mittel', reaction: 0.55, accuracy: 0.45, aimSpeed: 3.5, viewDist: 65, fov: 120, burst: 5, grenades: true,  flank: false, strafe: 0.5, humanDelay: 0.3, flankChance: 0, grenadeChance: 0.2, grenadeCd: 40, grenadeMax: 32, farAim: 1, contactChance: 0.45, flankPush: 0.75 },
+  medium: { label: 'Mittel', reaction: 0.3, accuracy: 0.72, aimSpeed: 6.0, viewDist: 80, fov: 130, burst: 6, grenades: true,  flank: true, strafe: 0.65, humanDelay: 0.2, flankChance: 0.25, grenadeChance: 0.2, grenadeCd: 40, grenadeMax: 32, farAim: 1, contactChance: 0.45, flankPush: 0.75 },
   hard:   { label: 'Schwer', reaction: 0.25, accuracy: 0.76, aimSpeed: 7.0, viewDist: 95, fov: 148, burst: 7, grenades: true,  flank: true,  strafe: 0.85, humanDelay: 0.12, flankChance: 0.55, grenadeChance: 0.65, grenadeCd: 12, grenadeMax: 37, farAim: 0.75, contactChance: 0.7, flankPush: 0.88 },
-  elite:  { label: 'Elite',  reaction: 0.14, accuracy: 0.93, aimSpeed: 10.0, viewDist: 115, fov: 170, burst: 10, grenades: true, flank: true, strafe: 1.0, humanDelay: 0.04, flankChance: 0.75, grenadeChance: 0.9, grenadeCd: 8, grenadeMax: 40, farAim: 0.6, contactChance: 0.85, flankPush: 0.95 },
+  elite:  { label: 'Elite',  reaction: 0.17, accuracy: 0.88, aimSpeed: 10.0, viewDist: 115, fov: 170, burst: 10, grenades: true, flank: true, strafe: 1.0, humanDelay: 0.08, flankChance: 0.75, grenadeChance: 0.9, grenadeCd: 8, grenadeMax: 40, farAim: 0.6, contactChance: 0.85, flankPush: 0.95 },
 };
 
 // Graphics presets. 'auto' picks one in js/render/quality.js and adapts at runtime.

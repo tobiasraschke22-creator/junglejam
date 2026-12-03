@@ -1,6 +1,6 @@
-// Notfall gegen Festhänger: ein Bot, der 20 s an derselben Stelle steht, obwohl er nicht absichtlich hält,
+// Notfall gegen Festhänger: ein Bot, der 12 s an derselben Stelle steht, obwohl er nicht absichtlich hält,
 // wird zum nächsten freien, erreichbaren Navigationspunkt (mindestens 3 m entfernt) versetzt.
-const LIMIT = 20;          // s ohne Bewegung
+const LIMIT = 12;          // s ohne Bewegung
 const MOVE = 1.5;          // m: so weit muss er sich in dieser Zeit bewegt haben
 const MIN_JUMP = 3;        // m: Mindestabstand des Ersatzpunkts
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
@@ -12,8 +12,9 @@ export function createUnstick(S) {
 
   /** Does the bot stand still on purpose (hold, cover, reload, throw, fight, post, seat)? */
   function intentional(bot, now) {
-    return bot.holdT > 0 || bot.cs > 0 || bot.reloadT > 0 || bot.throwT >= 0 || bot.rpgT > 0 || bot.barrelC || bot.vehicle || bot.vehTask
-      || bot.stunUntil > S.ctx.time || bot.postUntil > now || now - bot.targetSeenT < 3 || bot.retreatUntil > now;
+    const watch = !!bot.target;   // Halten (nest/post) zählt nur mit Gegner im Blick
+    return (bot.holdT > 0 && watch) || bot.cs > 0 || bot.reloadT > 0 || bot.throwT >= 0 || bot.rpgT > 0 || bot.barrelC || bot.vehicle || bot.vehTask
+      || bot.stunUntil > S.ctx.time || (bot.postUntil > now && watch) || now - bot.targetSeenT < 3 || bot.retreatUntil > now;
   }
 
   /** Nearest reachable node that is at least MIN_JUMP away (probes the ring around the bot). */
