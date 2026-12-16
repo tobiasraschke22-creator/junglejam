@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         scene: ['kiefernbruch day dorf','kiefernbruch day wald','kiefernbruch day teich','kiefernbruch day luft','kiefernbruch day datsche','kiefernbruch day schild']
-        version: [after]
+        version: [after] # 1.4.2
     steps:
       - uses: actions/checkout@v4
         with:

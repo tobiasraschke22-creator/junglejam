@@ -41,7 +41,7 @@ export function buildExtras(ctx){
    const a=rnd()*9-4.5,h=2+rnd()*3;
    for(let b=.22;b<Math.min(h,3.8);b+=.39){
     const w=1.86-b*.29;
-    put('vine',0xfbfaca,front+side*(.21+.025*j+.007*b),y+b,z+a+Math.sin(b*2)*.24,w,1.12,1,side*1.57,0,.33*Math.cos(b));
+    put('vine',0xc8cdab,front+side*(.21+.025*j+.007*b),y+b,z+a+Math.sin(b*2)*.24,w,1.12,1,side*1.57,0,.33*Math.cos(b));
    }
   }
   for(let j=0;j<24;j++){
@@ -79,7 +79,7 @@ export function buildExtras(ctx){
  }
  // Weathered enamel village sign faces the north approach.
  const px=-3.6,pz=-36,gy=ground(px,pz);
- box(0x665c4e,px,gy+1.25,pz,.1,2.5,.1);
+ box(0x665c4e,px,gy+.84,pz,.095,1.68,.095);
  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;
  const pen=canvas.getContext('2d');pen.fillStyle='#ccac4e';pen.fillRect(0,0,768,256);
  pen.lineWidth=12;pen.strokeStyle='#322e23';pen.strokeRect(17,17,734,222);
