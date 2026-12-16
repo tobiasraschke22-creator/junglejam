@@ -25,8 +25,13 @@ try {
     canopy:[-38,47,17,12,34,-4]
    }[angle];
    if(angle==='play'){
+     // Stop the render loop for deterministic HUD capture on slow software renderers.
+     window.requestAnimationFrame=()=>0;
      c.events.emit('hit',{shooter:c.player});
      c.hud.update(1/60);
+     for(const el of document.querySelectorAll('.h-confirm,.h-hit')){
+       for(const effect of el.getAnimations()){effect.pause();effect.currentTime=85;}
+     }
    } else if(angle==='portrait'||angle==='face'){
      const bot=c.ai.bots[0], pos=bot.position;
      const close=angle==='face', orbit=bot.yaw+(close?Math.PI+0.29:0.45);
@@ -46,7 +51,7 @@ try {
    return [c.settings.map,c.settings.timeOfDay,c.renderer.domElement.toDataURL('image/jpeg',0.9).split(',')[1]];
  },angle);
  if(data[0]!==map||data[1]!==tod||!data[2]||g.errors.length) throw Error([data[0],data[1],...g.errors].join(' '));
- if(angle==='play') await g.page.screenshot({path:'frame.jpg',type:'jpeg',quality:90});
+ if(angle==='play') await g.page.screenshot({path:'frame.jpg',type:'jpeg',quality:90,timeout:140000});
  else fs.writeFileSync('frame.jpg',Buffer.from(data[2],'base64'));
  }
 } finally {await g.close()}
