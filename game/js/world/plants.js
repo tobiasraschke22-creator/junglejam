@@ -73,11 +73,17 @@ export function trunk(bb, x, y, z, h, rFn, leanX, leanZ, sides, segLen, tint) {
 
 /** Giant rainforest tree. Returns { r (collision radius), top: y of crown }. */
 export function bigTree(b, bb, x, y, z, rng, detail = 1) {
+  // Three stylised growth habits, selected without consuming placement RNG.
+  // Rain tree, kapok and narrow dipterocarp. Preserve trunk height and collision radius.
+  const hash = Math.sin(x*12.98+z*78.23)*43758.54;
+  const species = Math.floor((hash-Math.floor(hash))*3);
+  const spread = [9.5,7.6,5.6][species];
+  const depth = [4.1,8.5,11.8][species];
   const H = 22 + rng() * 14;
   const r0 = 0.85 + rng() * 0.5;
   const lean = rng() * H * 0.05, la = rng() * TAU;
   const tone = 0.85 + rng() * 0.3;
-  const tint = [tone, tone * (0.95 + rng() * 0.08), tone * 0.95];
+  const tint = [tone * [1.12,0.93,0.84][species], tone * (0.95 + rng() * 0.08), tone * [0.86,1.04,0.90][species]];
   const rFn = (hh) => r0 * (1 - 0.42 * (hh / H)) * (1 + 0.4 * Math.max(0, 1 - hh / 2.4));
   const top = trunk(bb, x, y - 0.3, z, H + 0.3, rFn, Math.cos(la) * lean, Math.sin(la) * lean, detail > 0.6 ? 8 : 6, 5.5, tint);
 
@@ -97,15 +103,15 @@ export function bigTree(b, bb, x, y, z, rng, detail = 1) {
   const nc = Math.round((12 + rng() * 5) * (0.55 + detail * 0.6));
   const g = 0.8 + rng() * 0.25;
   for (let i = 0; i < nc; i++) {
-    const a = rng() * TAU, rr = Math.sqrt(rng()) * 7.5;
-    const px = top[0] + Math.cos(a) * rr, pz = top[2] + Math.sin(a) * rr, py = top[1] - 7 + rng() * 8 - rr * 0.37;
+    const a = rng() * TAU, rr = Math.sqrt(rng()) * spread;
+    const px = top[0] + Math.cos(a) * rr, pz = top[2] + Math.sin(a) * rr, py = top[1] + 1 - rng() * depth - rr * (species === 0 ? 0.16 : 0.43);
     const th = rng() * TAU, tilt = (rng() - 0.42) * 1.28, ct = Math.cos(tilt);
     const ax = [Math.cos(th), 0, Math.sin(th)], up = [-Math.sin(th) * ct, Math.sin(tilt), Math.cos(th) * ct];
-    const size = 3.2 + rng() * 2.8;
+    const size = (3.2 + rng() * 2.8) * [1.09,1,0.88][species];
     const n = [px - top[0], py - top[1] + 4, pz - top[2]];
-    const nl = 1 / Math.hypot(n[0], n[1], n[2]);
+    const nl = 1 / Math.max(0.001,Math.hypot(n[0], n[1], n[2]));
     const sh = g * (0.80 + rng() * 0.28) * (1 + 0.032 * (py - top[1] + 4));
-    card(b, 'canopy', px, py, pz, ax, up, size, size, [n[0] * nl, n[1] * nl, n[2] * nl], [sh * (0.81 + 0.14 * g), sh, sh * 0.91], 0.5, 0.84, detail < 0.6 ? 0 : size * (0.34 + 0.10 * Math.cos(a)));
+    card(b, 'canopy', px, py, pz, ax, up, size, size, [n[0] * nl, n[1] * nl, n[2] * nl], [sh * [1.13,0.86,0.77][species], sh, sh * [0.65,0.95,1.11][species]], 0.5, 0.84, detail < 0.6 ? 0 : size * ([0.23,0.39,0.53][species] + 0.08 * Math.cos(a)));
   }
   // mid-level leaf clusters along the upper trunk (seen from the ground as the canopy layer)
   const nm = detail < 0.6 ? 0 : Math.round(5 * detail);

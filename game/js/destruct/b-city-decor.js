@@ -40,6 +40,17 @@ export function createDecor(B, seed) {
       if (slim) return;
       if (extra) extra.window(o, k, a, b, sill, top, grp);
       const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
+      // Recessed windows read at street level. Attach trim to the existing wall group.
+      if (!low && o.nrm && (o.id === 'F' || o.id === 'B')) {
+        const trim = plat ? [0.65,0.71,0.76] : [0.96,0.86,0.69];
+        put(o,grp,'cmetal','metal',c,y0+sill-0.065,w+0.28,0.13,0.29,TO/2+0.10,trim);
+        if (!plat || k===1) {
+          put(o,grp,'cmetal','metal',c,y0+top+0.11,w+0.38,0.18,0.25,TO/2+0.08,trim);
+          if (!plat && k===1) {
+            for(const side of [-1,1]) put(o,grp,'cmetal','metal',c+side*(w/2+0.07),ym,0.12,hg,0.12,TO/2+0.04,trim);
+          }
+        }
+      }
       if (low && r < 0.24) { /* no small window detail on low */ }
       else if (r < 0.14) {                                        // mullion (+ transom)
         const col = R() < 0.6 ? [0.88, 0.88, 0.85] : [0.3, 0.22, 0.16];

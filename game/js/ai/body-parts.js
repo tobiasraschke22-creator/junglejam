@@ -23,6 +23,15 @@ export function buildTorso(p) {
   L.push(part(ell(0.30, 0.34, 0.14, 8, 5), p.helmet, { pos: [0, 0.30, 0.2], camo: true, kind: K.PACK }));           // backpack
   L.push(part(cyl(0.045, 0.17, 6), METAL, { pos: [0.1, 0.4, 0.2], kind: K.RADIO }));                                // radio ...
   L.push(part(cyl(0.005, 0.34, 4), METAL, { pos: [0.11, 0.62, 0.21], kind: K.RADIO }));                            // ... + antenna
+  // Folded collar, webbing, clasps and stitched pack flap share the torso batch.
+  L.push(part(tube(0.21,0.24,0.065,0.19,10), WRAP,{pos:[0,0.503,0],kind:K.CLOTH}));
+  for (const side of [-1,1]) {
+    L.push(part(box(0.043,0.28,0.022),0x554f3f,{pos:[side*0.134,0.33,-0.133],rot:[0,0,-side*0.14],kind:K.VEST}));
+    L.push(part(box(0.055,0.036,0.018),0xb2a285,{pos:[side*0.14,0.36,-0.15],kind:K.VEST}));
+    L.push(part(box(0.03,0.23,0.026),WRAP,{pos:[side*0.073,0.30,0.265],kind:K.PACK}));
+    L.push(part(ell(0.024,0.012,0.012,5,3),HAIR,{pos:[side*0.038,0.627,-0.104],head:true,kind:K.SKIN}));
+  }
+  L.push(part(box(0.228,0.065,0.044),p.pants,{pos:[0,0.393,0.245],camo:true,kind:K.PACK}));
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
   L.push(part(ell(0.185, 0.225, 0.215, 12, 10), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
@@ -57,6 +66,8 @@ export function buildLeg(p) {
     part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket
   ]);
   const shin = merge([
+    part(box(0.128,0.036,0.26),0x191c1d,{pos:[0,-0.389,-0.051]}),
+    part(cyl(0.077,0.028,8),WRAP,{pos:[0,-0.224,0],kind:K.CLOTH}),
     part(cap(0.07, 0.26, 2, 10), p.pants, { pos: [0, -0.2, 0], camo: true, kind: K.CLOTH }),
     part(cyl(0.078, 0.12, 10), BOOT, { pos: [0, -0.305, 0] }),                                                          // boot shaft
     part(ell(0.125, 0.115, 0.3, 10, 6), BOOT, { pos: [0, -0.35, -0.05] }),                                              // boot, rounded toe

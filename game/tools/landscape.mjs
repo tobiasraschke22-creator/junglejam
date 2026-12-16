@@ -18,8 +18,16 @@ try {
     city:[-38,11,17,12,8,-4],
     canopy:[-38,47,17,12,34,-4]
    }[angle];
-   cam.position.set(...view.slice(0,3));
-   cam.lookAt(...view.slice(3));
+   if(angle==='portrait'){
+     const bot=c.ai.bots[0], pos=bot.position;
+     cam.position.set(pos.x+Math.sin(bot.yaw+0.45)*1.47,pos.y+1.23,pos.z+Math.cos(bot.yaw+0.45)*1.47);
+     cam.lookAt(pos.x,pos.y+1.07,pos.z);
+     cam.updateMatrixWorld();
+     c.ai.S.botRender.update();
+   } else {
+     cam.position.set(...view.slice(0,3));
+     cam.lookAt(...view.slice(3));
+   }
    cam.fov=57;cam.updateProjectionMatrix();
    c.render.followShadow(cam.position);
    c.scene.getObjectByName('sky')?.position.copy(cam.position);
