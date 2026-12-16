@@ -6,7 +6,7 @@
 // Goals setzt `goal(bot)` (aus ai/goals.js ganz vorn gefragt); Bot-Kommandant fragt `squadOrder(team)` (gameplay/frontline-command.js).
 import { setGoal } from './goals.js';
 
-const FALLBACK = 60, NEAR = 40, PROGRESS = 20, BAN = 90, DEF_ARMED = 5, DEF_RANGE = 170, EVAL = 2, HOLD_N = 2;
+const FALLBACK = 30, NEAR = 12, PROGRESS = 20, BAN = 90, DEF_ARMED = 5, DEF_RANGE = 170, EVAL = 2, HOLD_N = 2;
 
 export function createSabTasks(S) {
   const ctx = S.ctx;
@@ -18,7 +18,7 @@ export function createSabTasks(S) {
   ctx.events.on('sabotageArmed', () => { dirty = true; });
   ctx.events.on('matchStart', () => { clear(); ban.clear(); });
 
-  const rifles = (list) => list.filter((b) => b && b.alive && b.role === 'rifle' && !b.isPlayer && S.bots.includes(b));
+  const rifles = (list) => list.filter((b) => b && b.alive && !b.vehicle && !b.vehTask && b.role === 'rifle' && !b.isPlayer && S.bots.includes(b));
   const dist = (b, s) => Math.hypot(b.position.x - s.x, b.position.z - s.z);
   const meanDist = (bots, s) => bots.reduce((a, b) => a + dist(b, s), 0) / bots.length;
   const nearest = (bots, s) => bots.reduce((m, b) => Math.min(m, dist(b, s)), Infinity);

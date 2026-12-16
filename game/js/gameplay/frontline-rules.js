@@ -58,7 +58,7 @@ export const FRONTLINE = {
     fuse: 30,             // Zünderlaufzeit (s); danach Sprengung
     defuseTime: 6,        // Sekunden, die ein Verteidiger zum Entschärfen halten muss (Benutzen-Taste halten)
     pauseWhileDefusing: true,   // Zünder steht still, solange jemand entschärft
-    radius: 3,            // Reichweite zum Legen / Entschärfen (m)
+    radius: 9,            // Reichweite zum Legen / Entschärfen (m)
     siteRing: 4.5,        // Abstand des Sprengziels zur Stützpunkt-Fahne (m, muss im Eroberungsradius liegen)
     pointsDetonate: 40,   // Punkte für den Angreifer bei Sprengung
     pointsDefuse: 20,     // Punkte für den Verteidiger bei Entschärfung

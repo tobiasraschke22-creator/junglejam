@@ -62,14 +62,14 @@ export function createSabotage(fl) {
       const x = post.x + Math.cos(a) * r, z = post.z + Math.sin(a) * r, y = ph.heightAt(x, z);
       if (y <= -0.8 || ph.overlapSphere(x, y + 0.5, z, 0.6).length) continue;
       if (nav?.built && (!nav.isSafeAt(x, z) || !nav.nearestFree(x, z, node, 2, y, true)
-          || Math.hypot(node.x - x, node.z - z) > R.radius)) continue;
+          || Math.hypot(node.x - x, node.z - z) > Math.min(3,R.radius))) continue;
       spot = { x, y, z };
     }
     if (!spot) { lastPost = post; return false; }
     S.age = 0;
     Object.assign(S, { active: true, armed: false, post, plant: 0, fuse: 0, defuse: 0, defusing: false, planting: false, planter: null, ...spot });
     S.defender = post.owner; S.attacker = other(post.owner);
-    view = createSabView(ctx.scene, S.x, S.y, S.z);
+    view = createSabView(ctx.scene, S.x, S.y, S.z, ph, R.radius);
     ev.emit('sabotageSpawned', { post, attacker: S.attacker });
     return true;
   }
@@ -104,12 +104,18 @@ export function createSabotage(fl) {
     }
     let att = 0, def = 0, lead = null, defActing = false, minAtk = Infinity;
     for (const a of fl.match.actors) {
-      if (a.alive && a.team === S.attacker) minAtk = Math.min(minAtk, Math.hypot(a.position.x - S.x, a.position.z - S.z));
+      if (a.alive && !a.vehicle && a.team === S.attacker) minAtk = Math.min(minAtk, Math.hypot(a.position.x - S.x, a.position.z - S.z));
       if (!near(a)) continue;
       if (a.team === S.attacker) { att++; if (acting(a)) { lead = a; } }
       else { def++; if (acting(a)) defActing = true; }
     }
     S.near.att = att; S.near.def = def;
+    // Prefer a newly contested post to a distant, idle objective. Never move an ongoing interaction.
+    if (!S.armed && !lead && S.plant <= 0 && S.age > 20 && minAtk > 42 &&
+        fl.posts.some(p => p !== S.post && p.owner && fl.match.actors.some(a =>
+          a.alive && !a.vehicle && a.team !== p.owner && Math.hypot(a.position.x-p.x,a.position.z-p.z)<18))) {
+      lastPost = S.post; view?.dispose(); view = null; S.active = false; S.wait = .25; return;
+    }
     // Ziel unerreichbar (zu weit weg oder kein Angreifer kommt durch): neues Ziel an anderer Stelle, das Angreifer erreichen koennen
     if (!S.armed && !lead && S.plant <= 0 && ((S.age += dt) > R.relocateAfter || (S.age > R.farAfter && minAtk > R.farDist))) {
       lastPost = S.post; view?.dispose(); view = null; S.active = false; S.wait = 2; return;

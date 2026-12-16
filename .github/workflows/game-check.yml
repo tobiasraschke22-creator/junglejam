@@ -51,14 +51,23 @@ jobs:
       - name: Capture synchronization
         if: always() && github.event_name == 'push'
         run: node game/tools/capsync-test.mjs
-      - name: Frontline objectives
-        if: always() && github.event_name == 'push'
-        run: |
-          failed=0
-          for map in berlin gebirge frontline-nord; do
-            node game/tools/frontline-sab.mjs --map "$map" || failed=1
-          done
-          exit "$failed"
       - name: Save results in workflow summary
         if: always()
         run: if [ -f results/nightly-summary.txt ]; then cat results/nightly-summary.txt >> "$GITHUB_STEP_SUMMARY"; fi
+
+  objectives:
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [berlin, gebirge, frontline-nord]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node game/tools/frontline-sab.mjs --map ${{ matrix.map }}
