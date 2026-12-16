@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['kiefernbruch day konsum','kiefernbruch day innen','kiefernbruch-herbst day herbst','kiefernbruch day werk','kiefernbruch day bus']
+        scene: ['kiefernbruch cycle morgen','kiefernbruch cycle abend','kiefernbruch cycle nacht','kiefernbruch day regen','kiefernbruch day innen','jungle day face']
         version: [after]
     steps:
       - uses: actions/checkout@v4

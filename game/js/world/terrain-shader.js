@@ -18,7 +18,7 @@ vSplat = aSplat; vDirt = aDirt; vScorch = aScorch; vWPos = position; vWN = norma
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
-uniform float uWet, uWaterY; uniform vec3 uGrassTint, uRockTint;${hi ? ' varying float vAO;' : ''}
+uniform float uSurfaceClock,uRainRate; uniform vec3 uSkySheen; uniform float uWet, uWaterY; uniform vec3 uGrassTint, uRockTint;${hi ? ' varying float vAO;' : ''}
 varying float vScorch;
 varying vec4 vSplat; varying float vDirt; varying vec3 vWPos; varying vec3 vWN;
 float gH = 0.0;
@@ -91,6 +91,18 @@ ${MAP_VARIANT.startsWith('kiefernbruch') ? `
 albedo *= 1.0 - 0.32 * uWet; // rain-wet ground is darker
 float pud = smoothstep(0.5, 0.62, macro + 0.12 * (cs.a - 0.5)) * smoothstep(0.9, 0.97, wn.y) * uWet;
 albedo *= 1.0 - 0.4 * pud;
+${hi ? `
+if(pud>.01){
+ vec2 dropCoord=wp*2.7;
+ float seed=fract(sin(dot(mod(floor(dropCoord),128.),vec2(16.7,31.9)))*713.59);
+ float age=fract(uSurfaceClock*(.82+seed)+seed);
+ float rim=1.-smoothstep(.012,.049,abs(length(fract(dropCoord)-.5)-age*.45));
+ float closeUp=1.-smoothstep(8.,29.,length(vViewPosition));
+ float skyAngle=pow(1.-clamp(abs(dot(normalize(cameraPosition-vWPos),wn)),0.,1.),3.);
+ albedo=mix(albedo,uSkySheen*.58,pud*(skyAngle*.53+.08));
+ albedo+=uSkySheen*rim*(1.-age)*pud*closeUp*.38*uRainRate;
+}
+` : ''}
 if (vScorch > 0.003) { // blast craters: scorched, dark soil
   float sc = clamp(vScorch * (0.75 + 0.5 * macro) * 1.15, 0.0, 1.0);
   albedo = mix(albedo, vec3(0.045, 0.036, 0.03) + albedo * 0.1, sc * 0.92);
@@ -105,7 +117,7 @@ roughnessFactor = mix(roughnessFactor, 0.06, pud);
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   float fade = 1.0 - smoothstep(18.0, 70.0, length(vViewPosition));
-  normal = bumpN(-vViewPosition, normal, clamp(vec2(dFdx(gH), dFdy(gH)), vec2(-0.08), vec2(0.08)) * (7.0 * fade));
+  normal = bumpN(-vViewPosition, normal, clamp(vec2(dFdx(gH), dFdy(gH)), vec2(-0.08), vec2(0.08)) * (7.0 * fade * (1.-.85*pud)));
 }
 `);
   };

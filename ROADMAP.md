@@ -8,10 +8,10 @@
 - [ ] Spieltempo, Ton und Touch-Steuerung auf dem Galaxy Tab S7+ und Leistung auf der MX150 prüfen
 
 ## 1.6 · Grafik
-- [ ] Gesichter, Kleidung und Bewegungen verfeinern
-- [ ] Kontaktschatten, Lichtstrahlen, Wind und Partikel überarbeiten
-- [ ] Pfützen und nasse Materialien ergänzen
-- [ ] Tageszeit während einer Runde ändern
+- [x] Gesichter, Kleidung und Bewegungen verfeinern
+- [x] Kontaktschatten, Lichtstrahlen, Wind und Partikel überarbeiten
+- [x] Pfützen und nasse Materialien ergänzen
+- [x] Tageszeit während einer Runde ändern
 
 ## Weitere Etappen
 - 1.7 · Truppverhalten, Kommunikation und Zuverlässigkeit auf Nord

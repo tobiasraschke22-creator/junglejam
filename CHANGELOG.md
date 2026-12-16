@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.6.0 · Grafik
+- Unter Tageszeit führt Wechsel in zehn Minuten von Tag über Dämmerung und Nacht zurück zum Tag. Fest vorgegebene Kapitel behalten ihre Lichtstimmung.
+- Dielen, Stoffstruktur, Gesichtskonturen, Gang, Sprünge, Schatten und Lichtpartikel verfeinert.
+- Ab Mittel bewegen sich die Nadelkronen im Wind. Auf der Herbstkarte fällt Laub. Auf nassem Gelände erscheinen Regenringe und eine stilisierte Aufhellung durch den Himmel.
+- Die neue Option wird auf niedriger Stufe über alle vier Phasen getestet. Der Kartentest kontrolliert die Durchgänge aller zehn Häuser.
+
 ## 1.5.0 · Operation Stille Mark
 - Stille Mark lässt sich im Hauptmenü starten. Die Kapitel teilen sich Klassenpunkte mit Brotherhood. Jede Kampagne speichert ihren Fortschritt separat.
 - Sommer und Herbst stehen als Karten zur Auswahl. Beide unterstützen Frontlinie bis 16 pro Team.

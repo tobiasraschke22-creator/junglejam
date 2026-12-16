@@ -154,7 +154,7 @@ export function createAmbient(e, ctx) {
     update(dt, busy) {
       nextBird -= dt;
       if (nextBird <= 0) {
-        const dusk=mark&&ctx.settings.timeOfDay!=='day';
+        const dusk=mark&&(['night','dusk'].includes(ctx.settings.timeOfDay)||ctx.nightMix>.4);
         nextBird = dusk?rndr(9,24):mark?rndr(3,10):rndr(1.2,5.5);
         if(dusk&&!busy)owl();
         const burst = busy||dusk ? 0 : Math.random() < 0.3 ? 2 : 1;

@@ -11,7 +11,8 @@ const FRAG_BODY = /* glsl */`
   float weave = sin(vObj.x * 240.0 + vObj.z * 90.0) * sin(vObj.y * 240.0 - vObj.z * 60.0);
   float fold = sin(vObj.y * 34.0 + sin(vObj.x * 19.0 + vVar * 9.0) * 1.8 + vObj.z * 15.0);
   float crease = smoothstep(0.6, 1.0, fold);
-  float shade = (0.9 + 0.2 * vVar) * (1.0 + 0.05 * weave * fade) * (1.0 - 0.13 * crease);
+  float seam=sin(vObj.x*166.+19.*vObj.y)*sin(vObj.z*153.-vObj.y*31.);
+  float shade = (0.9 + 0.2 * vVar) * (1.0 + (0.066 * weave + .045*seam) * fade) * (1.0 - 0.13 * crease);
   diffuseColor.rgb *= shade * vec3(1.0 + 0.07 * (vVar - 0.5), 1.0, 1.0 - 0.07 * (vVar - 0.5));
 }`;
 const ROUGH_BODY = /* glsl */`

@@ -54,6 +54,12 @@ export function buildTorso(p) {
   }
   L.push(part(ell(.126,.079,.123,10,6),SKIN,{pos:[0,.561,-.04],head:true,kind:K.SKIN}));
   for(const s of [-1,1])L.push(part(ell(.02,.038,.024,6,4),0x935e48,{pos:[s*.1,.615,-.009],head:true,kind:K.SKIN}));
+  for(const s of [-1,1]){
+    L.push(part(ell(.033,.011,.009,7,4),0xc7b499,{pos:[s*.036,.621,-.109],head:true}));
+    L.push(part(ell(.011,.013,.008,6,4),0x322c25,{pos:[s*.036,.621,-.113],head:true}));
+    L.push(part(ell(.018,.009,.016,6,4),SKIN,{pos:[s*.012,.584,-.109],head:true,kind:K.SKIN}));
+    L.push(part(box(.018,.108,.024),WRAP,{pos:[s*.082,.436,-.109],kind:K.CLOTH,rot:[0,0,s*.38]}));
+  }
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
   L.push(part(ell(0.18, 0.23, 0.21, 16, 12), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
@@ -88,6 +94,7 @@ export function buildArm(p) {
   const fore = [
     part(tube(0.114,0.097,0.105,0.125,8),p.pants,{pos:[0,-0.067,0],kind:K.CLOTH}),
     part(cyl(0.052,0.034,8),GLOVE,{pos:[0,-0.211,0]}),
+    part(cyl(.054,.028,10),WRAP,{pos:[0,-.196,0],kind:K.CLOTH}),
     part(cap(0.046, 0.17, 2, 10), p.camo, { pos: [0, -0.125, 0], camo: true, kind: K.CLOTH }),
     part(ell(0.085, 0.1, 0.105, 8, 5), GLOVE, { pos: [0, -0.275, 0] }),                                               // gloved hand
   ];

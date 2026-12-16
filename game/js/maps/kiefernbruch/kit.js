@@ -76,6 +76,18 @@ export function batch(ctx,group){
    const geo=kind==='wheel'?new T.CylinderGeometry(.5,.5,1,12):foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
    const map=['vine','rush','pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
    const mat=new T.MeshLambertMaterial({map,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .32:0});
+   if(foliage&&kind!=='vine'&&ctx.quality.key!=='low'){
+    const clock=ctx.canopyClock;
+    mat.onBeforeCompile=shader=>{
+     shader.uniforms.uForestTime=clock;
+     shader.vertexShader='uniform float uForestTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+       vec3 root=instanceMatrix[3].xyz;
+       float pulse=sin(dot(root.xz,vec2(.073,.112))-uForestTime*.82);
+       float bend=(position.y+.5)*(.014*pulse+.008*sin(uForestTime*2.1+root.z));
+       transformed.x+=bend;
+     `);
+    };
+   }
    const mesh=new T.InstancedMesh(geo,mat,list.length);
    list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
    mesh.castShadow=!!ctx.quality.shadows&&kind!=='ivy';mesh.receiveShadow=!!ctx.quality.shadows;

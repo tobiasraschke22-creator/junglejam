@@ -18,7 +18,7 @@ function buildGame(root) {
   const commit = () => { saveOptions(); notifyOptions(); redraw(); };
   const grid = el('div', 'opt-grid');
   grid.appendChild(segField('Wetter', [['random', 'Zufall'], ['clear', 'Sonne'], ['rain', 'Gewitter']], opts.weather, (v) => { opts.weather = v; commit(); }));
-  grid.appendChild(segField('Tageszeit', [['day', 'Tag'], ['dusk', 'Abend'], ['night', 'Nacht']], opts.timeOfDay, (v) => { opts.timeOfDay = v; commit(); }));
+  grid.appendChild(segField('Tageszeit', [['day', 'Tag'], ['dusk', 'Abend'], ['night', 'Nacht'], ['cycle', 'Wechsel']], opts.timeOfDay, (v) => { opts.timeOfDay = v; commit(); }));
   grid.appendChild(segField('Sprachausgabe', [[true, 'An'], [false, 'Aus']], opts.voice, (v) => { opts.voice = v; commit(); }));
   grid.appendChild(segField('Y-Achse umkehren', [[false, 'Aus'], [true, 'An']], opts.invertY, (v) => { opts.invertY = v; commit(); }));
   grid.appendChild(segField('Bots fahren Fahrzeuge', [[true, 'An'], [false, 'Aus']], opts.botVehicles, (v) => { opts.botVehicles = v; commit(); }));

@@ -12,10 +12,14 @@ const CROSS_PATHS=[[[-49,0],[0,0],[56,0]],[[-54,-28],[-26,-37],[0,-39],[28,-39],
 const paths=[...Object.values(LANES),...CROSS_PATHS];
 export const trail=(x,z)=>pathDistIn(paths,x,z);
 export const pond=(x,z)=>Math.hypot((x-34)/11,(z-18)/13);
-const height=(x,z)=>{
+const rolling=(x,z)=>{
  const edge=smoothstep(96,122,Math.max(Math.abs(x),Math.abs(z)));
  const ridge=smoothstep(38,88,Math.hypot(x,z)) * smoothstep(13,25,Math.hypot(x,Math.abs(z)-94));
  return 2+ridge*(1.9*Math.sin(x*.066)*Math.cos(z*.077)+.9*Math.sin(z*.15+x*.06))+edge*11-6.1*(1-smoothstep(.42,1.35,pond(x,z)));
+};
+const height=(x,z)=>{
+ const blend=1-smoothstep(0,3,Math.max(0,Math.abs(x+62)-4,Math.abs(z-10)-5.5));
+ return rolling(x,z)*(1-blend)+rolling(-62,10)*blend;
 };
 const FLAGS=[{id:'A',x:-49,z:0,name:'Forsthaus'},{id:'B',x:0,z:0,name:'Dorfanger'},{id:'C',x:56,z:0,name:'Teichweg'}];
 const WAYPOINTS=[...FLAGS.map(f=>({...f,weight:3})),...Object.values(LANES).flatMap((a,k)=>a.slice(1,-1).map(([x,z],i)=>({id:'weg'+k+'_'+i,x,z,weight:1})))];

@@ -12,7 +12,7 @@ import { setMouseInvertY } from '../input/mouse-prefs.js';
 const KEY = 'js-settings';
 const params = new URLSearchParams(location.search);
 const WEATHER = ['random', 'clear', 'rain'];
-const TIMES = ['day', 'dusk', 'night'];
+const TIMES = ['day', 'dusk', 'night', 'cycle'];
 const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom'];
 
 export const opts = {

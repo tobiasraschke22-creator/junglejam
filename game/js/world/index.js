@@ -1,3 +1,4 @@
+import { TEST as visualTest } from '../settings.js';
 // World builder: sky/atmosphere, terrain, river, temple + ruins, vegetation, grass, post-processing.
 // Returns { update(dt), foliage, foliageBetween(a, b) } (see ARCHITECTURE.md).
 import * as THREE from 'three';
@@ -38,6 +39,10 @@ export async function buildWorld(ctx) {
 
   const atmo = buildAtmosphere(ctx, uTime);
   const terrain = buildTerrain(ctx);
+  terrain.uniforms.uSurfaceClock=uTime;
+  terrain.uniforms.uRainRate={value:0};
+  terrain.uniforms.uSkySheen={value:atmo.horizon};
+  ctx.canopyClock=uTime;
   const water = FEATURES.water === false && !damConfig() ? null : buildWater(ctx, atmo, uTime);   // the dam flood shares the river material
   const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
   setVegSun(atmo.sunDir);
@@ -90,6 +95,8 @@ export async function buildWorld(ctx) {
     cullStats: culler.stats,
     /** 'clear' | 'rain' (random per match unless ctx.settings.weather forces it) */
     weather: weather.kind,
+    ...(visualTest?{advanceSky:dt=>atmo.update(dt)}:{}),
+    get daylight(){return 1-atmo.sky.material.uniforms.uNight.value},
     update(dt) {
       uTime.value += dt;
       updateWind(dt);
@@ -105,6 +112,7 @@ export async function buildWorld(ctx) {
       waterFx.update(dt);
       dustFx.update(dt);
       weather.update(dt);
+      terrain.uniforms.uRainRate.value=weather.intensity||0;
       governor.update(dt);
       culler.update(dt);
       flagFx?.update(dt);

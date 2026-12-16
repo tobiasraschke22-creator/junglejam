@@ -6,11 +6,11 @@ on:
 permissions:
   contents: write
 env:
-  VERSION: '1.5.0'
+  VERSION: '1.6.0'
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

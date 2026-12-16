@@ -27,6 +27,12 @@ export function buildExtras(ctx){
    part('box',0x654537,s*3.38,3.22,0,.24,1.16,2.24);
   }
   part('box',0x63503c,0,3.72,0,6.6,.15,9.8);
+  // Flush boards, no raised collision at the doorway.
+  for(let n=0;n<27;n++)box([0x856644,0x765437,0x805d40,0x8e704f][(id+n)%4],x,y+.01,z-4.68+n*.36,6.91,.042,.352);
+  for(const s of [-1,1]){
+   box(0x483a2b,x+s*3.23,y+2.86,z,.1,.13,9.52);
+   box(0x43332a,x,y+3.46,z+s*2.7,6.64,.26,.24);
+  }
   const shop=id===2;
   for(const a of [-1,1]){
    part('box',0x604630,0,1.03,a*4.29,4.8,2.06,.59);
@@ -40,7 +46,7 @@ export function buildExtras(ctx){
   if(!shop){
    part('box',0x566044,-1,.27,-2.61,2.3,.54,1.11);
    box(0xb3a282,x-1.77,y+.62,z-2.61,.64,.19,1);
-   box(0x8e5842,x+.93,y+.025,z,2.7,.042,1.64);
+   box(0x8e5842,x+.93,y+.052,z,2.7,.042,1.64);
   }
   for(let j=0;j<12;j++)box(0x655441,x,y+3.89+j*.18,z,7-j*.56,.19,9.95);
   for(const s of [-1,1]){
@@ -130,6 +136,29 @@ export function buildExtras(ctx){
    haze.push({sprite,x});group.add(sprite);
   }
  }
+ // One draw for a small camera-local layer of fluttering autumn leaves.
+ const autumn=ctx.settings.map.endsWith('-herbst')&&ctx.quality.key!=='low';
+ const leaves=autumn?new T.InstancedMesh(new T.PlaneGeometry(.14,.08),
+   new T.MeshLambertMaterial({side:T.DoubleSide}),ctx.quality.key==='medium'?54:104):null;
+ const pose=new T.Object3D();
+ if(leaves){
+  for(let i=0;i<leaves.count;i++)leaves.setColorAt(i,new T.Color([0xc47529,0xe6a43b,0x85451d][i%3]));
+  leaves.frustumCulled=false;group.add(leaves);
+ }
+ function drift(t){
+  if(!leaves)return;
+  const cam=ctx.camera.position,wrap=v=>T.MathUtils.euclideanModulo(v+18,36)-18;
+  for(let i=0;i<leaves.count;i++){
+   const x=cam.x+wrap(17.37*i+t*.49-cam.x)+.62*Math.sin(i+t*1.4);
+   const z=cam.z+wrap(13.13*i+t*.21-cam.z)+.41*Math.cos(i+t*.78);
+   const h=10-((i*3.79+t*(.74+i%4*.13))%10);
+   pose.position.set(x,ground(x,z)+h,z);pose.rotation.set(t*1.7+i,i+t,.61*Math.sin(t+i));
+   const outside=Math.abs(x)>19||Math.abs(x)<6||Math.abs(z)>32;
+   pose.scale.setScalar(outside?Math.min(1,h*4,(10-h)*2):0);
+   pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
+  }
+  leaves.instanceMatrix.needsUpdate=true;
+ }
  let time=0;
- return {keepOut,update(dt){time+=dt;haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
+ return {keepOut,update(dt){time+=dt;drift(time);haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
 }

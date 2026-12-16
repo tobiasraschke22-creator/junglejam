@@ -93,7 +93,7 @@ export function buildAtmosphere(ctx, uTime) {
   sky.name = 'sky';
   scene.add(sky);
 
-  const blobs = q.key !== 'high' ? createBlobShadows(ctx) : null; // contact shadows where there are no (or only far) sun shadows
+  const blobs = createBlobShadows(ctx); // contact shadows where there are no (or only far) sun shadows
 
   let baseDens = dens, viewScale = 1;
   const uwColor = new THREE.Color(0x14382e);
@@ -101,7 +101,7 @@ export function buildAtmosphere(ctx, uTime) {
   const hBase = horizon.clone(), zBase = zenith.clone();
   const hGrey = new THREE.Color(P.greyH), zGrey = new THREE.Color(P.greyZ);
   let breeze = 0;
-  const SUN0 = P.sun, HEMI0 = P.hemi;
+  let SUN0 = P.sun, HEMI0 = P.hemi;
   const hemiSky0 = render.hemi.color.clone(), hemiSkyGrey = new THREE.Color(P.greySky);
   let over = 0, flash = 0;
   const fogFromSky = () => { scene.fog.color.copy(horizon).multiplyScalar(0.98); scene.fog.density = baseDens * (1 + 0.7 * over) * (1 + flash * 0.1); };
@@ -126,10 +126,36 @@ export function buildAtmosphere(ctx, uTime) {
     render.hemi.color.copy(hemiSky0).lerp(hemiSkyGrey, over);
   }
 
+  // A ten-minute loop. Cache endpoints so render ticks allocate no colours.
+  const cycle=ctx.settings.timeOfDay==='cycle';
+  const presets=cycle?[P,...['dusk','night','dusk'].map(key=>({...TOD[key],...(MAP_ID==='berlin'?CITY_TOD[key]:{}),...FEATURES.tod?.[key]}))].map(p=>({
+    ...p,dir:new THREE.Vector3(...p.dir).normalize(),light:new THREE.Color(...p.light),
+    ...Object.fromEntries(['hemiSky','hemiGround','sunCol','horizon','zenith','greyH','greyZ','greySky'].map(k=>[k,new THREE.Color(p[k])]))
+  })):[];
+  let elapsed=0;
+  function advance(dt){
+    elapsed=(elapsed+dt)%600;
+    const slot=Math.floor(elapsed/150),u=elapsed/150-slot,t=u*u*(3-2*u);
+    const a=presets[slot],b=presets[(slot+1)%4];
+    const blend=(v,key)=>v.copy(a[key]).lerp(b[key],t);
+    const val=key=>a[key]+(b[key]-a[key])*t;
+    blend(sunDir,'dir').normalize();blend(sunCol,'sunCol');blend(render.sun.color,'light');
+    if(!render.sunOffset)render.sunOffset=new THREE.Vector3();
+    render.sunOffset.copy(sunDir).multiplyScalar(110);
+    render.sun.position.copy(render.sun.target.position).add(render.sunOffset);
+    blend(hBase,'horizon');blend(zBase,'zenith');blend(hemiSky0,'hemiSky');blend(render.hemi.groundColor,'hemiGround');
+    blend(hGrey,'greyH');blend(zGrey,'greyZ');blend(hemiSkyGrey,'greySky');
+    mat.uniforms.uNight.value=ctx.nightMix=val('night');
+    ctx.renderer.toneMappingExposure=val('exposure')*(MAP_ID==='berlin'&&q.key!=='low'?1.12:1);
+    SUN0=val('sun');HEMI0=val('hemi');
+    baseDens=1.55*val('fog')/(q.viewDist*viewScale);
+    setWeather(over,flash);
+  }
   return {
     sunDir, horizon, zenith, sky, setWeather, setViewScale, blobs,
     tod: todKey, bright: P.bright, sunTint: new THREE.Color(P.sunCol), night: P.night,
     update(dt) {
+      if(cycle)advance(dt);
       // Slow cloud cover, independent of geometry count. Preserve existing lightning.
       if (!P.night && q.lvl >= 1) {
         breeze += dt;

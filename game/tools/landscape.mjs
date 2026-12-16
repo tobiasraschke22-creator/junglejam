@@ -1,13 +1,14 @@
 import {openGame} from './lib.mjs';
 import fs from 'node:fs';
 const [map,tod,angle]=process.argv.slice(2);
-const g=await openGame({menu:angle==='menu'||angle==='brother',query:'map='+map+'&tod='+tod+'&w=clear&q=medium&t=5',init:()=>{
+const g=await openGame({menu:angle==='menu'||angle==='brother',query:'map='+map+'&tod='+tod+'&w='+(angle==='regen'?'rain':'clear')+'&q=medium&t=5',init:()=>{
  let seed=9421;
  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }});
 try {
  g.page.on("pageerror", e=>console.error(e.message));
- g.page.on("console", m=>{if(m.type()==="error") console.error(m.text().slice(0,600))});
+ const shaderErrors=[];
+ g.page.on("console", m=>{if(m.type()==="error"){console.error(m.text().slice(0,1500));if(/shader|WebGLProgram/i.test(m.text()))shaderErrors.push(m.text())}});
  if(angle==='brother'){
    await g.page.click('#brother-open');
    await g.page.locator('#brotherhood > button').first().click();
@@ -21,7 +22,15 @@ try {
    const c=window.__game,cam=c.camera;
    if(angle!=='play') cam.children.forEach(o=>o.visible=false);
    const elevation=(x,z)=>c.grid.data[(z+c.grid.half)*c.grid.n+x+c.grid.half];
+   if(c.settings.timeOfDay==='cycle'){
+     const dt={morgen:0,abend:150,nacht:300}[angle];
+     c.world.advanceSky(dt);
+     if(Math.abs(c.world.daylight-(angle==='nacht'?0:1))>.04)throw Error('sky cycle');
+   }
+   if(angle==='regen')for(let n=0;n<90;n++)c.world.update(.05);
+   const street=[1.4,3.7,-19,-3,5.5,12];
    const view={
+    morgen:street,abend:street,nacht:street,regen:street,
     konsum:[-4.8,3.54,-13,-13,4.1,-11],
     innen:[-11.4,3.62,-12.7,-14.8,3.25,-8.7],
     herbst:[2,3.7,-34,-1,5,11],
@@ -69,6 +78,7 @@ try {
    c.render.render();
    return [c.settings.map,c.settings.timeOfDay,c.renderer.domElement.toDataURL('image/jpeg',0.9).split(',')[1]];
  },angle);
+ if(shaderErrors.length)throw Error(shaderErrors[0].slice(0,1200));
  if(data[0]!==map||data[1]!==tod||!data[2]||g.errors.length) throw Error([data[0],data[1],...g.errors].join(' '));
  if(angle==='play') await g.page.screenshot({path:'frame.jpg',type:'jpeg',quality:90,timeout:140000});
  else fs.writeFileSync('frame.jpg',Buffer.from(data[2],'base64'));

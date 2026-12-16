@@ -37,7 +37,8 @@ export function poseLegs(b, bot, c, moving) {
   const sp = b.sprintW, air = b.airW;
   const amp = clamp(b.spd * 0.105, 0, 0.5) + 0.22 * sp;
   const gait=sstep(moving);
-  const k = amp * (1 - 0.45 * c) * gait;
+  const k = amp * (1 - 0.53 * c) * gait * (1-.7*air);
+  const ascent=clamp(bot.velocity.y/5,-1,1);
   const landing=b.landDip*(1-air);
   const aimStance = b.aim * (1 - moving) * (1 - c * 0.5);
   let drop = 0;
@@ -48,8 +49,8 @@ export function poseLegs(b, bot, c, moving) {
     let ax = (s + Math.sin(2*ph)*0.08) * k * b.fwdS + landing*0.16 + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance;
     let ay = -(lift * k * (1.5 + 0.6 * sp) * Math.max(Math.abs(b.fwdS), 0.3)) - c * 2.0 - 0.04 - 0.05 * aimStance - b.landDip * 0.35;
     const az = sgn * 0.04 + s * k * 0.7 * b.sideS + b.leanV * 0.1 + sgn * aimStance * 0.03;
-    ax = lerp(ax, 0.35 * (i ? 1 : -0.4) + c * 0.6, air);
-    ay = lerp(ay, -0.7, air);
+    ax = lerp(ax, .25 + .22*sgn + .21*ascent + c*.46, air);
+    ay = lerp(ay, -.76-.2*sgn-.22*ascent, air);
     b.thigh[i].rotation.set(ax, 0, az);
     b.shin[i].rotation.set(ay, 0, 0);
     const dz = DIM.thigh * Math.cos(ax) + DIM.shin * Math.cos(ax + ay) + DIM.foot * 0.9;
@@ -75,10 +76,10 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const targetBank = turn*.042*moving*(1-b.airW)*(1-c)*(.5+.5*sp);
   b.bank = lerp(b.bank ?? 0,targetBank,-Math.expm1(-dt*9));
   const l = b.leanV;
-  b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
+  b.hips.position.set(l * 0.08 + idle + .022*sinP*moving*(1-b.airW)*(1-c*.6), drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
   b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 + sinP * 0.04 * moving);
 
-  const lean = b.lean += ((sp * 0.22 + c * 0.22) - b.lean) * Math.min(1, dt * 7);
+  const lean = b.lean += ((sp * 0.22 + c * 0.28 + .07*b.landDip) - b.lean) * Math.min(1, dt * 7);
   const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(

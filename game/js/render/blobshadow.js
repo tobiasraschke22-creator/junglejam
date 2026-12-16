@@ -59,7 +59,11 @@ export function createBlobShadows(ctx) {
           const gy = a.onGround ? p.y : H(p.x, p.z);
           const air = Math.max(0, p.y - gy), k = Math.max(0.4, 1 - air * 0.25);
           const w = (a.crouching ? 1.15 : 1.0) * k;
-          put(n++, p.x, gy + 0.05, p.z, w, w, 0);
+          put(n++, p.x, gy + 0.05, p.z, w*.84, w*1.12, a.yaw||0);
+          if(n<=MAX_DYN-10 && dx*dx+dz*dz<169 && air<.15 && ctx.quality.key!=='low'){
+            const yaw=a.yaw||0;
+            for(const sign of [-1,1])put(n++,p.x+sign*.14*Math.cos(yaw),gy+.045,p.z-sign*.14*Math.sin(yaw),.34,.57,yaw);
+          }
         }
       }
       const vl = ctx.vehicles?.list;
