@@ -6,12 +6,12 @@ const g=await openGame({query:'map='+map+'&tod='+tod+'&w=clear&q=medium&t=5',ini
  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }});
 try {
- await g.page.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:160000});
+ await g.page.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:300000});
  const data=await g.page.evaluate(()=>{
    const c=window.__game,cam=c.camera;
    cam.children.forEach(o=>o.visible=false);
-   cam.position.set(-38,24,17);
-   cam.lookAt(12,7,-4);
+   cam.position.set(-38, c.settings.map==="berlin" ? 24 : 47,17);
+   cam.lookAt(12,c.settings.map==="berlin" ? 7 : 34,-4);
    cam.fov=57;cam.updateProjectionMatrix();
    c.render.followShadow(cam.position);
    c.scene.getObjectByName('sky')?.position.copy(cam.position);

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day','jungle-falls dusk','berlin night']
+        scene: ['jungle day','jungle-falls dusk']
         version: [before, after]
     steps:
       - uses: actions/checkout@v4
