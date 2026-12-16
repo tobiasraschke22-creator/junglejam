@@ -97,11 +97,12 @@ export function createPerfmon(ctx) {
         if (warm > 5000 && (ms > 50 || ms > 2.2 * med)) addSpike(prev);
         if (api.show) api.updateFps();
       } else if (ctx.paused) last = 0;
-      last = now; mark = now; idx = 0;
+      last = now; mark = now; idx = 0; cur.s.fill(0);
       cur.ms = 0;
     },
     // call after each system; stores ms since previous mark
-    t() { const n = performance.now(); cur.s[idx++] = n - mark; mark = n; },
+    repeatStep() { idx = 0; },
+    t() { const n = performance.now(); cur.s[idx++] += n - mark; mark = n; },
     report() {
       const avg = frames ? 1000 * frames / sumMs : 0;
       const L = [];

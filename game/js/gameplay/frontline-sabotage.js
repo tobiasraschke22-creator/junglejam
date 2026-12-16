@@ -52,13 +52,18 @@ export function createSabotage(fl) {
     const posts = fl.posts.filter((p) => p.owner);
     if (!posts.length) return false;
     const post = pickPost(posts);
+    const nav = ctx.ai?.S?.nav;
+    const node = {};
     let spot = null;
     for (let i = 0; i < 14 && !spot; i++) {
       const a = Math.random() * Math.PI * 2, r = R.siteRing * (0.7 + Math.random() * 0.5);
       const x = post.x + Math.cos(a) * r, z = post.z + Math.sin(a) * r, y = ph.heightAt(x, z);
-      if (y > -0.8 && !ph.overlapSphere(x, y + 0.5, z, 0.6).length) spot = { x, y, z };
+      if (y <= -0.8 || ph.overlapSphere(x, y + 0.5, z, 0.6).length) continue;
+      if (nav?.built && (!nav.isSafeAt(x, z) || !nav.nearestFree(x, z, node, 2, y, true)
+          || Math.hypot(node.x - x, node.z - z) > R.radius)) continue;
+      spot = { x, y, z };
     }
-    spot = spot || { x: post.x + R.siteRing, y: ph.heightAt(post.x + R.siteRing, post.z), z: post.z };
+    if (!spot) { lastPost = post; return false; }
     S.age = 0;
     Object.assign(S, { active: true, armed: false, post, plant: 0, fuse: 0, defuse: 0, defusing: false, planting: false, planter: null, ...spot });
     S.defender = post.owner; S.attacker = other(post.owner);

@@ -1,5 +1,7 @@
 name: Jungle Strike game check
 on:
+  push:
+    branches: [codex/junglejam-stability]
   workflow_dispatch:
     inputs:
       filter:
@@ -28,7 +30,23 @@ jobs:
         env:
           FILTER: ${{ inputs.filter }}
           QUALITY: ${{ inputs.quality }}
-        run: node game/tools/nightly.mjs results --q "$QUALITY" --filter "$FILTER"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            node game/tools/nightly.mjs results --quick --filter frontlinie
+          else
+            node game/tools/nightly.mjs results --q "$QUALITY" --filter "$FILTER"
+          fi
+      - name: Capture synchronization
+        if: always() && github.event_name == 'push'
+        run: node game/tools/capsync-test.mjs
+      - name: Frontline objectives
+        if: always() && github.event_name == 'push'
+        run: |
+          failed=0
+          for map in berlin gebirge frontline-nord; do
+            node game/tools/frontline-sab.mjs --map "$map" || failed=1
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,7 +1,7 @@
 // Gefangennahme ueber das Netz (Multiplayer E7). gameplay/capture.js rechnet nur auf dem Host: Aufnehmen, Tragen, Ablegen, Abliefern, Punkte.
 // Gaeste bekommen den Stand als s.cap und zeigen ihn nur an: der Gefangene wird an der Trageposition des Host-Spielers gezeigt.
 // Die Modus-Logik bleibt unveraendert; der Gast schaltet auf der Capture-Instanz nur update/pickUp ab (dispose stellt sie her).
-// Nicht umgesetzt: Gast als Traeger (der Modus kennt nur den Spieler des Host, Bots tragen nichts).
+// Guests observe all bot transports. Guest pickup remains disabled.
 import { MSG } from './protocol.js';
 import { applyScore } from './guest-apply.js';
 
@@ -18,8 +18,10 @@ export function createCaptureHost(S) {
   if (!C) return null;
   const m = S.ctx.match;
   let q = 0, last = null, caps = C.captures, t = 0;
+  const carried = () => Array.from(C.bots.carriers.values()).filter(b => b.netId).map(b => [b.netId, posOf(b)]);
+  let previous = '';
   const msg = (extra) => ({
-    t: MSG.cap, q: ++q, n: C.captures, s: { A: m.score.A, B: m.score.B },
+    t: MSG.cap, bots: carried(), q: ++q, n: C.captures, s: { A: m.score.A, B: m.score.B },
     pr: C.prisoner && C.prisoner.netId ? C.prisoner.netId : '', p: C.prisoner ? posOf(C.prisoner) : null,
     nm: C.prisoner ? C.prisoner.name : '', ...extra,
   });
@@ -27,12 +29,18 @@ export function createCaptureHost(S) {
     snapshotTo(peerId) { S.send(peerId, msg(), true); },
     update(dt) {
       const cur = C.prisoner;
+      const key = Array.from(C.bots.carriers.values(), b => b.netId).join(',');
+      const changed = key !== previous;
+      previous = key;
       if (cur !== last) {
         const prev = last;
         const ev = cur ? 'pick' : C.captures > caps ? 'deliver' : 'drop';
         caps = C.captures; last = cur; t = 0;
         S.bcast(msg(cur ? { ev } : { ev, dr: prev && prev.netId ? prev.netId : '', p: prev ? posOf(prev) : null }), true);
-      } else if (cur && (t += dt) >= POS_EVERY) {
+      } else if (changed) {
+        t = 0;
+        S.bcast(msg(), true);
+      } else if ((cur || key) && (t += dt) >= POS_EVERY) {
         t = 0;
         S.bcast(msg(), false);
       }
@@ -58,6 +66,11 @@ export function createCaptureGuest(S) {
       if (!(msg.q > last)) return;
       last = msg.q;
       applyScore(S, msg.s);
+      if (Array.isArray(msg.bots)) for (const pair of msg.bots) {
+        if (!Array.isArray(pair)) continue;
+        const [id, pose] = pair, bot = reg.get(id);
+        if (bot && bot !== ctx.player && !bot.alive && Array.isArray(pose) && pose.length === 4) place(bot, pose);
+      }
       const a = msg.pr ? reg.get(msg.pr) : null;
       const p = Array.isArray(msg.p) && msg.p.length >= 4 ? msg.p : null;
       if (a !== cur) { cur = a; target = null; snap = true; }

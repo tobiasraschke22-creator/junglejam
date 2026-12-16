@@ -187,7 +187,7 @@ async function start(settings) {
   const clock = new THREE.Clock();
   const frame = () => {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, clock.getDelta());
+    const dt = Math.min(0.15, clock.getDelta());
     try { tick(dt); } catch (e) {
       // keep the game running; report each distinct error once
       if (!seenErrors.has(e.message)) { seenErrors.add(e.message); console.error(e); showError(e.message); }
@@ -201,7 +201,21 @@ function tick(dt) {
   const c = ctx, pm = c.perfmon;
   pm.begin(dt);
   if (c.input.state.pause && flow.is('playing')) { c.input.endFrame(); if (!c.paused) pause(); }
-  if (!c.paused) {
+  // Bound catch-up work and consume single-frame inputs only once.
+  const steps = Math.max(1, Math.ceil(dt / 0.05));
+  for (let i = 0; i < steps && !c.paused && !c.match.over; i++) {
+    if (i) pm.repeatStep();
+    simulateStep(c, dt / steps, pm);
+    if (i + 1 < steps) c.input.endFrame();
+  }
+  c.hud.update(dt);
+  pm.t();
+  c.render.render();
+  pm.t();
+  c.input.endFrame();
+}
+
+function simulateStep(c, dt, pm) {
     c.time += dt;
     c.player.update(dt, c); pm.t();
     c.ai.update(dt); pm.t();
@@ -218,12 +232,6 @@ function tick(dt) {
     c.levoEvent?.update(dt);
     c.audio.update(dt);
     c.render.followShadow(c.player.position);
-  }
-  c.hud.update(dt);
-  pm.t();
-  c.render.render();
-  pm.t();
-  c.input.endFrame();
 }
 
 function pause() { flow.go('paused', 'pause'); }
