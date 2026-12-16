@@ -22,6 +22,7 @@ try {
    if(angle!=='play') cam.children.forEach(o=>o.visible=false);
    const elevation=(x,z)=>c.grid.data[(z+c.grid.half)*c.grid.n+x+c.grid.half];
    const view={
+    schild:[-1.6,3.7,-41,-3.3,4,-35],
     datsche:[-49,c.physics.heightAt(-49,9)+1.6,9,-62,4.7,10],
     dorf:[1.4,3.7,-19,-3,5.5,12],
     wald:[-48, c.physics.heightAt(-48,-43)+1.62,-43,-54,4,-25],

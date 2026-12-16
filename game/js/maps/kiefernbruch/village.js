@@ -39,11 +39,14 @@ export function buildExtras(ctx){
   box(0x887664,front+side*.4,y+.12,z,.95,.32,1.7);
   for(let j=0;j<5;j++){
    const a=rnd()*9-4.5,h=2+rnd()*3;
-   for(let b=0;b<h;b+=.24)put('ivy',rnd()<.6?0x50602b:0x7b8637,front+side*.18,y+b,z+a+Math.sin(b*2)*.24,.77,.82,1.75-b*.20,b);
+   for(let b=.22;b<Math.min(h,3.8);b+=.39){
+    const w=1.86-b*.29;
+    put('vine',0xfbfaca,front+side*(.21+.025*j+.007*b),y+b,z+a+Math.sin(b*2)*.24,w,1.12,1,side*1.57,0,.33*Math.cos(b));
+   }
   }
   for(let j=0;j<24;j++){
    const f=rnd()*3.5;
-   put('ivy',0x596333,x+side*f,y+6.18-f*.61,z+rnd()*9-4.5,1,.3,1.4,0,0,-side*.55);
+   put('vine',0xccc588,x+side*f,y+6.19-f*.613+j*.002,z+rnd()*9-4.5,1.28,1.5,1,side*1.571,-1.02,0);
   }
   for(const s of [-1,1]){
    const fx=front+side*2.35;
@@ -74,6 +77,18 @@ export function buildExtras(ctx){
   if(rnd()<.2)continue;
   put('ivy',i%3?0x666230:0x736638,a*2.4,ground(a*2.4,b)+.015,b,.085,.055,.14,b);
  }
+ // Weathered enamel village sign faces the north approach.
+ const px=-3.6,pz=-36,gy=ground(px,pz);
+ box(0x665c4e,px,gy+1.25,pz,.1,2.5,.1);
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;
+ const pen=canvas.getContext('2d');pen.fillStyle='#ccac4e';pen.fillRect(0,0,768,256);
+ pen.lineWidth=12;pen.strokeStyle='#322e23';pen.strokeRect(17,17,734,222);
+ pen.textAlign='center';pen.fillStyle='#25271f';pen.font='bold 92px sans-serif';pen.fillText('Kiefernbruch',384,137);
+ pen.font='36px sans-serif';pen.fillText('Mark Brandenburg',384,196);
+ for(let i=0;i<5200;i++){pen.fillStyle=i%2?'#ffffff33':'#47280044';pen.fillRect(rnd()*768,rnd()*256,2+rnd()*5,rnd()*4)}
+ const signTex=new T.CanvasTexture(canvas);signTex.colorSpace=T.SRGBColorSpace;
+ const sign=new T.Mesh(new T.BoxGeometry(2.42,.81,.065),new T.MeshLambertMaterial({map:signTex}));
+ sign.position.set(px,gy+2,pz);sign.rotation.set(.03,-.25,-.075);group.add(sign);
  finish();ctx.scene.add(group);
  const haze=[];
  if(ctx.quality.key!=='low'){

@@ -34,7 +34,13 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
  }
  for(let i=0;i<220;i++){
   const a=rnd()*6.28,r=.68+rnd()*.16,x=34+11*r*Math.cos(a),z=18+13*r*Math.sin(a),y=ground(x,z);
+  for(let j=0;j<2;j++)put('rush',0xfff8d3,x,y+.74,z,1.35,1.85,1,a+j*1.57);
   put('box',i%2?0xb89c53:0x767936,x,y+.55,z,.036,1.3,.04,a,.2);
+ }
+ for(let i=0;i<(low?460:1100);i++){
+  const s=i%2?1:-1,z=rnd()*77-38,x=s*(2.5+rnd()*5.6),h=.22+rnd()*.69;
+  if(Math.abs(z)<2||Math.abs(x)<3&&Math.abs(z)<12)continue;
+  put('rush',i%3?0xffefbf:0xd9e1a3,x,ground(x,z)+h*.42,z,1.12,h,1,i*2.39);
  }
  group.name='vegetation';ctx.scene.add(group);
  return {group,stats,tris:finish(),trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};

@@ -4,7 +4,22 @@ import { mulberry32 } from '../../core/noise.js';
 export function paint(style){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d'),rand=mulberry32(922);
  canvas.width=canvas.height=512;
- if(style==='pine'||style==='fir'){
+ if(style==='vine'){
+  for(let i=0;i<350;i++){
+   const a=rand()*6.28,r=Math.sqrt(rand())*218;
+   g.save();g.translate(256+Math.cos(a)*r,256+Math.sin(a)*r);g.rotate(rand()*1.8-.9);
+   g.fillStyle=['#536935','#405229','#728d39','#93a955','#354628'][i%5];
+   g.beginPath();g.moveTo(0,30);g.lineTo(-25,-8);g.lineTo(-16,-23);g.lineTo(0,-15);
+   g.lineTo(18,-23);g.lineTo(26,-9);g.closePath();g.fill();
+   g.strokeStyle='#c2ca7b88';g.lineWidth=2;g.beginPath();g.moveTo(0,-14);g.lineTo(0,21);g.stroke();g.restore();
+  }
+ }else if(style==='rush'){
+  for(let i=0;i<140;i++){
+   const x=75+rand()*360,h=60+rand()*445;
+   g.fillStyle=['#7b803e','#a6a557','#c9a65a','#637739','#987e43'][i%5];
+   g.beginPath();g.moveTo(x,512);g.lineTo(x+rand()*167-83,512-h);g.lineTo(x+5+rand()*11,512);g.fill();
+  }
+ }else if(style==='pine'||style==='fir'){
   const pine=style==='pine';
   for(let i=0;i<96;i++){
    const k=i/96,dir=i%2?1:-1,y=469-k*391;
@@ -57,9 +72,9 @@ export function batch(ctx,group){
  function finish(){
   let tris=0;
   for(const [kind,list] of lists){
-   const foliage=kind==='fir'||kind==='pine';
+   const foliage=['fir','pine','vine','rush'].includes(kind);
    const geo=foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
-   const map=['pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
+   const map=['vine','rush','pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
    const mat=new T.MeshLambertMaterial({map,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .32:0});
    const mesh=new T.InstancedMesh(geo,mat,list.length);
    list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
