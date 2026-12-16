@@ -53,9 +53,16 @@ try {
     g.match.kill(bot, g.player, { weapon: 'rifle' });
   });
   await G.waitForFunction(() => !window.__game.net.S.reg.get('b0').alive, null, { timeout: 10000 });
-  const got = await H.evaluate(() => { const g = window.__game; return g.gameplay.capture.pickUp(g.ai.bots.find((b) => b.netId === 'b0')); });
+  // Move outside the delivery radius BEFORE picking up, in the same frame.
+  const got = await H.evaluate(async () => {
+    const { BASES } = await import('/js/world/layout.js');
+    const g = window.__game, p = g.player, b = BASES[p.team];
+    const x = b.x + (b.x > 0 ? -14 : 14);
+    p.position.set(x, g.physics.heightAt(x, b.z) + 0.1, b.z);
+    p.velocity.set(0, 0, 0);
+    return g.gameplay.capture.pickUp(g.ai.bots.find(a => a.netId === 'b0'));
+  });
   check('Host: Gefangener aufgenommen', got === true);
-  await H.evaluate(() => { const p = window.__game.player; p.position.x += 12; p.position.y = window.__game.physics.heightAt(p.position.x, p.position.z) + 0.1; });
   await G.waitForFunction(() => { const g = window.__game, a = g.net.S.reg.get('b0'), h = g.net.S.reg.get('host'); return a && h && !a.alive && Math.hypot(a.position.x - h.position.x, a.position.z - h.position.z) < 3; }, null, { timeout: 15000 }).catch(() => {});
   const near = await G.evaluate(async () => {
     const g = window.__game, a = g.net.S.reg.get('b0'), h = g.net.S.reg.get('host');
