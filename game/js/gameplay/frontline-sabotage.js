@@ -56,7 +56,9 @@ export function createSabotage(fl) {
     const nav = ctx.ai?.S?.nav;
     const node = {};
     // Nord's three flags span 430 m. Link each to a separate road station.
-    const road = ctx.settings.map==='frontline-nord' && ({
+    const road = ctx.settings.map==='gebirge' ? ({
+      A: [-54,-64], E: [54,64], C: post.owner==='B'?[-44,-40]:[44,40]
+    })[post.id] : ctx.settings.map==='frontline-nord' && ({
       A: [-110,15], C: [110,-15], B: post.owner==='B'?[-72,0]:[72,0]
     })[post.id];
     let spot = null;
