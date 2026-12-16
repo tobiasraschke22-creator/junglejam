@@ -29,7 +29,7 @@ export function buildTorso(p) {
     L.push(part(box(0.043,0.28,0.022),0x554f3f,{pos:[side*0.134,0.33,-0.133],rot:[0,0,-side*0.14],kind:K.VEST}));
     L.push(part(box(0.055,0.036,0.018),0xb2a285,{pos:[side*0.14,0.36,-0.15],kind:K.VEST}));
     L.push(part(box(0.03,0.23,0.026),WRAP,{pos:[side*0.073,0.30,0.265],kind:K.PACK}));
-    L.push(part(ell(0.023,0.013,0.012,5,3),HAIR,{pos:[side*0.037,0.622,-0.105],head:true}));
+    L.push(part(ell(0.025,0.015,0.014,5,3),HAIR,{pos:[side*0.037,0.623,-0.106],head:true}));
   }
   L.push(part(box(0.228,0.065,0.044),p.pants,{pos:[0,0.393,0.245],camo:true,kind:K.PACK}));
   // Sculpted collar, brow and cheek planes follow the head and existing variation masks.
@@ -48,11 +48,19 @@ export function buildTorso(p) {
   L.push(part(ell(0.185, 0.225, 0.215, 12, 10), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
   L.push(part(ell(0.035, 0.045, 0.05, 5, 3), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
   for (const sx of [-1, 1]) L.push(part(ell(0.03, 0.065, 0.045, 5, 3), SKIN, { pos: [sx * 0.093, 0.615, 0.0], head: true, kind: K.SKIN }));   // ears
-  L.push(part(ell(0.2, 0.05, 0.07, 8, 3), SCOPE, { pos: [0, 0.64, -0.075], head: true, kind: K.GLASSES }));         // glasses / goggles
-  L.push(part(ell(0.2, 0.115, 0.215, 10, 4), WRAP, { pos: [0, 0.565, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face
+  L.push(part(ell(0.2, 0.05, 0.07, 8, 3), SCOPE, { pos: [0, 0.625, -0.087], head: true, kind: K.GLASSES }));         // glasses / goggles
+  L.push(part(ell(0.2, 0.115, 0.215, 10, 4), WRAP, { pos: [0, 0.549, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face
   const hel = new THREE.SphereGeometry(0.128, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  // Keep the rear shell low while lifting the visor above the brow.
+  const verts = hel.getAttribute('position');
+  for(let i=0;i<verts.count;i++){
+    const front = Math.max(0, -verts.getZ(i)/0.128);
+    const edge = Math.max(0, Math.min(1, (0.09-verts.getY(i))/0.102));
+    verts.setY(i,verts.getY(i)+0.059*front*edge);
+  }
+  hel.computeVertexNormals();
   L.push(part(hel, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true, head: true, kind: K.HELMET }));
-  L.push(part(cyl(0.131, 0.034, 12), p.band, { pos: [0, 0.642, 0.005], scale: [1, 1, 1.08], accent: true, head: true, kind: K.HELMET }));   // team helmet band
+  L.push(part(cyl(0.127, 0.024, 12), p.band, { pos: [0, 0.653, 0.005], rot:[0.174,0,0], scale: [1, 1, 1.08], accent: true, head: true, kind: K.HELMET }));   // team helmet band
   L.push(part(cyl(0.112, 0.08, 10), p.helmet, { pos: [0, 0.685, 0], camo: true, head: true, kind: K.BOONIE }));     // soft hat crown
   L.push(part(cyl(0.2, 0.012, 12), p.helmet, { pos: [0, 0.655, 0], camo: true, head: true, kind: K.BOONIE }));      // soft hat brim
   L.push(part(new THREE.SphereGeometry(0.104, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.55), HAIR, { pos: [0, 0.628, 0.006], scale: [1, 1, 1.05], head: true, kind: K.HAIR }));
