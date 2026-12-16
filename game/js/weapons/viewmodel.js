@@ -80,7 +80,7 @@ export function createViewmodel(ctx, att) {
   const A = newAnim();
   const st = {
     id: 'rifle', hidden: false, flashT: 0, t: 0,
-    swayX: 0, swayY: 0, swayPX: 0, swayPY: 0,
+    stride: 0, swayX: 0, swayY: 0, swayPX: 0, swayPY: 0,
     kz: 0, kzv: 0, kr: 0, krv: 0, krz: 0, krzv: 0,
     sprint: 0, fov: 75, shade: 1,
     ld: 0, ldv: 0, prevLand: 0, meleeAlt: 1, prevMelee: -1, insp: 0, inspP: 0, strafe: 0, drawT: 0, ...newMotion(),
@@ -181,9 +181,10 @@ export function createViewmodel(ctx, att) {
       const xMul = Math.min(1, s.aspect / 1.65);
 
       // sway from look input (weapon lags behind view)
-      st.swayY += (s.lookX * 0.55 - st.swayY) * Math.min(1, dt * 10);
-      st.swayX += (-s.lookY * 0.55 - st.swayX) * Math.min(1, dt * 10);
-      const lag = Math.min(1, dt * 7);
+      const turnLag = -Math.expm1(-dt * 11);
+      st.swayY += (s.lookX * 0.55 - st.swayY) * turnLag;
+      st.swayX += (-s.lookY * 0.55 - st.swayX) * turnLag;
+      const lag = -Math.expm1(-dt * 8);
       st.swayPX += (-s.lookX * 0.5 - st.swayPX) * lag;
       st.swayPY += (s.lookY * 0.5 - st.swayPY) * lag;
       const sy = Math.max(-0.07, Math.min(0.07, st.swayY)) * (1 - aim * 0.6);
@@ -197,12 +198,14 @@ export function createViewmodel(ctx, att) {
       [st.krz, st.krzv] = spring(st.krz, st.krzv, 170, 16, dt);
 
       // bob
-      const bobK = (1 - aim * (1 - cfg.bobAds)) * s.bobAmt;
+      // Ease into the stride and settle more slowly on stopping.
+      st.stride += (s.bobAmt - st.stride) * -Math.expm1(-dt * (s.bobAmt > st.stride ? 16 : 10));
+      const bobK = (1 - aim * (1 - cfg.bobAds)) * st.stride;
       const bobX = Math.cos(s.bobT) * 0.012 * bobK;
-      const bobY = Math.abs(Math.sin(s.bobT)) * -0.014 * bobK;
+      const bobY = (1 - Math.cos(2 * s.bobT - 0.28)) * -0.007 * bobK;
       const bobRz = Math.cos(s.bobT) * 0.014 * bobK, bobRy = Math.sin(s.bobT) * 0.009 * bobK, bobRx = Math.sin(s.bobT * 2) * 0.007 * bobK;
       // strafe lean: the weapon rolls against the movement direction
-      st.strafe += ((s.strafe || 0) - st.strafe) * Math.min(1, dt * 7);
+      st.strafe += ((s.strafe || 0) - st.strafe) * -Math.expm1(-dt * 8);
       // landing dip: spring kicked by the landing impulse
       if (s.landKick > st.prevLand + 0.004) st.ldv -= s.landKick * LAND.impulse;
       st.prevLand = s.landKick;
@@ -238,8 +241,8 @@ export function createViewmodel(ctx, att) {
         y += -0.34 * L; rx += -0.8 * L; z += 0.05 * L; x += 0.08 * L; rz += 0.35 * L; ry += 0.2 * L;
       }
 
-      x += bobX + st.swayPX * 0.4 + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
-      y += bobY + breathe + st.swayPY * 0.3 + st.ld + air + A.py + M.rigY;
+      x += bobX + Math.max(-0.032, Math.min(0.032, st.swayPX * 0.4)) * (1 - 0.72 * aim) + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
+      y += bobY + breathe + Math.max(-0.024, Math.min(0.024, st.swayPY * 0.3)) * (1 - 0.72 * aim) + st.ld + air + A.py + M.rigY;
       z += -st.kz + A.pz;
       rx += sx + st.kr + A.rx + air * 2 + bobRx + st.ld * -1.6 + M.rigRx + M.breath * 6;
       ry += sy + A.ry + bobRy;

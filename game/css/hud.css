@@ -124,8 +124,19 @@
 .h-hit i:nth-child(4) { transform: rotate(315deg); }
 .h-hit.head { --hc: #ff5a4a; --hs: 1.25; }
 .h-hit.kill { --hc: #ff2a1a; --hs: 1.6; }
-.h-hit.go { animation: hitpop 0.3s ease-out; }
-@keyframes hitpop { 0% { opacity: 1; transform: scale(calc(var(--hs) * 0.8)); } 100% { opacity: 0; transform: scale(calc(var(--hs) * 1.3)); } }
+.h-hit.head i { border-radius: 2px; outline: 1px solid #fff9; }
+.h-hit.kill::after { content: ''; position: absolute; inset: -12px; border: 1px solid #ffe4ab; border-radius: 50%; box-shadow: 0 0 3px #20130c; }
+.h-hit.go { animation: hitpop 280ms ease-out; }
+.h-hit.kill.go { animation-duration: 390ms; }
+@keyframes hitpop {
+  0% { opacity: 1; transform: scale(calc(var(--hs) * 1.22)); }
+  24%, 46% { opacity: 1; transform: scale(var(--hs)); }
+  100% { opacity: 0; transform: scale(calc(var(--hs) * 1.1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-hit.go { animation-name: hitfade; }
+  @keyframes hitfade { 0%, 45% { opacity: 1 } 100% { opacity: 0 } }
+}
 
 /* damage direction */
 .h-dmgring { inset: 0; }

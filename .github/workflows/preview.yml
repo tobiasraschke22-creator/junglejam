@@ -15,18 +15,18 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock esbuild@0.25.12 playwright@1.56.1
-      - run: node game/tools/browser-build.cjs JungleStrike-1.0.22.html
+      - run: node game/tools/browser-build.cjs JungleStrike-1.0.23.html
       - run: npx playwright install --with-deps chromium
-      - run: node game/tools/browser-test.cjs JungleStrike-1.0.22.html
+      - run: node game/tools/browser-test.cjs JungleStrike-1.0.23.html
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: preview-browser-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.22 Browser
+          name: Jungle Strike 1.0.23 Browser
           fail_on_unmatched_files: true
-          files: JungleStrike-1.0.22.html
+          files: JungleStrike-1.0.23.html
   android:
     runs-on: ubuntu-24.04
     defaults:
@@ -67,7 +67,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.22 android Test
+          name: Jungle Strike 1.0.23 android Test
           fail_on_unmatched_files: true
           files: |
             android/JungleStrike-*.apk
@@ -103,7 +103,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.22 desktop Test
+          name: Jungle Strike 1.0.23 desktop Test
           fail_on_unmatched_files: true
           files: |
             desktop/dist/JungleStrike-Setup-*.exe
