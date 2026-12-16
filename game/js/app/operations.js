@@ -151,6 +151,7 @@ function createRoute(ctx,i,data,complete){
  return {
   get point(){return nodes[stage]},
   get mode(){return mode},
+  get rainTarget(){return i===1 ? (stage===0 ? .34:stage===1?1:.06) : undefined},
   goal(bot){
    if(bot.team!==team || !nodes[stage] || match.over)return null;
    const j=friends.indexOf(bot);if(j<0)return null;
@@ -180,6 +181,7 @@ function createRoute(ctx,i,data,complete){
     token.position.copy(light.group.position);token.position.y+=1.8;scene.add(token);
     stage++;match.score[team]=stage;age=progress=0;
     if(stage===3){match.end();return}
+    if(i===1)tell(stage===1?'Relais · Starkregen zieht auf':'Tempelzugang · Regen lässt nach');
     label();move();light.flat.color.setHex(0x75ffce);return;
    }
    if(uiTime<=0){

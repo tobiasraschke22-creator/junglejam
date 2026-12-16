@@ -132,7 +132,8 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
     uTime.value += dt;
     skyTime+=dt;
     const wave=0.5+0.5*Math.cos(skyTime*Math.PI/65);
-    const target=showers ? 0.04+0.96*wave*wave*(3-2*wave) : 1;
+    // Flutzeichen follows the mission, with a shower peak at the relay.
+    const target=ctx.operation?.rainTarget ?? (showers ? 0.04+0.96*wave*wave*(3-2*wave) : 1);
     w+= (target-w)*-Math.expm1(-dt*0.42);
     out.intensity=w;
     mat.uniforms.uCam.value.copy(ctx.camera.position);
@@ -149,7 +150,9 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
       if (flashT > 1.2) { flashSeq = []; flash = 0; }
     }
     atmo.setWeather(w, flash);
-    terrain.uniforms.uWet.value = Math.min(1, w * 1.2);
+    const wet=terrain.uniforms.uWet;
+    const goalWet=Math.min(1,w*1.2);
+    wet.value=goalWet>=wet.value?goalWet:Math.max(goalWet,wet.value-dt*.032);
     for (const m of materials) m.color.setScalar(1 - 0.1 * w);
     if (lightfxGroup) lightfxGroup.visible = w<0.12 && ctx.settings.timeOfDay!=="night";
     if (sunGlint) waterMat.uniforms.uSunCol.value.copy(sunGlint).multiplyScalar(1 - 0.92 * w);

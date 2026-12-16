@@ -31,6 +31,7 @@ const {pathToFileURL}=require('node:url');
           return;
         }
         for(let stage=0;stage<3;stage++){
+          if(index===1)check(o.rainTarget===[.34,1,.06][stage],"weather");
           const {x,z}=o.point;
           c.player.position.set(x,c.physics.heightAt(x,z)+0.05,z);
           for(let k=0;k<65&&m.score[team]===stage;k++)o.update(.1);

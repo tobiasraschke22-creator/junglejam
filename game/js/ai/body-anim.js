@@ -68,6 +68,12 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const rx = Math.cos(bot.yaw), rz = -Math.sin(bot.yaw);
   const lt = clamp((bot.leanOffset.x * rx + bot.leanOffset.z * rz) / 0.4, -1, 1);
   b.leanV += (lt - b.leanV) * Math.min(1, dt * 10);
+  // Smooth yaw across the +/- pi wrap. Bank only on planted turns.
+  const delta = bot.yaw - (b.lastGaitYaw ?? bot.yaw);
+  b.lastGaitYaw = bot.yaw;
+  const turn = clamp(Math.atan2(Math.sin(delta),Math.cos(delta))/Math.max(.001,dt),-3,3);
+  const targetBank = turn*.042*moving*(1-b.airW)*(1-c)*(.5+.5*sp);
+  b.bank = lerp(b.bank ?? 0,targetBank,-Math.expm1(-dt*9));
   const l = b.leanV;
   b.hips.position.set(l * 0.08 + idle, drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
   b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 + sinP * 0.04 * moving);
@@ -78,7 +84,7 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   b.spine.rotation.set(
     clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.42 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
     Math.sin(b.phase-0.31) * (0.085+0.04*sp) * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.2,
-    -l * 0.3 + b.flinchSide * fs * 0.32 - side * 0.05,
+    -l * 0.3 + b.flinchSide * fs * 0.32 - side * 0.05 + b.bank,
   );
 }
 

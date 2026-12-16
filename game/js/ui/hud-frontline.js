@@ -51,10 +51,11 @@ export function createFrontlineHud(ctx, root, E, text, flag) {
     const s = fl.sabotage, on = s.active;
     flag(sab, 'on', on);
     if (!on) return;
-    const att = p.team === s.attacker, close = p.alive && Math.hypot(p.position.x - s.x, p.position.z - s.z) <= fl.rules.sabotage.radius + 0.5;
+    const marker = Math.hypot(s.x-s.post.x,s.z-s.post.z)>12 ? 'RELAIS '+s.post.id+' · '+Math.round(Math.hypot(p.position.x-s.x,p.position.z-s.z))+' m' : 'SPRENGZIEL '+s.post.id;
+    const att = p.team === s.attacker, close = p.alive && !p.vehicle && Math.abs(p.position.y-s.y)<=2.5 && Math.hypot(p.position.x - s.x, p.position.z - s.z) <= fl.rules.sabotage.radius;
     let t, f, col;
     if (!s.armed) {
-      t = att ? `SPRENGZIEL ${s.post.id} – LADUNG LEGEN` : `SPRENGZIEL ${s.post.id} – VERTEIDIGEN`;
+      t = att ? `${marker} – LADUNG LEGEN` : `${marker} – VERTEIDIGEN`;
       if (att && close) t += ` · ${useKey()} halten`;
       f = s.plant; col = '#ffb030';
     } else if (s.defusing) {

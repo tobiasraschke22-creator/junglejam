@@ -55,11 +55,15 @@ export function createSabotage(fl) {
     const post = pickPost(posts);
     const nav = ctx.ai?.S?.nav;
     const node = {};
+    // Nord's three flags span 430 m. Link each to a separate road station.
+    const road = ctx.settings.map==='frontline-nord' && ({
+      A: [-110,15], C: [110,-15], B: post.owner==='B'?[-72,0]:[72,0]
+    })[post.id];
     let spot = null;
     for (let i = 0; i < 32 && !spot; i++) {
-      // Prefer the post centre so ordinary capture and objective paths overlap.
+      const origin = road && i<24 ? road : [post.x,post.z];
       const a = i * 2.399963, r = Math.min(10, i * R.siteRing / 10);
-      const x = post.x + Math.cos(a) * r, z = post.z + Math.sin(a) * r, y = ph.heightAt(x, z);
+      const x = origin[0] + Math.cos(a) * r, z = origin[1] + Math.sin(a) * r, y = ph.heightAt(x, z);
       if (y <= -0.8 || ph.overlapSphere(x, y + 0.5, z, 0.6).length) continue;
       if (nav?.built && (!nav.isSafeAt(x, z) || !nav.nearestFree(x, z, node, 2, y, true)
           || Math.hypot(node.x - x, node.z - z) > Math.min(3,R.radius))) continue;

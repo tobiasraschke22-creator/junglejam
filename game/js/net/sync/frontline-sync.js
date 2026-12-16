@@ -162,7 +162,7 @@ export function createFrontlineGuest(S) {
     fl.posts.forEach((p, i) => { const d = target[i] - p.progress; p.progress = Math.abs(d) < 0.002 ? target[i] : p.progress + d * k; });
     if (sab.active) {
       const key = sab.x + ',' + sab.y + ',' + sab.z;
-      if (!view || key !== viewKey) { view?.dispose(); view = createSabView(ctx.scene, sab.x, sab.y, sab.z); viewKey = key; }
+      if (!view || key !== viewKey) { view?.dispose(); view = createSabView(ctx.scene, sab.x, sab.y, sab.z, ctx.physics, fl.rules.sabotage.radius); viewKey = key; }
       if (sab.armed && !sab.defusing) sab.fuse = Math.max(0, sab.fuse - dt);   // zwischen zwei Nachrichten weiterzaehlen
       if (sab.armed) { beep -= dt; if (beep <= 0) { beep = Math.max(0.15, sab.fuse * 0.05); play('charge_beep', sab); } }
       view.set(sab.armed ? (sab.defusing ? 'defusing' : 'armed') : 'idle', clock, sab.fuse);
