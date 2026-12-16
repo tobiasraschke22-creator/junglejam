@@ -1,13 +1,17 @@
 import {openGame} from './lib.mjs';
 import fs from 'node:fs';
 const [map,tod,angle]=process.argv.slice(2);
-const g=await openGame({menu:angle==='menu',query:'map='+map+'&tod='+tod+'&w=clear&q=medium&t=5',init:()=>{
+const g=await openGame({menu:angle==='menu'||angle==='brother',query:'map='+map+'&tod='+tod+'&w=clear&q=medium&t=5',init:()=>{
  let seed=9421;
  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }});
 try {
  g.page.on("pageerror", e=>console.error(e.message));
  g.page.on("console", m=>{if(m.type()==="error") console.error(m.text().slice(0,600))});
+ if(angle==='brother'){
+   await g.page.click('#brother-open');
+   await g.page.locator('#brotherhood > button').first().click();
+ }
  if(angle==='menu'){
    await g.page.waitForSelector('#btn-play');
    await g.page.screenshot({path:'frame.jpg',type:'jpeg',quality:90});
@@ -24,7 +28,11 @@ try {
     city:[-38,11,17,12,8,-4],
     canopy:[-38,47,17,12,34,-4]
    }[angle];
-   if(angle==='play'){
+   if(angle==='brother'){
+     const t=c.operation.point,y=c.physics.heightAt(t.x,t.z);
+     cam.position.set(t.x,y+3,t.z-13);
+     cam.lookAt(t.x,y+1.5,t.z);
+   } else if(angle==='play'){
      // Stop the render loop for deterministic HUD capture on slow software renderers.
      window.requestAnimationFrame=()=>0;
      c.events.emit('hit',{shooter:c.player});

@@ -36,6 +36,8 @@ export function pickGoal(bot, S) {
   if (bot.sabTask && S.objective && S.objective.pickGoal(bot)) return;   // Frontlinie: Sprengziel-Auftrag vor Befehlen / Erinnerung (objective-sab.js)
   const od = S.orders && S.orders.goalFor(bot);                 // player's team command (keys 5-7), see orders.js
   if (od) { setGoal(bot, od.x, od.z, od.mode, S, od.y); return; }
+  const op=S.ctx.operation?.goal(bot);
+  if(op){setGoal(bot,op.x,op.z,op.mode,S);return;}
   const mg = S.memory && memoryGoal(bot, S);                    // own recall (seen / heard) or remembered hot spot, see goals-free.js
   if (mg) { setGoal(bot, mg.x, mg.z, mg.mode, S, mg.y); bot.goalYaw = mg.yaw; return; }
   const post = S.posts && S.posts.choose(bot);                  // upper-floor fighting post (window / roof), see floors.js

@@ -49,7 +49,17 @@ export function createCmdMap(ctx) {
       if (b.dataset.k === 'c') b.hidden = !isCmdr();
       if (b.dataset.k === 's') { const left = fl.support.left(team()); b.querySelector('i').textContent = left > 0 ? mmss(left) : 'BEREIT'; b.classList.toggle('wait', left > 0); }
     }
-    for (const b of squadsEl.children) b.classList.toggle('sel', b.dataset.sq === squad);
+    for (const b of squadsEl.children) {
+      b.classList.toggle('sel', b.dataset.sq === squad);
+      const group=fl.squads.list[team()].find(s=>s.key===b.dataset.sq);
+      if(!group)continue;
+      const active=group.members.filter(a=>a.alive).length;
+      const order=ctx.ai?.S.orders?.squadOrder(group.key);
+      const seconds=order?Math.ceil(order.until-ctx.ai.S.time):0;
+      const label='T'+(group.index+1)+' · '+active+'/'+group.members.length+(order?' · '+ORDER_LABEL[order.kind]+' '+seconds+'s':'');
+      if(b.textContent!==label)b.textContent=label;
+      b.title=group.members.map(a=>a.name+(a.alive?'':' (wartet)')).join(', ');
+    }
     squadsEl.classList.toggle('off', tool.k === 's');
     stateEl.textContent = isCmdr() ? 'DU BIST KOMMANDANT' : 'NUR ANSICHT';
     stateEl.classList.toggle('view', !isCmdr());

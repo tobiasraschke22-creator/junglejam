@@ -99,7 +99,7 @@ export class Match {
     victim.deaths++;
     victim.die(info);
     victim.respawnTimer = MATCH.respawnDelay + (this.ctx.settings.realism === 'tactical' ? 4 : 0);
-    const scoring = this.mode !== 'capture';
+    const scoring = this.mode !== 'capture' && !this.ctx.operation;
     if (killer && killer !== victim) {
       killer.kills++;
       if (scoring) this.score[killer.team] += this.frontline ? FRONTLINE.match.killPoints : 1;
@@ -115,7 +115,12 @@ export class Match {
   end() {
     if (this.over) return;
     this.over = true;
-    if (this.conquest) this.winner = this.conquest.winner();
+    if(this.ctx.operation){
+      const team=this.ctx.player.team,other=team==='A'?'B':'A';
+      this.winner=this.score[team]>=3?team:other;
+      if(this.winner===other)this.score[other]=3;
+    }
+    else if (this.conquest) this.winner = this.conquest.winner();
     else this.winner = this.score.A > this.score.B ? 'A' : this.score.B > this.score.A ? 'B' : null;
     this.ctx.events.emit('matchEnd', { winner: this.winner, score: { ...this.score }, tickets: this.conquest ? { ...this.conquest.tickets } : null });
   }

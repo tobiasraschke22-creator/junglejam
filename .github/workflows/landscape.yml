@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day play']
-        version: [before, after]
+        scene: ['jungle day brother']
+        version: [after]
     steps:
       - uses: actions/checkout@v4
         with:

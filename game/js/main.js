@@ -1,3 +1,4 @@
+import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
@@ -64,6 +65,7 @@ flow.onEnter('playing', (from) => {
 $('btn-play').addEventListener('click', () => start(readSettings()));
 session.onStart = (s) => start(s);   // Mehrspieler: ui/net-lobby.js startet die Runde mit den Einstellungen des Gastgebers
 const story = campaign(start, readSettings);
+const ops = operations(start,readSettings);
 
 // Let the browser handle Escape and keep online sessions live when switching tabs.
 document.addEventListener('visibilitychange', () => {
@@ -87,7 +89,7 @@ if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
     }
   };
 }
-$('btn-again').addEventListener('click', () => story.again() || restartPage(true));
+$('btn-again').addEventListener('click', () => ops.again() || story.again() || restartPage(true));
 $('btn-menu').addEventListener('click', () => restartPage(false));
 $('btn-quit').addEventListener('click', () => restartPage(false));
 
@@ -110,13 +112,13 @@ try {
   if (sessionStorage.getItem(AUTOSTART_KEY) === '1') autostart = true;
   sessionStorage.removeItem(AUTOSTART_KEY);
 } catch (e) { /* storage unavailable */ }
-if (!story.resume() && autostart) start(readSettings());
+if (!ops.resume() && !story.resume() && autostart) start(readSettings());
 
 // ------------------------------------------------------------------ start
 async function start(settings) {
   if (!flow.go('loading', 'start')) return;
   // merge: fields this version does not know stay in the save; Mehrspieler: Einstellungen des Gastgebers nicht in den eigenen Speicher
-  if (!session.room && settings.chapter == null) writeStored(settings);
+  if (!session.room && settings.chapter == null && settings.operation == null) writeStored(settings);
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
   const quality = pickQuality(settings.quality, settings.gfx);
@@ -178,13 +180,14 @@ async function start(settings) {
   ctx.devConsole = createDevConsole(ctx);   // Entwickler-Konsole (Taste ^)
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
-  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); story.finish(ctx,e); });
+  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); story.finish(ctx,e); ctx.operation?.finish(); });
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');
   flow.go('intro', 'loaded');
   await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
   await ctx.classes.chooseFirst(TEST);
+  if (!session.room) ctx.operation=ops.attach(ctx);
   ctx.match.start();
   if (session.room) {        // Mehrspieler: Synchronisation einhängen (Host = Autorität)
     try { (await import('./net/sync/index.js')).attachSync(ctx, session.room); } catch (e) { console.error(e); showError(e.message); }
@@ -250,6 +253,7 @@ function simulateStep(c, dt, pm) {
     c.destruct.update(dt); pm.t();
     c.rb.update(dt); pm.t();
     c.vehicles.update(dt); pm.t();
+    c.operation?.update(dt);
     c.match.update(dt); pm.t();
     c.net?.update(dt);                  // Multiplayer: nur gesetzt, wenn net/sync/attachSync lief (sonst Einzelspiel)
     c.world.update(dt); pm.t();
