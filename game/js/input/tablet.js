@@ -1,7 +1,7 @@
 // Opt-in tablet controls. Hardware-only remains available in the main menu.
 const app = !!window.AndroidBridge || new URLSearchParams(location.search).has('tablet');
 const key = 'js-tablet-touch';
-let enabled = app && !matchMedia('(any-pointer: fine)').matches;
+let enabled = app && !window.AndroidBridge && !matchMedia('(any-pointer: fine)').matches;
 try { if (app && localStorage.getItem(key) !== null) enabled = localStorage.getItem(key) === '1'; } catch {}
 export const tablet = () => enabled;
 if (app) {

@@ -1,3 +1,4 @@
+import {profileKey} from '../render/tablet-profile.js';
 // Options, tab "Grafik": quick presets (Auto / Niedrig / Mittel / Hoch / Ultra / Eigene) and five individual controls.
 // Changing an individual control switches to "Eigene": fixed values, no adaptation (render/custom-quality.js).
 // "Auto" keeps the adaptive logic of render/autoquality.js. Changes apply at the next match start.
@@ -37,6 +38,13 @@ export function buildGraphics(root, { inGame, redraw }) {
   }));
   root.appendChild(el('p', 'opt-note', HINTS[opts.quality] || ''));
 
+  if (window.AndroidBridge && opts.quality === 'auto') {
+    root.appendChild(segField('Tablet · Zielbildrate', [['speed','Flüssig · 60'],['balanced','Balance · 45'],['detail','Details · 30']],profileKey(),k=>{
+      try { localStorage.setItem('js-tablet-profile',k); } catch { return; }
+      redraw();
+    }));
+    root.appendChild(el('p','opt-note','Ab der nächsten Runde. Die erreichbaren FPS hängen von Karte und Gerät ab.'));
+  }
   root.appendChild(el('h3', 'opt-h', 'Einzeln einstellen'));
   const grid = el('div', 'opt-grid');
   grid.appendChild(segField('Schatten', [[false, 'Aus'], [true, 'An']], cur.shadows, (v) => setField('shadows', v)));

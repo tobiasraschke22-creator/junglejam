@@ -11,7 +11,7 @@ export const AUTO = {
 };
 
 export function createAutoQuality(ctx, setLevel) {
-  const perf = ctx.perf, T = AUTO;
+  const perf = ctx.perf, T = {...AUTO, ...ctx.quality.mobile};
   const info = perf.auto = { bench: null, steps: [], upNeed: T.upHold };
   let last = 0, slow = 0, t = 0, bT = 0, bN = 0, benched = false, hold = 0;
   let binT = 0, binN = 0, softT = 0, upT = 0, upN = 0, lastUp = -1e9;
@@ -35,15 +35,15 @@ export function createAutoQuality(ctx, setLevel) {
     for (const b of bins) { st += b.t; sn += b.n; }
     const fps = sn / st;
     perf.fps = fps;
-    if (fps < T.downFps) return step(-1, 'unter 32 FPS');
+    if (fps < T.downFps) return step(-1, 'unter '+T.downFps+' FPS');
     softT = fps < T.softFps ? softT + bins[bins.length - 1].t : 0;
-    if (softT >= T.softHold) return step(-1, 'dauerhaft unter 38 FPS');
+    if (softT >= T.softHold) return step(-1, 'dauerhaft unter '+T.softFps+' FPS');
     if (fps < T.upDip) { upT = upN = 0; return; }
     upT += bins[bins.length - 1].t; upN += bins[bins.length - 1].n;
     if (upT >= info.upNeed) {
       const mean = upN / upT;
       upT = upN = 0;
-      if (mean > T.upFps && t >= T.noRaise && perf.level > 0) step(1, 'ueber 55 FPS');
+      if (mean > T.upFps && t >= T.noRaise && perf.level > 0) step(1, 'über '+T.upFps+' FPS');
     }
   }
 

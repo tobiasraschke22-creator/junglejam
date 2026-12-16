@@ -1,3 +1,4 @@
+import { campaign } from './app/campaign.js';
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
 import { BOT_NAMES } from './config.js';
@@ -62,7 +63,8 @@ flow.onEnter('playing', (from) => {
 
 $('btn-play').addEventListener('click', () => start(readSettings()));
 session.onStart = (s) => start(s);   // Mehrspieler: ui/net-lobby.js startet die Runde mit den Einstellungen des Gastgebers
-$('btn-again').addEventListener('click', () => restartPage(true));
+const story = campaign(start, readSettings);
+$('btn-again').addEventListener('click', () => story.again() || restartPage(true));
 $('btn-menu').addEventListener('click', () => restartPage(false));
 $('btn-quit').addEventListener('click', () => restartPage(false));
 
@@ -85,13 +87,13 @@ try {
   if (sessionStorage.getItem(AUTOSTART_KEY) === '1') autostart = true;
   sessionStorage.removeItem(AUTOSTART_KEY);
 } catch (e) { /* storage unavailable */ }
-if (autostart) start(readSettings());
+if (!story.resume() && autostart) start(readSettings());
 
 // ------------------------------------------------------------------ start
 async function start(settings) {
   if (!flow.go('loading', 'start')) return;
   // merge: fields this version does not know stay in the save; Mehrspieler: Einstellungen des Gastgebers nicht in den eigenen Speicher
-  if (!session.room) writeStored(settings);
+  if (!session.room && settings.chapter == null) writeStored(settings);
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
   const quality = pickQuality(settings.quality, settings.gfx);
@@ -153,7 +155,7 @@ async function start(settings) {
   ctx.devConsole = createDevConsole(ctx);   // Entwickler-Konsole (Taste ^)
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
-  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); });
+  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); story.finish(ctx,e); });
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');

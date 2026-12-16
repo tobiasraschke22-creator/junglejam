@@ -1,3 +1,4 @@
+import {tabletProfile} from './tablet-profile.js';
 // Picks the graphics preset (manual = fixed, auto = hardware detection) and holds the quality levels the
 // auto controller (autoquality.js) steps through at runtime. Manual presets never adapt.
 import { QUALITY } from '../config.js';
@@ -13,7 +14,13 @@ export function pickQuality(setting, gfx) {
   if (setting === 'custom') return customQuality(gfx);
   if (setting && setting !== 'auto' && QUALITY[setting]) return { ...preset(setting), auto: false };
   const detect = detectStartPreset();
-  return { ...preset(detect.key), auto: true, detect };
+  const mobile = tabletProfile();
+  const q = { ...preset(detect.key), auto: true, detect, mobile };
+  if (mobile) {
+    q.pixelRatio = 2;
+    if (mobile.target === 60) { q.shadows = false; q.grassBlades = 0; q.vegetation = Math.min(q.vegetation,.4); }
+  }
+  return q;
 }
 
 const MAX_PIXELS = window.AndroidBridge ? 1.65e6 : 3.7e6; // total rendered pixels cap (about 1440p at ratio 1); Ultra gets more
@@ -21,7 +28,7 @@ const MAX_PIXELS = window.AndroidBridge ? 1.65e6 : 3.7e6; // total rendered pixe
 export function pixelCeiling(quality) {
   const cap = quality.ultra ? Math.min(quality.pixelRatio, 1.5) :   // Ultra: resolution cap 1.5 (was 1.75; weak cards ran 15 FPS)
      quality.key === 'high' ? Math.min(quality.pixelRatio, 1.25) : quality.pixelRatio;
-  return Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality.ultra ? 4.2e6 : MAX_PIXELS) / Math.max(1, window.innerWidth * window.innerHeight)));
+  return Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality.mobile?.pixels ?? (quality.ultra ? 4.2e6 : MAX_PIXELS)) / Math.max(1, window.innerWidth * window.innerHeight)));
 }
 
 /** Apply the fill-rate caps before the post-fx targets are created. */

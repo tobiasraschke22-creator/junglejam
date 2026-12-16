@@ -36,13 +36,14 @@ export function createSabotage(fl) {
       const atk = other(p.owner), ds = [];
       let defN = 0;
       for (const a of fl.match.actors) {
-        if (!a.alive) continue;
+        if (!a.alive || a.vehicle) continue;
         const d = Math.hypot(a.position.x - p.x, a.position.z - p.z);
         if (a.team === atk) ds.push(d); else if (d < 40) defN++;
       }
       ds.sort((x, y) => x - y);
       const top = ds.slice(0, 8);
-      const sc = (top.length ? top.reduce((s, v) => s + v, 0) / top.length : 999) + defN * 12 + Math.random() * 15 + (p === lastPost ? 80 : 0);   // zuletzt verwaistes Ziel nicht gleich wieder
+      const nearest = top[0] ?? 999;
+      const sc = nearest * 3 + (top.length ? top.reduce((s, v) => s + v, 0) / top.length : 999) + defN * 3 + Math.random() * 15 + (p === lastPost ? 80 : 0);   // zuletzt verwaistes Ziel nicht gleich wieder
       if (sc < bs) { bs = sc; best = p; }
     }
     return best;
@@ -55,9 +56,9 @@ export function createSabotage(fl) {
     const nav = ctx.ai?.S?.nav;
     const node = {};
     let spot = null;
-    for (let i = 0; i < 14 && !spot; i++) {
+    for (let i = 0; i < 32 && !spot; i++) {
       // Prefer the post centre so ordinary capture and objective paths overlap.
-      const a = i * 2.399963, r = i * R.siteRing / 10;
+      const a = i * 2.399963, r = Math.min(10, i * R.siteRing / 10);
       const x = post.x + Math.cos(a) * r, z = post.z + Math.sin(a) * r, y = ph.heightAt(x, z);
       if (y <= -0.8 || ph.overlapSphere(x, y + 0.5, z, 0.6).length) continue;
       if (nav?.built && (!nav.isSafeAt(x, z) || !nav.nearestFree(x, z, node, 2, y, true)

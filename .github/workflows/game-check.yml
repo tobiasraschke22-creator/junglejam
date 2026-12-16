@@ -16,6 +16,17 @@ on:
 permissions:
   contents: read
 jobs:
+  campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node game/tools/campaign.mjs
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -48,9 +59,6 @@ jobs:
             node game/tools/frontline-sab.mjs --map "$map" || failed=1
           done
           exit "$failed"
-      - continue-on-error: true
-        uses: actions/upload-artifact@v4
+      - name: Save results in workflow summary
         if: always()
-        with:
-          name: game-check
-          path: results/
+        run: if [ -f results/nightly-summary.txt ]; then cat results/nightly-summary.txt >> "$GITHUB_STEP_SUMMARY"; fi

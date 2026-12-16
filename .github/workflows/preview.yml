@@ -1,4 +1,4 @@
-name: Tablet and Windows preview
+name: Browser, Windows and Android preview
 on:
   push:
     branches: [codex/junglejam-stability]
@@ -6,6 +6,27 @@ on:
 permissions:
   contents: write
 jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock esbuild@0.25.12 playwright@1.56.1
+      - run: node game/tools/browser-build.cjs JungleStrike-1.0.21.html
+      - run: npx playwright install --with-deps chromium
+      - run: node game/tools/browser-test.cjs JungleStrike-1.0.21.html
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: preview-browser-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: 'false'
+          name: Jungle Strike 1.0.21 Browser
+          fail_on_unmatched_files: true
+          files: JungleStrike-1.0.21.html
   android:
     runs-on: ubuntu-24.04
     defaults:
@@ -46,7 +67,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.20 android Test
+          name: Jungle Strike 1.0.21 android Test
           fail_on_unmatched_files: true
           files: |
             android/JungleStrike-*.apk
@@ -82,7 +103,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.20 desktop Test
+          name: Jungle Strike 1.0.21 desktop Test
           fail_on_unmatched_files: true
           files: |
             desktop/dist/JungleStrike-Setup-*.exe
