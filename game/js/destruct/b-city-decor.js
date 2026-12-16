@@ -20,6 +20,9 @@ const q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ax = new THREE.Ve
 export function createDecor(B, seed) {
   const { S, obj, plat } = B, R = mulberry32(seed | 0), { TO } = K;
   const tod = S.ctx.settings?.timeOfDay, low = S.ctx.quality?.key === 'low', slim = low && CITY.slim;   // low: only the large-scale decor (shutters, balconies, signs ...)
+  // One colour scheme per address. Keep the gameplay random stream unchanged.
+  const enamel = [[0.08,0.34,0.38],[0.69,0.27,0.12],[0.23,0.31,0.49],[0.65,0.45,0.16]][Math.abs(seed)%4];
+  const stone = plat ? [0.85,0.88,0.92] : [1.05,0.91,0.72];
   const signK = tod === 'night' ? 1.5 : tod === 'dusk' ? 0.9 : 0.5;
   /** Piece on a facade run o: along = position along the wall, y = absolute local y, off = distance from the wall centre line (outward). */
   function put(o, grp, pool, mat, along, y, w, h, t, off, tn, opt = {}) {
@@ -63,7 +66,29 @@ export function createDecor(B, seed) {
         const col = jit(pick(R, SHUTTER), 0.1);
         for (const s of [-1, 1]) put(o, grp, 'wood', 'wood', c + s * (w / 2 + 0.28), ym, 0.5, hg + 0.1, 0.05, TO / 2 + 0.03, col);
       }
-      if (k < 1 || R() > (low ? 0.14 : 0.2)) return;
+      const street = o.id==='F' || o.id==='B';
+      // Each ornament belongs to its wall section and has no collision.
+      if (!low && street && o.nrm && k===B.n-1) {
+        put(o,grp,'cpanel','concrete',c,B.L(B.n)+0.04,w+1.12,0.23,0.45,TO/2+0.15,stone);
+        put(o,grp,'cmetal','metal',c,B.L(B.n)-0.16,w+0.84,0.12,0.22,TO/2+0.08,enamel);
+      }
+      const skip = k < 1 || R() > (low ? 0.14 : 0.2);
+      const stack = !low && street && o.nrm && Math.abs(c) < B.w*0.30 && c*(seed%2===0?1:-1)>=0;
+      if (stack) {
+        const span=Math.min(w+0.93,2.52), front=TO/2+1.06;
+        put(o,grp,'cpanel','concrete',c,y0+0.035,span,0.15,1.14,TO/2+0.50,stone);
+        put(o,grp,'cmetal','metal',c,y0+0.55,span,0.76,0.09,front,enamel);
+        put(o,grp,'cmetal','metal',c,y0+1.05,span+0.05,0.065,0.11,front,stone);
+        for(const side of [-1,1]){
+          put(o,grp,'cmetal','metal',c+side*(span/2-0.045),y0+0.57,0.085,0.94,1.10,TO/2+0.55,enamel);
+        }
+        if((k+seed)%2===0){
+          put(o,grp,'wood','wood',c,y0+0.87,span*0.58,0.22,0.26,front+0.14,[0.65,0.29,0.16]);
+          put(o,grp,'cgreen','leaf',c,y0+1.02,span*0.54,0.13,0.22,front+0.14,[0.22,0.49,0.14]);
+        }
+        return;
+      }
+      if (skip) return;
       const r2 = R(), n = o.nrm;
       if (r2 < 0.33 && o.id !== 'W' && o.id !== 'E') {            // balcony
         const bw = w + 0.9, yS = y0 + 0.02;

@@ -18,10 +18,12 @@ try {
     city:[-38,11,17,12,8,-4],
     canopy:[-38,47,17,12,34,-4]
    }[angle];
-   if(angle==='portrait'){
+   if(angle==='portrait'||angle==='face'){
      const bot=c.ai.bots[0], pos=bot.position;
-     cam.position.set(pos.x+Math.sin(bot.yaw+0.45)*1.47,pos.y+1.23,pos.z+Math.cos(bot.yaw+0.45)*1.47);
-     cam.lookAt(pos.x,pos.y+1.07,pos.z);
+     const close=angle==='face', orbit=bot.yaw+(close?Math.PI+0.29:0.45);
+     const distance=close?0.86:1.9;
+     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.56:1.22),pos.z+Math.cos(orbit)*distance);
+     cam.lookAt(pos.x,pos.y+(close?1.46:1.0),pos.z);
      cam.updateMatrixWorld();
      c.ai.S.botRender.update();
    } else {

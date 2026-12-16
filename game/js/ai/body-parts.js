@@ -29,9 +29,20 @@ export function buildTorso(p) {
     L.push(part(box(0.043,0.28,0.022),0x554f3f,{pos:[side*0.134,0.33,-0.133],rot:[0,0,-side*0.14],kind:K.VEST}));
     L.push(part(box(0.055,0.036,0.018),0xb2a285,{pos:[side*0.14,0.36,-0.15],kind:K.VEST}));
     L.push(part(box(0.03,0.23,0.026),WRAP,{pos:[side*0.073,0.30,0.265],kind:K.PACK}));
-    L.push(part(ell(0.024,0.012,0.012,5,3),HAIR,{pos:[side*0.038,0.627,-0.104],head:true,kind:K.SKIN}));
+    L.push(part(ell(0.023,0.013,0.012,5,3),HAIR,{pos:[side*0.037,0.622,-0.105],head:true}));
   }
   L.push(part(box(0.228,0.065,0.044),p.pants,{pos:[0,0.393,0.245],camo:true,kind:K.PACK}));
+  // Sculpted collar, brow and cheek planes follow the head and existing variation masks.
+  for(const side of [-1,1]){
+    L.push(part(box(0.039,0.009,0.013),HAIR,{pos:[side*0.038,0.638,-0.103],rot:[0,-side*0.26,side*0.12],head:true}));
+    L.push(part(ell(0.067,0.072,0.044,6,4),SKIN,{pos:[side*0.047,0.586,-0.072],head:true,kind:K.SKIN}));
+    L.push(part(box(0.13,0.052,0.072),p.pants,{pos:[side*0.068,0.487,-0.099],rot:[0,-side*0.24,side*0.35],kind:K.CLOTH}));
+    L.push(part(box(0.115,0.025,0.022),p.accent,{pos:[side*0.048,0.299,-0.188],rot:[0,0,side*0.43],accent:true}));
+    L.push(part(box(0.083,0.163,0.11),p.pants,{pos:[side*0.14,0.265,0.208],kind:K.PACK,camo:true}));
+  }
+  L.push(part(box(0.042,0.007,0.012),0x6b4032,{pos:[0,0.563,-0.102],head:true}));
+  L.push(part(cyl(0.056,0.306,8),0x897755,{pos:[0,0.465,0.224],rot:[0,0,Math.PI/2],kind:K.PACK}));
+  L.push(part(box(0.19,0.048,0.024),p.accent,{pos:[0,0.325,0.284],accent:true,kind:K.PACK}));
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
   L.push(part(ell(0.185, 0.225, 0.215, 12, 10), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
@@ -50,10 +61,14 @@ export function buildTorso(p) {
 
 export function buildArm(p) {
   const upper = [
+    part(ell(0.156,0.148,0.155,8,4),p.camo,{pos:[0,-0.05,0],kind:K.CLOTH,camo:true}),
+    part(cyl(0.067,0.031,8),p.accent,{pos:[0,-0.12,0],accent:true}),
     part(cap(0.052, 0.17, 2, 10), p.camo, { pos: [0, -0.135, 0], camo: true, kind: K.CLOTH }),
     part(cyl(0.058, 0.055, 8), p.accent, { pos: [0, -0.09, 0], accent: true }),                                       // armband
   ];
   const fore = [
+    part(tube(0.114,0.097,0.105,0.125,8),p.pants,{pos:[0,-0.067,0],kind:K.CLOTH}),
+    part(cyl(0.052,0.034,8),GLOVE,{pos:[0,-0.211,0]}),
     part(cap(0.046, 0.17, 2, 10), p.camo, { pos: [0, -0.125, 0], camo: true, kind: K.CLOTH }),
     part(ell(0.085, 0.1, 0.105, 8, 5), GLOVE, { pos: [0, -0.275, 0] }),                                               // gloved hand
   ];
@@ -62,6 +77,8 @@ export function buildArm(p) {
 
 export function buildLeg(p) {
   const thigh = merge([
+    part(box(0.144,0.108,0.064),p.camo,{pos:[0,-0.239,-0.082],camo:true,kind:K.CLOTH}),
+    part(box(0.148,0.032,0.071),WRAP,{pos:[0,-0.20,-0.082],kind:K.CLOTH}),
     part(cap(0.09, 0.30, 2, 10), p.pants, { pos: [0, -0.23, 0], camo: true, kind: K.CLOTH }),
     part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket
   ]);
