@@ -10,8 +10,10 @@ try {
  const data=await g.page.evaluate((angle)=>{
    const c=window.__game,cam=c.camera;
    cam.children.forEach(o=>o.visible=false);
+   const elevation=(x,z)=>c.grid.data[(z+c.grid.half)*c.grid.n+x+c.grid.half];
    const view={
-    forest:[-38,29,17,12,22,-4],
+    forest:[-55,elevation(-55,-30)+1.7,-30,-44,elevation(-55,-30)+0.6,-21],
+    trail:[4,elevation(4,-40)+1.55,-40,0,elevation(4,-40)-0.25,-31],
     river:[57.9,2.2,24,50,1,1],
     city:[-38,11,17,12,8,-4],
     canopy:[-38,47,17,12,34,-4]

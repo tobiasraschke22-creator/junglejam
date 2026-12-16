@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day forest','jungle dusk river','berlin night city','jungle day canopy']
+        scene: ['jungle day forest','jungle dusk trail']
         version: [before, after]
     steps:
       - uses: actions/checkout@v4
