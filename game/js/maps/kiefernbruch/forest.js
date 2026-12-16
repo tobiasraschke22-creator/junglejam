@@ -1,0 +1,35 @@
+import * as T from 'three';
+import { mulberry32 } from '../../core/noise.js';
+import { batch } from './kit.js';
+import { trail,pond } from './index.js';
+
+export function buildVegetation(ctx,terrain,mat,bark,keep){
+ const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
+ const stats={trees:0,palms:0,banana:0,fern:0,bush:0,tuft:0,rock:0,log:0};
+ const ground=(x,z)=>ctx.physics.heightAt(x,z);
+ const clear=(x,z)=>trail(x,z)>3.3&&pond(x,z)>1.05&&Math.hypot(x,Math.abs(z)-94)>14&&!keep.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+1);
+ for(let i=-116;i<117;i+=5)for(let j=-116;j<117;j+=5){
+  const x=i+rnd()*3.9,z=j+rnd()*3.9;
+  if(!clear(x,z)||rnd()<(Math.abs(x)<26&&Math.abs(z)<40 ? .83:.19))continue;
+  const y=ground(x,z),pine=rnd()<.64,h=pine?14+rnd()*11:7+rnd()*12;
+  const w=(pine?5:3.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .44:.91),yaw=rnd()*3.14;
+  put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
+  ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'});
+  const color=rnd()<.45?0xd4e1b8:0xfff9d5;
+  for(let n=0;n<(low?2:3);n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w,l,1,yaw+n*Math.PI/(low?2:3),.12);
+  stats.trees++;
+ }
+ for(let i=0;i<(low?1000:2400);i++){
+  const x=rnd()*190-95,z=rnd()*190-95;
+  if(!clear(x,z))continue;
+  const y=ground(x,z),h=.5+rnd()*2.2;
+  for(let n=0;n<2;n++)put('fir',i%5?0xcad179:0xffbc60,x,y+h*.47,z,h*1.1,h,1,n*1.57+i);
+  stats.bush++;
+ }
+ for(let i=0;i<220;i++){
+  const a=rnd()*6.28,r=.68+rnd()*.16,x=34+11*r*Math.cos(a),z=18+13*r*Math.sin(a),y=ground(x,z);
+  put('box',i%2?0xb89c53:0x767936,x,y+.55,z,.036,1.3,.04,a,.2);
+ }
+ group.name='vegetation';ctx.scene.add(group);
+ return {group,stats,tris:finish(),trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};
+}

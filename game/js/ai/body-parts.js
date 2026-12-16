@@ -10,7 +10,7 @@ const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, META
 
 export function buildTorso(p) {
   const L = [];
-  L.push(part(tube(0.40, 0.33, 0.46, 0.23, 12), p.camo, { pos: [0, 0.25, 0], camo: true, kind: K.CLOTH }));         // chest, waist-narrowed
+  L.push(part(tube(0.396, 0.314, 0.46, 0.242, 12), p.camo, { pos: [0, 0.25, 0], camo: true, kind: K.CLOTH }));         // chest, waist-narrowed
   L.push(part(ell(0.47, 0.15, 0.25, 10, 5), p.camo, { pos: [0, 0.44, 0.005], camo: true, kind: K.CLOTH }));         // shoulder yoke
   L.push(part(tube(0.45, 0.39, 0.30, 0.285, 12), p.vest, { pos: [0, 0.27, 0.005], kind: K.VEST }));                // plate carrier
   L.push(part(box(0.28, 0.19, 0.045), METAL2, { pos: [0, 0.31, -0.155], kind: K.VEST }));                          // chest plate
@@ -52,10 +52,12 @@ export function buildTorso(p) {
     L.push(part(box(.045,.018,.014),0xb5a889,{pos:[s*.095,.216,-.173],kind:K.VEST}));
     L.push(part(box(.026,.092,.03),0x474536,{pos:[s*.091,.458,.27],kind:K.PACK}));
   }
+  L.push(part(ell(.126,.079,.123,10,6),SKIN,{pos:[0,.561,-.04],head:true,kind:K.SKIN}));
+  for(const s of [-1,1])L.push(part(ell(.02,.038,.024,6,4),0x935e48,{pos:[s*.1,.615,-.009],head:true,kind:K.SKIN}));
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
-  L.push(part(ell(0.185, 0.225, 0.215, 12, 10), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
-  L.push(part(ell(0.035, 0.045, 0.05, 5, 3), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
+  L.push(part(ell(0.18, 0.23, 0.21, 16, 12), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
+  L.push(part(ell(0.031, 0.052, 0.043, 8, 5), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
   for (const sx of [-1, 1]) L.push(part(ell(0.03, 0.065, 0.045, 5, 3), SKIN, { pos: [sx * 0.093, 0.615, 0.0], head: true, kind: K.SKIN }));   // ears
   L.push(part(ell(0.2, 0.05, 0.07, 8, 3), SCOPE, { pos: [0, 0.625, -0.087], head: true, kind: K.GLASSES }));         // glasses / goggles
   L.push(part(ell(0.2, 0.115, 0.215, 10, 4), WRAP, { pos: [0, 0.549, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face

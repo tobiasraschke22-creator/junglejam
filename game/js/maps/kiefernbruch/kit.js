@@ -1,0 +1,67 @@
+import * as T from 'three';
+import { mulberry32 } from '../../core/noise.js';
+
+export function paint(style){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d'),rand=mulberry32(922);
+ canvas.width=canvas.height=512;
+ if(style==='pine'||style==='fir'){
+  const pine=style==='pine';
+  for(let i=0;i<96;i++){
+   const k=i/96,dir=i%2?1:-1,y=490-k*465;
+   const width=(pine ? .36+.64*Math.sin(k*2.83):1-.91*k)*228*(.4+rand()*.65);
+   const rise=pine?-60+rand()*55:10+rand()*34;
+   const n=Math.ceil(width/3);
+   g.strokeStyle='#594e42';g.lineWidth=4;
+   g.beginPath();g.moveTo(256,y);g.lineTo(256+dir*width,y+rise);g.stroke();
+   for(let j=0;j<n;j++){
+    const u=j/n,x=256+dir*u*width,v=y+rise*u-9*Math.sin(u*3.14);
+    const length=8+rand()*32;
+    g.strokeStyle=['#849251','#3a5738','#59743d','#345437','#6f833e'][Math.floor(rand()*5)];
+    for(let b=0;b<6;b++){
+     g.lineWidth=1+rand()*4;g.beginPath();g.moveTo(x,v);
+     g.lineTo(x+dir*rand()*24,v+length*(rand()-(pine ? .72:.38)));g.stroke();
+    }
+   }
+  }
+ }else{
+  g.fillStyle='#bababa';g.fillRect(0,0,512,512);
+  if(style==='brick'||style==='tile'||style==='stone'){
+   const h=style==='brick'?16:32,w=style==='tile'?22:style==='stone'?36:54;
+   for(let i=0;i<512/h;i++)for(let j=-1;j<512/w;j++){
+    g.fillStyle='hsl(35 8% '+(48+rand()*44)+'%)';
+    g.fillRect(j*w+(i%2)*w*.5,i*h,w-2,h-2);
+   }
+  }
+  for(let i=0;i<21000;i++){
+   g.fillStyle=rand()<.52?'#24180826':'#ffffff21';
+   g.fillRect(rand()*512,rand()*512,1+rand()*4,style==='bark'?rand()*31:rand()*5);
+  }
+ }
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+ if(style==='bark'){tex.wrapT=T.RepeatWrapping;tex.repeat.y=6}
+ return tex;
+}
+export function batch(ctx,group){
+ const lists=new Map(),tmp=new T.Object3D();
+ function put(kind,color,x,y,z,w,h,d,yaw=0,tilt=0,roll=0){
+  if(!lists.has(kind))lists.set(kind,[]);
+  tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(tilt,yaw,roll,'YXZ');tmp.updateMatrix();
+  lists.get(kind).push([tmp.matrix.clone(),new T.Color(color)]);
+ }
+ function finish(){
+  let tris=0;
+  for(const [kind,list] of lists){
+   const foliage=kind==='fir'||kind==='pine';
+   const geo=foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
+   const map=['pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
+   const mat=new T.MeshLambertMaterial({map,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .32:0});
+   const mesh=new T.InstancedMesh(geo,mat,list.length);
+   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
+   mesh.castShadow=!!ctx.quality.shadows&&kind!=='ivy';mesh.receiveShadow=!!ctx.quality.shadows;
+   mesh.name='Kiefernbruch '+kind;group.add(mesh);
+   tris+=list.length*(geo.index?.count||geo.attributes.position.count)/3;
+  }
+  return tris;
+ }
+ return {put,finish};
+}

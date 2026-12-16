@@ -1,0 +1,93 @@
+import * as T from 'three';
+import { mulberry32 } from '../../core/noise.js';
+import { batch } from './kit.js';
+
+export function buildExtras(ctx){
+ const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(391),keepOut=[];
+ const ground=(x,z)=>ctx.physics.heightAt(x,z);
+ const solid=(x,y,z,w,h,d)=>ctx.physics.addBox(x,y,z,w/2,h/2,d/2,0,{static:true,material:'stone'});
+ const box=(...args)=>put('box',...args);
+ function cottage(x,z,id){
+  const y=ground(x,z),side=-Math.sign(x),front=x+side*3.51;
+  const wall=[0xca9b78,0xc0ad8e,0x985442,0xddd0ac,0x833f36][id%5],roof=[0xa04d34,0x844636,0x674638][id%3];
+  keepOut.push({x,z,r:7});
+  put(id===4?'box':'brick',wall,x,y+1.6,z,7,4.4,10);
+  solid(x,y+1.72,z,7,4.55,10);
+  put('stone',0x82786a,x,y+.05,z,7.15,.85,10.15);
+  for(let j=0;j<12;j++)box(0x655441,x,y+3.89+j*.18,z,7-j*.56,.19,9.95);
+  for(const s of [-1,1]){
+   put('tile',roof,x+s*1.93,y+4.81,z,4.72,.23,10.85,0,0,-s*.55);
+   box(0x413b32,x+s*3.84,y+3.53,z,.18,.23,10.9);
+   for(const a of [-3.35,-1.62,1.62,3.35]){
+    const f=x+s*3.52;
+    box(0xc8bc9e,f,y+1.88,z+a,.09,1.66,1.21);
+    box(0x253034,f+s*.055,y+1.88,z+a,.06,1.48,1.04);
+    box(0xbbae94,f+s*.099,y+1.88,z+a,.05,1.48,.06);
+    box(0xbbae94,f+s*.1,y+2.09,z+a,.05,.07,1.1);
+    if(rnd()<.48)box(0x705238,f+s*.14,y+1.7,z+a,.08,.23,1.43,0,rnd()-.5);
+    if(id===4)for(const k of [-1,1])box(0x28583b,f+s*.09,y+1.88,z+a+k*.78,.12,1.58,.42);
+   }
+   for(const a of [-2,0,2]){
+    box(0x49382a,x+a,y+1.94,z+s*5.02,1.17,1.52,.07);
+    box(0xbbab89,x+a,y+1.94,z+s*5.08,.06,1.52,.08);
+    box(0xbbab89,x+a,y+1.94,z+s*5.08,1.17,.06,.08);
+   }
+  }
+  put('brick',0x9a5843,x+1.4,y+5.61,z+2,.84,2.52,.86);
+  box(0x493c34,x+1.4,y+6.85,z+2,1,.22,1);
+  box(0x433425,front,y+1.25,z,.17,2.5,1.35);
+  box(0x887664,front+side*.4,y+.12,z,.95,.32,1.7);
+  for(let j=0;j<5;j++){
+   const a=rnd()*9-4.5,h=1.5+rnd()*3;
+   for(let b=0;b<h;b+=.24)put('ivy',rnd()<.6?0x50602b:0x7b8637,front+side*.18,y+b,z+a+Math.sin(b*2)*.24,.61,.69,1.2-b*.12,b);
+  }
+  for(let j=0;j<24;j++){
+   const f=rnd()*3.5;
+   put('ivy',0x596333,x+side*f,y+6.18-f*.61,z+rnd()*9-4.5,1,.3,1.4,0,0,-side*.55);
+  }
+  for(const s of [-1,1]){
+   const fx=front+side*2.35;
+   for(let i=0;i<10;i++)if(rnd()>.21)box(0x69543c,fx,y+.51,z+s*(1.55+i*.37),.11,.8+.38*rnd(),.23,0,rnd()*.27-.13);
+   box(0x534733,fx,y+.43,z+s*3.2,.15,.13,3.55);
+   solid(fx,y+.42,z+s*3.2,.15,.85,3.55);
+  }
+ }
+ [[-12,-26],[13,-24],[-14,-11],[13,-9],[-62,10],[13,11],[-12,25],[14,26],[28,-20],[-30,23]].forEach(([x,z],i)=>cottage(x,z,i));
+ // Square stone bell tower above the west green.
+ const x=-17,z=10,y=ground(x,z);
+ keepOut.push({x,z,r:10});
+ put('stone',0xc4b49a,x,y+3,z,12,6.6,7);solid(x,y+3,z,12,6.6,7);
+ for(const s of [-1,1]){
+  put('tile',0x854633,x,y+7.4,z+1.9*s,13,.28,4.8,0,s*.57);
+  for(const a of [-4,-1,2])box(0x283236,x+a,y+3.55,z+s*3.54,1.16,3.4,.15);
+ }
+ put('stone',0xcbbfa6,-10,y+5.6,z,5,11.8,5);solid(-10,y+5.6,z,5,11.8,5);
+ for(const s of [-1,1]){
+  box(0x25231d,-10+s*2.52,y+9.3,z,.12,2.44,1.36);
+  box(0x25231d,-10,y+9.3,z+s*2.52,1.36,2.44,.12);
+ }
+ box(0x504638,-10,y+11.48,z,5.6,.4,5.6);put('spire',0x364946,-10,y+15.35,z,5.9,7.65,5.9);
+ box(0x493e32,-10,y+19.7,z,.14,2,.14);box(0x493e32,-10,y+20,z,.14,.13,1.15);
+ box(0x37291e,-7.46,y+1.7,z,.16,3.5,2);
+ for(let i=0;i<680;i++){
+  const a=rnd()*2-1,b=rnd()*68-34;
+  if(rnd()<.2)continue;
+  put('ivy',i%3?0x746e3a:0xabb05c,a*2.4,ground(a*2.4,b)+.025,b,.22,.11,.44,b);
+ }
+ finish();ctx.scene.add(group);
+ const haze=[];
+ if(ctx.quality.key!=='low'){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d'),m=g.createRadialGradient(64,64,0,64,64,63);
+  m.addColorStop(0,'#fff');m.addColorStop(1,'#ffffff00');g.fillStyle=m;g.fillRect(0,0,128,128);
+  const texture=new T.CanvasTexture(c);
+  for(let i=0;i<26;i++){
+   const x=rnd()*180-90,z=rnd()*170-85;
+   const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,color:0xe6dcc0,depthWrite:false,transparent:true,opacity:.115}));
+   sprite.scale.set(23+rnd()*22,3+rnd()*3,1);sprite.position.set(x,ground(x,z)+.72,z);
+   haze.push({sprite,x});group.add(sprite);
+  }
+ }
+ let time=0;
+ return {keepOut,update(dt){time+=dt;haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
+}

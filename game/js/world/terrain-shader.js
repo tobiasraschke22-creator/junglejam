@@ -1,3 +1,4 @@
+import { MAP_VARIANT } from '../maps/active.js';
 // Terrain surface shader patch: five-layer splat (grass / soil / mud / rock / dirt) with detail layers, bump from the blend height,
 // and (medium+) the graphics upgrade: patchy ground colour, rock moss + strata, damp shoreline, baked crevice darkening.
 import { isHigh } from './qtier.js';
@@ -73,6 +74,20 @@ ${hi ? `{ // graphics upgrade (medium+): patchy lush / dry ground colour, moss +
   albedo *= 1.0 - 0.34 * shore;
 }` : ''}
 albedo *= 0.72 + 0.56 * macro;
+${MAP_VARIANT==='kiefernbruch' ? `
+{
+ vec2 v=vWPos.xz;
+ float road=(1.-smoothstep(2.15,2.95,abs(v.x)+.31*cs.a))*(1.-smoothstep(32.,38.,abs(v.y)));
+ vec2 cell=v*vec2(3.9,5.6);
+ cell.x+=.5*mod(floor(cell.y),2.);
+ float tile=fract(sin(dot(mod(floor(cell),64.),vec2(17.2,5.76)))*421.65);
+ vec2 joint=abs(fract(cell)-.5);
+ float grout=smoothstep(.39,.5,max(joint.x,joint.y));
+ vec3 stone=vec3(.31,.27,.21)*(.68+.46*tile)*(1.-.53*grout);
+ float moss=smoothstep(.1,.45,macro)*.45*(1.-smoothstep(.1,.7,abs(v.x)));
+ albedo=mix(albedo,stone,road*(.86-moss));
+}
+` : ''}
 albedo *= 1.0 - 0.32 * uWet; // rain-wet ground is darker
 float pud = smoothstep(0.5, 0.62, macro + 0.12 * (cs.a - 0.5)) * smoothstep(0.9, 0.97, wn.y) * uWet;
 albedo *= 1.0 - 0.4 * pud;

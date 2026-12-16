@@ -184,7 +184,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut, detail
   });
   scatter((q.key === 'low' ? 3.1 : 2.6) / Math.sqrt(Math.max(0.5, V)), (x, z) => { // ferns
     const pd = pdAt(x, z);
-    if (rng() > 0.62 * underN(x, z) * ramp(pd, 1.6, 6)) return;
+    if (rng() > (q.key==='low'?0.62:0.74) * underN(x, z) * ramp(pd, 1.6, 6)) return;
     if (!clear(x, z, { pd: 1.8, base: 10, temple: 13.5, ruins: 7, prop: 3.0, ny: 0.7, water: 0.15 })) return;
     if (hNear(treeH, x, z, 0.9)) return;
     const lb = U(x, z), y = hAt(x, z);

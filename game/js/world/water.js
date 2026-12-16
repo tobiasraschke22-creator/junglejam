@@ -112,6 +112,8 @@ void main() {
   body += uSunCol * 0.04 * (1.0 - depthT);
 #endif
   vec3 col = mix(body, refl, fres);
+  float glimmer = smoothstep(.72,.99,n1.x*n2.y+.45)*smoothstep(.12,.75,fres);
+  col += vec3(.23,.20,.14)*glimmer;
 #ifdef RICH
   // sun glitter: tight highlight on the wave facets, scaled with sun height so it does not light up at night
   vec3 Hh = normalize(uSun + V);
@@ -175,7 +177,7 @@ export function buildWater(ctx, sky, uTime) {
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       tN: { value: normals }, uTime,
       uSun: { value: sky.sunDir }, uSunCol: { value: new THREE.Color(1.0, 0.86, 0.62) },
-      uDeep: { value: new THREE.Color(0x0b3434) }, uShallow: { value: new THREE.Color(0x457764) },
+      uDeep: { value: new THREE.Color(ctx.settings.map==='kiefernbruch'?0x193a32:0x0b3434) }, uShallow: { value: new THREE.Color(0x457764) },
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
