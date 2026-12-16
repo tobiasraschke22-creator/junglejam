@@ -26,6 +26,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
+      - run: node game/tools/tablet.cjs
       - name: Run browser scenarios
         env:
           FILTER: ${{ inputs.filter }}
@@ -47,7 +48,8 @@ jobs:
             node game/tools/frontline-sab.mjs --map "$map" || failed=1
           done
           exit "$failed"
-      - uses: actions/upload-artifact@v4
+      - continue-on-error: true
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: game-check

@@ -16,10 +16,11 @@ const active = (ctx) => ctx.settings.mode === 'sandbox' && ctx.weapons && ctx.we
 /** Gemeinsam: Explosions-Ereignis in eine Nachricht fassen (mit Krater-Marke: terrainChanged im selben Aufruf davor). */
 function tracker(S) {
   let terr = null;
-  S.listen('terrainChanged', (e) => { terr = { x: e.x, z: e.z, t: performance.now() }; });
+  S.listen('terrainChanged', (e) => { const mark = terr = { x: e.x, z: e.z };
+    queueMicrotask(() => { if (terr === mark) terr = null; }); });
   return (e) => {
     const p = e.position;
-    const crater = terr && performance.now() - terr.t < 5 && Math.abs(terr.x - p.x) < 0.01 && Math.abs(terr.z - p.z) < 0.01 ? 1 : 0;
+    const crater = terr && Math.abs(terr.x - p.x) < 0.01 && Math.abs(terr.z - p.z) < 0.01 ? 1 : 0;
     return { t: MSG.wx, x: r2(p.x), y: r2(p.y), z: r2(p.z), r: r2(e.radius), st: e.structure != null ? Math.round(e.structure) : -1, c: crater };
   };
 }

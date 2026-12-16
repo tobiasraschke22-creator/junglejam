@@ -47,7 +47,10 @@ const add3 = (a, b) => a.map((v, i) => v + b[i]);
 /** family: 'jungle' | 'berlin' (MAP_ID), variant: the chosen map id (MAP_VARIANT, optional). */
 export function getGrade(family, tod, variant) {
   const m = G[family] || G.jungle;
-  const g = m[tod] || m.day, t = TRIM[variant];
+  const base = m[tod] || m.day, t = TRIM[variant];
+  const g = { ...base, vib: base.vib + .055, vig: base.vig * .8,
+    sh: add3(base.sh, [.004, .008, .012]),
+    hi: add3(base.hi, tod === 'night' ? [0,0,0] : [.018,.006,-.009]) };
   if (!t) return g;
   return { ...g, sat: g.sat * t.sat, con: g.con * t.con, gain: mul3(g.gain, t.gain), sh: add3(g.sh, t.sh), hi: add3(g.hi, t.hi) };
 }

@@ -16,7 +16,7 @@ export function pickQuality(setting, gfx) {
   return { ...preset(detect.key), auto: true, detect };
 }
 
-const MAX_PIXELS = 3.7e6; // total rendered pixels cap (about 1440p at ratio 1); Ultra gets more
+const MAX_PIXELS = window.AndroidBridge ? 1.65e6 : 3.7e6; // total rendered pixels cap (about 1440p at ratio 1); Ultra gets more
 /** Highest allowed pixel ratio: device ratio, preset ratio (high is capped at 1.25) and the total-pixel budget. */
 export function pixelCeiling(quality) {
   const cap = quality.ultra ? Math.min(quality.pixelRatio, 1.5) :   // Ultra: resolution cap 1.5 (was 1.75; weak cards ran 15 FPS)
@@ -72,7 +72,7 @@ export function createGovernor(ctx, hooks) {
     q.govScale = scale;
     if (scale !== applied.ratio) {
       applied.ratio = scale;
-      renderer.setPixelRatio(Math.max(0.5, base.ratio * scale));
+      renderer.setPixelRatio(Math.min(pixelCeiling(q), Math.max(0.5, base.ratio * scale)));
       renderer.setSize(window.innerWidth, window.innerHeight); // the post-fx composer follows the pixel ratio
     }
     const shadows = level < 3; // one shader variant switch

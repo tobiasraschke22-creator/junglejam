@@ -96,6 +96,7 @@ export function buildAtmosphere(ctx, uTime) {
   let under = false;
   const hBase = horizon.clone(), zBase = zenith.clone();
   const hGrey = new THREE.Color(P.greyH), zGrey = new THREE.Color(P.greyZ);
+  let breeze = 0;
   const SUN0 = P.sun, HEMI0 = P.hemi;
   const hemiSky0 = render.hemi.color.clone(), hemiSkyGrey = new THREE.Color(P.greySky);
   let over = 0, flash = 0;
@@ -125,6 +126,13 @@ export function buildAtmosphere(ctx, uTime) {
     sunDir, horizon, zenith, sky, setWeather, setViewScale, blobs,
     tod: todKey, bright: P.bright, sunTint: new THREE.Color(P.sunCol), night: P.night,
     update(dt) {
+      // Slow cloud cover, independent of geometry count. Preserve existing lightning.
+      if (!P.night && q.lvl >= 1) {
+        breeze += dt;
+        const shade = (0.5 + 0.3*Math.sin(breeze*.21) + 0.2*Math.sin(breeze*.49))*(1-over);
+        render.sun.intensity = SUN0 * (1 - 0.68*over) * (1 - 0.14*shade) + flash*5;
+        render.hemi.intensity = HEMI0 * (1 + 0.1*over + 0.06*shade) + flash*2.4;
+      }
       sky.position.copy(camera.position);
       blobs?.update(dt);
       const cp = camera.position;

@@ -280,3 +280,16 @@ body.veh-on .seat-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + 206px)
   body #cls-chip .cc-a { display: none; }
   #radio-feed { top: calc(env(safe-area-inset-top, 0px) + 176px); }
 }
+
+#tablet-pad {position:fixed;inset:0;z-index:9;pointer-events:none;user-select:none;touch-action:none}
+#tablet-pad[hidden],body:has(#hud.hidden) #tablet-pad{display:none}
+#tablet-pad #swipe,#tablet-pad #stick,#pad-buttons button{position:absolute;pointer-events:auto;touch-action:none}
+#tablet-pad #swipe{inset:0 0 0 35%}
+#tablet-pad #stick{width:clamp(112px,21vh,170px);aspect-ratio:1;bottom:12%;left:5%;border:2px solid #fff6;border-radius:50%;background:#10202955;display:grid;place-items:center}
+#tablet-pad #stick i{width:38%;aspect-ratio:1;border-radius:50%;background:#fffa}
+#pad-buttons{position:absolute;bottom:58px;right:18px;display:grid;grid-template-columns:repeat(3,62px);gap:6px}
+#pad-buttons button{position:static;background:#0b182ac9;border:1px solid #ffffff80;color:white;font:700 11px system-ui;border-radius:16px;padding:0;height:48px}
+#pad-buttons button.down{background:#bd8830}
+#pad-buttons button:nth-child(6){border-color:#ffb75c;background:#873d26d9}
+#pad-buttons button:nth-child(7){position:absolute;right:208px;bottom:0;width:66px}
+#pad-buttons button:last-child{position:fixed;top:15px;left:30%;width:58px;height:40px}
