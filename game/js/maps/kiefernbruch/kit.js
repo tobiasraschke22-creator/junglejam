@@ -7,8 +7,8 @@ export function paint(style){
  if(style==='pine'||style==='fir'){
   const pine=style==='pine';
   for(let i=0;i<96;i++){
-   const k=i/96,dir=i%2?1:-1,y=490-k*465;
-   const width=(pine ? .36+.64*Math.sin(k*2.83):1-.91*k)*228*(.4+rand()*.65);
+   const k=i/96,dir=i%2?1:-1,y=469-k*391;
+   const width=(pine ? .14+.86*Math.sin(k*3.1)**.65:1-.97*k)*209*(.46+rand()*.65);
    const rise=pine?-60+rand()*55:10+rand()*34;
    const n=Math.ceil(width/3);
    g.strokeStyle='#594e42';g.lineWidth=4;
@@ -18,7 +18,7 @@ export function paint(style){
     const length=8+rand()*32;
     g.strokeStyle=['#849251','#3a5738','#59743d','#345437','#6f833e'][Math.floor(rand()*5)];
     for(let b=0;b<6;b++){
-     g.lineWidth=1+rand()*4;g.beginPath();g.moveTo(x,v);
+     g.lineWidth=1.2+rand()*3;g.beginPath();g.moveTo(x,v);
      g.lineTo(x+dir*rand()*24,v+length*(rand()-(pine ? .72:.38)));g.stroke();
     }
    }
@@ -30,6 +30,12 @@ export function paint(style){
    for(let i=0;i<512/h;i++)for(let j=-1;j<512/w;j++){
     g.fillStyle='hsl(35 8% '+(48+rand()*44)+'%)';
     g.fillRect(j*w+(i%2)*w*.5,i*h,w-2,h-2);
+   }
+  }
+  if(style==='bark'){
+   for(let i=0;i<1600;i++){
+    g.fillStyle='hsl(32 15% '+(23+rand()*59)+'%)';
+    g.fillRect(rand()*512,rand()*512,3+rand()*15,8+rand()*50);
    }
   }
   for(let i=0;i<21000;i++){

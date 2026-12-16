@@ -38,8 +38,8 @@ export function buildExtras(ctx){
   box(0x433425,front,y+1.25,z,.17,2.5,1.35);
   box(0x887664,front+side*.4,y+.12,z,.95,.32,1.7);
   for(let j=0;j<5;j++){
-   const a=rnd()*9-4.5,h=1.5+rnd()*3;
-   for(let b=0;b<h;b+=.24)put('ivy',rnd()<.6?0x50602b:0x7b8637,front+side*.18,y+b,z+a+Math.sin(b*2)*.24,.61,.69,1.2-b*.12,b);
+   const a=rnd()*9-4.5,h=2+rnd()*3;
+   for(let b=0;b<h;b+=.24)put('ivy',rnd()<.6?0x50602b:0x7b8637,front+side*.18,y+b,z+a+Math.sin(b*2)*.24,.77,.82,1.75-b*.20,b);
   }
   for(let j=0;j<24;j++){
    const f=rnd()*3.5;
@@ -72,7 +72,7 @@ export function buildExtras(ctx){
  for(let i=0;i<680;i++){
   const a=rnd()*2-1,b=rnd()*68-34;
   if(rnd()<.2)continue;
-  put('ivy',i%3?0x746e3a:0xabb05c,a*2.4,ground(a*2.4,b)+.025,b,.22,.11,.44,b);
+  put('ivy',i%3?0x666230:0x736638,a*2.4,ground(a*2.4,b)+.015,b,.085,.055,.14,b);
  }
  finish();ctx.scene.add(group);
  const haze=[];

@@ -7,16 +7,22 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
  const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
  const stats={trees:0,palms:0,banana:0,fern:0,bush:0,tuft:0,rock:0,log:0};
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
- const clear=(x,z)=>trail(x,z)>3.3&&pond(x,z)>1.05&&Math.hypot(x,Math.abs(z)-94)>14&&!keep.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+1);
+ const clear=(x,z)=>trail(x,z)>3.7&&pond(x,z)>1.43&&!(Math.abs(x)<8&&Math.abs(z)<35)&&Math.hypot(x,Math.abs(z)-94)>14&&!keep.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+1);
  for(let i=-116;i<117;i+=5)for(let j=-116;j<117;j+=5){
   const x=i+rnd()*3.9,z=j+rnd()*3.9;
   if(!clear(x,z)||rnd()<(Math.abs(x)<26&&Math.abs(z)<40 ? .83:.19))continue;
-  const y=ground(x,z),pine=rnd()<.64,h=pine?14+rnd()*11:7+rnd()*12;
-  const w=(pine?5:3.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .44:.91),yaw=rnd()*3.14;
+  const y=ground(x,z),pine=rnd()<.64,h=pine?13+rnd()*10:6+rnd()*11;
+  const w=(pine?6:4.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .40:.85),yaw=rnd()*3.14;
   put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
   ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'});
   const color=rnd()<.45?0xd4e1b8:0xfff9d5;
   for(let n=0;n<(low?2:3);n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w,l,1,yaw+n*Math.PI/(low?2:3),.12);
+  // Three radial boughs give the upper canopy depth when viewed from above.
+  if(!low)for(let k=0;k<3;k++){
+   const a=yaw+k*2.094,offset=w*(pine ? .19:.14);
+   put('pine',color,x+Math.sin(a)*offset,y+h-l*(.26+k*.19),z+Math.cos(a)*offset,
+       w*(pine ? .72:.56),w*.56,1,a,.93+k*.15);
+  }
   stats.trees++;
  }
  for(let i=0;i<(low?1000:2400);i++){

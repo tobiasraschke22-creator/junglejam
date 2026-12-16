@@ -27,12 +27,12 @@ export const KIEFERNBRUCH={
  PROPS:[-1,1].flatMap(s=>[{type:'wall',material:'stone',x:s*6,z:s*32,rot:0,len:5,h:1.15},{type:'wall',material:'stone',x:s*15,z:s*56,rot:s*.4,len:6,h:1.3}]),
  FEATURES:{temple:false,ruins:false,bridges:false,piers:false,swamp:false,
   vegetation:()=>import('./forest.js'),extras:()=>import('./village.js'),
-  grassTint:[1.55,1.04,.91],rockTint:[1.18,1.09,1],
+  grassTint:[1.65,.86,.97],rockTint:[1.18,1.09,1],
   surface(x,z,h){
    const lane=trail(x,z), n=fbm2(x*.24,z*.24,3);
    return {rock:Math.abs(z)<36&&Math.abs(x)<2.7 ? .54:0,mud:1-smoothstep(-1.3,.55,h),
     dirt:Math.max((1-smoothstep(1.2,3.4,lane+n))*.91,.38*n)};
   },
-  tod:{day:{dir:[.62,.45,-.57],sun:4.45,light:[1,.8,.54],hemi:1.63,hemiSky:0xb8d3f0,hemiGround:0x806248,horizon:0xffe6c1,zenith:0x507faa,fog:1.08}},
+  tod:{day:{dir:[.62,.45,-.57],sun:4.45,light:[1,.8,.54],hemi:1.63,hemiSky:0xb8d3f0,hemiGround:0x806248,horizon:0xffe6c1,zenith:0x507faa,fog:.66}},
  }
 };

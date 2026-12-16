@@ -22,10 +22,11 @@ try {
    if(angle!=='play') cam.children.forEach(o=>o.visible=false);
    const elevation=(x,z)=>c.grid.data[(z+c.grid.half)*c.grid.n+x+c.grid.half];
    const view={
+    datsche:[-49,c.physics.heightAt(-49,9)+1.6,9,-62,4.7,10],
     dorf:[1.4,3.7,-19,-3,5.5,12],
     wald:[-48, c.physics.heightAt(-48,-43)+1.62,-43,-54,4,-25],
-    teich:[45,3.8,28,21,4,10],
-    luft:[46,60,-66,0,1,1],
+    teich:[43,2.1,22,18,3,11],
+    luft:[42,48,-55,0,1,1],
     forest:[-55,elevation(-55,-30)+1.7,-30,-44,elevation(-55,-30)+0.6,-21],
     trail:[4,elevation(4,-40)+1.55,-40,0,elevation(4,-40)-0.25,-31],
     river:[57.9,2.2,24,50,1,1],
