@@ -74,7 +74,7 @@ ${hi ? `{ // graphics upgrade (medium+): patchy lush / dry ground colour, moss +
   albedo *= 1.0 - 0.34 * shore;
 }` : ''}
 albedo *= 0.72 + 0.56 * macro;
-${MAP_VARIANT==='kiefernbruch' ? `
+${MAP_VARIANT.startsWith('kiefernbruch') ? `
 {
  vec2 v=vWPos.xz;
  float road=(1.-smoothstep(2.15,2.95,abs(v.x)+.31*cs.a))*(1.-smoothstep(32.,38.,abs(v.y)));

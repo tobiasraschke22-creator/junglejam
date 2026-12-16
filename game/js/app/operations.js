@@ -4,7 +4,10 @@ const KEY='js-brotherhood-v1', NEXT=KEY+'-next';
 const missions=[
  ['Funkschatten','day','clear','Aktiviere das Relais. Die Wahl der Route bestimmt den nächsten Einsatz.'],
  ['Flutzeichen','dusk','rain','Berge die Daten am Relais und bring sie zum Tempel.'],
- ['Heimweg','night','clear','Hol die Daten am Tempel ab und kehre ins Lager zurück.']
+ ['Heimweg','night','clear','Hol die Daten am Tempel ab und kehre ins Lager zurück.'],
+ ['Die letzte Fahrt','day','clear','Am 17. Oktober 1991 fuhr der letzte Bus. Finde die Liste im Konsum und prüfe das Kirchenbuch.'],
+ ['Im Nebel','dusk','rain','Die Familien zogen gemeinsam fort. Folge den Markierungen der Försterin vom Friedhof bis zur Datsche.'],
+ ['Das Tonband','night','clear','Ein Band aus dem Sägewerk verweist auf die Gärten am Teich. Bring es zum Ortsschild.']
 ];
 const rank=x=>x>=12?'Meister':x>=6?'Veteran':x>=3?'Spezialist':'Anwärter';
 const roles=['Späher','Begleiter','Sammler','Anker'];
@@ -12,7 +15,7 @@ function load(){
  let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
  const xp={};
  for(const id of Object.keys(CLASSES)) xp[id]=Number.isSafeInteger(d.xp?.[id])?Math.min(9999,Math.max(0,d.xp[id])):0;
- return {done:Number.isInteger(d.done)?Math.min(3,Math.max(0,d.done)):0,east:d.east===true,xp};
+ return {mark:Number.isInteger(d.mark)?Math.min(3,Math.max(0,d.mark)):0,done:Number.isInteger(d.done)?Math.min(3,Math.max(0,d.done)):0,east:d.east===true,xp};
 }
 function save(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch{return false}}
 function button(text,action){
@@ -20,27 +23,31 @@ function button(text,action){
 }
 export function operations(start,read){
  const d=load(), dialog=document.createElement('dialog');
- const launch=i=>start({...read(),operation:i,map:'jungle',mode:'tdm',teamSize:5,timeOfDay:missions[i][1],weather:missions[i][2]});
+ const launch=i=>start({...read(),operation:i,map:i<3?'jungle':i===3?'kiefernbruch':'kiefernbruch-herbst',mode:'tdm',teamSize:5,timeOfDay:missions[i][1],weather:missions[i][2]});
  dialog.id='brotherhood';
  dialog.innerHTML='<header>MINI-KAMPAGNE  /  5 GEGEN 5</header><h2>Brotherhood</h2><p>Bleib im Leuchtkreis, bis er gefüllt ist. Verbündete beschleunigen den Fortschritt. Im Pausenmenü steuerst du den Trupp.</p>';
  document.body.append(dialog);
  missions.forEach(([title,,,brief],i)=>{
+  if(i===3){const h=document.createElement('h2');h.textContent='Operation Stille Mark';dialog.append(h)}
   const b=button('',()=>{dialog.close();launch(i)});
-  b.disabled=i>d.done;
-  b.innerHTML='<strong>'+(i<d.done?'✓ ':'')+(i+1)+' · '+title+'</strong><small>'+brief+'</small>';
+  const n=i%3,done=i<3?d.done:d.mark;
+  b.disabled=n>done;
+  b.innerHTML='<strong>'+(n<done?'✓ ':'')+(n+1)+' · '+title+'</strong><small>'+brief+'</small>';
   dialog.append(b);
  });
  const stats=document.createElement('p');
  stats.textContent='KLASSENMEISTERSCHAFT · 3 / 6 / 12 Punkte\n'+Object.entries(d.xp).map(([id,x])=>CLASSES[id].name+' · '+rank(x)+' · '+x).join('\n');
  dialog.append(stats,button('Zurück',()=>dialog.close()));
- const open=button('BROTHERHOOD · '+d.done+'/3',()=>dialog.showModal());
+ const open=button('BROTHERHOOD · '+d.done+'/3',()=>{dialog.showModal();dialog.scrollTop=0});
  open.id='brother-open';document.getElementById('campaign-open').after(open);
+ const mark=button('STILLE MARK · '+d.mark+'/3',()=>{dialog.showModal();dialog.querySelectorAll('h2')[1].scrollIntoView();});
+ mark.id='mark-open';open.after(mark);
  let next=null;
  return {
   resume(){
    try{
     const v=sessionStorage.getItem(NEXT);sessionStorage.removeItem(NEXT);
-    if(v!==null && /^[012]$/.test(v) && +v<=d.done){launch(+v);return true}
+    if(v!==null && /^[0-5]$/.test(v) && +v%3<=(+v<3?d.done:d.mark)){launch(+v);return true}
    }catch{}
    return false;
   },
@@ -53,19 +60,25 @@ export function operations(start,read){
    const i=ctx.settings.operation;
    if(!Number.isInteger(i)||!missions[i])return null;
    return createRoute(ctx,i,d,(won,east)=>{
-    if(won){d.done=Math.max(d.done,i+1);if(i<2)d.east=east}
+    if(won&&i>=3)d.mark=Math.max(d.mark,i-2);
+    if(won&&i<3){d.done=Math.max(d.done,i+1);if(i<2)d.east=east}
     const ok=save(d);
-    next=won&&ok&&i<2?i+1:i;
+    next=won&&ok&&i%3<2?i+1:i;
     const b=document.getElementById('btn-again');
     b.textContent=next!==i?'Weiter · '+missions[next][0]:'Einsatz wiederholen';
     const msg=document.createElement('p');
-    msg.textContent=(won?(i===2?'Brotherhood abgeschlossen':'Route gesichert'):'Zeit abgelaufen')+(ok?'':' · Speichern fehlgeschlagen');
+    msg.textContent=(won?(i===5?'Stille Mark · Das Tonband bestätigt die Evakuierung nach dem Moorbrand. Alle 47 Bewohner kamen in Waldmühle an.':i===2?'Brotherhood abgeschlossen':'Route gesichert'):'Zeit abgelaufen')+(ok?'':' · Speichern fehlgeschlagen');
     b.before(msg);
    });
   }
  };
 }
 function route(i,east){
+ if(i>=3)return [
+  [[3,-31,'Fahrplan lesen'],[-12,-11,'Liste im Konsum'],[-5,10,'Kirchenbuch']],
+  [[-31,10,'Familiennamen'],[-49,0,'Markierung am Forstweg'],[-60,10,'Schlüssel in der Datsche']],
+  [[35,46,'Tonband im Sägewerk'],[31,2,'Notiz am Teichweg'],[-2,-36,'Tonband abspielen']]
+ ][i-3].map(([x,z,name])=>({x,z,name}));
  const fork=east?[32,-62,'Ostpfad']:[-38,-64,'Westpfad'];
  const relay=east?[47,-40,'Flussrelais']:[-55,-30,'Waldrelais'];
  const shrine=[0,-26,'Tempelzugang'];
@@ -137,7 +150,7 @@ function createRoute(ctx,i,data,complete){
  match.scoreLimit=3;match.timeLeft=360;
  // A destroyed structure inside the active sector invalidates this station once per mission.
  ctx.events.on('destroyed',({bounds:b})=>{
-  if(!b||changed||match.over||stage>=3||!ctx.flow.is('playing'))return;
+  if(i>=3||!b||changed||match.over||stage>=3||!ctx.flow.is('playing'))return;
   const t=nodes[stage];
   if(Math.hypot((b.minX+b.maxX)/2-t.x,(b.minZ+b.maxZ)/2-t.z)>10)return;
   changed=true;
@@ -207,6 +220,11 @@ function createRoute(ctx,i,data,complete){
     token.position.copy(light.group.position);token.position.y+=1.8;scene.add(token);
     stage++;match.score[team]=stage;age=progress=0;
     if(stage===3){match.end();return}
+    if(i>=3)tell([
+      ['Letzter Bus · 17.10.1991','47 Namen · Niemand fehlt'],
+      ['Kein Grab von 1991','Die Försterin verwahrte den Schlüssel'],
+      ['Aufnahme · Rauch über dem Moor','Die Busse fuhren nach Waldmühle']
+    ][i-3][stage-1]);
     if(i===1)tell(stage===1?'Relais · Starkregen zieht auf':'Tempelzugang · Regen lässt nach');
     label();move();coordinate();light.flat.color.setHex(0x75ffce);return;
    }

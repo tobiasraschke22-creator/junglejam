@@ -32,10 +32,23 @@ export function createAmbient(e, ctx) {
     lfo(mod, modDepth, g.gain);
     lfo(slow, base * 0.6, g.gain);
   };
+  const mark=MAP_VARIANT.startsWith('kiefernbruch');
+  if(!mark){
   insect(5200, 7, 0.05, 41, 0.035, 0.11);
   insect(3600, 6, 0.04, 29, 0.025, 0.07);
   insect(7600, 8, 0.025, 53, 0.02, 0.17);
 
+  }else{
+    insect(3700,5,.011,9,.004,.13);
+  }
+  function owl(){
+   for(const [delay,freq,length] of [[0,511,.42],[.79,433,.91]]){
+    const t=ac.currentTime+delay,o=ac.createOscillator(),v=ac.createGain();
+    o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.83,t+length);
+    v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.052,t+.08);v.gain.exponentialRampToValueAtTime(.0001,t+length);
+    o.connect(v);v.connect(bus);o.start(t);o.stop(t+length+.02);
+   }
+  }
   // --- wind + leaf rustle
   {
     const src = e.loopNoise('b');
@@ -141,15 +154,17 @@ export function createAmbient(e, ctx) {
     update(dt, busy) {
       nextBird -= dt;
       if (nextBird <= 0) {
-        nextBird = rndr(1.2, 5.5);
-        const burst = busy ? 0 : Math.random() < 0.3 ? 2 : 1;
+        const dusk=mark&&ctx.settings.timeOfDay!=='day';
+        nextBird = dusk?rndr(9,24):mark?rndr(3,10):rndr(1.2,5.5);
+        if(dusk&&!busy)owl();
+        const burst = busy||dusk ? 0 : Math.random() < 0.3 ? 2 : 1;
         for (let i = 0; i < burst; i++) setTimeout(chirp, i * 180);
       }
       riverT -= dt;
       if (riverT <= 0 && ctx.player) {
         riverT = 0.25;
         const p = ctx.player.position;
-        const d = Math.abs(p.x - riverX(p.z));
+        const d = mark?Math.hypot(p.x-34,p.z-18)*2:Math.abs(p.x - riverX(p.z));
         const level = Math.max(0, Math.min(1, 1 - (d - 3) / 50));
         riverGain.gain.setTargetAtTime(level * level * 0.5, ac.currentTime, 0.3);
       }

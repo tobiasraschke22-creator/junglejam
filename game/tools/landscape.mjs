@@ -22,6 +22,11 @@ try {
    if(angle!=='play') cam.children.forEach(o=>o.visible=false);
    const elevation=(x,z)=>c.grid.data[(z+c.grid.half)*c.grid.n+x+c.grid.half];
    const view={
+    konsum:[-4.8,3.54,-13,-13,4.1,-11],
+    innen:[-11.4,3.62,-12.7,-14.8,3.25,-8.7],
+    herbst:[2,3.7,-34,-1,5,11],
+    werk:[32, c.physics.heightAt(32,34)+2.2,34,35,6.1,50],
+    bus:[1,3.65,-32,5.9,3.5,-31],
     schild:[-1.6,3.7,-41,-3.3,4,-35],
     datsche:[-49,c.physics.heightAt(-49,9)+1.6,9,-62,4.7,10],
     dorf:[1.4,3.7,-19,-3,5.5,12],

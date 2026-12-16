@@ -8,6 +8,7 @@ const LOADERS = {
   'jungle-village': async () => (await import('./jungle-village/index.js')).JUNGLE_VILLAGE,
   'jungle-swamp': async () => (await import('./jungle-swamp/index.js')).JUNGLE_SWAMP,
   'jungle-caves': async () => (await import('./jungle-caves/index.js')).JUNGLE_CAVES,
+  'kiefernbruch-herbst': async () => (await import('./kiefernbruch/index.js')).HERBST,
   kiefernbruch: async () => (await import('./kiefernbruch/index.js')).KIEFERNBRUCH,
   quick: async () => (await import('./quick/index.js')).QUICK,
   gebirge: async () => (await import('./gebirge/index.js')).GEBIRGE,

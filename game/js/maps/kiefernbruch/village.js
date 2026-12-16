@@ -1,3 +1,4 @@
+import { landmarks } from './landmarks.js';
 import * as T from 'three';
 import { mulberry32 } from '../../core/noise.js';
 import { batch } from './kit.js';
@@ -11,9 +12,36 @@ export function buildExtras(ctx){
   const y=ground(x,z),side=-Math.sign(x),front=x+side*3.51;
   const wall=[0xca9b78,0xc0ad8e,0x985442,0xddd0ac,0x833f36][id%5],roof=[0xa04d34,0x844636,0x674638][id%3];
   keepOut.push({x,z,r:7});
-  put(id===4?'box':'brick',wall,x,y+1.6,z,7,4.4,10);
-  solid(x,y+1.72,z,7,4.55,10);
-  put('stone',0x82786a,x,y+.05,z,7.15,.85,10.15);
+  // Open on both sides. Collision and visible walls share the same dimensions.
+  const part=(kind,c,dx,dy,dz,w,h,d)=>{
+   put(kind,c,x+dx,y+dy,z+dz,w,h,d);
+   solid(x+dx,y+dy,z+dz,w,h,d);
+  };
+  for(const s of [-1,1]){
+   part('brick',wall,0,1.59,4.87*s,6.52,4.4,.26);
+   for(const a of [-1,1]){
+    part(id===4?'box':'brick',wall,3.38*s,1.6,3.06*a,.24,4.4,3.88);
+    put('stone',0x82786a,x+3.38*s,y+.04,z+3.06*a,.32,.82,3.88);
+    box(0x443325,x+s*3.39,y+1.32,z+a*1.11,.31,2.7,.12);
+   }
+   part('box',0x654537,s*3.38,3.22,0,.24,1.16,2.24);
+  }
+  part('box',0x63503c,0,3.72,0,6.6,.15,9.8);
+  const shop=id===2;
+  for(const a of [-1,1]){
+   part('box',0x604630,0,1.03,a*4.29,4.8,2.06,.59);
+   for(let j=0;j<4;j++){
+    box(0xb4986c,x,y+.48*j+.27,z+a*3.94,4.86,.075,.29);
+    for(let n=0;n<6;n++)if((j+n+id)%3===0)box([0xb4a175,0x765741,0x677965][n%3],x-2+n*.72,y+.48*j+.47,z+a*3.92,.31,.32,.24);
+   }
+  }
+  part('box',shop?0x4f756b:0x694e37,0,.48,2.57,shop?4:2.1,.96,.78);
+  box(0xc3aa82,x,y+1,z+2.57,shop?4.1:2.2,.09,.86);
+  if(!shop){
+   part('box',0x566044,-1,.27,-2.61,2.3,.54,1.11);
+   box(0xb3a282,x-1.77,y+.62,z-2.61,.64,.19,1);
+   box(0x8e5842,x+.93,y+.025,z,2.7,.042,1.64);
+  }
   for(let j=0;j<12;j++)box(0x655441,x,y+3.89+j*.18,z,7-j*.56,.19,9.95);
   for(const s of [-1,1]){
    put('tile',roof,x+s*1.93,y+4.81,z,4.72,.23,10.85,0,0,-s*.55);
@@ -35,10 +63,8 @@ export function buildExtras(ctx){
   }
   put('brick',0x9a5843,x+1.4,y+5.61,z+2,.84,2.52,.86);
   box(0x493c34,x+1.4,y+6.85,z+2,1,.22,1);
-  box(0x433425,front,y+1.25,z,.17,2.5,1.35);
-  box(0x887664,front+side*.4,y+.12,z,.95,.32,1.7);
   for(let j=0;j<5;j++){
-   const a=rnd()*9-4.5,h=2+rnd()*3;
+   const a=(j%2?1:-1)*(2.38+rnd()*1.83),h=2+rnd()*3;
    for(let b=.22;b<Math.min(h,3.8);b+=.39){
     const w=1.86-b*.29;
     put('vine',0xc8cdab,front+side*(.21+.025*j+.007*b),y+b,z+a+Math.sin(b*2)*.24,w,1.12,1,side*1.57,0,.33*Math.cos(b));
@@ -89,6 +115,7 @@ export function buildExtras(ctx){
  const signTex=new T.CanvasTexture(canvas);signTex.colorSpace=T.SRGBColorSpace;
  const sign=new T.Mesh(new T.BoxGeometry(2.42,.81,.065),new T.MeshLambertMaterial({map:signTex}));
  sign.position.set(px,gy+2,pz);sign.rotation.set(.03,-.25,-.075);group.add(sign);
+ landmarks({ctx,group,ground,solid,box,put,keepOut});
  finish();ctx.scene.add(group);
  const haze=[];
  if(ctx.quality.key!=='low'){

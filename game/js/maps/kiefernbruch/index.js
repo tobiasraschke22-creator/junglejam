@@ -21,6 +21,7 @@ const FLAGS=[{id:'A',x:-49,z:0,name:'Forsthaus'},{id:'B',x:0,z:0,name:'Dorfanger
 const WAYPOINTS=[...FLAGS.map(f=>({...f,weight:3})),...Object.values(LANES).flatMap((a,k)=>a.slice(1,-1).map(([x,z],i)=>({id:'weg'+k+'_'+i,x,z,weight:1})))];
 export const KIEFERNBRUCH={
  id:'kiefernbruch',family:'jungle',label:'Kiefernbruch',description:'Verlassener Anger zwischen Kiefern und Tannen. Drei Waldwege, Dorfteich und alte Feldsteinkirche.',
+ FRONTLINE:{posts:[{id:'A',name:'Haltestelle',x:0,z:-34},{id:'B',name:'Dorfanger',x:0,z:0},{id:'C',name:'Südweg',x:0,z:36}]},
  SIZE:240,BASES,LANES,CROSS_PATHS,FLAGS,WAYPOINTS,height,
  TEMPLE:FAR_PAD,WEST_RUINS:FAR_PAD,RIVER:{baseX:34,amp:0,period:20,halfWidth:11,bankWidth:4,bedY:-4},
  SPAWNS:spawnsFor(BASES.A,BASES.B),SPAWN_YAW:{A:Math.PI,B:0},WALKWAYS:[],
@@ -36,3 +37,7 @@ export const KIEFERNBRUCH={
   tod:{day:{dir:[.62,.45,-.57],sun:4.45,light:[1,.8,.54],hemi:1.63,hemiSky:0xb8d3f0,hemiGround:0x806248,horizon:0xffe6c1,zenith:0x507faa,fog:.66}},
  }
 };
+
+export const HERBST={...KIEFERNBRUCH,id:'kiefernbruch-herbst',label:'Kiefernbruch · Herbst',
+ FEATURES:{...KIEFERNBRUCH.FEATURES,grassTint:[2.25,.78,.42],
+ tod:{day:{...KIEFERNBRUCH.FEATURES.tod.day,dir:[.8,.29,-.57],light:[1,.68,.39],fog:1.04,horizon:0xffd9ab}}}};

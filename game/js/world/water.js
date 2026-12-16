@@ -177,7 +177,7 @@ export function buildWater(ctx, sky, uTime) {
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       tN: { value: normals }, uTime,
       uSun: { value: sky.sunDir }, uSunCol: { value: new THREE.Color(1.0, 0.86, 0.62) },
-      uDeep: { value: new THREE.Color(ctx.settings.map==='kiefernbruch'?0x193a32:0x0b3434) }, uShallow: { value: new THREE.Color(0x457764) },
+      uDeep: { value: new THREE.Color(ctx.settings.map.startsWith('kiefernbruch')?0x193a32:0x0b3434) }, uShallow: { value: new THREE.Color(0x457764) },
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,

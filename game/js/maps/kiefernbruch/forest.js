@@ -5,6 +5,7 @@ import { trail,pond } from './index.js';
 
 export function buildVegetation(ctx,terrain,mat,bark,keep){
  const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
+ const fall=ctx.settings.map.endsWith('-herbst');
  const stats={trees:0,palms:0,banana:0,fern:0,bush:0,tuft:0,rock:0,log:0};
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
  const clear=(x,z)=>trail(x,z)>3.7&&pond(x,z)>1.43&&!(Math.abs(x)<8&&Math.abs(z)<35)&&Math.hypot(x,Math.abs(z)-94)>14&&!keep.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+1);
@@ -29,7 +30,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   const x=rnd()*190-95,z=rnd()*190-95;
   if(!clear(x,z))continue;
   const y=ground(x,z),h=.5+rnd()*2.2;
-  for(let n=0;n<2;n++)put('fir',i%5?0xcad179:0xffbc60,x,y+h*.47,z,h*1.1,h,1,n*1.57+i);
+  for(let n=0;n<2;n++)put('fir',fall&&i%3===0?0xff8437:i%5?0xcad179:0xffbc60,x,y+h*.47,z,h*1.1,h,1,n*1.57+i);
   stats.bush++;
  }
  for(let i=0;i<220;i++){
@@ -41,6 +42,12 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   const s=i%2?1:-1,z=rnd()*77-38,x=s*(2.5+rnd()*5.6),h=.22+rnd()*.69;
   if(Math.abs(z)<2||Math.abs(x)<3&&Math.abs(z)<12)continue;
   put('rush',i%3?0xffefbf:0xd9e1a3,x,ground(x,z)+h*.42,z,1.12,h,1,i*2.39);
+ }
+ if(fall){
+  for(let i=0;i<(low?1000:3300);i++){
+   const x=rnd()*114-57,z=rnd()*106-53;
+   if(trail(x,z)<6)put('ivy',[0xad5a1d,0xc58428,0x914029][i%3],x,ground(x,z)+.043,z,.29,.03,.18,i);
+  }
  }
  group.name='vegetation';ctx.scene.add(group);
  return {group,stats,tris:finish(),trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};
