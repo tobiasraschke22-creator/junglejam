@@ -75,9 +75,10 @@ if (!menu) {
   }
   await page.waitForTimeout(seconds * 1000);
   result.fps = await page.evaluate((s) => (window.__frames / s).toFixed(1), seconds);
-  result.state = await page.evaluate(() => {
+  result.state = await page.evaluate(async () => {
     const g = window.__game; if (!g) return null;
     return {
+      scenario: [(await import('./js/maps/active.js')).MAP_VARIANT, g.match.mode, g.settings.quality].join('/'),
       score: g.match.score, timeLeft: Math.round(g.match.timeLeft), actors: g.match.actors.length,
       alive: g.match.actors.filter((a) => a.alive).length,
       player: { pos: g.player.position.toArray().map((v) => +v.toFixed(2)), health: g.player.health, alive: g.player.alive },

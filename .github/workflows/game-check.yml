@@ -1,0 +1,36 @@
+name: Jungle Strike game check
+on:
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: Scenario substring (empty for all maps)
+        default: berlin/tdm
+        required: false
+        type: string
+      quality:
+        description: Graphics preset
+        type: choice
+        options: [low, medium, high, ultra]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Run browser scenarios
+        env:
+          FILTER: ${{ inputs.filter }}
+          QUALITY: ${{ inputs.quality }}
+        run: node game/tools/nightly.mjs results --q "$QUALITY" --filter "$FILTER"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-check
+          path: results/

@@ -2,33 +2,41 @@
 // Collects errors, FPS (min / per scenario) and draw calls and writes ONE summary into the given folder.
 //
 // Usage: node game/tools/nightly.mjs <folder> [--seconds 5] [--quick] [--filter text] [--q low,medium,high] [--timeout 240]
-//   --quick   quality low only (9 scenarios instead of 18)
+//   --quick   quality low only (all compatible scenarios)
 //   --filter  only scenarios whose name contains the text, e.g. "berlin/conquest"
 // Files in <folder>: nightly-summary.txt, nightly-summary.json, nightly-errors.log (error collector of smoke.mjs, only if errors happened).
 // Prints only the summary. Exit code 1 when any scenario had errors.
+import { FRONTLINE_MAPS } from '../js/maps/frontline-maps.js';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cli, TOOLS_DIR } from './lib.mjs';
 
-const { opt, flag, pos } = cli(['quick']);
+const { opt, flag, pos } = cli(['quick', 'list']);
 const dir = pos[0];
 if (!dir) { console.error('usage: node nightly.mjs <folder> [--seconds 5] [--quick] [--filter text] [--q low,medium,high]'); process.exit(2); }
 fs.mkdirSync(dir, { recursive: true });
 const seconds = opt('seconds', '5');
 const timeoutMs = parseFloat(opt('timeout', '240')) * 1000;
 const filter = opt('filter', '');
-const qualities = flag('quick') ? ['low'] : opt('q', 'low,medium,high').split(',');
+const qualities = flag('quick') ? ['low'] : opt('q', 'low,medium,high,ultra').split(',');
 const errLog = path.join(dir, 'nightly-errors.log');
 fs.rmSync(errLog, { force: true });
 
 const scenarios = [];
-for (const map of ['jungle', 'berlin']) for (const mode of ['tdm', 'conquest', 'sandbox']) for (const q of qualities) {
+const html = fs.readFileSync(path.join(TOOLS_DIR, '../index.html'), 'utf8');
+const select = html.split('id="opt-map"')[1]?.split('</select>')[0] || '';
+const maps = [...select.matchAll(/<option\s+value="([^"]+)"/g)].map(m => m[1]);
+if (!maps.length || Object.keys(FRONTLINE_MAPS).some(id => !maps.includes(id))) throw Error('Invalid map menu');
+for (const map of maps) for (const mode of ['tdm', 'conquest', 'capture', 'sandbox', 'frontlinie']) for (const q of qualities) {
+  if (mode === 'frontlinie' ? !FRONTLINE_MAPS[map] : map === 'frontline-nord') continue;
   const name = `${map}/${mode}/${q}`;
   if (filter && !name.includes(filter)) continue;
   scenarios.push({ name, query: `d=medium&t=5&q=${q}&map=${map}&m=${mode}` });
 }
 
+if (!scenarios.length) throw Error('No matching scenarios: ' + filter);
+if (flag('list')) { console.log(scenarios.map(s => s.name).join('\n')); process.exit(0); }
 const rows = [];
 const started = Date.now();
 for (const sc of scenarios) {
@@ -43,6 +51,10 @@ for (const sc of scenarios) {
     row.note = r.error ? `no result (${r.error.code || r.error.message})` : `no result (exit ${r.status}) ${String(r.stderr).split('\n').filter(Boolean).slice(-1)[0] || ''}`.trim();
   } else {
     row.errors = j.errors.length;
+    if (r.status !== 0 || !j.state || j.state.scenario !== sc.name || !(Number(j.fps) > 0)) {
+      row.errors ||= 1;
+      row.note = 'Unexpected run: ' + (j.state?.scenario ?? 'missing state') + ', FPS ' + j.fps + ', exit ' + r.status;
+    }
     row.fps = parseFloat(j.fps);
     row.drawCalls = j.state && j.state.drawCalls;
     row.triangles = j.state && j.state.triangles;

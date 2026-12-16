@@ -99,6 +99,14 @@ async function start(settings) {
   flow.attach(events);
   // map choice: swap the layout data before the height grid and the world are built
   const mapDef = await loadMap(settings.map);
+  if (mapDef.id !== settings.map) {
+    $('loading').classList.add('hidden');
+    $('btn-play').disabled = false;
+    flow.go('menu', 'mapUnavailable');
+    session.room?.close?.();
+    showError('Karte konnte nicht geladen werden. Bitte erneut versuchen oder eine andere Karte wählen.');
+    return;
+  }
   applyMap(mapDef);
   if (mapDef?.FORCE) settings = { ...settings, ...mapDef.FORCE };   // map-fixed weather / time of day (Neonviertel: night + rain); the saved menu settings stay untouched
   const grid = buildHeightGrid();
