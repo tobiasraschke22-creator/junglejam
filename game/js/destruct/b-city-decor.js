@@ -129,6 +129,23 @@ export function createDecor(B, seed) {
     pier(o, a, b, grp, k) {                                       // poster / tag / ivy on ground-floor wall pieces
       if (extra) extra.pier(o, a, b, grp, k);
       const len = b - a, c = (a + b) / 2, y0 = B.L(k), r = R();
+      // Painted stairwell bay on the blank rear wall, attached floor by floor.
+      const rear = o.id==='B', edge = -B.w/2 + TO;
+      if (!low && o.nrm && rear && c < edge + K.CORE_W + 0.6) {
+        const panel = plat ? enamel : enamel.map(v=>v*0.83);
+        put(o,grp,'cmetal','metal',c,y0+K.HW/2,len-0.01,K.H-0.04,0.07,TO/2+0.022,panel);
+        if(k===B.n-1 && edge+1.35>=a && edge+1.35<b){
+          // Seven segments, mirrored local x on the rear elevation.
+          const digit=2+Math.abs(seed)%8;
+          const mask=[0,0,91,79,102,109,125,7,127,111][digit];
+          const unit=Math.min(0.52,len*0.36);
+          const parts=[[0,1.8],[1,0.9],[1,-0.9],[0,-1.8],[-1,-0.9],[-1,0.9],[0,0]];
+          parts.forEach(([dx,dy],i)=>{
+            if(mask & (1<<i)) put(o,grp,'cmetal','metal',c-dx*unit,y0+1.45+dy*unit,
+              (dx?0.34:1.9)*unit,(dx?1.7:0.34)*unit,0.055,TO/2+0.09,[1.55,1.46,1.16]);
+          });
+        }
+      }
       if (len < 1.1 || k > 0) return;
       if (r < 0.1) put(o, grp, 'cplaster', 'plaster', c + (R() - 0.5) * 0.4, y0 + 1.5, 0.5 + R() * 0.3, 0.7 + R() * 0.3, 0.012, TO / 2 + 0.008, pick(R, POSTER));
       else if (r < 0.17) {

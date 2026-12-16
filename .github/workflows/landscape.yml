@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day face','jungle day portrait']
-        version: [before, after]
+        scene: ['berlin dusk city','berlin night city']
+        version: [after]
     steps:
       - uses: actions/checkout@v4
         with:
