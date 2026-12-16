@@ -43,6 +43,15 @@ export function buildTorso(p) {
   L.push(part(box(0.042,0.007,0.012),0x6b4032,{pos:[0,0.563,-0.102],head:true}));
   L.push(part(cyl(0.056,0.306,8),0x897755,{pos:[0,0.465,0.224],rot:[0,0,Math.PI/2],kind:K.PACK}));
   L.push(part(box(0.19,0.048,0.024),p.accent,{pos:[0,0.325,0.284],accent:true,kind:K.PACK}));
+  // Lens rims and reflections share the glasses visibility mask.
+  for(const s of [-1,1]){
+    L.push(part(ell(.096,.064,.043,8,4),0x282f30,{pos:[s*.047,.624,-.108],head:true,kind:K.GLASSES}));
+    L.push(part(ell(.082,.048,.036,8,4),0x27586a,{pos:[s*.047,.625,-.116],head:true,kind:K.GLASSES}));
+    L.push(part(box(.045,.006,.005),0xb9e8e8,{pos:[s*.046,.635,-.133],rot:[0,0,.13],head:true,kind:K.GLASSES}));
+    L.push(part(box(.039,.105,.023),0x665a40,{pos:[s*.095,.235,-.157],kind:K.VEST}));
+    L.push(part(box(.045,.018,.014),0xb5a889,{pos:[s*.095,.216,-.173],kind:K.VEST}));
+    L.push(part(box(.026,.092,.03),0x474536,{pos:[s*.091,.458,.27],kind:K.PACK}));
+  }
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
   L.push(part(ell(0.185, 0.225, 0.215, 12, 10), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head

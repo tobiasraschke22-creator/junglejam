@@ -40,6 +40,10 @@ export function buildAtmosphere(ctx, uTime) {
 
   const todKey = ['dusk', 'night'].includes(ctx.settings?.timeOfDay) ? ctx.settings.timeOfDay : 'day';
   const P = MAP_ID === 'berlin' ? { ...TOD[todKey], ...CITY_TOD[todKey], ...(FEATURES.tod?.[todKey] || {}) } : { ...TOD[todKey], ...(FEATURES.tod?.[todKey] || {}) };   // FEATURES.tod: per-map sky / light overrides (Gebirge)
+  if(MAP_ID==='jungle' && todKey==='day'){
+    Object.assign(P,{dir:[.8,.43,-.29],light:[1,.79,.51],sun:4.15,hemi:1.55,
+      hemiSky:0xaad6f2,hemiGround:0x606644,horizon:0xffe6bc,zenith:0x337eb6,fog:.90});
+  }
   const sunDir = new THREE.Vector3(...P.dir).normalize();
   const horizon = new THREE.Color(P.horizon);
   const zenith = new THREE.Color(P.zenith);

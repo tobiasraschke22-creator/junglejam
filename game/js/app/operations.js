@@ -122,7 +122,7 @@ function createRoute(ctx,i,data,complete){
   reset();
  };
  const command=button('',()=>{
-  mode=(mode+1)%3;ai.S.orders.cancel(team);reset();label();tell(modes[mode]);
+  mode=(mode+1)%3;ai.S.orders.cancel(team);coordinate();reset();label();tell(modes[mode]);
  });
  const swap=button('',()=>{
   if(i!==0||stage>0)return;
@@ -147,7 +147,31 @@ function createRoute(ctx,i,data,complete){
   light.flat.color.setHex(0xffbb60);move();tell('Strukturschaden · Ziel verlegt');
  });
  const direction=new THREE.Vector3();
- let uiTime=0,nearby=0;
+ let uiTime=0,nearby=0,think=0;
+ const intentions=new Map();
+ function coordinate(){
+  const target=nodes[stage];
+  const waiting=dist(p.position,target)>20;
+  const collecting=friends[2]?.alive;
+  for(const [j,b] of friends.entries()){
+   if(!b.alive){intentions.delete(b);continue}
+   let key='Ziel';
+   if(mode===1&&p.alive)key='Begleiten';
+   if(mode===0){
+    if(j===0&&progress>.65&&nodes[stage+1]&&nearby>=2)key='Vorerkunden';
+    if(j===1&&p.alive)key='Begleiten';
+    if(j===2||j===3&&!collecting)key='Sammeln';
+    if(j===3&&collecting&&waiting&&p.alive)key='Aufschließen';
+   }
+   const prev=intentions.get(b);
+   intentions.set(b,key);
+   const moving=key==='Begleiten'||key==='Aufschließen';
+   if(!b.target&&(key!==prev||(moving&&Math.hypot(b.gx-p.position.x,b.gz-p.position.z)>10))){
+    b.goalActive=false;b.hasGoal=false;b.path=null;b.holdT=0;
+   }
+  }
+  roster.textContent=friends.map(b=>b.name+' · '+b.personality+' / '+(intentions.get(b)||'wartet')).join('  ·  ');
+ }
  return {
   get point(){return nodes[stage]},
   get mode(){return mode},
@@ -156,10 +180,11 @@ function createRoute(ctx,i,data,complete){
    if(bot.team!==team || !nodes[stage] || match.over)return null;
    const j=friends.indexOf(bot);if(j<0)return null;
    const dest=nodes[stage];
-   const follow=mode===1 || (mode===0 && (j===1 || (j===3 && dist(p.position,dest)>20)));
-   const scout=mode===0&&j===0&&progress>0.65&&nodes[stage+1];
+   const key=intentions.get(bot);
+   const follow=mode===1||mode===0&&(key==='Begleiten'||key==='Aufschließen');
+   const scout=mode===0&&key==='Vorerkunden'&&nodes[stage+1];
    const anchor=scout||(follow&&p.alive?p.position:dest);
-   const a=j*Math.PI/2+stage*0.48,r=[4,2.4,1.8,5][j%4];
+   const a=j*Math.PI/2+stage*.48,r=key==='Sammeln'?1.5:[4,2.4,1.8,5][j%4];
    return {x:anchor.x+Math.cos(a)*r,z:anchor.z+Math.sin(a)*r,mode:'squadFollow'};
   },
   update(dt){
@@ -167,6 +192,7 @@ function createRoute(ctx,i,data,complete){
    age+=dt;noticeTime-=dt;uiTime-=dt;
    const t=nodes[stage],distance=dist(p.position,t);
    nearby=friends.filter(b=>b.alive&&dist(b.position,t)<9).length;
+   if((think-=dt)<=0){think=.75;coordinate()}
    light.gem.rotation.y+=dt*1.5;light.gem.position.y=3+Math.sin(ctx.time*2)*0.22;
    const active=p.alive&&distance<=6&&Math.abs(p.position.y-light.group.position.y)<4;
    if(active)progress+=dt*(1+0.35*Math.min(nearby,3))/6;
@@ -182,7 +208,7 @@ function createRoute(ctx,i,data,complete){
     stage++;match.score[team]=stage;age=progress=0;
     if(stage===3){match.end();return}
     if(i===1)tell(stage===1?'Relais · Starkregen zieht auf':'Tempelzugang · Regen lässt nach');
-    label();move();light.flat.color.setHex(0x75ffce);return;
+    label();move();coordinate();light.flat.color.setHex(0x75ffce);return;
    }
    if(uiTime<=0){
     uiTime=0.1;

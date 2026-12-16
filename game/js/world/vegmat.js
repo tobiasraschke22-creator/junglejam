@@ -39,6 +39,13 @@ export function makeVegMaterial(atlas, quality, uTime) {
   transformed.z += (cos(uTime * 1.6 + ph * 1.3) * 0.7 + w2 * 0.3) * aSway * gust;
 ${bend ? `  { // colour variety: dry / lush patches across the canopy, low-frequency in world space
     // folded into the vertex colour (no own varying: an extra custom varying broke the leaf colours on Direct3D, Windows 1.0.12)
+    // Broad travelling gusts, then a smaller flutter at the tips.
+    float pulse=smoothstep(.35,1.,sin(ph*.37-uTime*.91));
+    float flex=clamp(aSway*3.,0.,1.);
+    transformed.xz+=vec2(.72,.32)*aSway*pulse;
+    transformed.y+=aSway*flex*(.19*sin(uTime*5.2+ph*2.)-.21*pulse);
+    float crown=smoothstep(1.,13.,position.y);
+    vColor.rgb*=mix(vec3(.78,.93,1.08),vec3(1.19,1.06,.78),crown)*(.96+.09*pulse*flex);
     float n1 = sin(position.x * 0.23 + position.z * 0.31 + sin(position.z * 0.17) * 2.0), n2 = sin(position.x * 0.11 - position.z * 0.19 + 1.7);
     vColor = clamp(vColor, 0.0, 1.5) * clamp(mix(vec3(1.0), vec3(1.14, 1.04, 0.72), smoothstep(0.45, 0.95, n1 * 0.5 + 0.5) * 0.55) * (0.93 + 0.09 * n2), 0.0, 1.5);
   }
