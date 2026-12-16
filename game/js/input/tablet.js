@@ -20,6 +20,7 @@ if (app) {
 export function pad(ctx, s, refresh) {
   if (!enabled) return () => {};
   const root = document.createElement('div');
+  root.hidden = true;
   root.id = 'tablet-pad';
   root.innerHTML = '<div id="swipe"></div><div id="stick"><i></i></div><div id="pad-buttons"></div>';
   document.body.append(root);
@@ -38,6 +39,7 @@ export function pad(ctx, s, refresh) {
     };
   }
   const stick = root.querySelector('#stick');
+  const controls = new Map();
   let dx = 0, dy = 0, sx = 0, sy = 0;
   function steer(e) {
     const r = stick.getBoundingClientRect();
@@ -50,7 +52,7 @@ export function pad(ctx, s, refresh) {
   }
   function sync() {
     s.moveX = sx; s.moveY = sy; s.sprint = sy > .92;
-    for (const k of ['fire','aim','crouch','jumpHeld']) s[k] = !!root.querySelector('[data-held="'+k+'"].down');
+    for (const k of ['fire','aim','crouch','jumpHeld']) s[k] = !!controls.get(k)?.classList.contains('down');
   }
   bind(stick, steer, steer, () => { sx = sy = 0; stick.firstChild.style.transform = ''; sync(); });
   const begin = e => { dx=e.clientX; dy=e.clientY; };
@@ -63,7 +65,7 @@ export function pad(ctx, s, refresh) {
   for (const [label,action,hold] of [['Wechsel','nextWeapon'],['Laden','reload'],['Sprung','jump','jumpHeld'],['Ducken',null,'crouch'],['Zielen',null,'aim'],['Feuer',null,'fire'],['Fähigkeit','ability'],['Pause','pause']]) {
     const b = document.createElement('button');
     b.textContent = label;
-    if (hold) b.dataset.held = hold;
+    if (hold) controls.set(hold,b);
     root.lastChild.append(b);
     bind(b, e => { b.classList.add('down'); if (action) s[action]=true; if (hold==='fire') begin(e); sync(); },
       hold==='fire' ? look : () => {}, () => { b.classList.remove('down'); sync(); });

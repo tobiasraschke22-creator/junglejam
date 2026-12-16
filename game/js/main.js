@@ -181,7 +181,7 @@ async function start(settings) {
     wasLocked = locked;
   });
   ctx.renderer.domElement.addEventListener('click', () => {
-    if (!ctx.input.desktop.locked && !ctx.paused && flow.is('playing')) ctx.input.desktop.lock();
+    if (!ctx.input.tablet() && !ctx.input.desktop.locked && !ctx.paused && flow.is('playing')) ctx.input.desktop.lock();
   });
 
   const clock = new THREE.Clock();

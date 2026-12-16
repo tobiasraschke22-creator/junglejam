@@ -32,12 +32,12 @@ jobs:
       - name: Name the APK and verify the signature
         id: apk
         run: |
-          set -e
+          set -eo pipefail
           out="JungleStrike-${{ steps.ver.outputs.version }}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$out"
           ls -la "$out"
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/apksigner" verify --print-certs "$out" | head -5
+          "$bt/apksigner" verify --print-certs "$out"
           echo "file=android/$out" >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@v2
@@ -46,7 +46,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.19 android Test
+          name: Jungle Strike 1.0.20 android Test
           fail_on_unmatched_files: true
           files: |
             android/JungleStrike-*.apk
@@ -82,7 +82,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
-          name: Jungle Strike 1.0.19 desktop Test
+          name: Jungle Strike 1.0.20 desktop Test
           fail_on_unmatched_files: true
           files: |
             desktop/dist/JungleStrike-Setup-*.exe

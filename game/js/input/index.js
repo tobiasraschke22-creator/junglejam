@@ -20,6 +20,7 @@ export function createInput(ctx) {
   return {
     state,
     desktop,
+    tablet,
     /** Is this KeyboardEvent the key bound to `action`? (for the few systems that listen to keydown themselves) */
     keyIs(e, action) { const k = bindings()[action]; return !!k && e.code === k; },
     /** Grab the mouse when a match is running, release it otherwise. */

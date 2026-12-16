@@ -56,7 +56,8 @@ export function createSabotage(fl) {
     const node = {};
     let spot = null;
     for (let i = 0; i < 14 && !spot; i++) {
-      const a = Math.random() * Math.PI * 2, r = R.siteRing * (0.7 + Math.random() * 0.5);
+      // Prefer the post centre so ordinary capture and objective paths overlap.
+      const a = i * 2.399963, r = i * R.siteRing / 10;
       const x = post.x + Math.cos(a) * r, z = post.z + Math.sin(a) * r, y = ph.heightAt(x, z);
       if (y <= -0.8 || ph.overlapSphere(x, y + 0.5, z, 0.6).length) continue;
       if (nav?.built && (!nav.isSafeAt(x, z) || !nav.nearestFree(x, z, node, 2, y, true)
@@ -97,8 +98,8 @@ export function createSabotage(fl) {
     }
     if (!S.armed) {                                      // Besitzer gewechselt: Rollen neu; neutral = Ziel entfällt
       const o = S.post.owner;
-      if (!o) { view?.dispose(); view = null; S.active = false; S.wait = 5; return; }
-      if (o !== S.defender) { S.defender = o; S.attacker = other(o); S.plant = 0; }
+      if (!o && S.plant <= 0) { view?.dispose(); view = null; S.active = false; S.wait = 5; return; }
+      if (o && o !== S.defender) { S.defender = o; S.attacker = other(o); S.plant = 0; }
     }
     let att = 0, def = 0, lead = null, defActing = false, minAtk = Infinity;
     for (const a of fl.match.actors) {
@@ -109,7 +110,7 @@ export function createSabotage(fl) {
     }
     S.near.att = att; S.near.def = def;
     // Ziel unerreichbar (zu weit weg oder kein Angreifer kommt durch): neues Ziel an anderer Stelle, das Angreifer erreichen koennen
-    if (!S.armed && ((S.age += dt) > R.relocateAfter || (S.age > R.farAfter && minAtk > R.farDist))) {
+    if (!S.armed && !lead && S.plant <= 0 && ((S.age += dt) > R.relocateAfter || (S.age > R.farAfter && minAtk > R.farDist))) {
       lastPost = S.post; view?.dispose(); view = null; S.active = false; S.wait = 2; return;
     }
     if (!S.armed) {

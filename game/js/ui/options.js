@@ -1,3 +1,4 @@
+import { transfer } from '../career/transfer.js';
 // Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze / Ausrüstung / Karriere.
 // Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
 import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
@@ -56,7 +57,7 @@ function redraw() {
   if (tab === 'gfx') buildGraphics(col, { inGame, redraw });
   else if (tab === 'att') buildAttach(col, { inGame, redraw });
   else if (tab === 'load') buildLoadout(col, { inGame, redraw });
-  else if (tab === 'career') buildCareer(col);
+  else if (tab === 'career') { buildCareer(col); if (!inGame) transfer(col); }
   else buildGame(col);
 }
 
