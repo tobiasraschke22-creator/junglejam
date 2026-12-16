@@ -32,6 +32,8 @@ export function createFx(ctx, root) {
   const flash = el('<div class="h-flash"></div>');
   const ring = el('<div class="h-dmgring"></div>');
   const hit = el('<div class="h-hit"><i></i><i></i><i></i><i></i></div>');
+  const confirm = el('<div class="h-confirm" aria-hidden="true"></div>');
+  let chain=0, remaining=0, priority=0;
   const feed = el('<div class="h-feed"></div>');
   const msg = el('<div class="h-msg"><div class="m-pts"></div><div class="m-txt"></div><div class="m-hs"></div></div>');
   const [mPts, mTxt, mHs] = msg.children;
@@ -96,6 +98,15 @@ export function createFx(ctx, root) {
   const offs = [
     ctx.events.on('hit', (e) => {
       if (e.shooter !== me() || ctx.settings.realism === 'tactical') return;
+      const rank=e.kill ? 3 : e.headshot ? 2 : 1;
+      chain=remaining>0 ? Math.min(99,chain+1) : 1;
+      remaining=0.46;
+      if (rank<priority) return;
+      priority=rank;
+      const label=e.kill?'ABSCHLUSS':e.headshot?'KOPFTREFFER':'TREFFER';
+      confirm.textContent=label+(chain>1?' ×'+chain:'');
+      confirm.dataset.rank=String(rank);
+      restart(confirm,'show');
       hit.classList.toggle('head', !!e.headshot);
       hit.classList.toggle('kill', !!e.kill);
       restart(hit, 'go');
@@ -115,12 +126,12 @@ export function createFx(ctx, root) {
       }
     }),
     ctx.events.on('spawn', (e) => {
-      if (e.actor === me()) { for (const d of inds) d.el.remove(); inds.length = 0; }
+      if (e.actor === me()) { remaining=chain=priority=0; pending.delete(confirm); pending.delete(hit); confirm.classList.remove("show"); hit.classList.remove("go"); for (const d of inds) d.el.remove(); inds.length = 0; }
     }),
   ];
 
   return {
-    update(dt) { updateIndicators(dt); flushRestarts(); },
+    update(dt) { remaining=Math.max(0,remaining-dt); priority=0; updateIndicators(dt); flushRestarts(); },
     dispose() { offs.forEach((o) => o()); },
   };
 }

@@ -95,6 +95,9 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
   }
 
   // ---------------- state
+  // Random showers ebb and return. Explicit rain stays continuous for authored chapters.
+  const showers = !forced || forced==='random';
+  let skyTime=0;
   let w = 0;                               // storm intensity 0..1 (fades in over a few seconds)
   let flash = 0, flashSeq = [], flashT = 0;
   let nextFlash = 6 + Math.random() * 10, nextStrike = 40 + Math.random() * 50;
@@ -127,7 +130,11 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
 
   out.update = function update(dt) {
     uTime.value += dt;
-    w = Math.min(1, w + dt * 0.18);
+    skyTime+=dt;
+    const wave=0.5+0.5*Math.cos(skyTime*Math.PI/65);
+    const target=showers ? 0.04+0.96*wave*wave*(3-2*wave) : 1;
+    w+= (target-w)*-Math.expm1(-dt*0.42);
+    out.intensity=w;
     mat.uniforms.uCam.value.copy(ctx.camera.position);
     mat.uniforms.uAlpha.value = 0.3 * Math.min(1, w * 1.4);
     // flashes
@@ -144,7 +151,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
     atmo.setWeather(w, flash);
     terrain.uniforms.uWet.value = Math.min(1, w * 1.2);
     for (const m of materials) m.color.setScalar(1 - 0.1 * w);
-    if (lightfxGroup) lightfxGroup.visible = false;
+    if (lightfxGroup) lightfxGroup.visible = w<0.12 && ctx.settings.timeOfDay!=="night";
     if (sunGlint) waterMat.uniforms.uSunCol.value.copy(sunGlint).multiplyScalar(1 - 0.92 * w);
     if (boltT > 0) { boltT -= dt; bmat.uniforms.uI.value = 0.6 + Math.random() * 0.4; if (boltT <= 0) bolt.visible = false; }
     nextFlash -= dt; nextStrike -= dt;

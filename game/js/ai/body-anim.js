@@ -36,14 +36,16 @@ export function gaitStep(b, dt, bot) {
 export function poseLegs(b, bot, c, moving) {
   const sp = b.sprintW, air = b.airW;
   const amp = clamp(b.spd * 0.105, 0, 0.5) + 0.22 * sp;
-  const k = amp * (1 - 0.45 * c) * moving;
+  const gait=sstep(moving);
+  const k = amp * (1 - 0.45 * c) * gait;
+  const landing=b.landDip*(1-air);
   const aimStance = b.aim * (1 - moving) * (1 - c * 0.5);
   let drop = 0;
   for (let i = 0; i < 2; i++) {
     const ph = b.phase + i * Math.PI;
-    const s = Math.sin(ph), lift = Math.max(0, -Math.cos(ph + 0.4));
+    const s = Math.sin(ph), lift = sstep(Math.max(0,-Math.cos(ph+0.38)));
     const sgn = i === 0 ? -1 : 1;
-    let ax = s * k * b.fwdS + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance;
+    let ax = (s + Math.sin(2*ph)*0.08) * k * b.fwdS + landing*0.16 + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance;
     let ay = -(lift * k * (1.5 + 0.6 * sp) * Math.max(Math.abs(b.fwdS), 0.3)) - c * 2.0 - 0.04 - 0.05 * aimStance - b.landDip * 0.35;
     const az = sgn * 0.04 + s * k * 0.7 * b.sideS + b.leanV * 0.1 + sgn * aimStance * 0.03;
     ax = lerp(ax, 0.35 * (i ? 1 : -0.4) + c * 0.6, air);
@@ -60,7 +62,7 @@ export function poseLegs(b, bot, c, moving) {
 export function poseTorso(b, dt, bot, c, moving, drop) {
   const sp = b.sprintW, a = b.aim, fs = b.flinchS;
   const sinP = Math.sin(b.phase);
-  const bob = Math.abs(sinP) * (0.03 + 0.025 * sp) * moving * (1 - c);
+  const bob = (0.5-0.5*Math.cos(b.phase*2-0.36)) * (0.031+0.024*sp) * sstep(moving) * (1-c) * (1-b.airW);
   const idle = Math.sin(b.t * 0.6 + bot.id) * 0.008 * (1 - moving);
   // visible lean (realism): leanOffset is the eye shift to the side, +x of the bot = its right
   const rx = Math.cos(bot.yaw), rz = -Math.sin(bot.yaw);
@@ -75,7 +77,7 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const side = b.sideS * moving;
   b.spine.rotation.set(
     clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.42 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
-    sinP * 0.07 * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.2,
+    Math.sin(b.phase-0.31) * (0.085+0.04*sp) * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.2,
     -l * 0.3 + b.flinchSide * fs * 0.32 - side * 0.05,
   );
 }

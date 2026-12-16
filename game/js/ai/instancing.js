@@ -75,13 +75,14 @@ export function createBotRenderer(S, material) {
         curFx = body.dead ? 0 : Math.min(1, body.flinch * 1.25) ** 2;
         if (d2 <= det2) {
           body.root.updateMatrixWorld(true);
-          put('pelvis', body.hips.matrixWorld, rgb);
-          put('torso', body.spine.matrixWorld, rgb, body.look);
+          const bones=body.skeleton.bones; // rigid segments already in bone-local coordinates
+          put('pelvis', bones[0].matrixWorld, rgb);
+          put('torso', bones[1].matrixWorld, rgb, body.look);
           for (let s = 0; s < 2; s++) {
-            put('upper', body.shoulder[s].matrixWorld, rgb);
-            put('fore', body.elbow[s].matrixWorld, rgb);
-            put('thigh', body.thigh[s].matrixWorld, rgb);
-            put('shin', body.shin[s].matrixWorld, rgb);
+            put('upper', bones[2+s].matrixWorld, rgb);
+            put('fore', bones[4+s].matrixWorld, rgb);
+            put('thigh', bones[6+s].matrixWorld, rgb);
+            put('shin', bones[8+s].matrixWorld, rgb);
           }
           if (!body.dead || body.ragdollMode) put(body.weaponId, body.weaponPivot.matrixWorld, rgb);
           if (body.rpgMesh && body.rpgMesh.visible) put('rpg', body.rpgMesh.matrixWorld, rgb);

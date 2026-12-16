@@ -78,6 +78,7 @@ export function createViewmodel(ctx, att) {
   scaleGroup.add(knifeRig);
 
   const A = newAnim();
+  const motionScale = document.documentElement.classList.contains('steady-view') ? 0.28 : 1;
   const st = {
     id: 'rifle', hidden: false, flashT: 0, t: 0,
     stride: 0, swayX: 0, swayY: 0, swayPX: 0, swayPY: 0,
@@ -111,7 +112,11 @@ export function createViewmodel(ctx, att) {
   }
   setWeapon('rifle');
 
-  const spring = (x, v, k, c, dt) => { v += (-x * k - v * c) * dt; return [x + v * dt, v]; };
+  const spring = (x,v,k,c,dt) => {
+    const t=Math.min(dt,0.12), n=Math.max(1,Math.ceil(t*120)), h=t/n;
+    for(let i=0;i<n;i++){v+=(-x*k-v*c)*h;x+=v*h;}
+    return [x,v];
+  };
 
   return {
     models, materials: M, SET, env, muzzleObject: () => flashHome,
@@ -187,8 +192,8 @@ export function createViewmodel(ctx, att) {
       const lag = -Math.expm1(-dt * 8);
       st.swayPX += (-s.lookX * 0.5 - st.swayPX) * lag;
       st.swayPY += (s.lookY * 0.5 - st.swayPY) * lag;
-      const sy = Math.max(-0.07, Math.min(0.07, st.swayY)) * (1 - aim * 0.6);
-      const sx = Math.max(-0.05, Math.min(0.05, st.swayX)) * (1 - aim * 0.6);
+      const sy = Math.max(-0.07, Math.min(0.07, st.swayY)) * (1 - aim * 0.6) * motionScale;
+      const sx = Math.max(-0.05, Math.min(0.05, st.swayX)) * (1 - aim * 0.6) * motionScale;
       st.swayY *= Math.exp(-dt * 8); st.swayX *= Math.exp(-dt * 8);
       st.swayPX *= Math.exp(-dt * 6); st.swayPY *= Math.exp(-dt * 6);
 
@@ -200,19 +205,21 @@ export function createViewmodel(ctx, att) {
       // bob
       // Ease into the stride and settle more slowly on stopping.
       st.stride += (s.bobAmt - st.stride) * -Math.expm1(-dt * (s.bobAmt > st.stride ? 16 : 10));
-      const bobK = (1 - aim * (1 - cfg.bobAds)) * st.stride;
+      const bobK = (1 - aim * (1 - cfg.bobAds)) * st.stride * motionScale;
       const bobX = Math.cos(s.bobT) * 0.012 * bobK;
       const bobY = (1 - Math.cos(2 * s.bobT - 0.28)) * -0.007 * bobK;
       const bobRz = Math.cos(s.bobT) * 0.014 * bobK, bobRy = Math.sin(s.bobT) * 0.009 * bobK, bobRx = Math.sin(s.bobT * 2) * 0.007 * bobK;
       // strafe lean: the weapon rolls against the movement direction
       st.strafe += ((s.strafe || 0) - st.strafe) * -Math.expm1(-dt * 8);
       // landing dip: spring kicked by the landing impulse
-      if (s.landKick > st.prevLand + 0.004) st.ldv -= s.landKick * LAND.impulse;
+      if (s.landKick > st.prevLand + 0.004) st.ldv -= s.landKick * LAND.impulse * motionScale;
       st.prevLand = s.landKick;
       [st.ld, st.ldv] = spring(st.ld, st.ldv, LAND.k, LAND.c, dt);
       const M = motion(st, s, dt), breathe = M.breath;
       st.breathAmp = M.breathAmp;
-      const air = s.onGround ? 0 : Math.max(-0.04, Math.min(0.04, -s.vy * 0.005));
+      const targetAir=s.onGround ? 0 : Math.max(-0.04, Math.min(0.04,-s.vy*0.005));
+      st.air=(st.air||0)+(targetAir-(st.air||0))*-Math.expm1(-dt*17);
+      const air=st.air*motionScale;
 
       // base pose: hip -> ads
       const hx = cfg.hip[0] * xMul;
@@ -222,18 +229,18 @@ export function createViewmodel(ctx, att) {
       let rx = 0, ry = cfg.ry * (1 - aim), rz = 0;
 
       // sprint pose
-      const sp = s.sprintT;
+      const sp = s.sprintT * (1-aim);
       x += -0.07 * sp; y += -0.05 * sp; z += 0.02 * sp;
       rx += -0.32 * sp; ry += 0.62 * sp; rz += 0.22 * sp;
-      const sprintBob = sp * Math.sin(s.bobT * 2) * 0.014 * s.bobAmt;
+      const sprintBob = sp * Math.sin(s.bobT * 2) * 0.014 * s.bobAmt * motionScale;
       y += sprintBob;
-      x += sp * Math.sin(s.bobT) * 0.016 * s.bobAmt;                 // side-to-side swing in rhythm with the steps
-      ry += sp * Math.sin(s.bobT) * 0.07 * s.bobAmt;
-      rz += sp * Math.cos(s.bobT * 2) * 0.03 * s.bobAmt;
-      rx += sp * Math.sin(s.bobT * 2 + 1) * 0.03 * s.bobAmt;
+      x += sp * Math.sin(s.bobT) * 0.016 * s.bobAmt * motionScale;                 // side-to-side swing in rhythm with the steps
+      ry += sp * Math.sin(s.bobT) * 0.07 * s.bobAmt * motionScale;
+      rz += sp * Math.cos(s.bobT * 2) * 0.03 * s.bobAmt * motionScale;
+      rx += sp * Math.sin(s.bobT * 2 + 1) * 0.03 * s.bobAmt * motionScale;
 
       // switching: lower the weapon
-      const L = s.lower;
+      const L = s.lower*s.lower*(3-2*s.lower);
       if (s.swPhase === 2) {       // draw: comes up from low right, rolls level, small overshoot at the end
         const o = Math.sin(Math.PI * L) * 0.03;
         y += -0.36 * L + o; rx += -0.9 * L - o * 3; z += 0.06 * L; x += 0.1 * L; rz += 0.55 * L; ry += -0.3 * L;
@@ -241,8 +248,8 @@ export function createViewmodel(ctx, att) {
         y += -0.34 * L; rx += -0.8 * L; z += 0.05 * L; x += 0.08 * L; rz += 0.35 * L; ry += 0.2 * L;
       }
 
-      x += bobX + Math.max(-0.032, Math.min(0.032, st.swayPX * 0.4)) * (1 - 0.72 * aim) + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
-      y += bobY + breathe + Math.max(-0.024, Math.min(0.024, st.swayPY * 0.3)) * (1 - 0.72 * aim) + st.ld + air + A.py + M.rigY;
+      x += bobX + Math.max(-0.032, Math.min(0.032, st.swayPX * 0.4)) * (1 - 0.72 * aim) * motionScale + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
+      y += bobY + breathe + Math.max(-0.024, Math.min(0.024, st.swayPY * 0.3)) * (1 - 0.72 * aim) * motionScale + st.ld + air + A.py + M.rigY;
       z += -st.kz + A.pz;
       rx += sx + st.kr + A.rx + air * 2 + bobRx + st.ld * -1.6 + M.rigRx + M.breath * 6;
       ry += sy + A.ry + bobRy;

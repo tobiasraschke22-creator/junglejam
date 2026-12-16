@@ -10,11 +10,11 @@ export function makeMaterials(env, rich = false) {
   const [polyMap, polyBump] = polymerDetail();
   const M = {
     // parkerized receiver / barrel metal with grain + edge-wear flecks
-    metal: std({ color: 0x6b7279, map: metalMap, bumpMap: metalBump, bumpScale: 0.6, roughnessMap: metalBump, metalness: 0.9, roughness: 0.62, envMapIntensity: 1.3 }),
-    dark: std({ color: 0x353a3f, map: metalMap, bumpMap: metalBump, bumpScale: 0.5, roughnessMap: metalBump, metalness: 0.85, roughness: 0.6, envMapIntensity: 1.1 }),
-    steel: std({ color: 0x9aa1a8, map: metalMap, bumpMap: metalBump, bumpScale: 0.3, metalness: 0.95, roughness: 0.34, envMapIntensity: 1.3 }),
-    brass: std({ color: 0xc9a24a, metalness: 1.0, roughness: 0.3 }),
-    polymer: std({ color: 0x45494d, map: polyMap, bumpMap: polyBump, bumpScale: 0.9, metalness: 0.05, roughness: 0.7, envMapIntensity: 0.9 }),
+    metal: std({ color: 0x68838b, map: metalMap, bumpMap: metalBump, bumpScale: 0.6, roughnessMap: metalBump, metalness: 0.9, roughness: 0.62, envMapIntensity: 1.3 }),
+    dark: std({ color: 0x26373e, map: metalMap, bumpMap: metalBump, bumpScale: 0.5, roughnessMap: metalBump, metalness: 0.85, roughness: 0.6, envMapIntensity: 1.1 }),
+    steel: std({ color: 0xb6c4c5, map: metalMap, bumpMap: metalBump, bumpScale: 0.3, metalness: 0.95, roughness: 0.34, envMapIntensity: 1.3 }),
+    brass: std({ color: 0xe6a24e, metalness: 1.0, roughness: 0.3 }),
+    polymer: std({ color: 0x475550, map: polyMap, bumpMap: polyBump, bumpScale: 0.9, metalness: 0.05, roughness: 0.7, envMapIntensity: 0.9 }),
     rubber: std({ color: 0x151617, map: polyMap, bumpMap: polyBump, bumpScale: 1.2, metalness: 0.0, roughness: 0.95, envMapIntensity: 0.25 }),
     wood: std({ color: 0xb5a590, map: wood, metalness: 0.0, roughness: 0.55, envMapIntensity: 0.55 }),
     olive: std({ color: 0x4d5a33, metalness: 0.45, roughness: 0.5 }),

@@ -37,24 +37,24 @@ export class BotBody {
     this.team = team;
     this.root = new THREE.Group();
     this.tilt = new THREE.Group();
-    this.hips = new THREE.Group();
+    this.hips = new THREE.Bone();
     this.root.add(this.tilt);
     this.tilt.add(this.hips);
     this.thigh = []; this.shin = [];
     for (const side of [-1, 1]) {
-      const th = new THREE.Group(); th.position.set(side * DIM.hipX, 0, 0);
-      const sh = new THREE.Group(); sh.position.y = -DIM.thigh;
+      const th = new THREE.Bone(); th.position.set(side * DIM.hipX, 0, 0);
+      const sh = new THREE.Bone(); sh.position.y = -DIM.thigh;
       th.add(sh);
       this.hips.add(th);
       this.thigh.push(th); this.shin.push(sh);
     }
-    this.spine = new THREE.Group();
+    this.spine = new THREE.Bone();
     this.spine.position.y = DIM.spineY;
     this.hips.add(this.spine);
     this.shoulder = []; this.elbow = [];
     for (const side of [-1, 1]) {
-      const sh = new THREE.Group(); sh.position.set(side * DIM.shoulderX, DIM.shoulderY, 0);
-      const el = new THREE.Group(); el.position.y = -DIM.upperArm;
+      const sh = new THREE.Bone(); sh.position.set(side * DIM.shoulderX, DIM.shoulderY, 0);
+      const el = new THREE.Bone(); el.position.y = -DIM.upperArm;
       sh.add(el);
       this.spine.add(sh);
       this.shoulder.push(sh); this.elbow.push(el);
@@ -90,6 +90,11 @@ export class BotBody {
     this.lean = 0;
     this.ragdollMode = false;
     this.rig = [this.hips, this.spine, ...this.shoulder, ...this.elbow, ...this.thigh, ...this.shin];
+    // The instanced renderer consumes these rigid bone transforms directly.
+    const labels=['pelvis','spine','shoulder.L','shoulder.R','elbow.L','elbow.R','thigh.L','thigh.R','shin.L','shin.R'];
+    this.rig.forEach((bone,i)=>bone.name=labels[i]);
+    this.root.updateMatrixWorld(true);
+    this.skeleton=new THREE.Skeleton(this.rig);
     this.restPos = this.rig.map((o) => o.position.clone());
   }
 

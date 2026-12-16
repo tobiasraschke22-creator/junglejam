@@ -38,6 +38,10 @@ export function buildSniper(M) {
   b.cylY(M.dark, 0.011, 0.011, 0.03, 0, 0.113, -0.03, 14);
   b.cylY(M.steel, 0.0105, 0.0105, 0.006, 0, 0.131, -0.03, 14);
   b.cylX(M.dark, 0.011, 0.03, 0.027, 0.082, -0.03, 14);
+  for(const side of [-1,1]){
+    b.rbox(M.dark,0.009,0.03,0.128,0.003,side*0.021,-0.021,-0.15);
+    for(let i=0;i<2;i++) b.box(M.brass,0.002,0.023,0.009,side*0.026,-0.02,-0.109-i*0.023,0.38);
+  }
   b.build(root);
 
   const bolt = holder(0, 0.03, 0.05);

@@ -35,7 +35,7 @@ export function createPlayerUpdate(W) {
         st.driving = true; lock.reset(); st.reloading = false; st.throwT = -1; st.meleeT = -1; st.aimT = 0; st.swPhase = 0; st.lower = 0;
         pl.moveSpeedMul = 1; scope.set(0); vm.setHidden(true);
         if (Math.abs(cam.fov - BASE_FOV) > 0.01) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
-        st.fov = BASE_FOV; st.prevFire = false; pl.lookScale = 1;
+        st.fov = BASE_FOV; st.prevFire = false; st.queuedT=0; pl.lookScale = 1;
       }
       return;
     }
@@ -132,11 +132,13 @@ export function createPlayerUpdate(W) {
     // --- fire
     const fireEdge = inp.fire && !st.prevFire;
     st.prevFire = inp.fire;
-    if (fireEdge) { st.queuedT = 0.15; st.emptyClicked = false; }
-    if (st.queuedT > 0) st.queuedT -= dt;
+    // A tap belongs to the current playable state only. Don't carry it through a switch.
+    if (busy || st.reloading || ctx.match.over || w.mortar) st.queuedT=0;
+    else if (fireEdge) { st.queuedT=0.12; st.emptyClicked=false; }
+    else st.queuedT=Math.max(0,(st.queuedT||0)-dt);
     if (w.burst && fireEdge && st.burstLeft <= 0 && st.cd <= 0.05 && !busy && !st.reloading) st.burstLeft = Math.min(w.burst.shots, a.mag);   // burst rifle: one pull = one burst
     if (!w.burst || busy || st.reloading) st.burstLeft = 0;
-    const wantFire = w.mortar ? false : w.burst ? st.burstLeft > 0 : w.auto ? inp.fire : st.queuedT > 0;
+    const wantFire = w.mortar ? false : w.burst ? st.burstLeft > 0 : w.auto ? (inp.fire || st.queuedT > 0) : st.queuedT > 0;
     let shots = 0;
     while (wantFire && st.cd <= 0 && !busy && !st.reloading && !ctx.match.over && shots < 2) {
       if (a.mag <= 0) {
@@ -151,7 +153,7 @@ export function createPlayerUpdate(W) {
       if (st.cd < -0.05) st.cd = 0;
       shots++;
       st.queuedT = 0;
-      if (!w.auto || w.burst) break;
+      if (!w.auto || w.burst || !inp.fire) break;
     }
     if (st.cd < -0.1) st.cd = -0.1;
 
@@ -190,7 +192,7 @@ export function createPlayerUpdate(W) {
     st.prevUse = inp.use;
     if (st.useT >= 0) { st.useT += dt; if (st.useT > 0.45) st.useT = -1; }
     st.useP = st.useT >= 0 ? st.useT / 0.45 : -1;
-    st.sprintT += ((pl.sprinting && pl.moving && st.sinceShot > 0.3 ? 1 : 0) - st.sprintT) * Math.min(1, dt * 7);
+    st.sprintT += ((pl.sprinting && pl.moving && st.sinceShot > 0.3 ? 1 : 0) - st.sprintT) * -Math.expm1(-dt * (pl.sprinting ? 8 : 13));
     vm.setHidden(scoped || mortar.hideView());
     flash.update(dt, scoped);
     scope.set(scoped ? 1 : 0);

@@ -56,6 +56,12 @@ export function buildRifle(M) {
   b.rbox(M.dark, 0.047, 0.01, 0.072, 0.004, 0, 0.127, -0.063);
   b.box(M.glass, 0.03, 0.04, 0.002, 0, 0.1, -0.09);
   b.box(M.dot, 0.0042, 0.0042, 0.002, 0, 0.1, -0.0885);
+  // Fictional expedition livery, baked into the existing material batches.
+  for(const side of [-1,1]){
+    b.rbox(M.dark,0.008,0.036,0.145,0.003,side*0.024,0.036,-0.024);
+    for(let i=0;i<3;i++) b.box(M.brass,0.002,0.026,0.008,side*0.029,0.036,0.025-i*0.019,-0.4);
+    b.box(M.steel,0.002,0.004,0.065,side*0.029,0.026,-0.056);
+  }
   b.build(root);
 
   const mag = new THREE.Group();
@@ -113,6 +119,10 @@ export function buildPistol(M) {
   sb.rbox(M.dark, 0.007, 0.005, 0.016, 0.001, -0.0065, 0.0575, 0.034);
   sb.rbox(M.steel, 0.004, 0.013, 0.045, 0.002, 0.0155, 0.036, -0.03);                 // ejection port
   sb.lathe(M.steel, [[0.0065, -0.15], [0.0065, -0.135]], 10, 0, 0.028, 0);
+  for(const side of [-1,1]){
+    sb.box(M.brass,0.002,0.004,0.085,side*0.0156,0.033,-0.07);
+    sb.box(M.steel,0.002,0.013,0.008,side*0.0157,0.032,-0.021,-0.33);
+  }
   sb.build(slide);
   root.add(slide);
 
