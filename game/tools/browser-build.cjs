@@ -21,5 +21,5 @@ const result=require('esbuild').buildSync({
 });
 const licenses=['three','cannon-es'].map(p=>read('vendor/'+p+'/LICENSE')).join('\n');
 const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
-html=html.replace('</body>',()=>'<script type="module">\n/*'+licenses+'*/\n'+script+'</script></body>');
+html=html.replace('</body>',()=>'<script type="module">\n'+licenses.split('\n').map(line=>'// '+line).join('\n')+'\n'+script+'</script></body>');
 fs.writeFileSync(process.argv[2],html);

@@ -64,6 +64,29 @@ flow.onEnter('playing', (from) => {
 $('btn-play').addEventListener('click', () => start(readSettings()));
 session.onStart = (s) => start(s);   // Mehrspieler: ui/net-lobby.js startet die Runde mit den Einstellungen des Gastgebers
 const story = campaign(start, readSettings);
+
+// Let the browser handle Escape and keep online sessions live when switching tabs.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !session.room && flow.is('playing')) pause();
+});
+if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+  const button = document.createElement('button');
+  const label = () => {
+    button.textContent = document.fullscreenElement ? 'VOLLBILD BEENDEN' : 'VOLLBILD';
+  };
+  button.id = 'btn-fullscreen';
+  label();
+  $('btn-options-pause').after(button);
+  document.addEventListener('fullscreenchange', label);
+  button.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      button.textContent = 'VOLLBILD NICHT VERFÜGBAR';
+    }
+  };
+}
 $('btn-again').addEventListener('click', () => story.again() || restartPage(true));
 $('btn-menu').addEventListener('click', () => restartPage(false));
 $('btn-quit').addEventListener('click', () => restartPage(false));

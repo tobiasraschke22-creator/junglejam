@@ -10,6 +10,18 @@ const {pathToFileURL}=require('node:url');
     await p.click('#campaign-open');
     await p.locator('#chapters > button').first().click();
     await p.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:150000});
+    await p.evaluate(()=>{
+      Object.defineProperty(document,'hidden',{value:true,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+    });
+    await p.waitForSelector('#btn-resume');
+    await p.click('#btn-fullscreen');
+    await p.waitForFunction(()=>!!document.fullscreenElement);
+    await p.click('#btn-fullscreen');
+    await p.waitForFunction(()=>!document.fullscreenElement);
+    await p.click('#btn-resume');
+    await p.waitForFunction(()=>window.__game.flow.is('playing'));
     if(errors.length) throw Error(errors.join(' '));
     console.log('Offline HTML started in Chromium');
   } finally {await b.close()}
