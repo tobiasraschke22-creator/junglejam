@@ -12,16 +12,16 @@ import { installHeightFog, fogParams } from './fogheight.js';
 /** Time-of-day presets. */
 const TOD = {
   day: {
-    dir: [0.8, 0.58, -0.18], sunCol: 0xffe0a8, light: [1.0, 0.93, 0.78], sun: 3.1, hemi: 1.55, hemiSky: 0xb8d8f4, hemiGround: 0x56683a,
-    horizon: 0xb4cdbf, zenith: 0x3d7ec2, greyH: 0x7b8786, greyZ: 0x4c5862, greySky: 0x9aa8b4, exposure: 0.92, fog: 1, night: 0, bright: 1, shadows: true,
+    dir: [0.8, 0.58, -0.18], sunCol: 0xffe0a8, light: [1.0, 0.87, 0.63], sun: 3.65, hemi: 1.42, hemiSky: 0xa2daf9, hemiGround: 0x56683a,
+    horizon: 0xa4dbdc, zenith: 0x2269ae, greyH: 0x7b8786, greyZ: 0x4c5862, greySky: 0x9aa8b4, exposure: 0.92, fog: 1, night: 0, bright: 1, shadows: true,
   },
   dusk: {
-    dir: [0.9, 0.17, -0.38], sunCol: 0xff8a40, light: [1.0, 0.56, 0.3], sun: 2.5, hemi: 1.05, hemiSky: 0xf0a888, hemiGround: 0x3c3a2c,
-    horizon: 0xe29a72, zenith: 0x4b5f9c, greyH: 0x8a6e66, greyZ: 0x3e4260, greySky: 0x8c7f88, exposure: 1.0, fog: 1.45, night: 0, bright: 0.7, shadows: true,
+    dir: [0.9, 0.17, -0.38], sunCol: 0xff8a40, light: [1.0, 0.56, 0.3], sun: 2.5, hemi: 1.4, hemiSky: 0xb6ade6, hemiGround: 0x3c3a2c,
+    horizon: 0xffad74, zenith: 0x343376, greyH: 0x8a6e66, greyZ: 0x3e4260, greySky: 0x8c7f88, exposure: 1.0, fog: 1.21, night: 0, bright: 0.7, shadows: true,
   },
   night: {
-    dir: [-0.5, 0.66, 0.35], sunCol: 0x9fb4ff, light: [0.5, 0.64, 1.0], sun: 1.0, hemi: 0.62, hemiSky: 0x4a6ca8, hemiGround: 0x142018,
-    horizon: 0x0d1830, zenith: 0x040a1c, greyH: 0x0b121e, greyZ: 0x04070e, greySky: 0x34445c, exposure: 1.38, fog: 1.35, night: 1, bright: 0.28, shadows: false,
+    dir: [-0.5, 0.66, 0.35], sunCol: 0x9fb4ff, light: [0.5, 0.64, 1.0], sun: 1.0, hemi: 0.89, hemiSky: 0x658bbd, hemiGround: 0x142018,
+    horizon: 0x244269, zenith: 0x080c28, greyH: 0x0b121e, greyZ: 0x04070e, greySky: 0x34445c, exposure: 1.38, fog: 1.35, night: 1, bright: 0.28, shadows: false,
   },
 };
 
@@ -29,7 +29,7 @@ const TOD = {
 const CITY_TOD = {
   day: { hemiSky: 0xb4cce8, hemiGround: 0x908d88, horizon: 0xc3cacf, greyH: 0x858b90, fog: 1.05 },
   // golden hour: sun lower (long shadows), amber light, warm sky fill
-  dusk: { dir: [0.92, 0.13, -0.36], sunCol: 0xffc468, light: [1.0, 0.7, 0.4], sun: 2.7, hemiSky: 0xf0c4a6, hemiGround: 0x5a5250, horizon: 0xe0a070, fog: 1.3 },
+  dusk: { dir: [0.92, 0.13, -0.36], sunCol: 0xffc468, light: [1.0, 0.7, 0.4], sun: 2.7, hemiSky: 0xbebde9, hemiGround: 0x5a5250, horizon: 0xffaf7b, fog: 1.3 },
   night: { hemiGround: 0x232a36, fog: 1.2 },
 };
 

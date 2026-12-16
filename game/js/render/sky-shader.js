@@ -51,12 +51,17 @@ void main() {
     vec3 sp = d * 260.0;
     vec3 cell = floor(sp), fr = fract(sp) - 0.5;
     float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float st = step(0.987, h) * smoothstep(0.34, 0.0, length(fr)) * (0.55 + 0.45 * sin(uTime * 2.0 + h * 90.0));
+    float st = step(0.987, h) * (1.0 - smoothstep(0.0, 0.34, length(fr))) * (0.55 + 0.45 * sin(uTime * 2.0 + h * 90.0));
     col += vec3(0.85, 0.9, 1.0) * st * smoothstep(0.02, 0.25, e) * uNight * (1.0 - uOver * 0.95);
     float md = smoothstep(0.99935, 0.99965, s);
     col += vec3(0.82, 0.88, 1.0) * md * 2.2 * uNight * (1.0 - uOver * 0.8);
     col += vec3(0.35, 0.45, 0.7) * pow(s, 60.0) * 0.5 * uNight * (1.0 - uOver);
   }
+  // Low sunlight crosses a longer path. A rose band sits between the
+  // amber horizon and the cool upper sky, fading under cloud cover.
+  float sunset = (1.0 - smoothstep(0.18, 0.47, uSun.y)) * (1.0 - uNight) * (1.0 - uOver);
+  float band = smoothstep(0.0,0.12,e) * (1.0 - smoothstep(0.12,0.52,e));
+  col = mix(col, vec3(0.98,0.23,0.22), sunset * band * (0.32 - 0.19*s));
   if (e > 0.0) {
     vec2 uv = d.xz / (e + 0.14) * 0.62 + vec2(uTime * 0.006, uTime * 0.002);
     float c = fbm(uv);
@@ -73,6 +78,11 @@ void main() {
     ccol += uSunCol * pow(rim, 3.0) * 0.18 * pow(s, 2.0) * (1.0 - uOver);
     ccol = mix(ccol, uHorizon * 0.95, hz * 0.45);                                 // distant clouds fade into the haze
 #endif
+    // Cool dense cloud bases and translucent peach edges facing the sun.
+    float edgeLight = (1.0 - smoothstep(0.54,0.84,c)) * (0.35 + 0.65*s*s);
+    ccol *= mix(vec3(0.60,0.72,0.89),vec3(1.13,1.05,0.97),edgeLight);
+    ccol = mix(ccol, mix(vec3(0.19,0.12,0.29), vec3(1.95,0.66,0.24), edgeLight), sunset);
+    ccol *= mix(vec3(1.0), vec3(0.43,0.62,1.0), uNight);
     ccol *= (1.0 - 0.5 * uOver) * (1.0 - 0.93 * uNight);
     col = mix(col, ccol, cl * (0.78 + 0.2 * uOver));
 #ifdef SKY_ULTRA

@@ -1,0 +1,25 @@
+name: Landscape comparisons
+on:
+  push:
+    branches: [codex/junglejam-stability]
+    paths: ['.github/workflows/landscape.yml', 'game/tools/landscape.mjs']
+permissions:
+  contents: read
+jobs:
+  view:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: ['jungle day','jungle-falls dusk','berlin night']
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: matrix.version == 'before'
+        run: git checkout 4212f684bd29cdc9f47c86a67041a4d925642a59 -- game/js/render
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node game/tools/landscape.mjs ${{ matrix.scene }}
+      - run: base64 -w 3000 frame.jpg | sed 's/^/IMAGE:/'
