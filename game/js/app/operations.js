@@ -74,13 +74,13 @@ function route(i,east){
 function beacon(ctx){
  const group=new THREE.Group(),mint=0x75ffce;
  const flat=new THREE.MeshBasicMaterial({color:mint,side:THREE.DoubleSide});
- const ring=new THREE.Mesh(new THREE.RingGeometry(5.6,6,40),flat);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(5.6,6,96),flat);
  ring.rotation.x=-Math.PI/2;ring.position.y=0.28;
  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.27,11,8),new THREE.MeshBasicMaterial({color:mint,transparent:true,opacity:0.23,depthWrite:false}));
  pillar.position.y=5.5;
  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.72),flat);gem.position.y=3;
  group.add(ring,pillar,gem);ctx.scene.add(group);
- return {group,gem,flat,pillar};
+ return {group,gem,flat,pillar,ring};
 }
 
 function createRoute(ctx,i,data,complete){
@@ -108,6 +108,17 @@ function createRoute(ctx,i,data,complete){
  const move=()=>{
   const t=nodes[stage];
   light.group.position.set(t.x,ctx.physics.heightAt(t.x,t.z)+0.05,t.z);
+  // Rings lie in local XY, rotated onto world XZ. Fit once per station.
+  for(const mesh of [light.ring,arc]){
+   const vertices=mesh.geometry.attributes.position;
+   for(let v=0;v<vertices.count;v++){
+    const y=ctx.physics.heightAt(t.x+vertices.getX(v),t.z-vertices.getY(v));
+    vertices.setZ(v,y-light.group.position.y);
+   }
+   vertices.needsUpdate=true;
+   mesh.geometry.computeBoundingSphere();
+  }
+  arc.geometry.setDrawRange(0,6*Math.floor(progress*64));
   reset();
  };
  const command=button('',()=>{
