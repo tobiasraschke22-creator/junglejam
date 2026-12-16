@@ -6,6 +6,8 @@ const g=await openGame({query:'map='+map+'&tod='+tod+'&w=clear&q=medium&t=5',ini
  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }});
 try {
+ g.page.on("pageerror", e=>console.error(e.message));
+ g.page.on("console", m=>{if(m.type()==="error") console.error(m.text().slice(0,600))});
  await g.page.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:300000});
  const data=await g.page.evaluate((angle)=>{
    const c=window.__game,cam=c.camera;
@@ -21,9 +23,9 @@ try {
    if(angle==='portrait'||angle==='face'){
      const bot=c.ai.bots[0], pos=bot.position;
      const close=angle==='face', orbit=bot.yaw+(close?Math.PI+0.29:0.45);
-     const distance=close?0.86:1.9;
-     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.56:1.22),pos.z+Math.cos(orbit)*distance);
-     cam.lookAt(pos.x,pos.y+(close?1.46:1.0),pos.z);
+     const distance=close?0.79:1.9;
+     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.40:1.22),pos.z+Math.cos(orbit)*distance);
+     cam.lookAt(pos.x,pos.y+(close?1.52:1.0),pos.z);
      cam.updateMatrixWorld();
      c.ai.S.botRender.update();
    } else {

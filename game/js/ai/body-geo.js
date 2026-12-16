@@ -54,9 +54,17 @@ export function makeBotMaterial(rich = false) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + VARY_FRAG_DECL)
       .replace('#include <emissivemap_fragment>', VARY_EMISSIVE);
-    if (rich) patchFabric(sh);   // Mittel+: fabric grain, folds (body-fabric.js)
+    if (rich) {
+      patchFabric(sh);
+      // Soft sky bounce on fabric edges. Fade with distance before the far LOD.
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+        float nearBody = 1.0 - smoothstep(5.0, 18.0, length(vViewPosition));
+        float clothEdge = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+        outgoingLight += nearBody * diffuseColor.rgb * vec3(0.65,0.82,1.0) * (0.12 + 0.42*clothEdge*clothEdge);
+        #include <opaque_fragment>`);
+    }   // Mittel+: fabric grain, folds (body-fabric.js)
   };
-  m.customProgramCacheKey = () => (rich ? 'bot-fabric-v2' : 'bot-plain-v2');
+  m.customProgramCacheKey = () => (rich ? 'bot-fabric-v3' : 'bot-plain-v2');
   return m;
 }
 
