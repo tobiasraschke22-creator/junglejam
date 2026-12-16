@@ -28,12 +28,20 @@ export function campaign(start, read) {
   dlg.id='chapters';
   dlg.innerHTML='<form method="dialog"><button aria-label="Schließen">×</button></form><h2>Jungle Strike</h2><p>Ein Sieg öffnet das nächste Kapitel. Der Fortschritt bleibt auf diesem Gerät.</p>';
   document.body.append(dlg);
-  launch.onclick=()=>dlg.showModal();
+  dlg.setAttribute('aria-label','Kampagne');
+  launch.onclick=()=>{
+    dlg.showModal();
+    dlg.querySelector('[aria-current="step"]')?.focus();
+  };
   const run=i=>start(mission(read(),i));
   chapters.forEach(([title,area,,mode,,,size],i)=>{
     const b=document.createElement('button');
     b.disabled=i>done;
     b.innerHTML='<b>'+(i<done?'✓ ':'')+(i+1)+' · '+title+'</b><small>'+area+' · '+modes[mode]+' · '+size+' gegen '+size+'</small>';
+    if(i===done) {
+      b.setAttribute('aria-current','step');
+      b.querySelector('b').prepend(done ? 'Weiter · ' : 'Start · ');
+    }
     b.onclick=()=>{dlg.close();run(i)};
     dlg.append(b);
   });
@@ -43,7 +51,7 @@ export function campaign(start, read) {
       try {
         const v=sessionStorage.getItem(NEXT);
         sessionStorage.removeItem(NEXT);
-        if (v !== null && /^[0-5]$/.test(v) && Number(v)<=done) { run(Number(v)); return true; }
+        if (v !== null && /^[0-9]+$/.test(v) && Number(v)<n && Number(v)<=done) { run(Number(v)); return true; }
       } catch {}
       return false;
     },
@@ -60,7 +68,7 @@ export function campaign(start, read) {
       if (won && i>=done) {
         done=i+1;
         try { localStorage.setItem(KEY,String(done)); }
-        catch { msg.textContent+=' · Speichern fehlgeschlagen'; next=i; }
+        catch { msg.textContent+=' · Speichern fehlgeschlagen'; next=i; b.textContent='Kapitel wiederholen'; }
       }
     },
     again(){
