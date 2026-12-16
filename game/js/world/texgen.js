@@ -36,13 +36,39 @@ export function buildGroundTextures(size, aniso) {
   // ---- soil with leaf litter -------------------------------------------------------------
   {
     const f1 = tileFbm(21, 4, 5), f2 = tileFbm(22, 16, 3);
-    const dk = hex(0x241a10), md = hex(0x4a3623), lt = hex(0x6b4f33);
+    const dk = hex(0x241a10), md = hex(0x503b28), lt = hex(0x6b4f33);
     const img = makeTile(S, (u, v) => {
       const n = f1(u, v), m = f2(u, v);
       let c = mix3(dk, md, clamp01(n * 1.4 - 0.1));
       c = mix3(c, lt, clamp01((m - 0.5) * 2.0) * 0.6);
       return c;
     }, (c) => {
+      // Painted relief, generated once per soil tile. Independent seed keeps the leaf scatter stable.
+      const roots = mulberry32(1249);
+      c.save();
+      c.lineCap = 'round';
+      for (let i=0; i<9; i++) {
+        const x=roots()*S, y=roots()*S, a=roots()*6.283;
+        wrapped(c,S,x,y,55*k,(px,py)=>{
+          c.save(); c.translate(px,py); c.rotate(a); c.scale(k,k);
+          for (const [dy,width,color] of [[2,6,'#160d0988'],[0,4,'#60462d'],[-1,1,'#aa8459']]) {
+            c.strokeStyle=color; c.lineWidth=width; c.beginPath(); c.moveTo(-26,dy);
+            c.bezierCurveTo(-3,dy-15,2,dy+17,31,dy-4); c.stroke();
+            c.lineWidth=width*0.45; c.beginPath(); c.moveTo(2,dy+2);
+            c.quadraticCurveTo(9,dy+12,21,dy+13); c.stroke();
+          }
+          c.restore();
+        });
+      }
+      for(let i=0;i<84;i++){
+        const x=roots()*S,y=roots()*S,r=(1+roots()*3)*k,a=roots()*6.28;
+        wrapped(c,S,x,y,r*2,(px,py)=>{
+          for(const [dy,col] of [[k,'#211914'],[0,'#776e5c'],[-0.45*k,'#988973']]){
+            c.fillStyle=col; c.beginPath(); c.ellipse(px,py+dy,r,r*0.64,a,0,Math.PI*2); c.fill();
+          }
+        });
+      }
+      c.restore();
       const rng = mulberry32(9);
       const cols = ['#7a5326', '#8c6a2e', '#5b3d1a', '#6d6a2c', '#9a7a3a', '#3c2a14', '#4f6a24'];
       for (let i = 0; i < 520 * k * k; i++) {
@@ -68,7 +94,9 @@ export function buildGroundTextures(size, aniso) {
       const n = f1(u, v), r = Math.abs(f2(u, v) - 0.5) * 2; // ridged -> cracks where r small
       let c = mix3(dk, md, clamp01(n * 1.5));
       c = mix3(c, lt, clamp01((n - 0.55) * 2.5) * 0.7);
-      const crack = clamp01((0.05 - r) * 18);
+      const pooled = clamp01((0.44 - n) * 7);
+      c = mix3(c, [41, 37, 31], pooled * 0.66);
+      const crack = clamp01((0.05 - r) * 18) * (1 - pooled);
       return mix3(c, [20, 14, 8], crack * 0.5);
     }, (c) => {
       const rng = mulberry32(13);

@@ -14,20 +14,20 @@ export function gaitStep(b, dt, bot) {
   const hsp = Math.hypot(vx, vz);
   const sy = Math.sin(bot.yaw), cy = Math.cos(bot.yaw);
   if (hsp > 0.3) {
-    const k = Math.min(1, dt * 9);
+    const k = -Math.expm1(-dt * 10);
     b.fwdS += ((-vx * sy - vz * cy) / hsp - b.fwdS) * k;
     b.sideS += ((vx * cy - vz * sy) / hsp - b.sideS) * k;
   }
-  b.spd += (hsp - b.spd) * Math.min(1, dt * 10);
-  b.sprintW += ((bot.sprinting && hsp > 2 ? 1 : 0) - b.sprintW) * Math.min(1, dt * 6);
-  b.airW += ((bot.onGround ? 0 : 1) - b.airW) * Math.min(1, dt * (bot.onGround ? 12 : 22));
+  b.spd += (hsp - b.spd) * -Math.expm1(-dt * (hsp < b.spd ? 13 : 10));
+  b.sprintW += ((bot.sprinting ? sstep((hsp - 1.6) / 2.2) : 0) - b.sprintW) * -Math.expm1(-dt * 7);
+  b.airW += ((bot.onGround ? 0 : 1) - b.airW) * -Math.expm1(-dt * (bot.onGround ? 14 : 22));
   // landing dip: remember the fall speed while airborne, kick a decaying dip on touchdown
   if (!bot.onGround) b.fallVy = bot.velocity.y;
   else if (b.wasAir) b.landTgt = Math.min(1, Math.max(b.landTgt, -b.fallVy / 9));
   b.wasAir = !bot.onGround;
   b.landTgt *= Math.exp(-dt * 6);                                                   // slower release: a soft settle
-  b.landDip += (b.landTgt - b.landDip) * Math.min(1, dt * 26);                      // eased onset instead of a pop
-  b.phase += dt * b.spd * (1.35 - 0.2 * b.sprintW);
+  b.landDip += (b.landTgt - b.landDip) * -Math.expm1(-dt * 29);                      // eased onset instead of a pop
+  b.phase += dt * (1 - 0.84 * b.airW) * b.spd * (1.35 - 0.2 * b.sprintW);
   extraStep(b, dt, bot);
   return clamp(b.spd / 2, 0, 1);                             // 0 idle .. 1 moving
 }

@@ -17,7 +17,7 @@ void main() {
   vec3 center = base + uSunDir * len * 0.5;
   vec3 v = normalize(uCam - center);
   vec3 right = normalize(cross(uSunDir, v));
-  float w = aInst.z;
+  float w = aInst.z * (1.24 - 0.55*aCorner.y);
   vec3 wp = base + uSunDir * len * aCorner.y + right * w * aCorner.x;
   vUv = vec2(aCorner.x * 0.5 + 0.5, aCorner.y);
   float tw = 0.6 + 0.4 * sin(uTime * 0.35 + aInst.w * 6.283);
@@ -33,7 +33,8 @@ void main() {
   float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
   across = smoothstep(0.0, 1.0, across); across *= across;
   float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-  float a = across * along * vI * 0.26;
+  float gaps = 0.78 + 0.22*sin(vUv.x*31.0+sin(uTime*0.31)+vI*6.0);
+  float a = across * along * vI * 0.38 * gaps;
   // golden hour: a slow shimmer along the beams plus a few gold glints drifting through them
   a *= 1.0 + uShim * (0.22 * sin(vUv.y * 21.0 - uTime * 1.4 + vUv.x * 9.0) * sin(vUv.y * 7.0 + uTime * 0.6) + 0.9 * pow(max(0.0, sin(vUv.y * 55.0 - uTime * 2.0 + vUv.x * 17.0)), 14.0));
   gl_FragColor = vec4(uColor, a);

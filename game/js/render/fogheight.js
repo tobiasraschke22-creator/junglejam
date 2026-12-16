@@ -54,7 +54,10 @@ export function installHeightFog(p, sunDir, sunCol, night) {
   #ifdef FOG_EXP2
     float fogH = max( cameraPosition.y + vFogRel.y, 0.0 );
     float fogD = fogDensity * ( 1.0 + ${f(p.k)} * exp( - fogH / ${f(p.H)} ) );
-    float fogFactor = 1.0 - exp( - min( fogD * fogD * vFogDepth * vFogDepth, 80.0 ) );
+    ${p === FOG.jungle ? `vec2 patchXZ = cameraPosition.xz + vFogRel.xz;
+    float banks = smoothstep(0.18, 0.87, sin(dot(patchXZ,vec2(0.095,0.062))) * cos(patchXZ.y*0.14));
+    fogD *= 1.0 + banks * 0.46 * (1.0-smoothstep(1.0,11.0,fogH)) * smoothstep(7.0,26.0,vFogDepth);` : ''}
+  float fogFactor = 1.0 - exp( - min( fogD * fogD * vFogDepth * vFogDepth, 80.0 ) );
   #else
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
   #endif

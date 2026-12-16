@@ -15,7 +15,7 @@ const odd = (v) => 2 * Math.round((v - 1) / 2) + 1;
 const PAL = [[0.95, 0.8, 0.55], [0.78, 0.8, 0.82], [0.78, 0.88, 0.74], [0.92, 0.74, 0.72], [1.0, 0.94, 0.8], [0.76, 0.82, 0.9], [0.86, 0.62, 0.5], [0.9, 0.84, 0.68], [0.66, 0.7, 0.66]];
 const PLAT = [[0.97, 0.97, 0.94], [0.88, 0.9, 0.92], [0.95, 0.92, 0.85], [0.84, 0.88, 0.82], [0.8, 0.82, 0.84], [0.92, 0.88, 0.8]];
 const BRICK = [[1.0, 0.95, 0.9], [0.82, 0.72, 0.68], [1.1, 1.0, 0.85], [0.7, 0.66, 0.64]];
-const LIT = { night: 0.4, dusk: 0.24 };
+const LIT = { night: 0.54, dusk: 0.31 };
 
 export function buildApartment(S, p, rnd) {
   const SNOW = (CITY?.snow || 0) > 0.5;   // winter map: white roofs and parapets (tint only, no extra geometry)
@@ -25,6 +25,9 @@ export function buildApartment(S, p, rnd) {
   const obj = S.obj('apt', p, g.min - 0.03);
   const pal = p.pal || (plat ? PLAT : PAL)[Math.floor(rnd() * (plat ? PLAT : PAL).length)];   // p.pal / p.brick: map-specific paint (Neonviertel)
   const brick = p.brick || BRICK[Math.floor(rnd() * BRICK.length)], plasterShop = !plat && rnd() < 0.3;      // some shop floors are plastered, not brick
+  // Independent tint by address: the same building keeps its colour across restarts.
+  const warmth = Math.sin(p.x*1.72 + p.z*0.48);
+  const paint = p.pal ? pal : pal.map((channel,i)=>channel * (1 + [0.14,0.015,-0.13][i]*warmth));
   const R2 = mulberry32(Math.round(p.x * 131 + p.z * 17) | 0), litP = LIT[S.ctx.settings?.timeOfDay] || 0;
 
   // ---- local -> world axis mapping (rot is a multiple of 90 deg) for snapping to odd world coordinates
@@ -42,7 +45,11 @@ export function buildApartment(S, p, rnd) {
     tiles: Array.from({ length: n + 1 }, () => []),
     groups: new Map(),
     facadePool: (k) => (plat ? 'cpanel' : k === 0 && !plasterShop ? 'cbrick' : 'cplaster'),
-    facadeTint: (k) => (plat ? pal : k === 0 ? (plasterShop ? [pal[0] * 0.8, pal[1] * 0.8, pal[2] * 0.8] : brick) : pal),
+    facadeTint: (k) => {
+      if (!plat && k === 0 && !plasterShop) return brick;
+      const scale = k === 0 ? 0.74 : k === 1 ? 0.91 : 1;
+      return paint.map(value=>value*scale);
+    },
     litWindow: () => (litP && R2() < litP ? LIT_TINT(R2) : null),
     group(key, nrm) {
       let gr = B.groups.get(key);

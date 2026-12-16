@@ -24,7 +24,9 @@ export function litGlass(mat, k) {
   vec3 jsWarm = pow(diffuseColor.rgb / max(diffuseColor.r, 0.001), vec3(2.1));
   diffuseColor.a = mix(diffuseColor.a, 0.88, jsLit);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance += jsWarm * jsLit * ${k.toFixed(2)};`);
+  // Horizontal shade at the top of selected panes, stable in world space.
+  float jsShade = smoothstep(0.66,0.78,fract(jsPos.y*0.33+jsWarm.g*1.6));
+  totalEmissiveRadiance += jsWarm * (1.22 - 0.65*jsShade) * jsLit * ${k.toFixed(2)};`);
   };
   mat.customProgramCacheKey = () => 'js-litglass' + k;
   return mat;

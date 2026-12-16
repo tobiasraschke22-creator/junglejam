@@ -59,8 +59,14 @@ vec3 skyCol(vec3 d) {
 void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   vec2 p = vWorld.xz;
-  vec3 n1 = texture2D(tN, p * 0.21 + vec2(0.0, uTime * 0.085)).xyz * 2.0 - 1.0;
-  vec3 n2 = texture2D(tN, p * 0.47 + vec2(uTime * 0.03, uTime * 0.13) + 0.37).xyz * 2.0 - 1.0;
+#ifdef RICH
+  // Bend the two moving wave trains by the current, without shifting contact ripples.
+  vec2 flowOffset = vec2(0.17*sin(p.y*0.52-uTime*0.81),0.11*sin(p.x*0.79+uTime*0.54));
+#else
+  vec2 flowOffset = vec2(0.0);
+#endif
+  vec3 n1 = texture2D(tN, (p + flowOffset) * 0.21 + vec2(0.0, uTime * 0.085)).xyz * 2.0 - 1.0;
+  vec3 n2 = texture2D(tN, (p - flowOffset) * 0.47 + vec2(uTime * 0.03, uTime * 0.13) + 0.37).xyz * 2.0 - 1.0;
   vec3 n3 = texture2D(tN, p * 1.3 + vec2(-uTime * 0.05, uTime * 0.22)).xyz * 2.0 - 1.0;
   vec2 nn = n1.xy * 0.55 + n2.xy * 0.4 + n3.xy * 0.18 + vSlope * 5.0;
 #ifdef RIPPLES
@@ -84,6 +90,12 @@ void main() {
 #endif
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 refl = skyCol(R);
+#ifdef RICH
+  // Broken horizon and grazing highlights from the existing wave normals.
+  float streak = smoothstep(0.13,0.44,n1.y - n2.x*0.38);
+  fres = mix(fres, 1.0, (0.055+0.12*streak)*smoothstep(0.04,1.0,vDepth));
+  refl *= mix(vec3(0.74,0.87,0.84),vec3(1.0),smoothstep(0.0,0.28,R.y));
+#endif
   float depthT = smoothstep(0.0, 1.5, vDepth);
 #ifdef RICH
   // depth colour: red is absorbed first, then green; shallow water shows the lit sand / mud below (translucent green)
@@ -163,7 +175,7 @@ export function buildWater(ctx, sky, uTime) {
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       tN: { value: normals }, uTime,
       uSun: { value: sky.sunDir }, uSunCol: { value: new THREE.Color(1.0, 0.86, 0.62) },
-      uDeep: { value: new THREE.Color(0x0c2a24) }, uShallow: { value: new THREE.Color(0x3b6a4c) },
+      uDeep: { value: new THREE.Color(0x0b3434) }, uShallow: { value: new THREE.Color(0x457764) },
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,

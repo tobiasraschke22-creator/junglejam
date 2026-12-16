@@ -11,14 +11,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day','jungle-falls dusk']
+        scene: ['jungle day forest','jungle dusk river','berlin night city','jungle day canopy']
         version: [before, after]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - if: matrix.version == 'before'
-        run: git checkout 4212f684bd29cdc9f47c86a67041a4d925642a59 -- game/js/render
+        run: git checkout 81f8c1389c1636cd46746282e85ea475fedd9801 -- game/js
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install chromium
       - run: node game/tools/landscape.mjs ${{ matrix.scene }}

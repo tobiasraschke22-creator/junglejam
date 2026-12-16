@@ -30,13 +30,18 @@ export function frond(b, name, bx, by, bz, yaw, len, wid, pitch0, droop, segs, t
 }
 
 /** Flat card centred at c with right axis a and up axis u (unit vectors), half sizes hw/hh. */
-export function card(b, name, cx, cy, cz, a, u, hw, hh, n, tint, sway, aoBottom = 1) {
+export function card(b, name, cx, cy, cz, a, u, hw, hh, n, tint, sway, aoBottom = 1, dome = 0) {
   const [u0, v0, u1, v1] = uvOf(name);
   const c = [[-1, -1, u0, v0, aoBottom], [1, -1, u1, v0, aoBottom], [1, 1, u1, v1, 1], [-1, 1, u0, v1, 1]];
   const ids = c.map(([sa, su, uu, vv, ao]) => b.v(
     cx + a[0] * hw * sa + u[0] * hh * su, cy + a[1] * hw * sa + u[1] * hh * su, cz + a[2] * hw * sa + u[2] * hh * su,
     n[0], n[1], n[2], uu, vv, tint[0] * ao, tint[1] * ao, tint[2] * ao, sway * (su > 0 ? 1 : 0.35)));
-  b.quad(ids[0], ids[1], ids[2], ids[3]);
+  if (dome > 0) {
+    // Fold around a sunlit apex. Keep UVs and vertex order continuous at all four seams.
+    const tip = b.v(cx,cy+dome,cz,0,1,0,(u0+u1)/2,(v0+v1)/2,
+      tint[0]*1.15,tint[1]*1.1,tint[2],sway*0.68);
+    for(let i=0;i<4;i++) b.tri(ids[i],ids[(i+1)%4],tip);
+  } else b.quad(ids[0], ids[1], ids[2], ids[3]);
 }
 
 function randUnit(rng) {
@@ -93,14 +98,14 @@ export function bigTree(b, bb, x, y, z, rng, detail = 1) {
   const g = 0.8 + rng() * 0.25;
   for (let i = 0; i < nc; i++) {
     const a = rng() * TAU, rr = Math.sqrt(rng()) * 7.5;
-    const px = top[0] + Math.cos(a) * rr, pz = top[2] + Math.sin(a) * rr, py = top[1] - 7 + rng() * 8 - rr * 0.22;
-    const th = rng() * TAU, tilt = (rng() - 0.35) * 0.9, ct = Math.cos(tilt);
+    const px = top[0] + Math.cos(a) * rr, pz = top[2] + Math.sin(a) * rr, py = top[1] - 7 + rng() * 8 - rr * 0.37;
+    const th = rng() * TAU, tilt = (rng() - 0.42) * 1.28, ct = Math.cos(tilt);
     const ax = [Math.cos(th), 0, Math.sin(th)], up = [-Math.sin(th) * ct, Math.sin(tilt), Math.cos(th) * ct];
     const size = 3.2 + rng() * 2.8;
     const n = [px - top[0], py - top[1] + 4, pz - top[2]];
     const nl = 1 / Math.hypot(n[0], n[1], n[2]);
-    const sh = g * (0.85 + rng() * 0.3);
-    card(b, 'canopy', px, py, pz, ax, up, size, size, [n[0] * nl, n[1] * nl, n[2] * nl], [sh * 0.95, sh, sh * 0.85], 0.5, 0.9);
+    const sh = g * (0.80 + rng() * 0.28) * (1 + 0.032 * (py - top[1] + 4));
+    card(b, 'canopy', px, py, pz, ax, up, size, size, [n[0] * nl, n[1] * nl, n[2] * nl], [sh * (0.81 + 0.14 * g), sh, sh * 0.91], 0.5, 0.84, detail < 0.6 ? 0 : size * (0.34 + 0.10 * Math.cos(a)));
   }
   // mid-level leaf clusters along the upper trunk (seen from the ground as the canopy layer)
   const nm = detail < 0.6 ? 0 : Math.round(5 * detail);

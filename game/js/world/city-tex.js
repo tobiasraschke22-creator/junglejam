@@ -25,7 +25,11 @@ export function buildCityTiles(size, aniso) {
     if (sp > 0.955) t += 0.2 * (sp - 0.955) * 22;                                                       // pale aggregate
     else if (sp < 0.05) t -= 0.07;                                                                      // dark tar pits
     if (patch > 0.62) t *= 0.78;                                                                        // darker patches
-    t -= tyre * 0.1;
+    t -= tyre * 0.19;
+    // Worn joint and tar seams in the periodic asphalt tile.
+    const joint = Math.abs(patch - 0.62);
+    if (joint < 0.012) t *= 0.64 + 0.36 * joint/0.012;
+    if (Math.abs(n - 0.48) < 0.008 && patch < 0.44) t *= 0.66;
     const crack = Math.abs(fbm(u, v, 5, 5, 3, 51) - 0.5);
     if (crack < 0.011) t *= 0.5;
     t = clamp01(t) * 255; o[0] = t * 0.97; o[1] = t * 0.99; o[2] = t * 1.02;
