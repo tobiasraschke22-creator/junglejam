@@ -1,3 +1,4 @@
+import {profileBlock} from './profile.js';
 // Options tab "Karriere": rank + experience, today's challenges, badges, lifetime statistics, all ranks. Read-only view of progress.js / store.js.
 import { xp, level } from '../progress.js';
 import { career } from './store.js';
@@ -79,7 +80,7 @@ function rankList(root) {
 
 /** Build the tab into `root`. */
 export function buildCareer(root) {
-  rankCard(root); dailyBlock(root); badgeBlock(root);
+  rankCard(root); profileBlock(root); dailyBlock(root); badgeBlock(root);
   const cos = el('div'); root.appendChild(cos);
   const redo = () => { cos.replaceChildren(); cosmeticBlock(cos, redo); };
   redo();

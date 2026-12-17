@@ -1,3 +1,4 @@
+import {outfit} from '../career/profile.js';
 // Draws every bot through a handful of shared InstancedMeshes (one per part type + one far silhouette).
 // The bots' pivot hierarchies (BotBody) are never added to the scene; their world matrices are copied here.
 import * as THREE from 'three';
@@ -39,6 +40,7 @@ export function createBotRenderer(S, material) {
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere();
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
 
+  const uniformId=outfit();
   let curVar = 0, curFx = 0;
   function put(key, matrix, rgb, look) {
     const m = meshes[key];
@@ -71,7 +73,7 @@ export function createBotRenderer(S, material) {
         if (d2 > far2) continue;
         if (d2 > near2) { sph.center.set(bot.position.x, bot.position.y + 1, bot.position.z); sph.radius = 2.4; if (!frustum.intersectsSphere(sph)) continue; }
         const rgb = accentRGB[bot.team];
-        curVar = (bi * 0.6180339 + 0.17) % 1;
+        curVar = (bi * 0.6180339 + 0.17) % 1 + (bot.team===ctx.player?.team?uniformId:0);
         curFx = body.dead ? 0 : Math.min(1, body.flinch * 1.25) ** 2;
         if (d2 <= det2) {
           body.root.updateMatrixWorld(true);

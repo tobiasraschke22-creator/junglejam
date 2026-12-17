@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.8.0 · Einsatzpass
+- Kartenbilanz, Klassenabzeichen und vier freischaltbare Truppuniformen.
+- Transfer umfasst Kampagnen, Trupp, Profil und Erscheinungsbild. Alte JS1-Codes bleiben lesbar.
+
 ## 1.7.0 · Brotherhood II
 - Fensterläden, Dachdetails, Möbel, Wurzelansätze und neue Figurendetails.
 - Vier Verhaltensprofile, ergänzende Klassenwahl, frühere Wegsuche und Rückmeldungen in den Kampagnen.

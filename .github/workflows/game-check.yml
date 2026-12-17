@@ -26,6 +26,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
+      - run: node game/tools/profile-test.mjs
       - run: node game/tools/campaign.mjs
   smoke:
     runs-on: ubuntu-24.04

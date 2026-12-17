@@ -1,3 +1,4 @@
+import {finishProfile} from './profile.js';
 // Career (Karriere): experience, ranks, daily challenges, badges and the statistics of the current match.
 // Everything runs on the event bus (kill, hit, damage, weaponFired, revive, flagCaptured, partDestroyed, matchStart, matchEnd) plus a small
 // poll for destroyed vehicles / buildings (world-watch.js). Created by main.js as ctx.career; update(dt) is called from classes.update.
@@ -130,6 +131,7 @@ export function createCareer(ctx) {
     M.summary = {};   // blocks the rank banner while the end screen is up
     gain('Einsatzzeit', Math.min(XP.timeMax, Math.floor((ctx.match.time || 0) / XP.timePer)));
     gain(won ? 'Sieg' : draw ? 'Unentschieden' : 'Teilnahme', won ? XP.win : draw ? XP.draw : XP.loss);
+    finishProfile(ctx,M,won);
     bump('matches');
     if (won) bump('wins');
     if (M.kills > M.deaths) bump('positiveKd');

@@ -15,7 +15,7 @@
 
 ## Weitere Etappen
 - [x] 1.7 · Truppverhalten, Kommunikation und Zuverlässigkeit auf Nord
-- 1.8 · Profil, Klassen und Spielstandexport
+- [x] 1.8 · Profil, Klassen und Spielstandexport
 - 1.9 · Wetter, veränderliche Zugänge und persistente Schäden
 - 2.0 · Kampagnenfolgen, Bedienung und plattformübergreifende Tests
 
