@@ -18,7 +18,11 @@ const {pathToFileURL}=require('node:url');
     await p.evaluate(()=>{
       const c=window.__game;
       const rig=c.ai.bots[0].body?.skeleton;
-      if(!rig || (rig.bones.length!==10 || rig.bones.some(b=>!b.isBone)))throw Error('Rig mismatch');
+      if(!rig||rig.bones.length!==12||rig.bones.some(b=>!b.isBone))throw Error('Rig mismatch');
+      for(const i of [0,1]){
+        const ankle=rig.bones[10+i];
+        if(ankle.parent!==rig.bones[8+i]||ankle.name!==['ankle.L','ankle.R'][i]||ankle.position.y>=0)throw Error('Ankle hierarchy');
+      }
       const badge=document.querySelector('.h-confirm');
       const send=data=>c.events.emit('hit',{shooter:c.player,...data});
       send({});send({headshot:true});

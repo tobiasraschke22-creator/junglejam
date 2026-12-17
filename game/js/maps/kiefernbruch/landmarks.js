@@ -33,6 +33,9 @@ export function landmarks({ctx,group,ground,solid,box,put,keepOut}){
  }
  plaque(-14.35,ground(-14,-11)+2.73,-6.32,.81,1.08,Math.PI,['OKTOBER','17','1991'],'#dcceb1','#802819');
  plaque(-10.41,5.17,-11,5.5,.87,Math.PI/2,['K O N S U M'],'#9c3421','#eadcb2');
+ const sy=ground(13,-9);
+ plaque(9.365,sy+3.01,-9,2.06,.47,-Math.PI/2,['DORFSCHULE'],'#263e3a','#eee0b7');
+ plaque(12.37,sy+2.79,-13.48,2.31,.51,0,['Donnerstag, 17. Oktober 1991'],'#304841','#eee0b7');
  // Waiting shelter and a printed timetable.
  const y=ground(5,-31);
  keepOut.push({x:5,z:-31,r:4});

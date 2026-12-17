@@ -1,3 +1,4 @@
+import {houseDetails} from './houses.js';
 import {walls} from '../../app/land.js';
 import { landmarks } from './landmarks.js';
 import * as T from 'three';
@@ -43,6 +44,7 @@ export function buildExtras(ctx){
    box(0x483a2b,x+s*3.23,y+2.86,z,.1,.13,9.52);
    box(0x43332a,x,y+3.46,z+s*2.7,6.64,.26,.24);
   }
+  houseDetails({id,x,y,z,side,put,low:ctx.quality.key==='low'});
   const shop=id===2;
   for(const a of [-1,1]){
    part('box',0x604630,0,1.03,a*4.29,4.8,2.06,.59);
@@ -81,7 +83,11 @@ export function buildExtras(ctx){
     box(0x775135,x+1.58+a*.35,y+1.15,z+2.57,.055,.19,.53);
    }
   }
-  if(!shop){
+  if(id===3){
+   // A desk replaces the bed without extending its collision footprint.
+   part('box',0x846448,-1,.49,-2.61,2.3,.98,1.11);
+   box(0xdac6a0,x-.88,y+1.013,z-2.61,.71,.033,.46,.21);
+  }else if(!shop){
    part('box',0x566044,-1,.27,-2.61,2.3,.54,1.11);
    box(0xb3a282,x-1.77,y+.62,z-2.61,.64,.19,1);
    box(0x8e5842,x+.93,y+.052,z,2.7,.042,1.64);

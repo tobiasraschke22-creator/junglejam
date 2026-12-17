@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['kiefernbruch day wald','kiefernbruch day see','kiefernbruch day baum','eisenwald day gleis']
-        version: [after]
+        scene: ['kiefernbruch day laden','kiefernbruch day schule','kiefernbruch day hof','kiefernbruch day datsche']
+        version: [before, after]
     steps:
       - uses: actions/checkout@v4
         with:
