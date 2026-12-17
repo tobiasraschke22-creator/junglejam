@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.9.1 · Kiefernbruch im Detail
+- Ladeneinrichtung, alte Radios, Dachkanten, Moos, Waldboden, Baumkronen, Handschuhe und Kleidung.
+
 ## 1.9.0 · Wetterfronten
 - Stille Mark wechselt zwischen Aufklaren, Schauern und Starkregen. Wind und Kapitelstand öffnen Hofwege.
 - Vier Feldsteinmauern hinterlassen bei Zerstörung eines Abschnitts ab der nächsten Runde begehbaren Schutt. Im Kapitelmenü lassen sich die Mauern wiederherstellen und der Wind wechseln.

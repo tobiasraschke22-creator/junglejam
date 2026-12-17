@@ -17,11 +17,11 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   const w=(pine?6:4.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .40:.85),yaw=rnd()*3.14;
   put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
   ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'});
-  const color=rnd()<.45?0xd4e1b8:0xfff9d5;
+  const color=rnd()<.45?(pine?0xc2ce9f:0x9db99b):(pine?0xffefbf:0xc2d7b6);
   for(let n=0;n<(low?2:3);n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w,l,1,yaw+n*Math.PI/(low?2:3),.12);
   // Three radial boughs give the upper canopy depth when viewed from above.
   if(!low)for(let k=0;k<3;k++){
-   const a=yaw+k*2.094,offset=w*(pine ? .19:.14);
+   const a=yaw+k*2.094,offset=w*(pine ? .19:.14)*(1+.29*Math.sin(x+k*z));
    put('pine',color,x+Math.sin(a)*offset,y+h-l*(.26+k*.19),z+Math.cos(a)*offset,
        w*(pine ? .72:.56),w*.56,1,a,.93+k*.15);
   }
@@ -62,6 +62,24 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   for(let i=0;i<(low?1000:3300);i++){
    const x=rnd()*114-57,z=rnd()*106-53;
    if(trail(x,z)<6)put('ivy',[0xad5a1d,0xc58428,0x914029][i%3],x,ground(x,z)+.043,z,.29,.03,.18,i);
+  }
+ }
+ const litter=mulberry32(191);
+ for(let i=0;i<(low?140:560);i++){
+  const x=litter()*144-72,z=litter()*144-72;
+  if(!clear(x,z))continue;
+  const y=ground(x,z);
+  if(i%6===0){
+   const a=i*2.39;
+   put('bark',0x60442e,x,y+.13,z,.31,2.4,.31,a,1.56);
+   for(let k=0;k<4;k++){
+    const u=x+.3*Math.cos(k),v=z+.35*Math.sin(k),g=ground(u,v);
+    put('bark',0xe8cda2,u,g+.09,v,.056,.18,.056);
+    put('ivy',0xb56a37,u,g+.18,v,.19,.12,.19);
+   }
+  }else for(let k=0;k<5;k++){
+   const u=x+litter()*1.8,v=z+litter()*1.8;
+   put('ivy',k%2?0x967649:0x695233,u,ground(u,v)+.021,v,.32,.034,.081,k+i);
   }
  }
  group.name='vegetation';ctx.scene.add(group);

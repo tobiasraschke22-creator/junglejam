@@ -12,13 +12,13 @@ jobs:
       fail-fast: false
       matrix:
         scene: ['kiefernbruch day konsum','kiefernbruch day wald','kiefernbruch day innen','jungle day face']
-        version: [after]
+        version: [before, after]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - if: matrix.version == 'before'
-        run: git checkout 638e4c74e6096678937a1fa261abe79bb90908ec -- game/js game/css game/index.html
+        run: git checkout 8f593239f7b605768a121cdb07b016c7bb6dcf50 -- game/js game/css game/index.html
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install chromium
       - run: node game/tools/landscape.mjs ${{ matrix.scene }}

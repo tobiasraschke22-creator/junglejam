@@ -32,6 +32,11 @@ export function buildTorso(p) {
     L.push(part(ell(0.025,0.015,0.014,5,3),HAIR,{pos:[side*0.037,0.623,-0.106],head:true}));
   }
   L.push(part(box(0.228,0.065,0.044),p.pants,{pos:[0,0.393,0.245],camo:true,kind:K.PACK}));
+  for(const side of [-1,1]){
+    L.push(part(box(.052,.274,.026),0x414733,{pos:[side*.139,.291,-.118],rot:[0,-side*.24,side*.12]}));
+    L.push(part(box(.059,.045,.031),0x958c6e,{pos:[side*.143,.34,-.131]}));
+    L.push(part(ell(.086,.048,.075,8,5),SKIN,{pos:[side*.04,.57,-.061],head:true,kind:K.SKIN}));
+  }
   // Sculpted collar, brow and cheek planes follow the head and existing variation masks.
   for(const side of [-1,1]){
     L.push(part(box(0.039,0.009,0.013),HAIR,{pos:[side*0.038,0.638,-0.103],rot:[0,-side*0.26,side*0.12],head:true}));
@@ -105,6 +110,7 @@ export function buildArm(p) {
     part(cyl(0.052,0.034,8),GLOVE,{pos:[0,-0.211,0]}),
     part(cyl(.054,.028,10),WRAP,{pos:[0,-.196,0],kind:K.CLOTH}),
     part(cap(0.046, 0.17, 2, 10), p.camo, { pos: [0, -0.125, 0], camo: true, kind: K.CLOTH }),
+    ...[0,1,2,3].map(i=>part(ell(.025,.056,.062,6,4),GLOVE,{pos:[(i-1.5)*.019,-.302,-.019]})),
     part(ell(0.085, 0.1, 0.105, 8, 5), GLOVE, { pos: [0, -0.275, 0] }),                                               // gloved hand
   ];
   return { upper: merge(upper), fore: merge(fore) };
@@ -123,6 +129,7 @@ export function buildLeg(p) {
     part(box(0.128,0.036,0.26),0x191c1d,{pos:[0,-0.389,-0.051]}),
     part(cyl(0.077,0.028,8),WRAP,{pos:[0,-0.224,0],kind:K.CLOTH}),
     part(cap(0.07, 0.26, 2, 10), p.pants, { pos: [0, -0.2, 0], camo: true, kind: K.CLOTH }),
+    part(box(.124,.026,.267),0x24251f,{pos:[0,-.394,-.05]}),
     part(cyl(0.078, 0.12, 10), BOOT, { pos: [0, -0.305, 0] }),                                                          // boot shaft
     part(ell(0.125, 0.115, 0.3, 10, 6), BOOT, { pos: [0, -0.35, -0.05] }),                                              // boot, rounded toe
     part(ell(0.1, 0.1, 0.07, 6, 3), METAL, { pos: [0, -0.02, -0.075], kind: K.VEST }),                                 // knee pad

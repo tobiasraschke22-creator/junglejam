@@ -52,6 +52,25 @@ export function buildExtras(ctx){
   }
   part('box',shop?0x4f756b:0x694e37,0,.48,2.57,shop?4:2.1,.96,.78);
   box(0xc3aa82,x,y+1,z+2.57,shop?4.1:2.2,.09,.86);
+  // Everything on the existing counter stays within its collision footprint.
+  if(shop){
+   const till=(c,dx,h,dz,w,b,t)=>box(c,x+dx,y+1.05+h,z+2.57+dz,w,b,t);
+   till(0x413e35,-1,.075,0,.79,.15,.57);
+   till(0xa6a389,-1,.25,.06,.71,.26,.4);
+   till(0x293d39,-1,.41,.09,.59,.13,.22);
+   for(let j=0;j<4;j++)till(0xe4c889,-1.18+j*.12,.415,-.025,.071,.074,.02);
+   for(let i=0;i<15;i++)till(i%5?0xd9c699:0x9d4733,-1.25+i%5*.12,.168,-.28+Math.floor(i/5)*.064,.081,.05,.05);
+   till(0xa45239,.91,.095,0,.49,.19,.38);
+   till(0x827668,.91,.22,0,.15,.14,.15);
+   till(0xbab9a6,.91,.3,0,.68,.054,.43);
+   for(let n=0;n<6;n++)till(0xe2d6af,.05+n*.027,.01+n*.009,0,.31,.009,.21);
+  }else{
+   box(0x554435,x,y+1.24,z+2.57,.58,.38,.28);
+   box(0xc5ac78,x,y+1.24,z+2.42,.51,.31,.031);
+   for(let j=0;j<6;j++)box(0x5b4c37,x-.19+j*.044,y+1.25,z+2.39,.018,.22,.022);
+   box(0x302a22,x+.16,y+1.19,z+2.38,.074,.071,.04);
+   box([0x456456,0x71463d,0x536270][id%3],x-.55,y+.58,z-2.61,1.31,.13,1.13);
+  }
   if(!shop){
    part('box',0x566044,-1,.27,-2.61,2.3,.54,1.11);
    box(0xb3a282,x-1.77,y+.62,z-2.61,.64,.19,1);
@@ -60,6 +79,16 @@ export function buildExtras(ctx){
   for(let j=0;j<12;j++)box(0x655441,x,y+3.89+j*.18,z,7-j*.56,.19,9.95);
   for(const s of [-1,1]){
    put('tile',roof,x+s*1.93,y+4.81,z,4.72,.23,10.85,0,0,-s*.55);
+   if(ctx.quality.key!=='low'){
+    for(let n=0;n<7;n++){
+     const a=(n-3)*.65;
+     box(0x653f33,x+s*(2.02+a*.852),y+4.93-a*.523,z,.064,.053,10.8,0,0,-s*.55);
+    }
+    for(let n=0;n<17;n++){
+     const dz=Math.sin(n*17+id)*4.77;
+     put('ivy',n%2?0x686438:0x48532d,x+s*3.59,y+3.26+.23*Math.cos(n),z+dz,.17,.31,.72,n*.12);
+    }
+   }
    box(0x413b32,x+s*3.84,y+3.53,z,.18,.23,10.9);
    for(const a of [-3.35,-1.62,1.62,3.35]){
     const f=x+s*3.52;
