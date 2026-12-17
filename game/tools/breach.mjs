@@ -73,11 +73,15 @@ try {
   const check=async()=>Promise.all([host,guest].map(page=>page.evaluate(()=>window.walk())));
   const before=await check();console.log({before});
   await capture('before');
-  await host.evaluate(()=>window.fire());
-  await guest.waitForFunction(()=>window.__game.destruct.panels.snapshot().length);
+  const shooter=process.platform==='win32'?guest:host;
+  await shooter.waitForFunction(()=>window.__game.player.alive);
+  console.log('RPG fired by',shooter===host?'host':'guest');
+  await shooter.evaluate(()=>window.fire());
+  await Promise.all([host,guest].map(page=>page.waitForFunction(
+    ()=>window.__game.destruct.panels.snapshot().length,null,{timeout:45000})));
   for(const page of [host,guest])await page.evaluate(()=>{
     const c=window.__game;
-    for(let i=0;i<120;i++){c.destruct.update(1/30);c.rb.update(1/30);}
+    for(let i=0;i<120;i++){c.weapons.fx.update(1/30);c.destruct.update(1/30);c.rb.update(1/30);}
   });
   await capture('after');
   const after=await check(); console.log(JSON.stringify({before,after}));

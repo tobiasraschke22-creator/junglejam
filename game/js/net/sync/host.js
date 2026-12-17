@@ -1,5 +1,6 @@
 // Host-Seite der Synchronisation: Gaeste aufnehmen (Avatar + Roster), Posen verteilen, Treffer-Meldungen pruefen,
 // Ergebnisse (Schaden, Tod, Respawn, Punkte) an alle senden. Der Host rechnet allein; Schaden laeuft nur ueber ctx.match.applyDamage.
+import { WEAPONS } from '../../config.js';
 import { MSG, RATE, unpackPose, isShotId } from './protocol.js';
 import { applyClaim } from './claim.js';
 import { playRemoteShot, shotMessage } from './fx-remote.js';
@@ -47,6 +48,18 @@ export function createHost(S) {
     return g;
   }
 
+  // The host traces remote small-arms fire against its own intact cover.
+  // Explosions in sandbox arrive separately through world-sync.
+  if (ctx.destruct?.panels) S.listen('shot', ({shooter,weapon,origin,dir}) => {
+    const w=WEAPONS[weapon];
+    if (!shooter?.isRemote || !w || w.projectile || !origin || !dir ||
+        origin.distanceToSquared(shooter.position)>16) return;
+    const hit=ctx.physics.raycast(origin,dir,w.range,{ignore:shooter});
+    if (hit?.collider?.data?.obj?.type!=='masonry') return;
+    const falloff=Math.max(0,hit.distance-w.falloffStart)/Math.max(1,w.range-w.falloffStart);
+    const damage=w.damage*(w.structureMul||1)*(w.beam?60/w.rpm:1)*(1-.45*Math.min(1,falloff));
+    ctx.destruct.damage(hit.collider,damage,hit.point,dir,shooter);
+  });
   S.listen('wallBreached', () => S.bcast({t:'s.breach', walls:ctx.destruct.panels.snapshot()}));
   function welcome(peerId) {
     const g = addGuest(peerId);

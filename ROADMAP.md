@@ -22,7 +22,8 @@
 ## Reforged · Gebäudezerstörung als Kernmechanik
 - [x] Kiefernbruch und Eisenwald mit zerstörbarem Mauerwerk, wegfallender Deckung und neuen Laufwegen. Der Host verteilt Durchbrüche und übermittelt sie beim Beitritt.
 - [ ] Für jede neue Karte echte Durchbrüche, Sichtlinien und Bot-Navigation prüfen. Altbau-Regression auf Berlin und Dschungel mitführen.
-- [ ] Gastbeschuss in allen Spielmodi, später Beitritt und Verbindungsabbruch über echte Netzwerkverbindungen prüfen.
+- [x] WebRTC mit Host und Gast, getrennten Grafikstufen und erneutem Beitritt in beiden Karten im Sandkasten getestet. Alte Hütten- und Berliner Wandkollisionen geprüft.
+- [ ] Sprengschaden von Gästen außerhalb des Sandkastens und Verbindungsabbruch über Internet prüfen.
 - [ ] Browser, Windows und Galaxy Tab S7+ gleichwertig abnehmen, inklusive Touch, Trümmerlast und Bildrate.
 
 ## Kartenideen

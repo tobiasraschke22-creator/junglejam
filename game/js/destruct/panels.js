@@ -4,12 +4,12 @@ export function buildPanels(S) {
   const panels = (ctx.wallPanels || []).map(p => {
     const obj = S.obj('masonry', p, p.y);
     const parts = [];
-    const rows = 5, cols = 3;
+    const rows = 6, cols = 4;
     for (let i=0; i<rows; i++) for (let j=0; j<cols; j++) {
       const h = p.h / rows, w = p.w / cols;
       parts.push(S.part(obj, {
-        pool:'stone', mat:'stone', at:[0,(i+.5)*h,(j-1)*w],
-        size:[p.d,h,w], hp:210, frag:1,
+        pool:'stone', mat:'stone', at:[0,(i+.5)*h,(j-(cols-1)/2)*w],
+        size:[p.d,h,w], hp:210, frag:i===2 ? 1 : 0,
         tint:{r:1.13,g:.77+.035*((i+j)%3),b:.6}
       }));
     }
