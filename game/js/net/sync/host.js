@@ -55,16 +55,24 @@ export function createHost(S) {
     if (!shooter?.isRemote || !w || w.projectile || !origin || !dir ||
         origin.distanceToSquared(shooter.position)>16) return;
     const hit=ctx.physics.raycast(origin,dir,w.range,{ignore:shooter});
-    if (hit?.collider?.data?.obj?.type!=='masonry') return;
+    if (!hit?.collider?.data?.structure && hit?.collider?.data?.obj?.type!=='masonry') return;
     const falloff=Math.max(0,hit.distance-w.falloffStart)/Math.max(1,w.range-w.falloffStart);
     const damage=w.damage*(w.structureMul||1)*(w.beam?60/w.rpm:1)*(1-.45*Math.min(1,falloff));
     ctx.destruct.damage(hit.collider,damage,hit.point,dir,shooter);
   });
+  function sendLandscape(rows,peerId){
+    for(let i=0;i<rows.length;i+=160){
+      const msg={t:'s.land',rows:rows.slice(i,i+160),initial:!!peerId};
+      if(peerId)S.send(peerId,msg);else S.bcast(msg);
+    }
+  }
+  S.listen('landscapeDamage',rows=>sendLandscape(rows));
   S.listen('wallBreached', () => S.bcast({t:'s.breach', walls:ctx.destruct.panels.snapshot()}));
   function welcome(peerId) {
     const g = addGuest(peerId);
     const roster = [rosterEntry(ctx.player, 'Host'), ...reg.avatars.filter((a) => a !== g.avatar).map((a) => rosterEntry(a)), ...bots.roster()];
     S.send(peerId, { t: MSG.welcome, walls:ctx.destruct?.panels?.snapshot(), you: peerId, team: g.avatar.team, name: g.avatar.name, roster, s: { ...match.score }, tl: match.timeLeft });
+    if(ctx.destruct?.landscape)sendLandscape(ctx.destruct.landscape.snapshot(),peerId);
     if (cq) cq.snapshotTo(peerId);
     if (fl) fl.snapshotTo(peerId);
     if (cp) cp.snapshotTo(peerId);

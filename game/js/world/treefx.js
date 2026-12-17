@@ -122,7 +122,11 @@ export function createTreeFx(ctx, veg, materials, particles) {
 
   function dropLying(o) {
     ctx.scene.remove(o.group);
-    o.group.traverse((c) => c.geometry?.dispose());
+    o.group.traverse((c) => {c.geometry?.dispose();if(c.isInstancedMesh)c.dispose();});
+    if(o.conifer && o.col){
+      const bb=ctx.physics.bounds(o.col);
+      ctx.physics.remove(o.col);ctx.events.emit('navChanged',bb);
+    }
     if (o.rec) {
       o.rec.dead = true;
       if (o.col) { const bb = ctx.physics.bounds(o.col); ctx.physics.remove(o.col); ctx.events.emit('navChanged', { minX: bb.minX, minZ: bb.minZ, maxX: bb.maxX, maxZ: bb.maxZ }); }
@@ -139,6 +143,7 @@ export function createTreeFx(ctx, veg, materials, particles) {
     if (fl < 0.3) { const a = Math.random() * 6.28; fx = Math.cos(a); fz = Math.sin(a); } else { fx /= fl; fz /= fl; }
     const group = new THREE.Group();
     group.position.set(tree.x, tree.y, tree.z);
+    tree.detach?.(group);
     for (const part of tree.parts) {
       const ex = extract(part, tree.x, tree.y, tree.z);
       if (!ex) continue;
@@ -148,7 +153,11 @@ export function createTreeFx(ctx, veg, materials, particles) {
     }
     ctx.scene.add(group);
     const R0 = tree.r + 3;
-    if (!tryPhysical(tree, group, fx, fz)) {   // rb world full / missing: scripted tip-over
+    if (tree.detach && tree.instant) {
+      group.quaternion.setFromAxisAngle(_axis.set(fz,0,-fx),Math.PI/2);
+      group.position.y+=tree.r*.8;
+      land({tree,group,fx,fz});
+    } else if (tree.detach || !tryPhysical(tree, group, fx, fz)) {   // rb world full / missing: scripted tip-over
       _axis.set(fz, 0, -fx).normalize(); // up x f
       falling.push({ tree, group, t: 0, fx, fz, axis: _axis.clone() });
     }
@@ -163,7 +172,8 @@ export function createTreeFx(ctx, veg, materials, particles) {
     const mx = tree.x + f.fx * (t0 + t1) / 2, mz = tree.z + f.fz * (t0 + t1) / 2;
     const ground = Math.max(ctx.physics.heightAt(mx, mz), tree.y - 0.3);
     const yaw = Math.atan2(-f.fz, f.fx);
-    const col = ctx.physics.addBox(mx, ground + 0.8, mz, (t1 - t0) / 2, 0.8, Math.max(0.6, tree.r * 0.7), yaw, { static: true, material: 'wood' });
+    const half=tree.detach?tree.r*.8:.8;
+    const col = ctx.physics.addBox(mx, ground + half, mz, (t1 - t0) / 2, half, tree.detach?tree.r:Math.max(0.6, tree.r * 0.7), yaw, { static: true, material: 'wood' });
     const ex = Math.abs(Math.cos(yaw)) * (t1 - t0) / 2 + 1.5, ez = Math.abs(Math.sin(yaw)) * (t1 - t0) / 2 + 1.5;
     ctx.events.emit('navChanged', { minX: mx - ex, maxX: mx + ex, minZ: mz - ez, maxZ: mz + ez });
     for (let k = 0; k < 4; k++) {
@@ -171,7 +181,7 @@ export function createTreeFx(ctx, veg, materials, particles) {
       particles.burst(tree.x + f.fx * s, tree.y + 0.6, tree.z + f.fz * s, f.fx, f.fz, 3, 1.2);
     }
     ctx.events.emit('treeFelled', { x: tree.x, z: tree.z, collider: col });
-    lying.push({ group: f.group, col });
+    lying.push({ group: f.group, col, conifer:!!tree.detach });
     while (lying.length > MAX_LYING) dropLying(lying.shift()); // keep the scene cheap
   }
 

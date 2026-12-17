@@ -20,6 +20,8 @@
 - 2.0 · Kampagnenfolgen, Bedienung und plattformübergreifende Tests
 
 ## Reforged · Gebäudezerstörung als Kernmechanik
+- [x] Tragende Fassaden, vollständiger Einsturz und begehbare Trümmer in Kiefernbruch und Eisenwald. Bäume fällen und Unterholz wegsprengen. Zerstörung bei erneutem Beitritt übernehmen.
+- [ ] Einsturz und Waldschäden auf echten Android-Geräten unter Last prüfen. Auf neuen Karten immer den vollständigen Abbruch mitprüfen.
 - [x] Kiefernbruch und Eisenwald mit zerstörbarem Mauerwerk, wegfallender Deckung und neuen Laufwegen. Der Host verteilt Durchbrüche und übermittelt sie beim Beitritt.
 - [ ] Für jede neue Karte echte Durchbrüche, Sichtlinien und Bot-Navigation prüfen. Altbau-Regression auf Berlin und Dschungel mitführen.
 - [x] WebRTC mit Host und Gast, getrennten Grafikstufen und erneutem Beitritt in beiden Karten im Sandkasten getestet. Alte Hütten- und Berliner Wandkollisionen geprüft.

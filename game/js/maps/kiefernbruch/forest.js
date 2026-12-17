@@ -5,7 +5,7 @@ import { batch } from './kit.js';
 import { trail,pond } from './index.js';
 
 export function buildVegetation(ctx,terrain,mat,bark,keep){
- const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
+ const group=new T.Group(),{put,finish,begin,end,own,select}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
  const fall=ctx.settings.map==='eisenwald'||ctx.settings.map.endsWith('-herbst');
  const details=mulberry32(1177);
  const stands=[];
@@ -17,8 +17,10 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   if(!clear(x,z)||rnd()<(Math.abs(x)<26&&Math.abs(z)<40 ? .83:.19))continue;
   const y=ground(x,z),pine=rnd()<.64,h=pine?13+rnd()*10:6+rnd()*11;
   const w=(pine?6:4.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .49:.86),yaw=rnd()*3.14;
+  const stem=begin('conifer',x,y,z,320);
+  stem.height=h;
   put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
-  ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'});
+  own(ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'}));
   const light=rnd()<.45;
   const color=pine?(light?0xb7bd9a:0xcacdaa):(light?0x8ca49b:0xafbcb4);
   // A narrow inner crown and offset, upward growing leaders on pines.
@@ -49,25 +51,37 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
     put('vine',fall?0xe5a344:0x9eae61,xx,ground(xx,zz)+.22,zz,.92,.79,1,a,-.74);
    }
   }
+  end();
   stands.push({x,y,z,h,w,pine,tree:true});stats.trees++;
+ }
+ // Indexed by world position so different quality levels share cleared ground.
+ const patches=ctx.brush=new Map();
+ function patch(x,z){
+  const key=Math.floor(x/2)+128+(Math.floor(z/2)+128)*256;
+  if(!patches.has(key))patches.set(key,{slots:[]});
+  select(patches.get(key));
  }
  for(let i=0;i<(low?1000:2400);i++){
   const x=rnd()*190-95,z=rnd()*190-95;
   if(!clear(x,z))continue;
+  patch(x,z);
   const y=ground(x,z),h=.5+rnd()*2.2;
   for(let n=0;n<2;n++)put('fir',fall&&i%3===0?0xff8437:i%5?0xcad179:0xffbc60,x,y+h*.47,z,h*1.1,h,1,n*1.57+i);
   stats.bush++;
  }
  for(let i=0;i<220;i++){
   const a=rnd()*6.28,r=.68+rnd()*.16,x=34+11*r*Math.cos(a),z=18+13*r*Math.sin(a),y=ground(x,z);
+  patch(x,z);
   for(let j=0;j<2;j++)put('rush',0xfff8d3,x,y+.74,z,1.35,1.85,1,a+j*1.57);
   put('box',i%2?0xb89c53:0x767936,x,y+.55,z,.036,1.3,.04,a,.2);
  }
  for(let i=0;i<(low?460:1100);i++){
   const s=i%2?1:-1,z=rnd()*77-38,x=s*(2.5+rnd()*5.6),h=.22+rnd()*.69;
   if(Math.abs(z)<2||Math.abs(x)<3&&Math.abs(z)<12)continue;
+  patch(x,z);
   put('rush',i%3?0xffefbf:0xd9e1a3,x,ground(x,z)+h*.42,z,1.12,h,1,i*2.39);
  }
+ end();
  if(fall){
   for(let i=0;i<(low?1000:3300);i++){
    const x=rnd()*114-57,z=rnd()*106-53;

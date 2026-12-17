@@ -2,7 +2,7 @@ name: Reforged breaches
 on:
   push:
     branches: [codex/junglejam-stability]
-    paths: ['game/js/**','game/tools/breach.mjs','.github/workflows/breach.yml']
+    paths: ['game/js/**','game/tools/breach.mjs','game/tools/demolition.mjs','.github/workflows/breach.yml']
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
       - run: npx playwright install chromium
       - run: node game/tools/breach.mjs ${{ matrix.map }}
       - if: always() && runner.os == 'Linux'
-        run: for f in before after; do if test -f "$f.jpg"; then base64 -w 3000 "$f.jpg" | sed "s/^/IMAGE-$f:/"; fi; done
+        run: for f in intact ruins woods cleared; do if test -f "$f.jpg"; then base64 -w 3000 "$f.jpg" | sed "s/^/IMAGE-$f:/"; fi; done
   legacy:
     runs-on: ubuntu-24.04
     steps:
@@ -32,6 +32,7 @@ jobs:
           node-version: 22
       - run: node game/tools/pool-check.mjs
       - run: node game/tools/legacy-walls.mjs
+      - run: node game/tools/forest-check.mjs kiefernbruch low
   berlin:
     runs-on: ubuntu-24.04
     strategy:

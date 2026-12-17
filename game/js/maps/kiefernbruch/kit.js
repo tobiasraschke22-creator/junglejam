@@ -77,10 +77,26 @@ export function paint(style){
 }
 export function batch(ctx,group){
  const lists=new Map(),tmp=new T.Object3D();
+ // Keep shared draw calls. Each breakable remembers only its own instance slots.
+ let owner=null;
+ function begin(type,x,y,z,hp){
+  owner={type,x,y,z,hp,slots:[],solids:[],objects:[],panels:[]};
+  (ctx.structures??=[]).push(owner);
+  return owner;
+ }
+ function own(c){
+  if(owner){
+   owner.solids.push(c);
+   c.data.structure=owner;
+   c.data.destructible=true;
+  }
+  return c;
+ }
+ function end(){owner=null}
  function put(kind,color,x,y,z,w,h,d,yaw=0,tilt=0,roll=0){
   if(!lists.has(kind))lists.set(kind,[]);
   tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(tilt,yaw,roll,'YXZ');tmp.updateMatrix();
-  lists.get(kind).push([tmp.matrix.clone(),new T.Color(color)]);
+  lists.get(kind).push([tmp.matrix.clone(),new T.Color(color),owner]);
  }
  function finish(){
   let tris=0;
@@ -108,12 +124,15 @@ export function batch(ctx,group){
     };
    }
    const mesh=new T.InstancedMesh(geo,mat,list.length);
-   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
+   list.forEach(([m,c,body],i)=>{
+    mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);
+    if(body)body.slots.push({mesh,i});
+   });
    mesh.castShadow=!!ctx.quality.shadows&&kind!=='ivy';mesh.receiveShadow=!!ctx.quality.shadows;
    mesh.name='Kiefernbruch '+kind;group.add(mesh);
    tris+=list.length*(geo.index?.count||geo.attributes.position.count)/3;
   }
   return tris;
  }
- return {put,finish};
+ return {put,finish,begin,end,own,select:b=>{owner=b},attach:o=>owner?.objects.push(o)};
 }

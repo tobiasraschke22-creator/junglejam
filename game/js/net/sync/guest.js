@@ -29,6 +29,7 @@ export function createGuest(S) {
   const onMessage = (msg) => {
     switch (msg.t) {
       case MSG.ready: S.sendHost({ t: MSG.hello }); break;
+      case 's.land': ctx.destruct?.landscape?.apply(msg.rows,msg.initial); break;
       case 's.breach': ctx.destruct?.panels?.apply(msg.walls); break;
       case MSG.welcome:
         ctx.destruct?.panels?.apply(msg.walls);

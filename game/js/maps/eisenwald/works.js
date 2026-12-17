@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {batch} from '../kiefernbruch/kit.js';
 export function buildExtras(ctx){
- const group=new T.Group(),{put,finish}=batch(ctx,group),keepOut=[];
+ const group=new T.Group(),{put,finish,begin,end,own,attach}=batch(ctx,group),keepOut=[];
  group.name='Eisenwald';
  const landmarks=[];
  const low=ctx.quality.key==='low';
@@ -9,7 +9,7 @@ export function buildExtras(ctx){
  const box=(c,x,y,z,w,h,d,roll=0)=>put('box',c,x,2+y,z,w,h,d,0,0,roll);
  function block(kind,c,x,y,z,w,h,d){
   put(kind,c,x,2+y,z,w,h,d);
-  ctx.physics.addBox(x,2+y,z,w/2,h/2,d/2,0,{static:true,material:kind==='brick'?'stone':'metal'});
+  own(ctx.physics.addBox(x,2+y,z,w/2,h/2,d/2,0,{static:true,material:kind==='brick'?'stone':'metal'}));
  }
  function sign(label,x,y,z,w){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=96;
@@ -21,7 +21,7 @@ export function buildExtras(ctx){
   }
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Mesh(new T.PlaneGeometry(w,w/8),new T.MeshLambertMaterial({map:tex}));
-  mesh.position.set(x,2+y,z);mesh.rotation.y=Math.PI;group.add(mesh);
+  mesh.position.set(x,2+y,z);mesh.rotation.y=Math.PI;group.add(mesh);attach(mesh);
  }
  for(let x=-54;x<=54;x+=9)keepOut.push({x,z:0,r:6});
  for(let x=-34;x<=42;x+=12)for(let z=-36;z<=36;z+=12)keepOut.push({x,z,r:10});
@@ -47,12 +47,13 @@ export function buildExtras(ctx){
  }
  // Open workshops with missing roof bays and clerestory panes.
  function hall(x,z,ruin){
+  const building=begin('hall',x,2,z,1900);
   landmarks.push({x,y:2,z,w:15,d:20,h:7});
   for(const s of [-1,1]){
    for(const k of [-1,1]){
     block('brick',0xb36249,x+s*4.8,3,z+k*10,5.6,6,.45);
     // Replace the lower bay between two steel columns.
-    (ctx.wallPanels??=[]).push({x:x+s*7.4,y:2,z:z+k*7.1,d:.45,h:2.7,w:3.8});
+    (ctx.wallPanels??=[]).push({building,x:x+s*7.4,y:2,z:z+k*7.1,d:.45,h:2.7,w:3.8});
     block('brick',0x9a5341,x+s*7.4,2.1,z+k*3.6,.45,4.2,3.2);
     block('brick',0x9a5341,x+s*7.4,2.1,z+k*9.5,.45,4.2,1);
     block('brick',0x9a5341,x+s*7.4,3.45,z+k*7.1,.45,1.5,3.8);
@@ -87,7 +88,7 @@ export function buildExtras(ctx){
    for(const a of [-1,1])block('box',steel,x+s*6.86,.55,z-3.5+a*1.1,.81,1.1,.1);
    if(!low)for(let j=0;j<7;j++)box(j%2?rust:0x867355,x+s*6.76,1.33,z-4.55+j*.35,.39,.29,.26,.05*j);
   }
-  sign(ruin?'HALLE  II':'VEB  EISENWALD',x,5.3,z-10.54,8);
+  sign(ruin?'HALLE  II':'VEB  EISENWALD',x,5.3,z-10.54,8);end();
  }
  hall(-16,-16,false);hall(11,17,true);
  // Abandoned service vans. Solid chassis, faded glazing and inset wheels.
@@ -144,20 +145,23 @@ export function buildExtras(ctx){
  // Cooling tower with a narrowing waist and open rim.
  const tower=new T.Mesh(new T.LatheGeometry([[8,0],[6,7],[4.3,17],[4.6,22],[5,24],[4.6,24],[4.2,22]].map(v=>new T.Vector2(...v)),24),new T.MeshLambertMaterial({color:0x988c75,side:T.DoubleSide}));
  landmarks.push({x:-32,z:23,h:24,y:2,w:14,d:14,tint:'#817764'});
- tower.position.set(-32,2,23);group.add(tower);ctx.physics.addCylinder(-32,23,2,26,7.7,{static:true,material:'stone'});
+ begin('coolingTower',-32,2,23,2400);attach(tower);
+ tower.position.set(-32,2,23);group.add(tower);own(ctx.physics.addCylinder(-32,23,2,26,7.7,{static:true,material:'stone'}));end();
  for(const x of [-36,-29,12]){
   const z=x>0?-32:-28;
+  begin('block',x,2,z,1500);
   block('brick',0xb58a6c,x,3.6,z,6,7.2,8);
   box(steel,x,7.28,z,6.6,.24,8.6);
   for(let j=0;j<2;j++)for(let n=-1;n<=1;n++)for(const s of [-1,1])
-   box(glass,x+n*1.7,1.94+j*3,z+s*4.04,1.1,1.68,.09);
+   box(glass,x+n*1.7,1.94+j*3,z+s*4.04,1.1,1.68,.09);end();
  }
  for(let i=0;i<2;i++){
   const x=-25-i*4;
+  begin('stack',x,2,-18,1100);
   landmarks.push({x,y:2,z:-18,w:2.8,d:2.8,h:26});
   put('bark',rust,x,15,-18,3.1,26,3.1);
-  ctx.physics.addCylinder(x,-18,2,28,1.51,{static:true,material:'stone'});
-  for(let j=0;j<3;j++)put('wheel',0xe8dbc4,x,22+j*2,-18,2.27-j*.11,.93,2.27);
+  own(ctx.physics.addCylinder(x,-18,2,28,1.51,{static:true,material:'stone'}));
+  for(let j=0;j<3;j++)put('wheel',0xe8dbc4,x,22+j*2,-18,2.27-j*.11,.93,2.27);end();
  }
  finish();ctx.scene.add(group);return {keepOut,landmarks,update(){}};
 }

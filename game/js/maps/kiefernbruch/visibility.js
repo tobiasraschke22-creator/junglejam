@@ -18,10 +18,12 @@ function partition(mesh){
  }
  const cells=[...lookup.values()];
  let offset=0;
+ const remap=new Uint32Array(mesh.count);
  const sorted=new Float32Array(src.length),colors=new Float32Array(rgb.length);
  for(const cell of cells){
   const first=offset;
   for(const id of cell.ids){
+   remap[id]=offset;
    sorted.set(src.subarray(id*16,id*16+16),offset*16);
    colors.set(rgb.subarray(id*3,id*3+3),offset*3);offset++;
   }
@@ -34,9 +36,18 @@ function partition(mesh){
  }
  matrix.setUsage(T.DynamicDrawUsage);color.setUsage(T.DynamicDrawUsage);
  const under=/ (ivy|vine|rush|box)$/.test(mesh.name);
+ // The packed attributes are transient. Modify the sorted source as well.
+ let changed=false;
+ mesh.userData.readForest=(i,m,c)=>{
+  m.fromArray(sorted,remap[i]*16);c.fromArray(colors,remap[i]*3);
+ };
+ mesh.userData.writeForest=(i,m)=>{
+  m.toArray(sorted,remap[i]*16);
+  changed=true;
+ };
  let firstPass=true;
  return (frustum,eye,shadowReach,limit)=>{
-  let dirty=firstPass;firstPass=false;
+  let dirty=firstPass||changed;firstPass=changed=false;
   for(const cell of cells){
    const b=cell.sphere,d=b.center.distanceTo(eye)-b.radius;
    const on=d<shadowReach||((!under||d<limit)&&frustum.intersectsSphere(b));
@@ -62,8 +73,8 @@ export function forestVisibility(ctx,group){
  let ready=false;
  return ()=>{
   const cam=ctx.camera;
-  if(ready&&last.distanceToSquared(cam.position)<1&&Math.abs(rot.dot(cam.quaternion))>.99994&&proj.equals(cam.projectionMatrix))return;
-  ready=true;last.copy(cam.position);rot.copy(cam.quaternion);proj.copy(cam.projectionMatrix);
+  if(!ctx.forestDirty&&ready&&last.distanceToSquared(cam.position)<1&&Math.abs(rot.dot(cam.quaternion))>.99994&&proj.equals(cam.projectionMatrix))return;
+  ctx.forestDirty=false;ready=true;last.copy(cam.position);rot.copy(cam.quaternion);proj.copy(cam.projectionMatrix);
   cam.updateMatrixWorld(true);
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(proj,cam.matrixWorldInverse));
   const guard=ctx.render.sun.castShadow?ctx.render.shadowHalf*1.5+16:10;

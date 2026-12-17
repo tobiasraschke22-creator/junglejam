@@ -1,6 +1,8 @@
 # Änderungen
 
 ## In Entwicklung · Reforged
+- Kiefernbruch und Eisenwald: Tragende Teile brechen, ganze Häuser und Industriegebäude stürzen ein. Trümmer lassen den Boden passierbar. Geschosse und Explosionen treffen die neuen Bauteile.
+- Nadelbäume kippen nach Treffern um. Explosionen räumen Büsche, Schilf und Gras ab. Der Host verteilt Einstürze und Waldschäden auch an nachrückende Spieler.
 - Durchbrüche in den rückwärtigen Wänden von zehn Häusern in Kiefernbruch und in beiden Werkhallen von Eisenwald. Mauerstücke verlieren ihre Kollision und melden die Änderung an die Wegsuche.
 - Der Host synchronisiert zerstörte Wandfelder auch bei späterem Beitritt.
 - Berlin: Sprengziele bevorzugen den umkämpften Rand des Platzes. Verwaiste Ziele wechseln früher. Der Interaktionsradius bleibt unverändert.

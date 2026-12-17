@@ -25,6 +25,10 @@ export function buildPanels(S) {
         if (!hp) ctx.events.emit('wallBreached', {});
       }
     }});
+    if(p.building){
+      cell.data.structure=p.building;
+      p.building.panels.push(cell);
+    }
     return cell;
   });
   return {

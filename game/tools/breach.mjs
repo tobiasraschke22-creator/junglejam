@@ -1,4 +1,5 @@
 import { openGame } from './lib.mjs';
+import {demolition} from './demolition.mjs';
 import fs from 'node:fs';
 const map = process.argv[2] || 'kiefernbruch';
 const g = await openGame({query:'map='+map+'&m=sandbox&q=medium&t=5&tod=day&w=clear'});
@@ -42,20 +43,21 @@ async function connect(page, role) {
       c.weapons.fireRocket(c.player,origin,dir,'rpg');
       for(let i=0;i<12;i++)c.weapons.debug.rockets.update(1/60);
     };
-    window.frame=()=>{
+    window.frame=kind=>{
       const cam=c.camera;
       cam.children.forEach(o=>o.visible=false);
       cam.position.set(p.x-6,3.7,p.z+1.6);cam.lookAt(p.x,3.45,p.z);
-      cam.fov=55;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+      cam.fov=55;if(kind)window.vista(kind);cam.updateProjectionMatrix();cam.updateMatrixWorld();
       c.render.followShadow(cam.position);
       c.scene.getObjectByName('sky')?.position.copy(cam.position);
       render();
       return c.renderer.domElement.toDataURL('image/jpeg',.91).split(',')[1];
     };
   },{role,map});
+  await page.evaluate(demolition,map);
 }
-async function capture(name){
-  const jpg=await host.evaluate(()=>window.frame());
+async function capture(name,kind){
+  const jpg=await host.evaluate(k=>window.frame(k),kind);
   fs.writeFileSync(name+'.jpg',Buffer.from(jpg,'base64'));
 }
 try {
@@ -80,6 +82,8 @@ try {
   const check=async()=>Promise.all([host,guest].map(page=>page.evaluate(()=>window.walk())));
   const before=await check();console.log({before});
   await capture('before');
+  await capture('intact','whole');
+  if(map==='kiefernbruch')await capture('woods','forest');
   const shooter=process.platform==='win32'?guest:host;
   await shooter.waitForFunction(()=>window.__game.player.alive);
   console.log('RPG fired by',shooter===host?'host':'guest');
@@ -94,16 +98,28 @@ try {
   const after=await check(); console.log(JSON.stringify({before,after}));
   if(before.some(b=>b.blocks!==24||b.x>=0||!b.ray)||after.some(b=>b.blocks||b.x<.6||b.ray)||
      JSON.stringify(after[0].walls)!==JSON.stringify(after[1].walls))throw Error('breach mismatch');
+  console.log('additional RPGs',await host.evaluate(()=>window.level()));
+  await host.evaluate(()=>window.fell());
+  await guest.waitForFunction(()=>window.__game.structures[0].dead&&window.__game.structures[window.target.id].dead);
+  for(const page of [host,guest])await page.evaluate(()=>window.advance(4));
+  await capture('ruins','whole');
+  if(map==='kiefernbruch')await capture('cleared','forest');
+  const reports=await Promise.all([host,guest].map(page=>page.evaluate(()=>window.inspectDamage())));
+  console.log('DEMOLITION',JSON.stringify(reports));
+  if(reports[0].state!==reports[1].state)throw Error('landscape mismatch');
+  const finalWalls=await host.evaluate(()=>window.__game.destruct.panels.snapshot());
   await guest.evaluate(()=>window.ticket.room.close());
   await guest.reload({waitUntil:'commit',timeout:150000});
   await connect(guest,'guest');
   console.log('connecting');
   await pair();
+  await guest.waitForFunction(()=>window.__game.structures[window.target.id].dead);
+  console.log('LATE',await guest.evaluate(()=>window.inspectDamage()));
   const late=await guest.evaluate(()=>{
     window.__game.destruct.update(1/30);
     return window.walk();
   });
   console.log('WebRTC rejoin',late);
-  if(late.blocks||late.ray||late.x<.6||JSON.stringify(late.walls)!==JSON.stringify(after[0].walls))throw Error('rejoin');
+  if(late.blocks||late.ray||late.x<.6||JSON.stringify(late.walls)!==JSON.stringify(finalWalls))throw Error('rejoin');
   if(g.errors.length)throw Error(g.errors.join());
 } finally { console.log(g.errors); await g.close(); }

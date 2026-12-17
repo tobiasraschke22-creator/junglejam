@@ -50,6 +50,10 @@ export function installDamage(S) {
 
   // ------------------------------------------------------------ public damage API
   S.damage = (collider, amount, point, dir, attacker) => {
+    if (collider?.data?.structure) {
+      const dead=S.landscape.hit(collider,amount,dir);
+      if(!collider.data.cell||dead)return dead;
+    }
     if (collider?.data?.breakable) return S.breakables ? S.breakables.damage(collider, amount, point, dir, attacker) : false;
     const cell = collider?.data?.cell;
     if (!cell || cell.dead || !collider.active) return false;
@@ -62,6 +66,7 @@ export function installDamage(S) {
   S.explode = (position, radius, damage, attacker) => {
     S.exploding++;
     S.explodeCalls++;
+    S.landscape?.blast(position,radius,damage);
     ctx.rb?.explosion(position, radius * 1.2, Math.min(16, 3 + damage * 0.035));
     S.breakables?.explode(position, radius, damage, attacker);
     for (const f of S.flyers.slice()) { const fp = f.pos(); if (Math.hypot(fp.x - position.x, fp.y - position.y, fp.z - position.z) < radius) S.after(0.05 + rnd() * 0.2, () => f.explode(attacker)); }

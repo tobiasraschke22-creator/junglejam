@@ -78,6 +78,10 @@ export async function buildWorld(ctx) {
   const plantFx = createPlantFx(ctx, veg, particles);
   const treeFx = createTreeFx(ctx, veg, null, particles);
   const waterFx = createWaterFx(ctx, uTime);
+  if(ctx.structures){
+    ctx.forestGround=terrain.dataTex;
+    ctx.forestFall=(tree,from)=>treeFx.hit(tree,tree.hp,from);
+  }
   const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
   const veil = createDustVeil(ctx, { color: [150, 128, 100], bright: atmo.bright });   // dust after close blasts (medium / high)

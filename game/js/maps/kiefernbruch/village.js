@@ -6,10 +6,10 @@ import { mulberry32 } from '../../core/noise.js';
 import { batch } from './kit.js';
 
 export function buildExtras(ctx){
- const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(391),keepOut=[];
+ const group=new T.Group(),{put,finish,begin,end,own,attach}=batch(ctx,group),rnd=mulberry32(391),keepOut=[];
  const profiles=[];
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
- const solid=(x,y,z,w,h,d)=>ctx.physics.addBox(x,y,z,w/2,h/2,d/2,0,{static:true,material:'stone'});
+ const solid=(x,y,z,w,h,d)=>own(ctx.physics.addBox(x,y,z,w/2,h/2,d/2,0,{static:true,material:'stone'}));
  const box=(...args)=>put('box',...args);
  const land=ctx.settings.operation>=3?ctx.settings.land:null;
  for(const id of land?.fallen||[]){
@@ -21,6 +21,7 @@ export function buildExtras(ctx){
  }
  function cottage(x,z,id){
   const y=ground(x,z),side=-Math.sign(x),front=x+side*3.51;
+  const building=begin('cottage',x,y,z,1280);
   const wall=[0xca9b78,0xc0ad8e,0x985442,0xddd0ac,0x833f36][id%5],roof=[0xa04d34,0x844636,0x674638][id%3];
   profiles.push({x,y,z,w:7,d:10,h:5.8});keepOut.push({x,z,r:7});
   // Open on both sides. Collision and visible walls share the same dimensions.
@@ -33,7 +34,7 @@ export function buildExtras(ctx){
    for(const a of [-1,1]){
     // Rear infill between the doorpost and the shelf, clear of the counter.
     if(s===-side){
-     (ctx.wallPanels??=[]).push({x:x+s*3.38,y:y-.61,z:z+a*2.39,d:.24,h:3.26,w:2.54});
+     (ctx.wallPanels??=[]).push({building,x:x+s*3.38,y:y-.61,z:z+a*2.39,d:.24,h:3.26,w:2.54});
      part('brick',wall,s*3.38,3.225,a*2.39,.24,1.15,2.54);
      part('brick',wall,s*3.38,1.59,a*4.33,.24,4.4,1.34);
      box(0x443325,x+s*3.39,y+1.32,z+a*1.11,.31,2.7,.12);
@@ -170,6 +171,7 @@ export function buildExtras(ctx){
    const f=rnd()*3.5;
    put('vine',0xccc588,x+side*f,y+6.19-f*.613+j*.002,z+rnd()*9-4.5,1.28,1.5,1,side*1.571,-1.02,0);
   }
+  end(); // the garden fence stands independently
   for(const s of [-1,1]){
    const fx=front+side*2.35;
    if(s===-1){
@@ -198,11 +200,13 @@ export function buildExtras(ctx){
  const x=-17,z=10,y=ground(x,z);
  profiles.push({x,y,z,w:12,d:7,h:8},{x:-10,y,z,w:5,d:5,h:16,tint:'#636251'});
  keepOut.push({x,z,r:10});
+ begin('church',x,y,z,1800);
  put('stone',0xc4b49a,x,y+3,z,12,6.6,7);solid(x,y+3,z,12,6.6,7);
  for(const s of [-1,1]){
   put('tile',0x854633,x,y+7.4,z+1.9*s,13,.28,4.8,0,s*.57);
   for(const a of [-4,-1,2])box(0x283236,x+a,y+3.55,z+s*3.54,1.16,3.4,.15);
  }
+ end();begin('bellTower',-10,y,z,1500);
  put('stone',0xcbbfa6,-10,y+5.6,z,5,11.8,5);solid(-10,y+5.6,z,5,11.8,5);
  for(const s of [-1,1]){
   box(0x25231d,-10+s*2.52,y+9.3,z,.12,2.44,1.36);
@@ -211,6 +215,7 @@ export function buildExtras(ctx){
  box(0x504638,-10,y+11.48,z,5.6,.4,5.6);put('spire',0x364946,-10,y+15.35,z,5.9,7.65,5.9);
  box(0x493e32,-10,y+19.7,z,.14,2,.14);box(0x493e32,-10,y+20,z,.14,.13,1.15);
  box(0x37291e,-7.46,y+1.7,z,.16,3.5,2);
+ end();
  for(let i=0;i<680;i++){
   const a=rnd()*2-1,b=rnd()*68-34;
   if(rnd()<.2)continue;
@@ -228,7 +233,7 @@ export function buildExtras(ctx){
  const signTex=new T.CanvasTexture(canvas);signTex.colorSpace=T.SRGBColorSpace;
  const sign=new T.Mesh(new T.BoxGeometry(2.42,.81,.065),new T.MeshLambertMaterial({map:signTex}));
  sign.position.set(px,gy+2,pz);sign.rotation.set(.03,-.25,-.075);group.add(sign);
- landmarks({ctx,group,ground,solid,box,put,keepOut});
+ landmarks({begin,end,attach,ctx,group,ground,solid,box,put,keepOut});
  finish();ctx.scene.add(group);
  const haze=[];
  if(ctx.quality.key!=='low'){

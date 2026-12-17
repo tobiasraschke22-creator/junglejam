@@ -3,6 +3,7 @@
 // progressively, trees fall, barrels explode.
 //   build(props) | damage(collider, amount, point, dir, attacker) | explode(pos, radius, damage, attacker)
 //   update(dt)   | materialOf(collider)
+import { buildLandscape } from './landscape.js';
 import { buildPanels } from './panels.js';
 import { mulberry32 } from '../core/noise.js';
 import { createMaterials } from './materials.js';
@@ -102,6 +103,7 @@ export function createDestruct(ctx) {
       });
       if (damConfig()) { try { buildDam(S, damConfig(), mulberry32(4711)); } catch (e) { console.error('[destruct] dam failed', e); } }   // Staudamm (levolution/dam/)
       if (MAP_ID === 'berlin') { try { addCityDetail(S, addCityClutter(S)); } catch (e) { console.error('[destruct] city clutter failed', e); } }   // bins, bikes, litter, cables, grass + per-map detail (CITY.detail)
+      if (ctx.structures) this.landscape=S.landscape=buildLandscape(S);
       if (ctx.wallPanels?.length) this.panels = buildPanels(S);
       for (const k in pools) pools[k].finalize(ctx.scene);
       S.breakables.init();
