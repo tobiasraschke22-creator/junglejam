@@ -20,15 +20,24 @@ async function open(label, mode) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(label + ' PAGEERROR ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(label + ' ' + m.text()); });
-  await page.goto(`http://127.0.0.1:${srv.port}/index.html?test=1&autostart=1&m=${mode}&t=1&d=easy&q=low&map=jungle&w=sun&cls=assault`);
+  // This scenario creates its own single opponent after both pages are ready.
+  // Provide a test-only empty roster instead of relying on an invalid select value producing NaN.
+  await page.route(/\/index\.html\?/,async route=>{
+    const response=await route.fetch();
+    const html=await response.text();
+    await route.fulfill({response,body:html.replace('<select id="opt-teamsize">','<select id="opt-teamsize"><option value="0">Empty test roster</option>')});
+  });
+  await page.goto(`http://127.0.0.1:${srv.port}/index.html?test=1&autostart=1&m=${mode}&t=0&d=easy&q=low&map=jungle&w=sun&cls=assault`);
   await page.waitForFunction(() => window.__game && window.__game.match && window.__game.hud && window.__game.player.alive, null, { timeout: 240000 });
+  const initial=await page.evaluate(()=>window.__game.ai.bots.length);
+  if(initial!==0)throw Error(label+' unexpected initial bots: '+initial);
   await page.evaluate(async () => { window.net = await import('/js/net/index.js'); window.sync = await import('/js/net/sync/index.js'); });
   return page;
 }
 
 async function pair(mode) {
   const H = await open('Host-' + mode, mode), G = await open('Gast-' + mode, mode);
-  await G.evaluate(() => window.__game.ai.createBots({ A: 0, B: 0 }, []));
+
   await H.evaluate(() => { window.__game.ai.createBots({ A: 0, B: 1 }, ['Gegner']); });
   const text = await H.evaluate(async () => { const r = window.net.createRoom({ iceServers: [] }); window.room = r; window.inv = await r.invite(); return window.inv.text; });
   const answer = await G.evaluate(async (t) => { const j = await window.net.joinRoom(t, { iceServers: [] }); j.ready.then((r) => { window.room = r; }); return j.answerText; }, text);
@@ -136,7 +145,7 @@ try {
   await G.evaluate(() => window.__game.net.detach());
   await H.evaluate(() => window.__game.net.detach());
 } catch (e) {
-  console.log('FEHLER Testabbruch', e.message); failed++;
+  console.log('FEHLER Testabbruch', e.stack); failed++;
 }
 const real = errors.filter((e) => !/Failed to load resource|favicon/.test(e));
 check('Keine Konsolenfehler', real.length === 0, real.slice(0, 4).join(' | '));

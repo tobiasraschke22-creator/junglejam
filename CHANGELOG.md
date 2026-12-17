@@ -1,6 +1,9 @@
 # Änderungen
 
 ## In Entwicklung · Reforged
+- Preview 38 (926ac78) für Browser, Windows und Android veröffentlicht. Startparameter haben je Feld Vorrang vor gespeicherten Werten. Unvollständige Einstellungen lassen die gültige Auswahl stehen. Windows prüft vor dem Upload eine laufende 5-gegen-5-Runde in Kiefernbruch.
+- Kiefernbruch in Preview 37 und 38 aus zwei Blickwinkeln nach RPG-Beschuss geprüft. Haus und Dach verschwinden, der Durchgang bleibt beim Wiederbeitritt offen.
+- Der Touch-Test lädt das Audiomodul und prüft das Loslassen bei Fokusverlust.
 - Tragende Wände der Wohnblöcke und gerichtete Folgeeinstürze. Dachprüfung aus zwei Blickwinkeln und mit senkrechtem Teststrahl.
 - Stille Mark übernimmt zerstörte Gebäude in spätere Einsätze. Die Funktion zum Wiederherstellen der Mauern setzt auch die Gebäude zurück. Ältere Spielstände beginnen mit intakten Gebäuden.
 - Gesichtsformen, Kleidung, Bewegungsrhythmus, Waffenhaltung, Magazinwechsel und gerichtete Fallbewegung überarbeitet.

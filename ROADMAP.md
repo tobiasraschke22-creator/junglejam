@@ -30,7 +30,7 @@
 - [x] Gast-RPG im Team-Deathmatch auf beiden Karten mit lokalem WebRTC und Wiederbeitritt nach unterbrochener Sitzung getestet.
 - [x] Routenwechsel durch Haus und Halle auf Low und Medium mit Bot-Bewegungsphysik sowie freie Sicht nach dem Durchbruch geprüft.
 - [ ] Über getrennte Internetzugänge unter Paketverlust und nach Abbruch testen. Windows-Wiederbeitritt nach Zeitüberschreitungen erneut prüfen.
-- [ ] Kiefernbruch: Dach in Preview 34 trotz abgeräumter Kollision sichtbar. Dachfelder getrennt, stabile Ausgangsmatrizen und vollständige GPU-Uploads implementiert; lokale Geometrieprüfung bestanden, visueller Browser-Nachweis noch offen.
+- [x] Kiefernbruch, Preview 37 und 38. Nach gezielten RPG-Treffern ist das Dach aus beiden Kamerapositionen verschwunden. Geometrie, senkrechter Prüfstrahl und freier Durchgang nach Wiederbeitritt bestanden.
 - [ ] Browser, Windows und Galaxy Tab S7+ gleichwertig abnehmen, inklusive Touch, Trümmerlast und Bildrate.
 
 ## Grafik und Modellierung · Gesamtziele (geplant 1.9.6–1.9.7)
@@ -47,7 +47,9 @@
 **Reihenfolge:** Reforged abschließen → 1.9.6 Charaktere → 1.9.7 Umgebung → 1.9.8 Multiplayer → 1.9.9 Optimierung → 2.0 Kampagne und Gesamtabnahme. Die Versionsnummern sind Zielmarken. Preview-Builds bleiben von regulären Releases getrennt.
 
 ### Phase 1 · Reforged abschließen
-- [ ] Dachfehler in Kiefernbruch reproduzieren. Instanzmatrizen, Sichtbarkeit, Schatten, Kollisionszustände und späten Beitritt vergleichen; Ursache beheben.
+- [x] Dachfehler aus Preview 34 in Kiefernbruch nachprüfen. Im TDM von Preview 37 bleibt kein Dach stehen. Beide Ansichten und den Teststrahl als Regressionstest beibehalten.
+- [x] [Durchbrüche](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50157208898) in regulären TDM-Runden mit Gast-RPG und WebRTC-Wiederbeitritt auf beiden neuen Karten prüfen.
+- [x] [Gleichzeitige Gebäudeeinstürze](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50155097206) mit 22 Gebäuden in Kiefernbruch und 8 in Eisenwald auf Software-Rendering prüfen. Alle geprüften Kollisionen entfernt. Echte Hardware separat messen.
 - [ ] Gebäudetypen inventarisieren. Wände, tragende Teile, Geschosse, Dächer und Anbauten mit passenden Schadens- und Kollisionsgrenzen versehen. Bei Verlust tragender Teile Folgeeinsturz und begehbare Trümmer sicherstellen.
 - [ ] Einsturzbewegung an Berlin orientieren: fallende und kippende Bauteile, zeitversetzte Kaskaden, begrenzte Trümmermenge; Jungle-Baumfall und Vegetationsschaden erhalten.
 - [ ] Vorher/Nachher für Haus, Halle, mehrgeschossiges Gebäude und Wald festhalten. Kollision, Sichtlinie, Bot-Weg und Darstellung müssen übereinstimmen.
@@ -57,13 +59,16 @@
 
 ### Phase 2 · 1.9.6 Charaktere
 - [ ] Bestehende Figuren, Waffenansatzpunkte, Trefferkörper, Animationslogik und Instancing analysieren; Vergleichsbilder erstellen.
-- [ ] Eigenständige hochwertige Körpermodelle mit plausiblen Proportionen, Kopf, Kleidung, Handschuhen, Ausrüstung und unterscheidbaren Klassen gestalten. Erste Überarbeitung von Torso, Schutzweste und gewichteten Gelenkübergängen an Ellbogen, Knie und Knöchel implementiert. Lokale Rig-/LOD-Tests bestanden. Vollständiges Modell, Bildvergleich und GPU-Abnahme offen.
+- [ ] Eigenständige hochwertige Körpermodelle mit plausiblen Proportionen, Kopf, Kleidung, Handschuhen, Ausrüstung und unterscheidbaren Klassen gestalten. Erste Überarbeitung von Torso, Schutzweste und gewichteten Gelenkübergängen an Ellbogen, Knie und Knöchel implementiert. Rig, Distanzdarstellung und 24 Posen geprüft. Preview 37 enthält überarbeitete Gesichtsformen, Taschen, Rucksack und Bewegungen. Die Figur wirkt im Spielbild noch kantig. Vollständiges Modell, Bildvergleich und GPU-Abnahme offen.
 - [ ] Idle, Gehen, Rennen, seitliches Laufen, Hocken, Zielen, Schießen, Nachladen, Springen, Landen, Trefferreaktionen und Tod mit sinnvollen Übergängen animieren. 24 bestehende Pose-/Waffen-Kombinationen lokal auf endliche Knochenmatrizen geprüft; visuelle Qualität und neue Animationsarbeit offen.
 - [ ] Waffen- und Handpositionen mit verschiedenen Waffengattungen validieren; Spielerperspektive, Bots, Teamfarben, Multiplayer-Gäste und Respawn prüfen.
 - [ ] Gleiche Szenen und Kameraeinstellungen für visuelle Vergleiche nutzen; Charakteranzahl, Animationen und Bildrate pro Grafikstufe messen.
 - [ ] Abnahme: glaubwürdige Bewegung, Klassen lesbar, keine auffälligen Gelenkfehler, korrekte Treffer und Waffenhaltung; keine Regression bei Zerstörung oder Bot-KI.
 
 ### Phase 3 · 1.9.7 Umgebung
+
+Preview 37 ergänzt Kronenvarianten, Unterholzgruppen, Kontaktfarben, Wasserbewegung und Einrichtung. Offene Punkte erst nach visueller Prüfung aller Varianten abhaken.
+
 - [ ] Neue Baumarten, Pflanzenmodelle, natürliche Verteilung, LODs, Wind und zerstörbare Varianten.
 - [ ] Bodenmaterialien, Übergänge, Schotter, Gras, Feuchtigkeit und Spuren überarbeiten; Texturwiederholungen reduzieren.
 - [ ] Kontaktschatten, indirekte Beleuchtung, Tageszeiten und Wetter verbessern; Low-Profil mit geringen Lichtkosten erhalten.
@@ -79,6 +84,11 @@
 - [ ] Abnahme: kein dauerhafter Unterschied in relevanten Welt- und Rundenzuständen; dokumentierte Verbindungsgrenzen und nachvollziehbare Wiederherstellung.
 
 ### Phase 5 · 1.9.9 Optimierung
+
+- [x] [Preview 38](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50157208878) mit Browser-, Windows- und Android-Builds veröffentlicht. Die verpackte Windows-EXE startet Kiefernbruch im Team-Deathmatch mit neun Bots auf dem Windows-Runner. Installer, portable Hülle und physische Geräte gesondert prüfen.
+
+Browser-Szenarien und Touch in [Preview 38](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50157209127) bestanden. Der zusätzliche Gefangennahmetest brach zweimal ab. Die Testseite erhält für diesen Test eine explizit leere Bot-Aufstellung vor dem Einrichten der Teilnehmer. 63 Bots über 60 simulierte Minuten nur für die Animation geprüft. Keine Aussage über GPU-Speicher oder Langzeitstabilität einer vollständigen Runde.
+
 - [ ] Reproduzierbare Benchmarks für normale Runde, dichter Wald, viele Bots, große Explosionen und wiederholte Einstürze erstellen.
 - [ ] Draw Calls, Dreiecke, Animationskosten, GPU-/CPU-Framezeiten, Speicher und Ladezeiten erfassen; LODs, Instancing und Qualitätseinstellungen optimieren.
 - [ ] Browser, native Windows-Anwendung auf MX150 und Android auf Galaxy Tab S7+ mit gleichwertigen Funktionsprüfungen testen; Touch, Audio und Bedienbarkeit berücksichtigen.
@@ -86,6 +96,7 @@
 - [ ] Abnahme: stabile spielbare Profile ohne Verlust von Gameplay-Funktionen; Geräteprüfungen separat von Simulation und CI belegen.
 
 ### Phase 6 · 2.0
+- [x] Gebäudeschäden in Stille Mark kapitelübergreifend speichern. Alte Spielstände ohne Gebäudedaten laden und das Zurücksetzen ermöglichen.
 - [ ] Kampagnenfolgen, Kapitelübergänge, Freischaltungen, persistente Landschaftsschäden, Spielstandexport und Migration vervollständigen.
 - [ ] Bedienung, Menüs, Steuerungsoptionen, Touch, Zugänglichkeit und Verständlichkeit der Spielziele abschließend prüfen.
 - [ ] Gesamttest für Karten, Spielmodi, Klassen, Waffen, Bots, Zerstörung und Multiplayer auf allen drei Plattformen.
