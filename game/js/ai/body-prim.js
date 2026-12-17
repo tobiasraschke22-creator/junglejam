@@ -58,6 +58,9 @@ export const merge = (list) => {
 // height, horizontal radius, depth radius, centre along Z, optional lateral offset.
 // Duplicate the UV seam and weld its normals so the fabric remains continuous.
 export function loft(rows, sides=12){
+  const first=rows[0],last=rows[rows.length-1];
+  // Close the cuffs. A separate seam at each end avoids exposing a hollow tube.
+  rows=[[first[0]-.001,0,0,first[3],first[4]],...rows,[last[0]+.001,0,0,last[3],last[4]]];
   const pos=[],uv=[],indices=[];
   const stride=sides+1;
   for(let i=0;i<rows.length;i++){

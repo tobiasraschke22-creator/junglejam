@@ -21,20 +21,33 @@ export function paint(style){
   }
  }else if(style==='pine'||style==='fir'){
   const pine=style==='pine';
-  for(let i=0;i<96;i++){
-   const k=i/96,dir=i%2?1:-1,y=469-k*391;
-   const width=(pine ? .14+.86*Math.sin(k*3.1)**.65:1-.97*k)*209*(.46+rand()*.65);
-   const rise=pine?-60+rand()*55:10+rand()*34;
-   const n=Math.ceil(width/3);
-   g.strokeStyle='#594e42';g.lineWidth=4;
-   g.beginPath();g.moveTo(256,y);g.lineTo(256+dir*width,y+rise);g.stroke();
-   for(let j=0;j<n;j++){
-    const u=j/n,x=256+dir*u*width,v=y+rise*u-9*Math.sin(u*3.14);
-    const length=8+rand()*32;
-    g.strokeStyle=['#849251','#3a5738','#59743d','#345437','#6f833e'][Math.floor(rand()*5)];
-    for(let b=0;b<6;b++){
-     g.lineWidth=1.2+rand()*3;g.beginPath();g.moveTo(x,v);
-     g.lineTo(x+dir*rand()*24,v+length*(rand()-(pine ? .72:.38)));g.stroke();
+  // Sparse whorls leave sky between the crowns. Each twig forks and
+  // carries small, differently lit sprays instead of a solid flat fan.
+  g.lineCap='round';
+  function stroke(x,y,u,v,c,r){
+   g.strokeStyle=c;g.lineWidth=r;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+  }
+  stroke(256,482,253,38,'#705437',6);
+  const count=pine?14:22;
+  for(let i=0;i<count;i++){
+   const k=i/(count-1),y=462-418*k;
+   const radius=pine?Math.pow(.08+.92*Math.sin(.28+k*2.83),.54):1.02-.98*k;
+   for(const dir of [-1,1]){
+    const len=(162+rand()*74)*radius,start=y+rand()*21-10;
+    const rise=(pine?-48-rand()*54:18+rand()*34)*radius;
+    const ox=256+dir*len;
+    stroke(256,start,ox,start+rise,'#594e3a',3.3);
+    for(let n=0;n<26;n++){
+     const t=.09+.91*n/26,x=256+dir*len*t,v=start+t*rise;
+     const span=(.4+.6*radius)*(1-.55*t)*(38+rand()*44);
+     const xx=x+dir*span*(.42+rand()*.45),yy=v+span*(pine?-.65+rand():.11+rand()*.72);
+     stroke(x,v,xx,yy,'#485a34',3.8);
+     for(let q=0;q<12;q++){
+      const m=q/12,cx=x+(xx-x)*m,cy=v+(yy-v)*m;
+      const c=['#85945a','#41623c','#67834b','#395c3c','#94a058'][Math.floor(rand()*5)];
+      const size=(5+rand()*18)*(.6+radius*.4);
+      stroke(cx,cy,cx+dir*size,cy+size*((q%2?1:-1)*.84+(pine?-.31:.25)),c,2+rand()*3);
+     }
     }
    }
   }
@@ -75,11 +88,15 @@ export function batch(ctx,group){
    const foliage=['fir','pine','vine','rush'].includes(kind);
    const geo=kind==='wheel'?new T.CylinderGeometry(.5,.5,1,12):foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
    const map=['vine','rush','pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
-   const mat=new T.MeshLambertMaterial({map,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .32:0});
+   const mat=new T.MeshLambertMaterial({map,emissive:kind==='fir'||kind==='pine'?0x192413:0x000000,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .36:0});
    if(foliage&&kind!=='vine'&&ctx.quality.key!=='low'){
     const clock=ctx.canopyClock;
     const gust={get value(){return .8+.65*(ctx.operation?.rainTarget??ctx.weather?.intensity??0)}};
     mat.onBeforeCompile=shader=>{
+     // Translucent needles catch some skylight even on the back of a card.
+     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+       normal=normalize(normal+mat3(viewMatrix)*vec3(0.,.66,0.));
+     `);
      shader.uniforms.uForestTime=clock;
      shader.uniforms.uGust=gust;
      shader.vertexShader='uniform float uGust; uniform float uForestTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>

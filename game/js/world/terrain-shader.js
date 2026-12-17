@@ -7,6 +7,7 @@ import { isHigh } from './qtier.js';
 export function patchMaterial(mat, T, quality, uniforms) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
+    const field=!!uniforms.uForestBase;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aSplat; attribute float aDirt; attribute float aScorch;${quality.key !== 'low' ? ' attribute float aAO; varying float vAO;' : ''}
@@ -17,6 +18,7 @@ vSplat = aSplat; vDirt = aDirt; vScorch = aScorch; vWPos = position; vWN = norma
     const hi = quality.key !== 'low';
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
+${field?'uniform sampler2D uForestBase; uniform float uFieldSize;':''}
 uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
 uniform float uSurfaceClock,uRainRate; uniform vec3 uSkySheen; uniform float uWet, uWaterY; uniform vec3 uGrassTint, uRockTint;${hi ? ' varying float vAO;' : ''}
 varying float vScorch;
@@ -88,6 +90,29 @@ ${MAP_VARIANT.startsWith('kiefernbruch') ? `
  albedo=mix(albedo,stone,road*(.86-moss));
 }
 ` : ''}
+${field?`
+{
+ vec3 fieldData=texture2D(uForestBase,vWPos.xz/uFieldSize+.5).rgb;
+ float litter=smoothstep(.04,.66,fieldData.g+.23*(cs.a-.5));
+ albedo=mix(albedo,vec3(.29,.159,.069)*(.35+cs.rgb)*(.69+cg.a*.51),litter*.78);
+ albedo*=.49+.51*fieldData.r;
+ albedo+=vec3(.007,.012,.005)*fieldData.b;
+}
+`:''}
+${MAP_VARIANT==='eisenwald'?`
+{
+ vec2 yard=vWPos.xz;
+ float slab=(1.-smoothstep(27.,35.,abs(yard.x)))*(1.-smoothstep(31.,39.,abs(yard.y)));
+ vec2 tileCoord=yard/3.6;
+ vec2 gap=abs(fract(tileCoord)-.5);
+ float seam=1.-smoothstep(.006,.031+min(.08,fwidth(tileCoord.x)),.5-max(gap.x,gap.y));
+ float mottled=fract(dot(floor(tileCoord),vec2(.371,.671)));
+ vec3 cement=vec3(.23,.214,.193)*(.57+.36*macro+.39*cs.a+.16*mottled);
+ float weeds=smoothstep(.36,.79,macro+.16*seam+.2*(cg.a-.5));
+ albedo=mix(albedo,cement*(1.-.53*seam),slab*(1.-weeds*.85)*.83);
+ gH-=slab*seam*.08;
+}
+`:''}
 albedo *= 1.0 - 0.32 * uWet; // rain-wet ground is darker
 float pud = smoothstep(0.5, 0.62, macro + 0.12 * (cs.a - 0.5)) * smoothstep(0.9, 0.97, wn.y) * uWet;
 albedo *= 1.0 - 0.4 * pud;

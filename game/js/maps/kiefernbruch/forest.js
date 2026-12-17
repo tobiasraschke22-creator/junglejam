@@ -7,6 +7,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
  const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
  const fall=ctx.settings.map==='eisenwald'||ctx.settings.map.endsWith('-herbst');
  const details=mulberry32(1177);
+ const stands=[];
  const stats={trees:0,palms:0,banana:0,fern:0,bush:0,tuft:0,rock:0,log:0};
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
  const clear=(x,z)=>trail(x,z)>3.7&&pond(x,z)>1.43&&!(Math.abs(x)<8&&Math.abs(z)<35)&&Math.hypot(x,Math.abs(z)-94)>14&&!keep.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+1);
@@ -14,7 +15,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   const x=i+rnd()*3.9,z=j+rnd()*3.9;
   if(!clear(x,z)||rnd()<(Math.abs(x)<26&&Math.abs(z)<40 ? .83:.19))continue;
   const y=ground(x,z),pine=rnd()<.64,h=pine?13+rnd()*10:6+rnd()*11;
-  const w=(pine?6:4.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .40:.85),yaw=rnd()*3.14;
+  const w=(pine?6:4.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .49:.86),yaw=rnd()*3.14;
   put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
   ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'});
   const color=rnd()<.45?(pine?0xc2ce9f:0x9db99b):(pine?0xffefbf:0xc2d7b6);
@@ -22,8 +23,8 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   // Three radial boughs give the upper canopy depth when viewed from above.
   if(!low)for(let k=0;k<3;k++){
    const a=yaw+k*2.094,offset=w*(pine ? .19:.14)*(1+.29*Math.sin(x+k*z));
-   put('pine',color,x+Math.sin(a)*offset,y+h-l*(.26+k*.19),z+Math.cos(a)*offset,
-       w*(pine ? .72:.56),w*.56,1,a,.93+k*.15);
+   put(pine?'pine':'fir',color,x+Math.sin(a)*offset,y+h-l*(.26+k*.19),z+Math.cos(a)*offset,
+       w*(pine ? .69:.53),w*.5,1,a,.52+k*.11);
   }
   if(!low){
    // Whorls, asymmetric side branches and a darkened root flare.
@@ -46,7 +47,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
     put(pine?'pine':'fir',color,x+Math.sin(a)*rr,y+h-l*(.37+k*.32),z+Math.cos(a)*rr,w*.57,l*.55,1,a+.9,.28,tilt);
    }
   }
-  stats.trees++;
+  stands.push({x,y,z,h,w,pine,tree:true});stats.trees++;
  }
  for(let i=0;i<(low?1000:2400);i++){
   const x=rnd()*190-95,z=rnd()*190-95;
@@ -90,5 +91,5 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   }
  }
  group.name='vegetation';ctx.scene.add(group);
- return {group,stats,tris:finish(),trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};
+ return {group,stands,stats,tris:finish(),trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};
 }

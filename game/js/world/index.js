@@ -60,6 +60,10 @@ export async function buildWorld(ctx) {
   const detailFn = FEATURES.detail && !/[?&]detail=0\b/.test(location.search) ? (await FEATURES.detail()).default : null;   // map hook: extra decoration (maps/<id>/detail.js), ?detail=0 switches it off (A/B test)
   const veg = FEATURES.vegetation ? (await FEATURES.vegetation()).buildVegetation(ctx, terrain, vegMat, barkMat, keep) : buildVegetation(ctx, terrain, vegMat, barkMat, keep, detailFn);   // map hook: own vegetation (Gebirge)
 
+  if(extras?.landmarks&&veg.stands){
+    const {bakeLandscape}=await import('../maps/kiefernbruch/imprint.js');
+    bakeLandscape(ctx,terrain,water,extras,veg);
+  }
   let grass = null;
   if (q.grassBlades > 0) {
     grass = makeGrass(q.grassBlades, q, terrain, uTime);

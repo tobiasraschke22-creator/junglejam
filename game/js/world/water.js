@@ -28,6 +28,10 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform sampler2D tN;
+#ifdef SHORE_PROFILE
+uniform sampler2D uShoreProfile;
+uniform vec2 uPondCentre;
+#endif
 uniform float uTime;
 uniform vec3 uSun, uSunCol, uDeep, uShallow, uHorizon, uZenith;
 varying vec3 vWorld; varying float vDepth; varying vec2 vSlope;
@@ -90,6 +94,14 @@ void main() {
 #endif
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 refl = skyCol(R);
+#ifdef SHORE_PROFILE
+  vec2 heading=R.xz+(vWorld.xz-uPondCentre)*.018;
+  float bearing=.5+atan(heading.y,heading.x+.00001)*.15915494;
+  float elevation=atan(R.y,max(.001,length(heading)))*.63661977;
+  vec4 bank=texture2D(uShoreProfile,vec2(bearing,elevation));
+  refl=mix(refl,bank.rgb*(.18+uHorizon)*.84,bank.a*.93);
+  fres=mix(fres,max(.38,fres),bank.a*.8);
+#endif
 #ifdef RICH
   // Broken horizon and grazing highlights from the existing wave normals.
   float streak = smoothstep(0.13,0.44,n1.y - n2.x*0.38);

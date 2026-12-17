@@ -6,6 +6,7 @@ import { batch } from './kit.js';
 
 export function buildExtras(ctx){
  const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(391),keepOut=[];
+ const profiles=[];
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
  const solid=(x,y,z,w,h,d)=>ctx.physics.addBox(x,y,z,w/2,h/2,d/2,0,{static:true,material:'stone'});
  const box=(...args)=>put('box',...args);
@@ -20,7 +21,7 @@ export function buildExtras(ctx){
  function cottage(x,z,id){
   const y=ground(x,z),side=-Math.sign(x),front=x+side*3.51;
   const wall=[0xca9b78,0xc0ad8e,0x985442,0xddd0ac,0x833f36][id%5],roof=[0xa04d34,0x844636,0x674638][id%3];
-  keepOut.push({x,z,r:7});
+  profiles.push({x,y,z,w:7,d:10,h:5.8});keepOut.push({x,z,r:7});
   // Open on both sides. Collision and visible walls share the same dimensions.
   const part=(kind,c,dx,dy,dz,w,h,d)=>{
    put(kind,c,x+dx,y+dy,z+dz,w,h,d);
@@ -180,6 +181,7 @@ export function buildExtras(ctx){
  [[-12,-26],[13,-24],[-14,-11],[13,-9],[-62,10],[13,11],[-12,25],[14,26],[28,-20],[-30,23]].forEach(([x,z],i)=>cottage(x,z,i));
  // Square stone bell tower above the west green.
  const x=-17,z=10,y=ground(x,z);
+ profiles.push({x,y,z,w:12,d:7,h:8},{x:-10,y,z,w:5,d:5,h:16,tint:'#636251'});
  keepOut.push({x,z,r:10});
  put('stone',0xc4b49a,x,y+3,z,12,6.6,7);solid(x,y+3,z,12,6.6,7);
  for(const s of [-1,1]){
@@ -267,5 +269,5 @@ export function buildExtras(ctx){
   flock.instanceMatrix.needsUpdate=true;
  }
  let time=0;
- return {keepOut,update(dt){time+=dt;fly(time);drift(time);haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
+ return {keepOut,landmarks:profiles,update(dt){time+=dt;fly(time);drift(time);haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
 }

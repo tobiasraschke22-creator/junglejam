@@ -3,6 +3,7 @@ import {batch} from '../kiefernbruch/kit.js';
 export function buildExtras(ctx){
  const group=new T.Group(),{put,finish}=batch(ctx,group),keepOut=[];
  group.name='Eisenwald';
+ const landmarks=[];
  const low=ctx.quality.key==='low';
  const steel=0x494c49,rust=0x94472a,glass=0x36454a;
  const box=(c,x,y,z,w,h,d,roll=0)=>put('box',c,x,2+y,z,w,h,d,0,0,roll);
@@ -46,6 +47,7 @@ export function buildExtras(ctx){
  }
  // Open workshops with missing roof bays and clerestory panes.
  function hall(x,z,ruin){
+  landmarks.push({x,y:2,z,w:15,d:20,h:7});
   for(const s of [-1,1]){
    for(const k of [-1,1]){
     block('brick',0xb36249,x+s*4.8,3,z+k*10,5.6,6,.45);
@@ -86,6 +88,7 @@ export function buildExtras(ctx){
  hall(-16,-16,false);hall(11,17,true);
  // Abandoned service vans. Solid chassis, faded glazing and inset wheels.
  for(const [x,z,c] of [[-11,-32,0x7d967d],[17,33,0xa07a46]]){
+  landmarks.push({x,y:2,z,w:2,d:4.5,h:2.4});
   block('box',c,x,.88,z,2.07,1.12,4.45);
   box(c,x,1.78,z+.47,1.99,1.12,3.37);
   box(0xc3bb93,x,2.38,z+.46,2.07,.15,3.48);
@@ -136,6 +139,7 @@ export function buildExtras(ctx){
  }
  // Cooling tower with a narrowing waist and open rim.
  const tower=new T.Mesh(new T.LatheGeometry([[8,0],[6,7],[4.3,17],[4.6,22],[5,24],[4.6,24],[4.2,22]].map(v=>new T.Vector2(...v)),24),new T.MeshLambertMaterial({color:0x988c75,side:T.DoubleSide}));
+ landmarks.push({x:-32,z:23,h:24,y:2,w:14,d:14,tint:'#817764'});
  tower.position.set(-32,2,23);group.add(tower);ctx.physics.addCylinder(-32,23,2,26,7.7,{static:true,material:'stone'});
  for(const x of [-36,-29,12]){
   const z=x>0?-32:-28;
@@ -146,9 +150,10 @@ export function buildExtras(ctx){
  }
  for(let i=0;i<2;i++){
   const x=-25-i*4;
+  landmarks.push({x,y:2,z:-18,w:2.8,d:2.8,h:26});
   put('bark',rust,x,15,-18,3.1,26,3.1);
   ctx.physics.addCylinder(x,-18,2,28,1.51,{static:true,material:'stone'});
   for(let j=0;j<3;j++)put('wheel',0xe8dbc4,x,22+j*2,-18,2.27-j*.11,.93,2.27);
  }
- finish();ctx.scene.add(group);return {keepOut,update(){}};
+ finish();ctx.scene.add(group);return {keepOut,landmarks,update(){}};
 }

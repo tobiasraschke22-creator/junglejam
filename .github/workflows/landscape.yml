@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day face','jungle day lauf','kiefernbruch day trupp']
+        scene: ['kiefernbruch day wald','kiefernbruch day see','eisenwald day gleis','kiefernbruch day trupp','jungle day face']
         version: [before, after]
     steps:
       - uses: actions/checkout@v4
