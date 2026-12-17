@@ -108,7 +108,14 @@ export function createRigid(ctx, pools) {
     /** A destroyed part continues as a rigid body in its own instance slot. */
     launch(part, vel, ang, o = {}) {
       if (part.idx < 0) return null;
-      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life, chunk: part.obj?.type !== 'masonry' });
+      // Infill disintegrates into the small fragments spawned by destroyPart.
+      // Never retain full-size blocks as cover or leave queued rows in a breach.
+      if (part.obj?.type === 'masonry') {
+        pools[part.poolName].release(part.idx);
+        part.idx = -1;
+        return null;
+      }
+      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life, chunk: true });
       part.idx = -1;
       return r;
     },

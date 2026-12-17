@@ -9,7 +9,7 @@ export function buildPanels(S) {
       const h = p.h / rows, w = p.w / cols;
       parts.push(S.part(obj, {
         pool:'stone', mat:'stone', at:[0,(i+.5)*h,(j-(cols-1)/2)*w],
-        size:[p.d,h,w], hp:210, frag:i===2 ? 1 : 0,
+        size:[p.d,h,w], hp:210, frag:(i+j)%2, fragSize:[.14,.18,.26],
         tint:{r:1.13,g:.77+.035*((i+j)%3),b:.6}
       }));
     }

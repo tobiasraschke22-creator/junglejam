@@ -26,10 +26,17 @@ async function connect(page, role) {
     const p=c.wallPanels.find(p=>map==='eisenwald'?p.x < -20 && p.z > -16:p.x < -15 && p.z < -27);
     const V=c.player.position.constructor, ph=c.physics;
     const origin=new V(p.x-1.6,3.35,p.z), dir=new V(1,0,0);
+    const wall=c.destruct._core.objs.find(o=>o.p===p);
+    const slots=wall.parts.map(part=>[c.destruct.pools[part.poolName],part.idx]);
     window.walk=()=>{
+      // A freed slot may be reused by a small fragment, never a full stone.
+      const blocks=slots.filter(([pool,index])=>{
+        const m=pool.mesh.instanceMatrix.array, k=index*16;
+        return Math.hypot(m[k+8],m[k+9],m[k+10])>.5;
+      }).length;
       const b={position:new V(origin.x,ph.heightAt(origin.x,p.z)+.05,p.z),velocity:new V(),radius:.4,height:1.8,onGround:false};
       for(let i=0;i<24;i++){ b.velocity.x=4; b.velocity.y-=.6; ph.moveBody(b,1/30); }
-      return {x:b.position.x-p.x,ray:!!ph.raycast(origin,dir,3,{actors:false}),walls:c.destruct.panels.snapshot()};
+      return {blocks,x:b.position.x-p.x,ray:!!ph.raycast(origin,dir,3,{actors:false}),walls:c.destruct.panels.snapshot()};
     };
     window.fire=()=>{
       c.weapons.fireRocket(c.player,origin,dir,'rpg');
@@ -85,15 +92,18 @@ try {
   });
   await capture('after');
   const after=await check(); console.log(JSON.stringify({before,after}));
-  if(before.some(b=>b.x>=0||!b.ray)||after.some(b=>b.x<.6||b.ray)||
+  if(before.some(b=>b.blocks!==24||b.x>=0||!b.ray)||after.some(b=>b.blocks||b.x<.6||b.ray)||
      JSON.stringify(after[0].walls)!==JSON.stringify(after[1].walls))throw Error('breach mismatch');
   await guest.evaluate(()=>window.ticket.room.close());
   await guest.reload({waitUntil:'commit',timeout:150000});
   await connect(guest,'guest');
   console.log('connecting');
   await pair();
-  const late=await guest.evaluate(()=>window.walk());
+  const late=await guest.evaluate(()=>{
+    window.__game.destruct.update(1/30);
+    return window.walk();
+  });
   console.log('WebRTC rejoin',late);
-  if(late.ray||late.x<.6||JSON.stringify(late.walls)!==JSON.stringify(after[0].walls))throw Error('rejoin');
+  if(late.blocks||late.ray||late.x<.6||JSON.stringify(late.walls)!==JSON.stringify(after[0].walls))throw Error('rejoin');
   if(g.errors.length)throw Error(g.errors.join());
 } finally { console.log(g.errors); await g.close(); }
