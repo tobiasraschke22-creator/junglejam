@@ -1,0 +1,25 @@
+name: Windows packaged match
+on:
+  push:
+    branches: [codex/junglejam-stability]
+    paths: ['desktop/tools/match.cjs','.github/workflows/windows-match.yml']
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run dist:dir
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node tools/match.cjs
