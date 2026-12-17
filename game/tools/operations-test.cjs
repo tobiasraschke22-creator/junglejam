@@ -17,6 +17,9 @@ const {pathToFileURL}=require('node:url');
         const state=()=>JSON.parse(localStorage.getItem('js-brotherhood-v1'));
         const buttons=document.querySelectorAll('#op-control button');
         check(new Set(c.ai.bots.filter(b=>b.team===team).map(b=>b.personality)).size===4,'roles');
+        const allies=c.ai.bots.filter(b=>b.team===team);
+        check(new Set(allies.map(b=>b.profile.style)).size===4,'styles');
+        check(new Set([c.player,...allies].map(b=>b.classId)).size===4,'classes');
         buttons[0].click();check(o.mode===1,'command');
         if(!index){
           buttons[1].click();
@@ -38,6 +41,8 @@ const {pathToFileURL}=require('node:url');
           check(m.score[team]===stage+1,'stage '+stage);
         }
         check(m.over&&m.winner===team&&state().done===index+1,'completion');
+        check(document.querySelectorAll('#team-review p').length===4,'review');
+        check(JSON.parse(localStorage.getItem('js-squad-v1')).A0.rounds>=index+1,'squad save');
         check(state().xp[c.player.classId]>=3,'mastery');
       },{index,timeout});
       if(index<2)await p.click('#btn-again',{timeout:90000});

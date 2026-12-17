@@ -6,6 +6,7 @@ import { trail,pond } from './index.js';
 export function buildVegetation(ctx,terrain,mat,bark,keep){
  const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
  const fall=ctx.settings.map.endsWith('-herbst');
+ const details=mulberry32(1177);
  const stats={trees:0,palms:0,banana:0,fern:0,bush:0,tuft:0,rock:0,log:0};
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
  const clear=(x,z)=>trail(x,z)>3.7&&pond(x,z)>1.43&&!(Math.abs(x)<8&&Math.abs(z)<35)&&Math.hypot(x,Math.abs(z)-94)>14&&!keep.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+1);
@@ -23,6 +24,20 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
    const a=yaw+k*2.094,offset=w*(pine ? .19:.14);
    put('pine',color,x+Math.sin(a)*offset,y+h-l*(.26+k*.19),z+Math.cos(a)*offset,
        w*(pine ? .72:.56),w*.56,1,a,.93+k*.15);
+  }
+  if(!low){
+   // Whorls, asymmetric side branches and a darkened root flare.
+   put('bark',0x674832,x,y+.52,z,r*2.85,1.38,r*2.85,yaw);
+   const branches=2+Math.floor(details()*3);
+   for(let k=0;k<branches;k++){
+    const a=yaw+k*2.4,reach=.45+details()*.92,base=y+h-l*(.66+details()*.38);
+    put('bark',0x725440,x+Math.sin(a)*reach*.5,base,z+Math.cos(a)*reach*.5,.109,reach*1.18,.109,a,1.11);
+    if(k%2===0)put('fir',color,x+Math.sin(a)*reach,base+.43,z+Math.cos(a)*reach,1.8+details(),1.7,1,a,.65);
+   }
+   if(details()<.26)for(let k=0;k<4;k++){
+    const a=yaw+k*1.57,xx=x+Math.sin(a)*.74,zz=z+Math.cos(a)*.74;
+    put('vine',fall?0xe5a344:0x9eae61,xx,ground(xx,zz)+.22,zz,.92,.79,1,a,-.74);
+   }
   }
   stats.trees++;
  }

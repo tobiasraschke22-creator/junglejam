@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.7.0 · Brotherhood II
+- Fensterläden, Dachdetails, Möbel, Wurzelansätze und neue Figurendetails.
+- Vier Verhaltensprofile, ergänzende Klassenwahl, frühere Wegsuche und Rückmeldungen in den Kampagnen.
+- Lokaler Truppbericht mit Runden, Siegen und Stationsbeiträgen pro Teamplatz.
+
 ## 1.6.0 · Grafik
 - Unter Tageszeit führt Wechsel in zehn Minuten von Tag über Dämmerung und Nacht zurück zum Tag. Fest vorgegebene Kapitel behalten ihre Lichtstimmung.
 - Dielen, Stoffstruktur, Gesichtskonturen, Gang, Sprünge, Schatten und Lichtpartikel verfeinert.

@@ -65,9 +65,18 @@ export function buildTorso(p) {
   L.push(part(ell(0.18, 0.23, 0.21, 16, 12), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
   L.push(part(ell(0.031, 0.052, 0.043, 8, 5), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
   for (const sx of [-1, 1]) L.push(part(ell(0.03, 0.065, 0.045, 5, 3), SKIN, { pos: [sx * 0.093, 0.615, 0.0], head: true, kind: K.SKIN }));   // ears
-  L.push(part(ell(0.2, 0.05, 0.07, 8, 3), SCOPE, { pos: [0, 0.625, -0.087], head: true, kind: K.GLASSES }));         // glasses / goggles
+  L.push(part(ell(0.2, 0.05, 0.07, 12, 5), SCOPE, { pos: [0, 0.625, -0.087], head: true, kind: K.GLASSES }));         // glasses / goggles
   L.push(part(ell(0.2, 0.115, 0.215, 10, 4), WRAP, { pos: [0, 0.549, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face
-  const hel = new THREE.SphereGeometry(0.128, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  // Ear cups and pads follow the existing head joint and helmet mask.
+  for(const side of [-1,1]){
+    L.push(part(ell(.048,.092,.077,8,6),0x212726,{pos:[side*.104,.618,.002],head:true,kind:K.HELMET}));
+    L.push(part(ell(.033,.073,.06,8,5),p.helmet,{pos:[side*.123,.618,.002],head:true,kind:K.HELMET}));
+    L.push(part(box(.018,.087,.025),0x313431,{pos:[side*.119,.659,.005],head:true,kind:K.HELMET}));
+    L.push(part(ell(.052,.026,.031,7,4),SKIN,{pos:[side*.039,.606,-.088],head:true,kind:K.SKIN}));
+    L.push(part(box(.044,.014,.021),0x827159,{pos:[side*.088,.428,.278],kind:K.PACK}));
+    L.push(part(box(.046,.026,.019),0x3e3731,{pos:[side*.088,.402,.277],kind:K.PACK}));
+  }
+  const hel = new THREE.SphereGeometry(0.128, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.56);
   // Keep the rear shell low while lifting the visor above the brow.
   const verts = hel.getAttribute('position');
   for(let i=0;i<verts.count;i++){
@@ -109,6 +118,8 @@ export function buildLeg(p) {
     part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket
   ]);
   const shin = merge([
+    part(ell(.134,.147,.079,8,5),0x41473e,{pos:[0,-.045,-.061],kind:K.CLOTH}),
+    part(cyl(.073,.021,10),WRAP,{pos:[0,-.094,0],kind:K.CLOTH}),
     part(box(0.128,0.036,0.26),0x191c1d,{pos:[0,-0.389,-0.051]}),
     part(cyl(0.077,0.028,8),WRAP,{pos:[0,-0.224,0],kind:K.CLOTH}),
     part(cap(0.07, 0.26, 2, 10), p.pants, { pos: [0, -0.2, 0], camo: true, kind: K.CLOTH }),

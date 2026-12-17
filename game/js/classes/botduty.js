@@ -15,9 +15,10 @@ export function createBotDuty(K) {
     const count = {};
     for (const id of CLASS_ORDER) count[id] = mates.filter((a) => a.classId === id).length;
     const cap = { medic: Math.max(1, Math.round(n * 0.4)), engineer: Math.max(1, Math.round(n * 0.3)), recon: Math.max(1, Math.round(n * 0.25)), assault: 99 };
+    if(n>=4)for(const id of ['medic','engineer','assault','recon'])if(count[id]===0)return id;
     let total = 0;
     const w = CLASS_ORDER.map((id) => {
-      let x = CLASSES[id].botWeight;
+      let x = CLASSES[id].botWeight*(bot.profile?.favourite===id?1.7:1);
       if (count[id] >= cap[id]) x *= 0.08;
       if (id === 'medic' && count.medic === 0 && n >= 3) x *= 3;       // a team wants one medic
       total += x;

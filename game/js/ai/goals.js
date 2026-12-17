@@ -123,6 +123,7 @@ export function patrol(bot, dt, S) {
     bot.holdT = atPost ? 10 + Math.random() * 14 : nest ? 18 + Math.random() * 22 : bot.goalMode === 'objective' ? (bot.objRole === 'defend' ? 3 + Math.random() * 5 : 1 + Math.random() * 2.5) : (1.5 + Math.random() * 6) * (1.2 - D.accuracy * 0.5);
     bot.holdYaw = (bot.goalMode === 'recall' || bot.goalMode === 'hotspot' || atPost) && bot.goalYaw !== undefined ? bot.goalYaw : SPAWN_YAW[bot.team] + (Math.random() - 0.5) * 1.0;   // recall: keep looking where the sound / enemy was
     bot.holdCrouch = nest || (!atPost && Math.random() < 0.15 + D.accuracy * 0.35);
+    if(bot.profile&&!atPost&&!nest&&bot.goalMode!=='objective')bot.holdT*=bot.profile.patience;
     if (bot.goalMode === 'flank') { bot.flanker = false; bot.holdT = 0.5; }
     if (S.orders) S.orders.onArrive(bot);
   }

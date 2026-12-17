@@ -135,7 +135,9 @@ function createRoute(ctx,i,data,complete){
   reset();
  };
  const command=button('',()=>{
-  mode=(mode+1)%3;ai.S.orders.cancel(team);coordinate();reset();label();tell(modes[mode]);
+  mode=(mode+1)%3;ai.S.orders.cancel(team);coordinate();reset();label();
+  const voice=friends.find(b=>b.alive&&b.profile);
+  tell(voice?voice.name+' · '+(mode===1?'Bin bei dir.':mode===2?'Auf dem Weg zum Ziel.':voice.profile.answer):modes[mode]);
  });
  const swap=button('',()=>{
   if(i!==0||stage>0)return;
@@ -173,17 +175,22 @@ function createRoute(ctx,i,data,complete){
    if(mode===0){
     if(j===0&&progress>.65&&nodes[stage+1]&&nearby>=2)key='Vorerkunden';
     if(j===1&&p.alive)key='Begleiten';
+    if(p.alive&&p.health<40&&b.classId==='medic')key='Begleiten';
     if(j===2||j===3&&!collecting)key='Sammeln';
     if(j===3&&collecting&&waiting&&p.alive)key='Aufschließen';
    }
    const prev=intentions.get(b);
+   if(prev&&prev!==key&&noticeTime<=0&&mode===0){
+    if(j===3&&key==='Sammeln')tell(b.name+' · Ich übernehme das Sammeln.');
+    if(key==='Vorerkunden')tell(b.name+' · Ich prüfe die nächste Station.');
+   }
    intentions.set(b,key);
    const moving=key==='Begleiten'||key==='Aufschließen';
    if(!b.target&&(key!==prev||(moving&&Math.hypot(b.gx-p.position.x,b.gz-p.position.z)>10))){
     b.goalActive=false;b.hasGoal=false;b.path=null;b.holdT=0;
    }
   }
-  roster.textContent=friends.map(b=>b.name+' · '+b.personality+' / '+(intentions.get(b)||'wartet')).join('  ·  ');
+  roster.textContent=friends.map(b=>b.name+' · '+b.profile.style+' · '+b.personality+' / '+(intentions.get(b)||'wartet')).join('  ·  ');
  }
  return {
   get point(){return nodes[stage]},
@@ -211,6 +218,7 @@ function createRoute(ctx,i,data,complete){
    if(active)progress+=dt*(1+0.35*Math.min(nearby,3))/6;
    else progress=Math.max(0,progress-dt*0.045);
    if(progress>=1){
+    for(const b of friends)if(b.alive&&dist(b.position,t)<9)b.visits=(b.visits||0)+1;
     const id=p.classId,bonus=nearby>0?2:1;
     if(Object.hasOwn(data.xp,id)){
      data.xp[id]+=bonus;

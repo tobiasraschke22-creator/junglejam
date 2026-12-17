@@ -43,6 +43,12 @@ export function createUnstick(S) {
       if (bot.usX === undefined || Math.hypot(p.x - bot.usX, p.z - bot.usZ) > MOVE || Math.abs(p.y - bot.usY) > 2) { bot.usX = p.x; bot.usY = p.y; bot.usZ = p.z; bot.usT = 0; return; }
       if (intentional(bot, now)) { bot.usT = 0; return; }
       bot.usT += dt;
+      // Ask the route planner for a fresh path before resorting to relocation.
+      const threshold=S.ctx.settings.map==='frontline-nord'?3:4.5;
+      if(bot.usT>=threshold&&bot.usT-dt<threshold){
+        bot.path=null;bot.hasGoal=false;bot.replan=true;bot.pathFail=false;
+        bot.sideStepT=.45;bot.sideDir=bot.id%2?1:-1;
+      }
       if (bot.usT < LIMIT) return;
       bot.usT = 0;
       if (!findSpot(bot, _b)) return;

@@ -1,3 +1,4 @@
+import {summary as teamSummary} from './ai/companions.js';
 import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
 // Entry point: menu -> build world -> game loop -> end screen.
@@ -180,7 +181,7 @@ async function start(settings) {
   ctx.devConsole = createDevConsole(ctx);   // Entwickler-Konsole (Taste ^)
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
-  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); story.finish(ctx,e); ctx.operation?.finish(); });
+  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); if(!session.room)teamSummary(ctx,e.winner); story.finish(ctx,e); ctx.operation?.finish(); });
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');

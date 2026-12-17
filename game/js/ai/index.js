@@ -1,3 +1,4 @@
+import { identity } from './companions.js';
 // Bots: creation, shared AI state (navigation, team contact info), event wiring, per-frame update.
 import { createUnstick } from './unstick.js';
 import { DIFFICULTY, TEAMS, BOT_NAMES } from '../config.js';
@@ -79,7 +80,7 @@ export function createAI(ctx) {
     const r = Math.random();
     bot.lane = r < 0.4 ? 'center' : r < 0.7 ? 'west' : 'east';
     bot.flanker = bot.role === 'rifle' && S.diff.flank && Math.random() < (S.diff.flankChance ?? 0.35);
-    bot.aggr = Math.random();
+    bot.aggr = bot.profile ? bot.profile.initiative*.8+Math.random()*.2 : Math.random();
     bot.lastWp = null;
     bot.spotIdx = Math.floor(Math.random() * 3);
     if (nav.built && nav.isBlockedAt(bot.position.x, bot.position.z) && nav.nearestFree(bot.position.x, bot.position.z, _n, 5)) {
@@ -136,9 +137,10 @@ export function createAI(ctx) {
       for (const team of ['A', 'B']) {
         const n = counts[team] || 0;
         for (let i = 0; i < n; i++) {
-          const name = names[(ni++) % names.length];
+          const name = names[ni%names.length]+(ni>=names.length?' '+(1+Math.floor(ni/names.length)):'');ni++;
           const role = sniperTeams && n >= 3 && i === n - 1 ? 'sniper' : 'rifle';
           const bot = new Bot(S, { name, team, role, material, tagCss: TEAMS[team].css });
+          bot.profile=identity(team,i);
           bot.rpgRole = sniperTeams && n >= 2 && i === 0 && role === 'rifle';
           bots.push(bot);
           ctx.match.add(bot);
