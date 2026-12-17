@@ -19,11 +19,11 @@ const fs=require('node:fs'),path=require('node:path');
     for(let i=0;i<45;i++){
       const state=await p.evaluate(()=>{
         const c=window.__game;
-        return {url:location.href,map:c?.settings.map,playing:c?.flow.is('playing'),bots:c?.ai?.bots.length,time:c?.time,body:document.body.innerText.slice(0,140)};
+        return {url:location.href,mode:c?.settings.mode,map:c?.settings.map,playing:c?.flow.is('playing'),bots:c?.ai?.bots.length,time:c?.time,body:document.body.innerText.slice(0,140)};
       });
       console.log(state);
       if(errors.length)throw Error(errors.join());
-      if(state.map==='kiefernbruch'&&state.playing&&state.bots>0&&state.time>0){console.log('WINDOWS MATCH OK',exe);return}
+      if(state.mode==='tdm'&&state.map==='kiefernbruch'&&state.playing&&state.bots===9&&state.time>0){console.log('WINDOWS MATCH OK',exe);return}
       await new Promise(resolve=>setTimeout(resolve,2000));
     }
     throw Error('Match did not advance');

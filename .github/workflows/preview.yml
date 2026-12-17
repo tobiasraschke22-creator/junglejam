@@ -103,6 +103,10 @@ jobs:
         shell: bash
         run: ls -la dist
 
+      - name: Verify packaged 5v5 match before uploading
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          node tools/match.cjs
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: preview-desktop-${{ github.run_number }}
@@ -114,26 +118,3 @@ jobs:
           files: |
             desktop/dist/JungleStrike-Setup-*.exe
             desktop/dist/JungleStrike-Portable-*.exe
-      - name: Launch packaged Windows game and load a match
-        shell: bash
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          node <<'JS'
-          const { _electron } = require('playwright');
-          const fs=require('node:fs'),path=require('node:path');
-          (async()=>{
-            const root=path.resolve('dist/win-unpacked');
-            const exe=fs.readdirSync(root).find(n=>/^Jungle.*\.exe$/i.test(n));
-            if(!exe)throw Error('Missing Windows executable');
-            const app=await _electron.launch({executablePath:path.join(root,exe),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],timeout:90000});
-            try{
-              const p=await app.firstWindow(),errors=[];
-              p.on('pageerror',e=>errors.push(e.message));
-              await p.locator('#btn-play').waitFor({timeout:60000});
-              await p.goto('app://game/index.html?test=1&autostart=1&m=tdm&map=kiefernbruch&q=low&t=5',{waitUntil:'commit'});
-              await p.waitForFunction(()=>window.__game?.flow.is('playing')&&window.__game.ai.bots.length>0,null,{timeout:240000});
-              if(errors.length)throw Error(errors.join());
-              console.log('WINDOWS MATCH OK',exe);
-            }finally{await app.close()}
-          })().catch(e=>{console.error(e);process.exitCode=1});
-          JS

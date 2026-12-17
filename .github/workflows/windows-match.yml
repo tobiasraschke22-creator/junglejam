@@ -1,8 +1,6 @@
 name: Windows packaged match
 on:
-  push:
-    branches: [codex/junglejam-stability]
-    paths: ['desktop/tools/match.cjs','.github/workflows/windows-match.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

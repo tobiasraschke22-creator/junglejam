@@ -27,17 +27,16 @@ export function readSettings() {
 
 export function applyParamsToMenu() {
   const map = { difficulty: 'opt-difficulty', teamSize: 'opt-teamsize', mode: 'opt-mode', map: 'opt-map', realism: 'opt-realism' };
-  for (const [field, id] of Object.entries(map)) if (params.has(PARAM[field])) $(id).value = params.get(PARAM[field]);
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved && !params.has(PARAM.difficulty)) {
-      $('opt-difficulty').value = saved.difficulty;
-      $('opt-teamsize').value = String(saved.teamSize);
-      $('opt-mode').value = saved.mode || DEFAULTS.mode;
-      $('opt-map').value = saved.map || DEFAULTS.map;
-      if (!params.has(PARAM.realism)) $('opt-realism').value = saved.realism || DEFAULTS.realism;
-    }
-  } catch (e) { /* storage unavailable */ }
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
+  for (const [field, id] of Object.entries(map)) {
+    const select = $(id);
+    const valid = value => Array.from(select.options).some(option => option.value === String(value));
+    // Partial saves (e.g. audio only) must never clear a select or override a launch parameter.
+    const requested = params.get(PARAM[field]);
+    if (requested !== null && valid(requested)) select.value = requested;
+    else if (saved?.[field] != null && valid(saved[field])) select.value = String(saved[field]);
+  }
   // Frontlinie gibt es nur auf den Karten der Liste (maps/frontline-maps.js) und frontline-nord nur dort: Auswahl korrigieren, Speicher bleibt unberührt
   const fl = $('opt-mode').value === 'frontlinie', mapSel = $('opt-map');
   if (fl && !FRONTLINE_MAPS[mapSel.value]) mapSel.value = FRONTLINE_DEFAULT_MAP;
