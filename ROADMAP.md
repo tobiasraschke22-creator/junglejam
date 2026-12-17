@@ -57,8 +57,8 @@
 
 ### Phase 2 · 1.9.6 Charaktere
 - [ ] Bestehende Figuren, Waffenansatzpunkte, Trefferkörper, Animationslogik und Instancing analysieren; Vergleichsbilder erstellen.
-- [ ] Eigenständige hochwertige Körpermodelle mit plausiblen Proportionen, Kopf, Kleidung, Handschuhen, Ausrüstung und unterscheidbaren Klassen gestalten. Gemeinsames Skelett mit Gelenken und Skinning; Distanzmodelle für schwächere Geräte.
-- [ ] Idle, Gehen, Rennen, seitliches Laufen, Hocken, Zielen, Schießen, Nachladen, Springen, Landen, Trefferreaktionen und Tod mit sinnvollen Übergängen animieren.
+- [ ] Eigenständige hochwertige Körpermodelle mit plausiblen Proportionen, Kopf, Kleidung, Handschuhen, Ausrüstung und unterscheidbaren Klassen gestalten. Erste Überarbeitung von Torso, Schutzweste und gewichteten Gelenkübergängen an Ellbogen, Knie und Knöchel implementiert. Lokale Rig-/LOD-Tests bestanden. Vollständiges Modell, Bildvergleich und GPU-Abnahme offen.
+- [ ] Idle, Gehen, Rennen, seitliches Laufen, Hocken, Zielen, Schießen, Nachladen, Springen, Landen, Trefferreaktionen und Tod mit sinnvollen Übergängen animieren. 24 bestehende Pose-/Waffen-Kombinationen lokal auf endliche Knochenmatrizen geprüft; visuelle Qualität und neue Animationsarbeit offen.
 - [ ] Waffen- und Handpositionen mit verschiedenen Waffengattungen validieren; Spielerperspektive, Bots, Teamfarben, Multiplayer-Gäste und Respawn prüfen.
 - [ ] Gleiche Szenen und Kameraeinstellungen für visuelle Vergleiche nutzen; Charakteranzahl, Animationen und Bildrate pro Grafikstufe messen.
 - [ ] Abnahme: glaubwürdige Bewegung, Klassen lesbar, keine auffälligen Gelenkfehler, korrekte Treffer und Waffenhaltung; keine Regression bei Zerstörung oder Bot-KI.

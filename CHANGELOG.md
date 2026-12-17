@@ -1,6 +1,7 @@
 # Änderungen
 
 ## In Entwicklung · Reforged
+- Vorbereitung 1.9.6: neue Torso-/Westenprofile sowie gewichtete, instanzierte Gelenkübergänge am vorhandenen Skelett. Tests für 24 Posen und Distanzmodell bestanden; GPU-Bildprüfung offen.
 - Kiefernbruch: Dach in einzelne Einsturzfelder zerlegt; Gebäudeteile nutzen unveränderte Ausgangstransformen und vollständige Instanz-Uploads. Glockenturm mit separat zerstörbarem oberen Abschnitt. Lokale Matrix-, Kollisions- und Bot-Tests; visuelle Browser-Abnahme ausstehend.
 - Eisenwald erhält separat zerstörbare Obergeschosse auf drei Wohnblöcken. Fällt das Erdgeschoss, folgt das obere zeitversetzt.
 - Auf beiden Waldkarten wertet der Host Gastmeldungen für Sprengschäden im regulären Spiel mit den Schadenswerten der jeweiligen Waffe aus.

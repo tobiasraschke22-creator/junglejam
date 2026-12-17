@@ -2,7 +2,7 @@ name: Browser, Windows and Android preview
 on:
   push:
     branches: [codex/junglejam-stability]
-    paths: ['game/js/maps/eisenwald/**', 'game/js/maps/kiefernbruch/**', 'game/js/destruct/panels.js', 'game/js/destruct/pool.js', 'game/js/destruct/rigid.js', 'desktop/package.json', '.github/workflows/preview.yml']
+    paths: ['game/js/ai/body*.js', 'game/js/ai/instancing.js', 'game/js/maps/eisenwald/**', 'game/js/maps/kiefernbruch/**', 'game/js/destruct/panels.js', 'game/js/destruct/pool.js', 'game/js/destruct/rigid.js', 'desktop/package.json', '.github/workflows/preview.yml']
 permissions:
   contents: write
 env:

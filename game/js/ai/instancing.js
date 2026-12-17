@@ -42,6 +42,15 @@ export function createBotRenderer(S, material) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
 
   const uniformId=outfit();
+  // Child-local inverse relative rotation maps the parent-weighted cuff rings
+  // to the parent's orientation while preserving the joint position.
+  const jointQuat=new THREE.Quaternion(),jointLook=[0,0,0];
+  function joint(key,bone,rgb){
+    jointQuat.copy(bone.quaternion).invert().normalize();
+    const sign=jointQuat.w<0?-1:1;
+    jointLook[0]=jointQuat.x*sign;jointLook[1]=jointQuat.y*sign;jointLook[2]=jointQuat.z*sign;
+    put(key,bone.matrixWorld,rgb,jointLook);
+  }
   let curVar = 0, curFx = 0;
   function put(key, matrix, rgb, look) {
     const m = meshes[key];
@@ -83,10 +92,10 @@ export function createBotRenderer(S, material) {
           put('torso', bones[1].matrixWorld, rgb, body.look);
           for (let s = 0; s < 2; s++) {
             put('upper', bones[2+s].matrixWorld, rgb);
-            put('fore', bones[4+s].matrixWorld, rgb);
+            joint('fore', bones[4+s], rgb);
             put('thigh', bones[6+s].matrixWorld, rgb);
-            put('shin', bones[8+s].matrixWorld, rgb);
-            put('boot',bones[10+s].matrixWorld,rgb);
+            joint('shin', bones[8+s], rgb);
+            joint('boot',bones[10+s],rgb);
           }
           if (!body.dead || body.ragdollMode) put(body.weaponId, body.weaponPivot.matrixWorld, rgb);
           if (body.rpgMesh && body.rpgMesh.visible) put('rpg', body.rpgMesh.matrixWorld, rgb);
@@ -101,7 +110,7 @@ export function createBotRenderer(S, material) {
       for (const [key] of TYPES) {
         const m = meshes[key], n = counts[key];
         m.count = n; m.visible = n > 0;
-        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; m.geometry.attributes.aVar.needsUpdate = true; m.geometry.attributes.aFx.needsUpdate = true; if (key === 'torso') m.geometry.attributes.aLook.needsUpdate = true; }
+        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; m.geometry.attributes.aVar.needsUpdate = true; m.geometry.attributes.aFx.needsUpdate = true; if (['torso','fore','shin','boot'].includes(key)) m.geometry.attributes.aLook.needsUpdate = true; }
       }
     },
   };

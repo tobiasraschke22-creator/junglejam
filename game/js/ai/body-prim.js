@@ -86,3 +86,18 @@ export function loft(rows, sides=12){
   }
   return geo;
 }
+
+/** A joint cuff in the child bone's coordinates. Negative aHead values are
+ * weights for the parent bone; 0 belongs to the child, -1 to the parent.
+ * This reuses the already allocated attribute and needs no extra draw call.
+ */
+export function jointCuff(rows,color,camo=true){
+  const g=part(loft(rows,16),color,{camo,kind:PART.CLOTH});
+  const p=g.attributes.position,w=g.attributes.aHead;
+  const lo=rows[0][0],hi=rows[rows.length-1][0];
+  for(let i=0;i<p.count;i++){
+    const t=Math.max(0,Math.min(1,(p.getY(i)-lo)/(hi-lo)));
+    w.setX(i,-t*t*(3-2*t));
+  }
+  return g;
+}

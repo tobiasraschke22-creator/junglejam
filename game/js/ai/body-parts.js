@@ -2,7 +2,7 @@
 // Per-bot variants (headgear, face cover, pack, skin, cloth tone) live in the SAME meshes and are switched in the
 // vertex shader through the vertex attribute aPart (body-vary.js) - no extra draw calls or instances.
 import * as THREE from 'three';
-import { part, loft, box, cyl, cap, ell, tube, merge, PART as K } from './body-prim.js';
+import { part, loft, jointCuff, box, cyl, cap, ell, tube, merge, PART as K } from './body-prim.js';
 
 // One neutral palette for both teams; accent parts (accent: true) take the team colour per instance.
 export const PAL = { camo: 0x727a5a, pants: 0x626a4b, vest: 0x3a414b, accent: 0xffffff, helmet: 0x4d5640, band: 0xffffff };
@@ -10,9 +10,9 @@ const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, META
 
 export function buildTorso(p) {
   const L = [];
-  L.push(part(tube(0.396, 0.314, 0.46, 0.242, 12), p.camo, { pos: [0, 0.25, 0], camo: true, kind: K.CLOTH }));         // chest, waist-narrowed
+  L.push(part(loft([[.02,.148,.106],[.07,.154,.109],[.15,.161,.112],[.27,.19,.125,-.006],[.38,.202,.122,-.003],[.46,.209,.113],[.51,.115,.087]],18),p.camo,{camo:true,kind:K.CLOTH}));         // chest, waist-narrowed
   L.push(part(ell(0.47, 0.15, 0.25, 10, 5), p.camo, { pos: [0, 0.44, 0.005], camo: true, kind: K.CLOTH }));         // shoulder yoke
-  L.push(part(tube(0.45, 0.39, 0.30, 0.285, 12), p.vest, { pos: [0, 0.27, 0.005], kind: K.VEST }));                // plate carrier
+  L.push(part(loft([[.115,.187,.134],[.14,.197,.142],[.21,.198,.151,-.01],[.32,.219,.146],[.39,.219,.133],[.425,.168,.113]],16),p.vest,{kind:K.VEST}));                // plate carrier
   L.push(part(tube(.264,.25,.19,.05,12), METAL2, { pos: [0, 0.31, -0.155], kind: K.VEST }));                          // chest plate
   L.push(part(tube(0.46, 0.46, 0.05, 0.30, 12), p.accent, { pos: [0, 0.41, 0.005], accent: true }));               // team band
   for (const sx of [-1, 1]) {
@@ -141,6 +141,7 @@ export function buildArm(p) {
     part(cyl(0.058, 0.055, 8), p.accent, { pos: [0, -0.09, 0], accent: true }),                                       // armband
   ];
   const fore = [
+    jointCuff([[-.074,.052,.059],[-.045,.061,.064],[-.015,.064,.066],[.02,.064,.066],[.06,.058,.06],[.084,.049,.051]],p.camo),
     part(tube(0.114,0.097,0.105,0.125,8),p.pants,{pos:[0,-0.067,0],kind:K.CLOTH}),
     part(cyl(0.052,0.034,8),GLOVE,{pos:[0,-0.211,0]}),
     part(cyl(.054,.028,10),WRAP,{pos:[0,-.196,0],kind:K.CLOTH}),
@@ -159,6 +160,7 @@ export function buildLeg(p) {
     part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket
   ]);
   const shin = merge([
+    jointCuff([[-.09,.062,.07],[-.05,.074,.08],[-.015,.078,.082],[.02,.078,.082],[.057,.069,.074],[.09,.059,.063]],p.pants),
     part(ell(.134,.147,.079,8,5),0x41473e,{pos:[0,-.045,-.061],kind:K.CLOTH}),
     part(cyl(.073,.021,10),WRAP,{pos:[0,-.094,0],kind:K.CLOTH}),
     part(loft([[-.339,.054,.058],[-.29,.061,.064],[-.26,.072,.076],[-.242,.062,.066],[-.203,.077,.079,.009],[-.124,.078,.084,.013],[-.041,.064,.067],[.008,.055,.058]]),p.pants,{camo:true,kind:K.CLOTH}),
@@ -166,6 +168,7 @@ export function buildLeg(p) {
     part(ell(0.1, 0.1, 0.07, 6, 3), METAL, { pos: [0, -0.02, -0.075], kind: K.VEST }),                                 // knee pad
   ]);
   const boot=merge([
+    jointCuff([[-.03,.057,.061],[.01,.058,.063],[.05,.063,.065],[.09,.064,.065],[.115,.055,.057]],BOOT,false),
     part(loft([[-.066,.062,.144,-.055],[-.045,.067,.148,-.055],[-.015,.065,.137,-.047],[.012,.062,.098,-.017],[.054,.058,.068],[.081,.059,.064]],12),BOOT),
     part(tube(.132,.126,.024,.299,14),0x21221f,{pos:[0,-.064,-.056]}),
     ...[0,1,2].map(n=>part(box(.071,.009,.012),0x665d46,{pos:[0,.004+n*.014,-.129+n*.019],rot:[-.55,0,0]}))

@@ -36,7 +36,12 @@ export function makeCamoTexture() {
 }
 
 // Head turn without a separate mesh: head vertices (aHead = 1) are rotated about the neck by the per-instance aLook (yaw, pitch, roll).
+// The negative joint weights share aLook with the head's Euler angles.
 const HEAD_GLSL = `const vec3 NECK = vec3(0.0, 0.5, 0.0);
+vec3 rotateJoint(vec3 v, vec3 q) {
+  float w = sqrt(max(0.0, 1.0-dot(q,q)));
+  return v + 2.0 * cross(q, cross(q,v) + w*v);
+}
 mat3 headRot(vec3 l) {
   float cy = cos(l.x), sy = sin(l.x), cp = cos(l.y), sp = sin(l.y), cr = cos(l.z), sr = sin(l.z);
   return mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy) * mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0);
@@ -48,8 +53,8 @@ export function makeBotMaterial(rich = false) {
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aMask;\nattribute float aHead;\nattribute vec3 aAccent;\nattribute vec3 aLook;\n' + VARY_DECL + HEAD_GLSL)
-      .replace('#include <beginnormal_vertex>', 'mat3 hR = aHead > 0.5 ? headRot(aLook) : mat3(1.0);\n#include <beginnormal_vertex>\nobjectNormal = hR * objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = NECK + hR * (transformed - NECK);\nif (partHide > 0.5) transformed = vec3(0.0);')
+      .replace('#include <beginnormal_vertex>', 'mat3 hR = aHead > 0.5 ? headRot(aLook) : mat3(1.0);\n#include <beginnormal_vertex>\nobjectNormal = hR * objectNormal;\nif (aHead < 0.0) objectNormal = normalize(mix(objectNormal, rotateJoint(objectNormal,aLook), -aHead));')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = NECK + hR * (transformed - NECK);\nif (aHead < 0.0) transformed = mix(transformed,rotateJoint(transformed,aLook),-aHead);\nif (partHide > 0.5) transformed = vec3(0.0);')
       .replace('#include <color_vertex>', '#include <color_vertex>\n' + varyColorGlsl(rich));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + VARY_FRAG_DECL)
@@ -64,7 +69,7 @@ export function makeBotMaterial(rich = false) {
         #include <opaque_fragment>`);
     }   // Mittel+: fabric grain, folds (body-fabric.js)
   };
-  m.customProgramCacheKey = () => (rich ? 'bot-fabric-v3' : 'bot-plain-v2');
+  m.customProgramCacheKey = () => (rich ? 'bot-fabric-v4-joints' : 'bot-plain-v3-joints');
   return m;
 }
 
