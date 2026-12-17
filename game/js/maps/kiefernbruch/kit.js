@@ -78,13 +78,15 @@ export function batch(ctx,group){
    const mat=new T.MeshLambertMaterial({map,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .32:0});
    if(foliage&&kind!=='vine'&&ctx.quality.key!=='low'){
     const clock=ctx.canopyClock;
+    const gust={get value(){return .8+.65*(ctx.operation?.rainTarget??ctx.weather?.intensity??0)}};
     mat.onBeforeCompile=shader=>{
      shader.uniforms.uForestTime=clock;
-     shader.vertexShader='uniform float uForestTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+     shader.uniforms.uGust=gust;
+     shader.vertexShader='uniform float uGust; uniform float uForestTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
        vec3 root=instanceMatrix[3].xyz;
        float pulse=sin(dot(root.xz,vec2(.073,.112))-uForestTime*.82);
        float bend=(position.y+.5)*(.014*pulse+.008*sin(uForestTime*2.1+root.z));
-       transformed.x+=bend;
+       transformed.x+=bend*uGust;
      `);
     };
    }

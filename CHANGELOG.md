@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.9.3 · Spuren in der Mark
+- Nebelwellen, Windböen, Vogelschwarm und drei optionale Fundorte mit Klassenpunkten. Handlungshinweise bleiben beim Wetterwechsel lesbar.
+
 ## 1.9.2 · Bewegung und Trefferanzeige
 - Gewichtsabhängiger Nachlauf und weichere Rückkehr aus dem Nachladen, ruhigere Seitenbewegung, Knöchelpolster und korrigierte Trefferfolgen.
 

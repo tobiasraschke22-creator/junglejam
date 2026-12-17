@@ -183,6 +183,9 @@ function createRoute(ctx,i,data,complete){
  const strength=()=>[.02,.52,1,.12][(wind*2+i-3+stage+front)%4];
  const forecast=()=>tell(strength()>.75?'Starkregen · Sicht nimmt ab':strength()>.25?'Schauer über dem Dorf':'Der Himmel klart auf');
  if(i>=3)tell((wind?'Ostwind':'Westwind')+' · '+(data.mark>=2?'Beide Hofwege offen':wind?'Östlicher Hof offen':'Westlicher Hof offen'));
+ // An optional detour uses existing, navigable landmarks. No change to the main route.
+ const clue=i>=3?[[0,0,'Dorfanger'],[-12,-11,'Konsum'],[3,-31,'Haltestelle']][i-3]:null;
+ let found=false;
  const direction=new THREE.Vector3();
  let uiTime=0,nearby=0,think=0;
  const intentions=new Map();
@@ -240,6 +243,10 @@ function createRoute(ctx,i,data,complete){
    nearby=friends.filter(b=>b.alive&&dist(b.position,t)<9).length;
    if((think-=dt)<=0){think=.75;coordinate()}
    light.gem.rotation.y+=dt*1.5;light.gem.position.y=3+Math.sin(ctx.time*2)*0.22;
+   if(clue&&!found&&p.alive&&Math.hypot(p.position.x-clue[0],p.position.z-clue[1])<4&&Object.hasOwn(data.xp,p.classId)){
+    found=true;data.xp[p.classId]+=2;
+    tell(save(data)?['Fahrkarte','Kassenbuch','Kassettenhülle'][i-3]+' gefunden · +2 Klassenpunkte':'Speichern fehlgeschlagen');
+   }
    const active=p.alive&&distance<=6&&Math.abs(p.position.y-light.group.position.y)<4;
    if(active)progress+=dt*(1+0.35*Math.min(nearby,3))/6;
    else progress=Math.max(0,progress-dt*0.045);
@@ -259,7 +266,7 @@ function createRoute(ctx,i,data,complete){
       ['Kein Grab von 1991','Die Försterin verwahrte den Schlüssel'],
       ['Aufnahme · Rauch über dem Moor','Die Busse fuhren nach Waldmühle']
     ][i-3][stage-1]);
-    if(i>=3){interval=28+Math.random()*32;forecast()}
+    if(i>=3){interval=28+Math.random()*32;}
     if(i===1)tell(stage===1?'Relais · Starkregen zieht auf':'Tempelzugang · Regen lässt nach');
     label();move();coordinate();light.flat.color.setHex(0x75ffce);return;
    }
@@ -272,7 +279,7 @@ function createRoute(ctx,i,data,complete){
     title.textContent=active?'Signal halten · '+Math.floor(progress*100)+' %':arrow+' '+t.name+' · '+Math.ceil(distance)+' m';
     bar.value=progress;
     arc.geometry.setDrawRange(0,6*Math.floor(progress*64));
-    detail.textContent=noticeTime>0?notice:nearby?'Trupp am Ziel · '+nearby+' / 4':age>35?'Trupp rufen · Pause → Trupp':'Im Team gibt es doppelte Klassenpunkte';
+    detail.textContent=noticeTime>0?notice:clue&&!found&&Math.floor(age/6)%2===0?'Optional · Spur am Zielort '+clue[2]+' · '+Math.round(Math.hypot(p.position.x-clue[0],p.position.z-clue[1]))+' m':nearby?'Trupp am Ziel · '+nearby+' / 4':age>35?'Trupp rufen · Pause → Trupp':'Im Team gibt es doppelte Klassenpunkte';
    }
   },
   finish(){

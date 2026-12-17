@@ -224,6 +224,23 @@ export function buildExtras(ctx){
   }
   leaves.instanceMatrix.needsUpdate=true;
  }
+ // One draw for the whole flock. Animate only while crossing the clearing.
+ const flock=ctx.quality.key==='low'?null:new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0x282620}),18);
+ if(flock){flock.frustumCulled=false;group.add(flock)}
+ const wing=new T.Object3D();
+ function fly(t){
+  if(!flock)return;
+  const u=(t+3)%67;
+  flock.visible=u<19;
+  if(!flock.visible)return;
+  for(let n=0;n<9;n++)for(const s of [-1,1]){
+   const f=Math.sin(9*u+n)*.75;
+   wing.position.set(-49+u*5-Math.abs(n-4)*2,12+Math.min(11,u*2)+Math.sin(n)+.2*f,-12+(n-4)*2+s*.26*Math.cos(f));
+   wing.rotation.x=-s*f;wing.scale.set(.18,.044,.55);
+   wing.updateMatrix();flock.setMatrixAt(2*n+(s+1)/2,wing.matrix);
+  }
+  flock.instanceMatrix.needsUpdate=true;
+ }
  let time=0;
- return {keepOut,update(dt){time+=dt;drift(time);haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
+ return {keepOut,update(dt){time+=dt;fly(time);drift(time);haze.forEach(({sprite,x},i)=>{sprite.position.x=x+Math.sin(time*.095+i)*5;sprite.material.opacity=.085+.043*Math.sin(i+time*.15)})}};
 }

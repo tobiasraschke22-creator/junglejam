@@ -156,6 +156,10 @@ export function buildAtmosphere(ctx, uTime) {
     tod: todKey, bright: P.bright, sunTint: new THREE.Color(P.sunCol), night: P.night,
     update(dt) {
       if(cycle)advance(dt);
+      if(!under&&(MAP_ID.startsWith('kiefernbruch')||MAP_ID==='eisenwald')){
+        const wave=.5+.5*Math.sin((ctx.time||0)*.048+camera.position.x*.021+camera.position.z*.017);
+        scene.fog.density=baseDens*(1+.7*over)*(1+flash*.1)*(1+wave*wave*(.17+.28*over));
+      }
       // Slow cloud cover, independent of geometry count. Preserve existing lightning.
       if (!P.night && q.lvl >= 1) {
         breeze += dt;
