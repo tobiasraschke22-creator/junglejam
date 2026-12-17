@@ -77,7 +77,9 @@ Preview 37 ergänzt Kronenvarianten, Unterholzgruppen, Kontaktfarben, Wasserbewe
 - [ ] Erst Kiefernbruch und Eisenwald als Referenzkarten fertigstellen. Neue Karten anschließend nach denselben Kriterien umsetzen.
 - [ ] Abnahme: reale Vergleichsaufnahmen, korrekte Navigation und Zerstörung, Grafikbudgets und Tageszeiten prüfen.
 
-### Phase 4 · 1.9.8 Multiplayer
+### Phase 4 · Online-Multiplayer (zurückgestellt)
+
+Auf Wunsch vom 17.12.2026 pausiert. Bestehende Funktionen erhalten. Weitere Online-Arbeiten, WAN-Tests und die Multiplayer-Abnahme folgen später. Die Offline-Entwicklung geht unabhängig davon weiter.
 - [ ] Spielmodi, Gastaktionen, Host-Autorität und Plausibilitätsprüfungen für Schaden, Waffen, Ziele sowie Weltzustand prüfen.
 - [ ] Verbindungsabbrüche, verspätete Nachrichten, Paketverlust, Wiederbeitritt und Fehleranzeigen testen. Intakte und zerstörte Weltzustände vergleichen.
 - [ ] Tests über getrennte Internetzugänge und unterschiedliche Plattformen durchführen; Mehrspieler-Last und späten Beitritt mit mehreren Gästen messen.
@@ -87,7 +89,7 @@ Preview 37 ergänzt Kronenvarianten, Unterholzgruppen, Kontaktfarben, Wasserbewe
 
 - [x] [Preview 38](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50157208878) mit Browser-, Windows- und Android-Builds veröffentlicht. Die verpackte Windows-EXE startet Kiefernbruch im Team-Deathmatch mit neun Bots auf dem Windows-Runner. Installer, portable Hülle und physische Geräte gesondert prüfen.
 
-Browser-Szenarien und Touch in [Preview 38](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50157209127) bestanden. Der zusätzliche Gefangennahmetest brach zweimal ab. Die Testseite erhält für diesen Test eine explizit leere Bot-Aufstellung vor dem Einrichten der Teilnehmer. 63 Bots über 60 simulierte Minuten nur für die Animation geprüft. Keine Aussage über GPU-Speicher oder Langzeitstabilität einer vollständigen Runde.
+Browser-Szenarien und Touch in [Preview 38](https://github.com/tobiasraschke22-creator/junglejam/actions/runs/50157209127) bestanden. Der zusätzliche Online-Gefangennahmetest brach im ursprünglichen Lauf zweimal ab. Die Testseite erhält für diesen Test eine explizit leere Bot-Aufstellung vor dem Einrichten der Teilnehmer. 63 Bots über 60 simulierte Minuten nur für die Animation geprüft. Keine Aussage über GPU-Speicher oder Langzeitstabilität einer vollständigen Runde.
 
 - [ ] Reproduzierbare Benchmarks für normale Runde, dichter Wald, viele Bots, große Explosionen und wiederholte Einstürze erstellen.
 - [ ] Draw Calls, Dreiecke, Animationskosten, GPU-/CPU-Framezeiten, Speicher und Ladezeiten erfassen; LODs, Instancing und Qualitätseinstellungen optimieren.
