@@ -2,7 +2,7 @@ name: Browser, Windows and Android preview
 on:
   push:
     branches: [codex/junglejam-stability]
-    paths: ['desktop/package.json', '.github/workflows/preview.yml']
+    paths: ['game/js/maps/eisenwald/**', 'desktop/package.json', '.github/workflows/preview.yml']
 permissions:
   contents: write
 env:

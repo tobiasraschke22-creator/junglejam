@@ -21,6 +21,7 @@ const {pathToFileURL}=require('node:url');
     const a=x===34?x+n:x,b=x===34?z:z+n;
     if(c.physics.overlapSphere(a,c.physics.heightAt(a,b)+1,b,.39).length)throw Error('passage '+[a,b]);
    }
+   for(let x=-42;x<=-28;x++)if(c.physics.overlapSphere(x,3,0,.42).length)throw Error('yard '+x);
    const start=c.ai.bots.map(b=>b.position.clone());
    c.simulate(15);
    const moving=c.ai.bots.filter((b,i)=>b.position.distanceTo(start[i])>3).length;

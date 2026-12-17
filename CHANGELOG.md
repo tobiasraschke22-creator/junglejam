@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.9.4 · Eisenwald
+- Detaillierte Waggons mit Fahrwerken, Puffern und Nummerntafeln.
 - Neue Karte mit zwei begehbaren Hallen, Kanal, Gleisen, Güterwagen, Wohnblöcken und Kühlturm. Frontlinie bis 16 pro Team.
 - Offline-Test für Durchgänge, Navigation und Tageszeiten.
 

@@ -35,7 +35,7 @@ export function buildExtras(ctx){
    box(steel,x,5.71,z+s*10,4.4,.6,.54);
    block('box',0x5d7468,x+s*4.4,1,z+3*s,2.2,2,3);
   }
-  sign(ruin?'HALLE  II':'VEB  EISENWALD',x,5.8,z-10.32,8);
+  sign(ruin?'HALLE  II':'VEB  EISENWALD',x,5.3,z-10.54,8);
  }
  hall(-16,-16,false);hall(11,17,true);
  for(let n=-59;n<=59;n++)box(0x5b483a,n,.025,0,.26,.07,2.5);
@@ -46,9 +46,27 @@ export function buildExtras(ctx){
    box(rust,26.5+n*3,1.8,s*2.15,4.26,.17,.15,n%2?-.79:.79);
   }
   box(steel,34,3.32,s*2.15,18,.21,.23);
-  block('box',0x786653,-35,1.41,s*3.8,10,2.82,2.76);
-  for(let n=-4;n<=4;n++)box(rust,-35+n,1.55,s*5.2,.12,2.62,.11);
-  for(const k of [-1,1])put('wheel',steel,-35+k*3,.43,s*5.16,.91,.2,.91,0,1.57);
+  const wagon=s<0?0x974930:0x506961;
+  block('box',wagon,-35,1.86,s*3.8,10,2.12,2.76);
+  box(0x282b29,-35,.72,s*3.8,10.48,.29,2.82);
+  box(0x69716c,-35,2.98,s*3.8,10.22,.19,2.96);
+  for(const k of [-1,1]){
+   const end=-35+5.04*k;
+   for(let n=-2;n<=2;n++)box(steel,end,1.87,s*3.8+n*.61,.12,2.11,.073);
+   for(let n=0;n<6;n++)box(0x342e28,end,1+n*.34,s*3.8,.07,.041,2.72);
+   for(const a of [-1,1]){
+    box(steel,end+k*.19,.73,s*3.8+a*.86,.47,.3,.36);
+    put('wheel',0x24211c,-35+3.45*k,.47,s*3.8+a*.99,.88,.19,.88,0,1.57);
+    box(steel,-35,1.93,s*3.8+a*1.41,10,.12,.09);
+    for(let n=-4;n<=4;n++)box(steel,-35+n,1.86,s*3.8+a*1.42,.09,2.16,.11);
+   }
+   box(0xd0c196,end+.087*k,2.31,s*3.8,.04,.32,.82);
+   for(let n=0;n<3;n++)box(steel,end+.12*k,2.24+n*.074,s*3.8,.05,.033,.46+n*.075);
+  }
+  for(const a of [-1,1])box(rust,-35,.092,s*3.8+a*.99,14,.12,.11);
+  sign(s<0?'DR   21 50  156':'DR   23 50  041',-35,2.45,s*3.8-1.49,2.45);
+  
+  
  }
  // Cooling tower with a narrowing waist and open rim.
  const tower=new T.Mesh(new T.LatheGeometry([[8,0],[6,7],[4.3,17],[4.6,22],[5,24],[4.6,24],[4.2,22]].map(v=>new T.Vector2(...v)),24),new T.MeshLambertMaterial({color:0x988c75,side:T.DoubleSide}));
