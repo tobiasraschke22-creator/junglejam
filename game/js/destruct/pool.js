@@ -110,8 +110,15 @@ export class Pool {
     if (this.bbDirty) this._updateSphere();
     if (this.dMax >= 0) {
       const a = mesh.instanceMatrix;
+      // Three clears ranges after upload. A hidden batch or several physics
+      // steps per frame may still have an earlier change waiting for the GPU.
+      let start = this.dMin * 16, end = (this.dMax + 1) * 16;
+      for (const range of a.updateRanges) {
+        start = Math.min(start, range.start);
+        end = Math.max(end, range.start + range.count);
+      }
       a.clearUpdateRanges();
-      a.addUpdateRange(this.dMin * 16, (this.dMax - this.dMin + 1) * 16);
+      a.addUpdateRange(start, end - start);
       a.needsUpdate = true;
       this.dMin = Infinity; this.dMax = -1;
     }
