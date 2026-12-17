@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['kiefernbruch day wald','kiefernbruch day see','eisenwald day gleis','kiefernbruch day trupp','jungle day face']
-        version: [before, after]
+        scene: ['kiefernbruch day wald','kiefernbruch day see','kiefernbruch day baum','eisenwald day gleis']
+        version: [after]
     steps:
       - uses: actions/checkout@v4
         with:

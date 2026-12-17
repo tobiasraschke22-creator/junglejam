@@ -1,0 +1,25 @@
+name: Forest budget
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/junglejam-stability]
+    paths: ['game/js/maps/kiefernbruch/visibility.js','game/tools/forest-check.mjs','.github/workflows/forest.yml']
+permissions:
+  contents: read
+jobs:
+  view:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [eisenwald,kiefernbruch]
+        quality: [low,medium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node game/tools/forest-check.mjs ${{ matrix.map }} ${{ matrix.quality }}

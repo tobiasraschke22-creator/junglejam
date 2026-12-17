@@ -57,6 +57,7 @@ export function createRenderer(container, quality) {
       api.composer?.setSize(w, h);
     },
     render() {
+      api.prepareForest?.();
       if (api.composer) api.composer.render();
       else renderer.render(scene, camera);
     },

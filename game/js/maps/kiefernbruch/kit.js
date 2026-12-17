@@ -28,7 +28,7 @@ export function paint(style){
    g.strokeStyle=c;g.lineWidth=r;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
   }
   stroke(256,482,253,38,'#705437',6);
-  const count=pine?14:22;
+  const count=pine?10:17;
   for(let i=0;i<count;i++){
    const k=i/(count-1),y=462-418*k;
    const radius=pine?Math.pow(.08+.92*Math.sin(.28+k*2.83),.54):1.02-.98*k;
@@ -37,14 +37,14 @@ export function paint(style){
     const rise=(pine?-48-rand()*54:18+rand()*34)*radius;
     const ox=256+dir*len;
     stroke(256,start,ox,start+rise,'#594e3a',3.3);
-    for(let n=0;n<26;n++){
-     const t=.09+.91*n/26,x=256+dir*len*t,v=start+t*rise;
+    for(let n=0;n<19;n++){
+     const t=.09+.91*n/19,x=256+dir*len*t,v=start+t*rise;
      const span=(.4+.6*radius)*(1-.55*t)*(38+rand()*44);
      const xx=x+dir*span*(.42+rand()*.45),yy=v+span*(pine?-.65+rand():.11+rand()*.72);
      stroke(x,v,xx,yy,'#485a34',3.8);
-     for(let q=0;q<12;q++){
-      const m=q/12,cx=x+(xx-x)*m,cy=v+(yy-v)*m;
-      const c=['#85945a','#41623c','#67834b','#395c3c','#94a058'][Math.floor(rand()*5)];
+     for(let q=0;q<9;q++){
+      const m=q/9,cx=x+(xx-x)*m,cy=v+(yy-v)*m;
+      const c=['#77845f','#405c4c','#64795a','#33543d','#849353'][Math.floor(rand()*5)];
       const size=(5+rand()*18)*(.6+radius*.4);
       stroke(cx,cy,cx+dir*size,cy+size*((q%2?1:-1)*.84+(pine?-.31:.25)),c,2+rand()*3);
      }
@@ -88,14 +88,14 @@ export function batch(ctx,group){
    const foliage=['fir','pine','vine','rush'].includes(kind);
    const geo=kind==='wheel'?new T.CylinderGeometry(.5,.5,1,12):foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
    const map=['vine','rush','pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
-   const mat=new T.MeshLambertMaterial({map,emissive:kind==='fir'||kind==='pine'?0x192413:0x000000,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .36:0});
+   const mat=new T.MeshLambertMaterial({map,emissive:kind==='fir'||kind==='pine'?0x121b14:0x000000,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .36:0});
    if(foliage&&kind!=='vine'&&ctx.quality.key!=='low'){
     const clock=ctx.canopyClock;
     const gust={get value(){return .8+.65*(ctx.operation?.rainTarget??ctx.weather?.intensity??0)}};
     mat.onBeforeCompile=shader=>{
      // Translucent needles catch some skylight even on the back of a card.
      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-       normal=normalize(normal+mat3(viewMatrix)*vec3(0.,.66,0.));
+       normal=normalize(normal+mat3(viewMatrix)*vec3(0.,.49,0.));
      `);
      shader.uniforms.uForestTime=clock;
      shader.uniforms.uGust=gust;

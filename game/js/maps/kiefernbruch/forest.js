@@ -1,3 +1,4 @@
+import {forestVisibility} from './visibility.js';
 import * as T from 'three';
 import { mulberry32 } from '../../core/noise.js';
 import { batch } from './kit.js';
@@ -18,33 +19,34 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   const w=(pine?6:4.3)+rnd()*3.6,r=.17+h*.007,l=h*(pine ? .49:.86),yaw=rnd()*3.14;
   put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
   ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'});
-  const color=rnd()<.45?(pine?0xc2ce9f:0x9db99b):(pine?0xffefbf:0xc2d7b6);
-  for(let n=0;n<(low?2:3);n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w,l,1,yaw+n*Math.PI/(low?2:3),.12);
-  // Three radial boughs give the upper canopy depth when viewed from above.
-  if(!low)for(let k=0;k<3;k++){
-   const a=yaw+k*2.094,offset=w*(pine ? .19:.14)*(1+.29*Math.sin(x+k*z));
-   put(pine?'pine':'fir',color,x+Math.sin(a)*offset,y+h-l*(.26+k*.19),z+Math.cos(a)*offset,
-       w*(pine ? .69:.53),w*.5,1,a,.52+k*.11);
+  const light=rnd()<.45;
+  const color=pine?(light?0xb7bd9a:0xcacdaa):(light?0x8ca49b:0xafbcb4);
+  // A narrow inner crown and offset, upward growing leaders on pines.
+  // Firs get a conical spine and a lower skirt of drooping branches.
+  for(let n=0;n<2;n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w*(pine ? .59:.77),l,1,yaw+n*Math.PI/2,.055);
+  const levels=low?3:pine?6:8;
+  for(let k=0;k<levels;k++){
+   const t=(k+.5)/levels,a=yaw+2.4*k;
+   const radius=w*(pine ? .22+.06*Math.sin(t*4):.08+.21*t)*(.81+.31*details());
+   const xx=Math.sin(a),zz=Math.cos(a);
+   const length=l*(pine ? .34:.27)*(.76+.4*details());
+   const base=y+h-l*(pine ? .18+.64*t:.1+.76*t);
+   const rise=length*(pine ? .56:-.14);
+   const span=Math.hypot(radius,rise);
+   if(!low&&k%2===0)put('bark',0x684a34,x+xx*radius*.5,base+rise*.5,z+zz*radius*.5,.115,span,.115,a,Math.atan2(radius,rise));
+   const width=w*(pine ? .53:.21+.35*t);
+   put(pine?'pine':'fir',color,x+xx*radius,base+rise,z+zz*radius,width,length,1,a,.27+.42*details(),(details()-.5)*.51);
   }
   if(!low){
-   // Whorls, asymmetric side branches and a darkened root flare.
    put('bark',0x674832,x,y+.52,z,r*2.85,1.38,r*2.85,yaw);
-   const branches=2+Math.floor(details()*3);
-   for(let k=0;k<branches;k++){
-    const a=yaw+k*2.4,reach=.45+details()*.92,base=y+h-l*(.66+details()*.38);
-    put('bark',0x725440,x+Math.sin(a)*reach*.5,base,z+Math.cos(a)*reach*.5,.109,reach*1.18,.109,a,1.11);
-    if(k%2===0)put('fir',color,x+Math.sin(a)*reach,base+.43,z+Math.cos(a)*reach,1.8+details(),1.7,1,a,.65);
+   const bare=Math.floor(details()*3)+1;
+   for(let j=0;j<bare;j++){
+    const a=yaw+j*2.4,reach=.35+.42*details();
+    put('bark',0x624b3a,x+Math.sin(a)*reach*.5,y+h*.45+j*.39,z+Math.cos(a)*reach*.5,.088,reach*1.1,.088,a,1.15);
    }
    if(details()<.26)for(let k=0;k<4;k++){
     const a=yaw+k*1.57,xx=x+Math.sin(a)*.74,zz=z+Math.cos(a)*.74;
     put('vine',fall?0xe5a344:0x9eae61,xx,ground(xx,zz)+.22,zz,.92,.79,1,a,-.74);
-   }
-  }
-  if(!low&&Math.abs(x)<67&&Math.abs(z)<71&&i%3!==0){
-   const tilt=.17*Math.sin(z*1.3);
-   for(let k=0;k<2;k++){
-    const a=yaw+k*2.7,rr=w*(.21+.047*Math.sin(z));
-    put(pine?'pine':'fir',color,x+Math.sin(a)*rr,y+h-l*(.37+k*.32),z+Math.cos(a)*rr,w*.57,l*.55,1,a+.9,.28,tilt);
    }
   }
   stands.push({x,y,z,h,w,pine,tree:true});stats.trees++;
@@ -91,5 +93,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   }
  }
  group.name='vegetation';ctx.scene.add(group);
- return {group,stands,stats,tris:finish(),trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};
+ const tris=finish();
+ ctx.render.prepareForest=forestVisibility(ctx,group);
+ return {group,stands,stats,tris,trees:[],palms:[],plants:[],blobs:[],meshOf:new Map()};
 }
