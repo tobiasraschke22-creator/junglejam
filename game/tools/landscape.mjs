@@ -20,7 +20,7 @@ try {
  await g.page.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:300000});
  const data=await g.page.evaluate((angle)=>{
    const c=window.__game,cam=c.camera;
-   if(angle!=='play') cam.children.forEach(o=>o.visible=false);
+   if(angle!=='play'&&angle!=='rig') cam.children.forEach(o=>o.visible=false);
    const elevation=(x,z)=>c.grid.data[(z+c.grid.half)*c.grid.n+x+c.grid.half];
    if(c.settings.timeOfDay==='cycle'){
      const dt={morgen:0,abend:150,nacht:300}[angle];
@@ -63,12 +63,20 @@ try {
      for(const el of document.querySelectorAll('.h-confirm,.h-hit')){
        for(const effect of el.getAnimations()){effect.pause();effect.currentTime=85;}
      }
+   } else if(angle==='rig'){
+     cam.position.set(-4.8,3.54,-13);cam.lookAt(-13,4.1,-11);
+     const holder=cam.children.find(o=>o.children.some(k=>k.children.length>=6&&k.isGroup));
+     if(!holder)throw Error('Missing viewmodel');
+     const rig=holder.children.find(k=>k.children.length>=6&&k.isGroup);
+     holder.scale.setScalar(.25);
+     rig.position.set(.03,-.08,-.63);
+     rig.rotation.set(.16,.91,-.14);
    } else if(angle==='portrait'||angle==='face'){
      const bot=c.ai.bots[0], pos=bot.position;
      const close=angle==='face', orbit=bot.yaw+(close?Math.PI+0.29:0.45);
      const distance=close?0.79:1.9;
-     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.40:1.22),pos.z+Math.cos(orbit)*distance);
-     cam.lookAt(pos.x,pos.y+(close?1.52:1.0),pos.z);
+     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.67:1.22),pos.z+Math.cos(orbit)*distance);
+     cam.lookAt(pos.x,pos.y+(close?1.51:1.0),pos.z);
      cam.updateMatrixWorld();
      c.ai.S.botRender.update();
    } else {

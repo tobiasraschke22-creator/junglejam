@@ -13,7 +13,7 @@ export function buildTorso(p) {
   L.push(part(tube(0.396, 0.314, 0.46, 0.242, 12), p.camo, { pos: [0, 0.25, 0], camo: true, kind: K.CLOTH }));         // chest, waist-narrowed
   L.push(part(ell(0.47, 0.15, 0.25, 10, 5), p.camo, { pos: [0, 0.44, 0.005], camo: true, kind: K.CLOTH }));         // shoulder yoke
   L.push(part(tube(0.45, 0.39, 0.30, 0.285, 12), p.vest, { pos: [0, 0.27, 0.005], kind: K.VEST }));                // plate carrier
-  L.push(part(box(0.28, 0.19, 0.045), METAL2, { pos: [0, 0.31, -0.155], kind: K.VEST }));                          // chest plate
+  L.push(part(tube(.264,.25,.19,.05,12), METAL2, { pos: [0, 0.31, -0.155], kind: K.VEST }));                          // chest plate
   L.push(part(tube(0.46, 0.46, 0.05, 0.30, 12), p.accent, { pos: [0, 0.41, 0.005], accent: true }));               // team band
   for (const sx of [-1, 1]) {
     L.push(part(ell(0.11, 0.07, 0.16, 6, 4), p.accent, { pos: [sx * 0.21, 0.5, 0], accent: true }));               // shoulder patch
@@ -37,9 +37,30 @@ export function buildTorso(p) {
     L.push(part(box(.059,.045,.031),0x958c6e,{pos:[side*.143,.34,-.131]}));
     L.push(part(ell(.086,.048,.075,8,5),SKIN,{pos:[side*.04,.57,-.061],head:true,kind:K.SKIN}));
   }
+  // Three textile pockets with curved flaps, webbing and a woven team tab.
+  for(const n of [-1,0,1]){
+    const x=n*.085;
+    L.push(part(tube(.081,.078,.115,.058,8),p.pants,{pos:[x,.278,-.18],kind:K.CLOTH,camo:true}));
+    L.push(part(ell(.086,.048,.036,8,4),p.camo,{pos:[x,.318,-.202],kind:K.CLOTH,camo:true}));
+    L.push(part(box(.018,.069,.009),0x433f31,{pos:[x,.286,-.212]}));
+    L.push(part(box(.024,.012,.01),0x968975,{pos:[x,.274,-.218]}));
+  }
+  for(const y of [.354,.393])L.push(part(box(.228,.009,.014),0x695f46,{pos:[0,y,-.178]}));
+  L.push(part(box(.093,.042,.012),0x232925,{pos:[-.06,.375,-.189]}));
+  for(let n=0;n<3;n++)L.push(part(box(.009,.027,.005),p.band,{pos:[-.085+n*.022,.375,-.198],rot:[0,0,-.34],accent:true}));
+  // A roll and harness travel with the backpack variation.
+  L.push(part(cyl(.051,.335,10),0x7d7756,{pos:[0,.429,.227],rot:[0,0,1.571],kind:K.PACK}));
+  for(const s of [-1,1]){
+    L.push(part(cyl(.054,.028,10),0x393e33,{pos:[s*.106,.429,.227],rot:[0,0,1.571],kind:K.PACK}));
+    L.push(part(ell(.083,.175,.094,8,5),p.pants,{pos:[s*.148,.29,.196],kind:K.PACK}));
+    L.push(part(box(.017,.115,.013),0x453e31,{pos:[s*.089,.573,-.058],rot:[.41,0,-s*.2],head:true,kind:K.HELMET}));
+    L.push(part(box(.048,.026,.067),0x414538,{pos:[s*.12,.676,-.025],head:true,kind:K.HELMET}));
+  }
+  L.push(part(box(.063,.042,.024),0x323834,{pos:[0,.691,-.114],rot:[-.38,0,0],head:true,kind:K.HELMET}));
+  L.push(part(box(.036,.019,.012),0x938967,{pos:[0,.694,-.127],rot:[-.38,0,0],head:true,kind:K.HELMET}));
   // Sculpted collar, brow and cheek planes follow the head and existing variation masks.
   for(const side of [-1,1]){
-    L.push(part(box(0.039,0.009,0.013),HAIR,{pos:[side*0.038,0.638,-0.103],rot:[0,-side*0.26,side*0.12],head:true}));
+    L.push(part(box(0.045,0.008,0.013),HAIR,{pos:[side*0.038,0.638,-0.103],rot:[0,-side*0.26,side*0.12],head:true}));
     L.push(part(ell(0.067,0.072,0.044,6,4),SKIN,{pos:[side*0.047,0.586,-0.072],head:true,kind:K.SKIN}));
     L.push(part(box(0.13,0.052,0.072),p.pants,{pos:[side*0.068,0.487,-0.099],rot:[0,-side*0.24,side*0.35],kind:K.CLOTH}));
     L.push(part(box(0.115,0.025,0.022),p.accent,{pos:[side*0.048,0.299,-0.188],rot:[0,0,side*0.43],accent:true}));
@@ -50,8 +71,8 @@ export function buildTorso(p) {
   L.push(part(box(0.19,0.048,0.024),p.accent,{pos:[0,0.325,0.284],accent:true,kind:K.PACK}));
   // Lens rims and reflections share the glasses visibility mask.
   for(const s of [-1,1]){
-    L.push(part(ell(.096,.064,.043,8,4),0x282f30,{pos:[s*.047,.624,-.108],head:true,kind:K.GLASSES}));
-    L.push(part(ell(.082,.048,.036,8,4),0x27586a,{pos:[s*.047,.625,-.116],head:true,kind:K.GLASSES}));
+    L.push(part(ell(.089,.054,.04,12,6),0x282f30,{pos:[s*.047,.624,-.108],head:true,kind:K.GLASSES}));
+    L.push(part(ell(.076,.043,.036,12,6),0x378292,{pos:[s*.047,.625,-.116],head:true,kind:K.GLASSES}));
     L.push(part(box(.045,.006,.005),0xb9e8e8,{pos:[s*.046,.635,-.133],rot:[0,0,.13],head:true,kind:K.GLASSES}));
     L.push(part(box(.039,.105,.023),0x665a40,{pos:[s*.095,.235,-.157],kind:K.VEST}));
     L.push(part(box(.045,.018,.014),0xb5a889,{pos:[s*.095,.216,-.173],kind:K.VEST}));
@@ -90,7 +111,7 @@ export function buildTorso(p) {
     verts.setY(i,verts.getY(i)+0.059*front*edge);
   }
   hel.computeVertexNormals();
-  L.push(part(hel, p.helmet, { pos: [0, 0.625, 0.005], scale: [1, 0.95, 1.08], camo: true, head: true, kind: K.HELMET }));
+  L.push(part(hel, p.helmet, { pos: [0, 0.631, 0.005], scale: [1, 1.03, 1.08], camo: true, head: true, kind: K.HELMET }));
   L.push(part(cyl(0.127, 0.024, 12), p.band, { pos: [0, 0.653, 0.005], rot:[0.174,0,0], scale: [1, 1, 1.08], accent: true, head: true, kind: K.HELMET }));   // team helmet band
   L.push(part(cyl(0.112, 0.08, 10), p.helmet, { pos: [0, 0.685, 0], camo: true, head: true, kind: K.BOONIE }));     // soft hat crown
   L.push(part(cyl(0.2, 0.012, 12), p.helmet, { pos: [0, 0.655, 0], camo: true, head: true, kind: K.BOONIE }));      // soft hat brim

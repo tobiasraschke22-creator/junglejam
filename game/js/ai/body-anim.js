@@ -76,17 +76,18 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const targetBank = turn*.042*moving*(1-b.airW)*(1-c)*(.5+.5*sp);
   b.bank = lerp(b.bank ?? 0,targetBank,-Math.expm1(-dt*9));
   const l = b.leanV;
+  const follow=Math.sin(b.phase*2-.45)*moving*(1-b.airW);
   const balance=b.sideS*moving*(1-b.airW)*(1-c*.5);
-  b.hips.position.set(.026*balance+l * 0.08 + idle + .022*sinP*moving*(1-b.airW)*(1-c*.6), drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
+  b.hips.position.set(.026*balance+l * 0.08 + idle + .022*sinP*moving*(1-b.airW)*(1-c*.6), drop + bob - .009*follow*(.4+sp) - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
   b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 - .043*balance + sinP * 0.04 * moving);
 
   const lean = b.lean += ((sp * 0.22 + c * 0.28 + .095*b.landDip) - b.lean) * -Math.expm1(-dt*7);
   const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(
-    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + fs * 0.42 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
+    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + .019*follow*(1-a) + fs * 0.49 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
     Math.sin(b.phase-0.31) * (0.085+0.04*sp) * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.2,
-    -l * 0.3 + b.flinchSide * fs * 0.32 - side * 0.05 + b.bank,
+    -l * 0.3 + b.flinchSide * fs * 0.38 - side * 0.05 + b.bank,
   );
 }
 

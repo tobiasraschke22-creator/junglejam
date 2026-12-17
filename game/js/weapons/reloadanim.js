@@ -74,8 +74,9 @@ function magCycle(A, p, empty, K) {
 export function rifleReload(A, p, empty = true) {
   const T = empty ? T_EMPTY : T_TACT;
   const tilt = pulse(0, 0.12, T.tilt, 1, p);
-  A.rz = -0.38 * tilt; A.rx = 0.16 * tilt; A.ry = -0.1 * tilt;
-  A.px = -0.04 * tilt; A.py = 0.025 * tilt; A.pz = 0.03 * tilt;
+  const shift=Math.sin(p*Math.PI*2)*tilt;
+  A.rz = (-.38+.052*shift) * tilt; A.rx = 0.16 * tilt; A.ry = -0.1 * tilt;
+  A.px = -0.04 * tilt; A.py = 0.025 * tilt-.012*shift; A.pz = 0.03 * tilt;
   magCycle(A, p, empty, { hz: 0.27, hy: -0.11, out: 0.16, pouch: 0.36 });
   if (empty) {
     // support hand reaches over, charging handle is slapped back and released
@@ -90,7 +91,7 @@ export function rifleReload(A, p, empty = true) {
 
 export function sniperReload(A, p) {
   const tilt = pulse(0, 0.12, 0.88, 1, p);
-  A.rz = -0.3 * tilt; A.rx = 0.12 * tilt;
+  A.rz = (-.3+.045*Math.sin(p*6.28))*tilt; A.rx = 0.12 * tilt;
   A.px = -0.03 * tilt; A.py = 0.03 * tilt;
   // bolt up + back, open
   const opened = sstep(0.08, 0.22, p) * (1 - sstep(0.7, 0.84, p));
@@ -107,7 +108,7 @@ export function pistolReload(A, p, empty = true) {
   const T = empty ? { pullA: 0.12, pullB: 0.24, fresh: 0.4, seat: 0.56, relA: 0.6, relB: 0.7, rack: 0.72, tilt: 0.86 }
     : { pullA: 0.1, pullB: 0.2, fresh: 0.34, seat: 0.56, relA: 0.6, relB: 0.76, rack: 2, tilt: 0.84 };
   const tilt = pulse(0, 0.14, T.tilt, 1, p);
-  A.rz = -0.42 * tilt; A.rx = 0.28 * tilt;
+  A.rz = (-.42-.065*Math.sin(p*6.28))*tilt; A.rx = 0.28 * tilt;
   A.px = -0.04 * tilt; A.py = 0.03 * tilt; A.pz = 0.04 * tilt;
   const rel = sstep(T.relA, T.relB, p);
   const grab = sstep(0.03, T.pullA - 0.02, p) * (1 - rel);

@@ -46,6 +46,15 @@ export function buildRifle(M) {
   b.lathe(M.dark, [[0.0148, 0.1], [0.0148, 0.23]], 12, 0, 0.012, 0);
   b.profile(M.polymer, [[0.1, 0.046], [0.2, 0.05], [0.262, 0.044], [0.268, -0.05], [0.2, -0.046], [0.1, -0.026]], 0.04, 0.006);
   b.rbox(M.rubber, 0.044, 0.08, 0.014, 0.005, 0, -0.002, 0.272);
+  // Rubber comb, contrasting textile wrap and inset side panels.
+  b.rbox(M.rubber,.046,.013,.117,.005,0,.048,.192);
+  for(const s of [-1,1]){
+    b.rbox(M.dark,.009,.051,.113,.004,s*.021,.003,.195);
+    for(let i=0;i<6;i++)b.box(M.polymer,.005,.041,.009,s*.026,.004,.155+i*.016,-.24);
+    for(const z of [.11,.123])b.rbox(M.wood,.006,.071,.011,.002,s*.022,.011,z);
+    b.rbox(M.steel,.007,.023,.058,.002,s*.029,.036,-.142);
+    for(let n=0;n<4;n++)b.box(M.dark,.003,.013,.006,s*.033,.036,-.159+n*.011,.27);
+  }
   // angled foregrip
   b.cylY(M.polymer, 0.0155, 0.02, 0.075, 0, -0.06, -0.335, 10);
   b.rbox(M.dark, 0.034, 0.012, 0.045, 0.004, 0, -0.026, -0.335);
@@ -112,6 +121,8 @@ export function buildPistol(M) {
     sb.rbox(M.metal, 0.0316, 0.03, 0.0035, 0.0012, 0, 0.032, 0.036 - i * 0.0075);   // rear serrations
     sb.rbox(M.metal, 0.0316, 0.026, 0.0035, 0.0012, 0, 0.032, -0.122 + i * 0.0075);  // front serrations
   }
+  for(const s of [-1,1])for(let n=0;n<4;n++)
+    sb.box(M.steel,.003,.015,.003,s*.015,.028,.007+n*.006,.22);
   sb.rbox(M.dark, 0.012, 0.012, 0.014, 0.003, 0, 0.054, -0.132);                      // front sight
   sb.rbox(M.steel, 0.003, 0.004, 0.003, 0.001, 0, 0.0545, -0.1385);                   // dot
   sb.rbox(M.dark, 0.026, 0.01, 0.016, 0.003, 0, 0.054, 0.034);                        // rear sight block

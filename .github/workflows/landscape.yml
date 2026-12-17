@@ -11,14 +11,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['eisenwald day tor','eisenwald day bahn','eisenwald day kran']
-        version: [after]
+        scene: ['jungle day face','kiefernbruch day rig']
+        version: [before, after]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - if: matrix.version == 'before'
-        run: git checkout 8f593239f7b605768a121cdb07b016c7bb6dcf50 -- game/js game/css game/index.html
+        run: git checkout 1e72120c2764679983b670fec077015de7803522 -- game/js game/css game/index.html
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install chromium
       - run: node game/tools/landscape.mjs ${{ matrix.scene }}

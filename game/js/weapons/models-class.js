@@ -44,6 +44,8 @@ export function buildSmg(M) {
   b.rbox(M.dark, 0.006, 0.02, 0.006, 0.0015, 0, 0.092, -0.4);                                                         // front post
   b.rbox(M.dark, 0.03, 0.022, 0.05, 0.004, 0, 0.082, 0.08);                                                           // rear aperture
   pistolGrip(b, M);
+  for(const s of [-1,1])for(let n=0;n<4;n++)
+    b.box(M.steel,.004,.028,.007,s*.022,.035,.01+n*.012,-.25);
   // folding wire stock: two rods + butt pad
   b.cylZ(M.dark, 0.005, 0.005, 0.2, 0.026, 0.03, 0.26, 6);
   b.cylZ(M.dark, 0.005, 0.005, 0.2, -0.026, 0.03, 0.26, 6);
@@ -87,6 +89,8 @@ export function buildCarbine(M) {
   b.rbox(M.dark, 0.03, 0.026, 0.03, 0.004, 0, 0.082, 0.02);                                                           // rear sight
   pistolGrip(b, M);
   b.profile(M.polymer, [[0.1, 0.046], [0.2, 0.05], [0.29, 0.042], [0.296, -0.07], [0.2, -0.046], [0.1, -0.026]], 0.038, 0.006);   // fixed stock
+  b.rbox(M.wood,.042,.013,.125,.005,0,.046,.207);
+  for(let n=0;n<3;n++)b.rbox(M.rubber,.045,.078,.009,.003,0,.005,.14+n*.012);
   b.rbox(M.rubber, 0.044, 0.1, 0.014, 0.005, 0, -0.012, 0.3);
   b.build(root);
 
