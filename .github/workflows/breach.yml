@@ -2,7 +2,7 @@ name: Reforged breaches
 on:
   push:
     branches: [codex/junglejam-stability]
-    paths: ['game/js/**','game/tools/breach.mjs','game/tools/demolition.mjs','.github/workflows/breach.yml']
+    paths: ['game/js/**','game/tools/breach.mjs','game/tools/structural.mjs','game/tools/demolition.mjs','.github/workflows/breach.yml']
 permissions:
   contents: read
 jobs:
@@ -12,13 +12,17 @@ jobs:
       matrix:
         map: [kiefernbruch, eisenwald]
         os: [ubuntu-24.04, windows-latest]
+        mode: [sandbox]
+        include:
+          - {map: kiefernbruch, os: ubuntu-24.04, extra: '--tdm', mode: tdm}
+          - {map: eisenwald, os: ubuntu-24.04, extra: '--tdm', mode: tdm}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install chromium
-      - run: node game/tools/breach.mjs ${{ matrix.map }}
+      - run: node game/tools/breach.mjs ${{ matrix.map }} ${{ matrix.extra }}
       - if: always() && runner.os == 'Linux'
         run: for f in intact ruins woods cleared; do if test -f "$f.jpg"; then base64 -w 3000 "$f.jpg" | sed "s/^/IMAGE-$f:/"; fi; done
   legacy:
@@ -30,6 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node game/tools/structural.mjs
       - run: node game/tools/pool-check.mjs
       - run: node game/tools/legacy-walls.mjs
       - run: node game/tools/forest-check.mjs kiefernbruch low

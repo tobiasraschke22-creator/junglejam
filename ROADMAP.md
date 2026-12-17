@@ -20,6 +20,8 @@
 - 2.0 · Kampagnenfolgen, Bedienung und plattformübergreifende Tests
 
 ## Reforged · Gebäudezerstörung als Kernmechanik
+- [x] Eisenwald-Wohnblöcke mit getrennten Geschossen und Folgeschäden bei Ausfall des Erdgeschosses. Routentest, Sichtprüfung und gleichzeitiger Einsturz im Physiktest.
+- [ ] Tragwerk auf weitere mehrgeschossige Gebäudetypen ausweiten und Einsturz unter Grafiklast messen.
 - [x] Tragende Fassaden, vollständiger Einsturz und begehbare Trümmer in Kiefernbruch und Eisenwald. Bäume fällen und Unterholz wegsprengen. Zerstörung bei erneutem Beitritt übernehmen.
 - [ ] Einsturz und Waldschäden auf echten Android-Geräten unter Last prüfen. Auf neuen Karten immer den vollständigen Abbruch mitprüfen.
 - [x] Kiefernbruch und Eisenwald mit zerstörbarem Mauerwerk, wegfallender Deckung und neuen Laufwegen. Der Host verteilt Durchbrüche und übermittelt sie beim Beitritt.
@@ -27,6 +29,15 @@
 - [x] WebRTC mit Host und Gast, getrennten Grafikstufen und erneutem Beitritt in beiden Karten im Sandkasten getestet. Alte Hütten- und Berliner Wandkollisionen geprüft.
 - [ ] Sprengschaden von Gästen außerhalb des Sandkastens und Verbindungsabbruch über Internet prüfen.
 - [ ] Browser, Windows und Galaxy Tab S7+ gleichwertig abnehmen, inklusive Touch, Trümmerlast und Bildrate.
+
+## 1.9.6 · Grafik und Modellierung (geplant)
+- [ ] Charaktermodelle mit Skelettanimationen
+- [ ] Neue Baum- und Pflanzenmodelle mit zerstörbaren Varianten
+- [ ] Realistischere Bodentexturen
+- [ ] Natürlichere Schatten und indirekte Beleuchtung
+- [ ] Wasseroberflächen verbessern
+- [ ] Individuelle Gebäude mit tragenden Stockwerken
+- [ ] Vor 2.0 Bildqualität und Leistung auf Browser, Windows (MX150) und Galaxy Tab S7+ vergleichen
 
 ## Kartenideen
 Stahlwerk, Spreewald, Plattenbau, Ostseesturm, Harz, Geisterstadt, Winterbruch und Flughafen.

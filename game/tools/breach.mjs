@@ -2,12 +2,14 @@ import { openGame } from './lib.mjs';
 import {demolition} from './demolition.mjs';
 import fs from 'node:fs';
 const map = process.argv[2] || 'kiefernbruch';
-const g = await openGame({query:'map='+map+'&m=sandbox&q=medium&t=5&tod=day&w=clear'});
+const regular=process.argv.includes('--tdm');
+const g = await openGame({query:'map='+map+'&m='+ (regular?'tdm':'sandbox') +'&q=medium&t=5&tod=day&w=clear'});
 const host = g.page;
 async function connect(page, role) {
   await page.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:180000});
-  await page.evaluate(async ({role,map})=>{
+  await page.evaluate(async ({role,map,regular})=>{
     const c=window.__game;
+    if(regular && c.settings.mode!=='tdm')throw Error('wrong mode '+c.settings.mode);
     c.paused=true;
     const render=c.render.render.bind(c.render);
     c.render.render=()=>{}; // single-step captures on software WebGL
@@ -53,7 +55,7 @@ async function connect(page, role) {
       render();
       return c.renderer.domElement.toDataURL('image/jpeg',.91).split(',')[1];
     };
-  },{role,map});
+  },{role,map,regular});
   await page.evaluate(demolition,map);
 }
 async function capture(name,kind){
@@ -77,14 +79,14 @@ try {
     await guest.evaluate(()=>window.join());
     await guest.waitForFunction(()=>window.__game.net?.me);
   };
-  console.log('connecting');
+  console.log('connecting',regular?'tdm':'sandbox');
   await pair();
   const check=async()=>Promise.all([host,guest].map(page=>page.evaluate(()=>window.walk())));
   const before=await check();console.log({before});
   await capture('before');
   await capture('intact','whole');
   if(map==='kiefernbruch')await capture('woods','forest');
-  const shooter=process.platform==='win32'?guest:host;
+  const shooter=regular||process.platform==='win32'?guest:host;
   await shooter.waitForFunction(()=>window.__game.player.alive);
   console.log('RPG fired by',shooter===host?'host':'guest');
   await shooter.evaluate(()=>window.fire());
@@ -108,10 +110,11 @@ try {
   console.log('DEMOLITION',JSON.stringify(reports));
   if(reports[0].state!==reports[1].state)throw Error('landscape mismatch');
   const finalWalls=await host.evaluate(()=>window.__game.destruct.panels.snapshot());
-  await guest.evaluate(()=>window.ticket.room.close());
+  // Abrupt page loss in TDM, graceful disconnect in sandbox.
+  if(!regular)await guest.evaluate(()=>window.ticket.room.close());
   await guest.reload({waitUntil:'commit',timeout:150000});
   await connect(guest,'guest');
-  console.log('connecting');
+  console.log('connecting',regular?'tdm':'sandbox');
   await pair();
   await guest.waitForFunction(()=>window.__game.structures[window.target.id].dead);
   console.log('LATE',await guest.evaluate(()=>window.inspectDamage()));

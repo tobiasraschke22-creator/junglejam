@@ -37,6 +37,20 @@ function detachTree(ctx,b,group){
 }
 
 function caveIn(S,b,instant){
+  // Losing the base pulls down the supported storey. A previously broken
+  // upper floor must never leave floating debris or finish an old animation.
+  const generation=b.generation=(b.generation||0)+1;
+  if(b.upper){
+    const u=b.upper;
+    if(!u.dead){u.dead=true;caveIn(S,u,instant);}
+    else {
+      u.generation++;
+      for(const slot of u.slots)write(slot,empty);
+      u.settled=true;
+    }
+  }
+  const supported=b.base && !b.base.dead;
+  const lag=b.base && !supported ? .38 : 0;
   for(const c of b.solids){
     if(!c.active)continue;
     S.dirty.push(S.physics.bounds(c));S.physics.remove(c);
@@ -51,17 +65,17 @@ function caveIn(S,b,instant){
     if(slot.broken)return;
     const start=new T.Matrix4();slot.mesh.getMatrixAt(slot.i,start);
     const x=start.elements[12],z=start.elements[14],y=start.elements[13];
-    const g=S.physics.heightAt(x,z);
+    const g=supported?b.y:S.physics.heightAt(x,z);
     const keep=stones<32 && / (brick|stone|tile|box|bark)$/.test(slot.mesh.name) && y>g+.4;
-    const rest=new T.Matrix4().copy(empty);
+    const rest=keep?new T.Matrix4():empty;
     if(keep){
       stones++;
       const a=i*2.39996,u=x+Math.sin(a)*1.6,v=z+Math.cos(a)*1.6;
-      pos.set(u,S.physics.heightAt(u,v)+.035,v);
+      pos.set(u,(supported?b.y:S.physics.heightAt(u,v))+.035,v);
       q.setFromEuler(new T.Euler(.12*Math.sin(a),a,.16*Math.cos(a)));
       rest.compose(pos,q,scale.set(.38+.34*Math.abs(Math.sin(a)),.12+.09*Math.abs(Math.cos(a)),.42));
     }
-    const delay=.04*(i%7)+Math.min(.5,Math.max(0,y-g)*.04);
+    const delay=lag+.04*(i%7)+Math.min(.5,Math.max(0,y-g)*.04);
     blocks.push({slot,start,rest,delay,drop:Math.max(.05,y-g),sign:i%2?1:-1});
   });
   const settle=()=>{for(const r of blocks)write(r.slot,r.rest);b.settled=true;};
@@ -70,6 +84,7 @@ function caveIn(S,b,instant){
   S.fx.dust(b.x,b.y+1,b.z,14,[.48,.39,.31],2,5);
   let time=0;
   S.anims.push(dt=>{
+    if(generation!==b.generation)return true;
     time+=dt;
     let pending=false;
     for(const r of blocks){
@@ -80,6 +95,7 @@ function caveIn(S,b,instant){
       if(fall>=r.drop){write(r.slot,r.rest);r.done=true;continue;}
       pending=true;
       m.makeRotationZ(r.sign*t*t*.45).multiply(r.start);
+      m.elements[14]=r.start.elements[14]+Math.sign(b.z-r.start.elements[14])*fall*.13;
       m.elements[12]=r.start.elements[12]+r.sign*t*.36;
       m.elements[13]=r.start.elements[13]-fall;
       write(r.slot,m);
@@ -90,7 +106,7 @@ function caveIn(S,b,instant){
 }
 
 export function buildLandscape(S){
-  const {ctx}=S, all=ctx.structures, history=new Map();
+  const {ctx}=S, all=ctx.structures.concat(ctx.structures.filter(b=>b.upper).map(b=>b.upper)), history=new Map();
   const isGuest=()=>ctx.net?.role==='guest';
   all.forEach((b,id)=>{b.id=id;b.maxHp=b.hp;});
   // Load-bearing facade sections lose their attached shutters, glass and trim.
@@ -140,6 +156,7 @@ export function buildLandscape(S){
     else if(id>=10000&&id<75536)clearPatch(id-10000);
     else {
       const b=all[id];if(!b)return;
+      if(b.dead){history.set(id,angle);return;}
       b.dead=true;
       if(b.type==='conifer'){
         const tree={x:b.x,y:b.y,z:b.z,H:b.height,r:b.solids[0].r,alive:true,hp:1,

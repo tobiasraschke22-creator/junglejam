@@ -149,11 +149,26 @@ export function buildExtras(ctx){
  tower.position.set(-32,2,23);group.add(tower);own(ctx.physics.addCylinder(-32,23,2,26,7.7,{static:true,material:'stone'}));end();
  for(const x of [-36,-29,12]){
   const z=x>0?-32:-28;
-  begin('block',x,2,z,1500);
-  block('brick',0xb58a6c,x,3.6,z,6,7.2,8);
-  box(steel,x,7.28,z,6.6,.24,8.6);
-  for(let j=0;j<2;j++)for(let n=-1;n<=1;n++)for(const s of [-1,1])
-   box(glass,x+n*1.7,1.94+j*3,z+s*4.04,1.1,1.68,.09);end();
+  const base=begin('block',x,2,z,1500);
+  for(let j=0;j<2;j++){
+   if(j){
+    base.upper=begin('upper',x,5.6,z,800);
+    // Append upper levels after the forest later, preserving tree IDs.
+    ctx.structures.pop();
+    base.upper.base=base;
+    box(steel,x,7.28,z,6.6,.24,8.6);
+   }
+   const y=j*3.6;
+   // Separate load paths and floor slab instead of a single solid cuboid.
+   for(const side of [-1,1]){
+    block('brick',0xb58a6c,x,y+1.71,z+side*3.8,6,3.42,.4);
+    block('brick',0xb58a6c,x+side*2.8,y+1.71,z,.4,3.42,7.2);
+    for(let n=-1;n<=1;n++)
+     box(glass,x+n*1.7,y+1.82,z+side*4.04,1.1,1.68,.09);
+   }
+   block('brick',0x877666,x,y+3.51,z,6,.18,8);
+   end();
+  }
  }
  for(let i=0;i<2;i++){
   const x=-25-i*4;
