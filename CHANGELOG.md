@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.9.5 · Operation Reforged
+- Westentaschen, Klassenabzeichen, Helm, Gepäck und dynamischere Bewegung. Niedrige Grafikstufe wechselt bei 34 Metern auf die einfache Figur.
+- Neue Details bei Gewehr, Karabiner, MP und Pistole. Geänderte Nachladebewegungen und Trefferanzeige.
+- Eisenwald mit Werkbänken, Fenstern, Leitungen, Transportern, Bewuchs und räumlichen Metallgeräuschen.
+- Kiefernbruch mit beschädigten Dächern, Sitzbänken, Fahrrad und Kalender vom 17. Oktober 1991.
+
 ## 1.9.4 · Eisenwald
 - Detaillierte Waggons mit Fahrwerken, Puffern und Nummerntafeln.
 - Neue Karte mit zwei begehbaren Hallen, Kanal, Gleisen, Güterwagen, Wohnblöcken und Kühlturm. Frontlinie bis 16 pro Team.

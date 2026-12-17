@@ -5,7 +5,7 @@ import { trail,pond } from './index.js';
 
 export function buildVegetation(ctx,terrain,mat,bark,keep){
  const group=new T.Group(),{put,finish}=batch(ctx,group),rnd=mulberry32(42269),low=ctx.quality.key==='low';
- const fall=ctx.settings.map.endsWith('-herbst');
+ const fall=ctx.settings.map==='eisenwald'||ctx.settings.map.endsWith('-herbst');
  const details=mulberry32(1177);
  const stats={trees:0,palms:0,banana:0,fern:0,bush:0,tuft:0,rock:0,log:0};
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
@@ -37,6 +37,13 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
    if(details()<.26)for(let k=0;k<4;k++){
     const a=yaw+k*1.57,xx=x+Math.sin(a)*.74,zz=z+Math.cos(a)*.74;
     put('vine',fall?0xe5a344:0x9eae61,xx,ground(xx,zz)+.22,zz,.92,.79,1,a,-.74);
+   }
+  }
+  if(!low&&Math.abs(x)<67&&Math.abs(z)<71&&i%3!==0){
+   const tilt=.17*Math.sin(z*1.3);
+   for(let k=0;k<2;k++){
+    const a=yaw+k*2.7,rr=w*(.21+.047*Math.sin(z));
+    put(pine?'pine':'fir',color,x+Math.sin(a)*rr,y+h-l*(.37+k*.32),z+Math.cos(a)*rr,w*.57,l*.55,1,a+.9,.28,tilt);
    }
   }
   stats.trees++;

@@ -158,7 +158,7 @@ export function buildAtmosphere(ctx, uTime) {
       if(cycle)advance(dt);
       if(!under&&(MAP_ID.startsWith('kiefernbruch')||MAP_ID==='eisenwald')){
         const wave=.5+.5*Math.sin((ctx.time||0)*.048+camera.position.x*.021+camera.position.z*.017);
-        scene.fog.density=baseDens*(1+.7*over)*(1+flash*.1)*(1+wave*wave*(.17+.28*over));
+        scene.fog.density=baseDens*(1+.7*over)*(1+flash*.1)*(1+wave*wave*(.17+.28*over)+.13*Math.max(0,1-Math.abs(camera.position.y-2)/6)*(.5+.5*wave));
       }
       // Slow cloud cover, independent of geometry count. Preserve existing lightning.
       if (!P.night && q.lvl >= 1) {

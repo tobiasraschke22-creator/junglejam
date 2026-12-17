@@ -6,6 +6,7 @@ import { TEAMS } from '../config.js';
 import { getTemplates } from './body-geo.js';
 
 const CAP = 72;                 // bots (Frontlinie 32 gegen 32 = 63 Bots; Puffer darf nie kleiner als die Zahl der Instanzen sein, sonst zeichnet die GPU das ganze Buendel nicht)
+const kitIndex={medic:1,engineer:2,recon:3,assault:0};
 const DETAIL = 55;              // m: full model (casts shadows) up to here, silhouette beyond
 const NEAR_ALWAYS = 40;         // m: kept even when off screen (their shadows may be visible)
 const TYPES = [
@@ -62,7 +63,7 @@ export function createBotRenderer(S, material) {
       pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       frustum.setFromProjectionMatrix(pv);
       const cp = cam.position, far = Math.min(cam.far, (ctx.quality && ctx.quality.viewDist ? ctx.quality.viewDist : 200) + 40);
-      const far2 = far * far, near2 = NEAR_ALWAYS * NEAR_ALWAYS, det2 = DETAIL * DETAIL;
+      const far2 = far * far, near2 = NEAR_ALWAYS * NEAR_ALWAYS, det2 = (ctx.quality?.key==='low'?34:DETAIL)**2;
       for (const k in counts) counts[k] = 0;
       const bots = S.bots;
       for (let bi = 0; bi < bots.length; bi++) {
@@ -73,7 +74,7 @@ export function createBotRenderer(S, material) {
         if (d2 > far2) continue;
         if (d2 > near2) { sph.center.set(bot.position.x, bot.position.y + 1, bot.position.z); sph.radius = 2.4; if (!frustum.intersectsSphere(sph)) continue; }
         const rgb = accentRGB[bot.team];
-        curVar = (bi * 0.6180339 + 0.17) % 1 + (bot.team===ctx.player?.team?uniformId:0);
+        curVar = (bi * 0.6180339 + 0.17) % 1 + (bot.team===ctx.player?.team?uniformId:0)+8*(kitIndex[bot.classId]||0);
         curFx = body.dead ? 0 : Math.min(1, body.flinch * 1.25) ** 2;
         if (d2 <= det2) {
           body.root.updateMatrixWorld(true);

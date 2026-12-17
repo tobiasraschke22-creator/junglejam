@@ -37,6 +37,15 @@ export function buildTorso(p) {
     L.push(part(box(.059,.045,.031),0x958c6e,{pos:[side*.143,.34,-.131]}));
     L.push(part(ell(.086,.048,.075,8,5),SKIN,{pos:[side*.04,.57,-.061],head:true,kind:K.SKIN}));
   }
+  // Class insignia on the right half of the chest, in the same instanced mesh.
+  for(let n=0;n<4;n++){
+    const kind=11+n;
+    L.push(part(box(.084,.037,.012),[0x4c5435,0xe6dcc0,0xd18c33,0x354752][n],{pos:[.061,.375,-.189],kind}));
+    const stripes=n===1?2:n===3?1:3;
+    for(let i=0;i<stripes;i++){
+      L.push(part(box(.008,.028,.006),n===1?0x215643:0x222920,{pos:[.061+(n===1?0:(i-(stripes-1)/2)*.017),.375,-.198],rot:[0,0,n===1?i*1.57:n===2?-.49:.36],kind}));
+    }
+  }
   // Three textile pockets with curved flaps, webbing and a woven team tab.
   for(const n of [-1,0,1]){
     const x=n*.085;

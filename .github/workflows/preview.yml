@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 env:
-  VERSION: '1.9.4'
+  VERSION: '1.9.5'
 jobs:
   browser:
     runs-on: ubuntu-24.04

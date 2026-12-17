@@ -19,7 +19,8 @@ vVar = fract(aVar); vFx = aFx;
   vec3 skinT = hA < 0.3 ? vec3(0.78, 0.47, 0.31) : hA < 0.6 ? vec3(0.57, 0.32, 0.19) : hA < 0.85 ? vec3(0.33, 0.14, 0.07) : vec3(0.17, 0.07, 0.035);
   float ct = fract(hC * 3.7 + hB);
   vec3 clothT = ct < 0.5 ? vec3(1.0) : ct < 0.7 ? vec3(1.35, 1.2, 0.85) : ct < 0.88 ? vec3(0.72, 0.8, 0.74) : vec3(1.05, 0.95, 1.1);
-  float outfit=floor(aVar);
+  float outfit=mod(floor(aVar),8.0);
+  int kitId=int(floor(aVar/8.0));
   if(outfit>.5)clothT=outfit<1.5?vec3(.62,1.05,.72):outfit<2.5?vec3(1.63,1.26,.79):outfit<3.5?vec3(.63,.82,1.24):vec3(1.63,.69,.43);
   float vt = fract(hB * 5.3 + hD);
   vec3 vestT = vt < 0.4 ? vec3(1.0) : vt < 0.75 ? vec3(4.2, 3.2, 1.6) : vec3(1.0, 1.6, 0.8);
@@ -31,6 +32,7 @@ vVar = fract(aVar); vFx = aFx;
   else if (pk == 7) vColor.rgb *= vestT;
   else if (pk == 9) partHide = 1.0 - step(0.6, fract(hD * 9.1)) * step(0.15, hD);
   else if (pk == 10) { vColor.rgb *= 0.55 + 1.6 * hD * hD; partHide = 1.0 - step(0.7, hs); }
+  if(pk>=11&&pk<=14)partHide=(pk-11==kitId)?0.0:1.0;
   if (pk == 8) partHide = 1.0 - step(0.15, hD);
   ${accent}
   vColor.rgb = mix(vColor.rgb, vec3(1.0, 0.5, 0.4), aFx * 0.25);   // hit flash

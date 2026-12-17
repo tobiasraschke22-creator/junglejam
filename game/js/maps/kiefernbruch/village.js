@@ -71,6 +71,15 @@ export function buildExtras(ctx){
    box(0x302a22,x+.16,y+1.19,z+2.38,.074,.071,.04);
    box([0x456456,0x71463d,0x536270][id%3],x-.55,y+.58,z-2.61,1.31,.13,1.13);
   }
+  if(shop){
+   for(let j=0;j<12;j++)box(j%3?0x806344:0x907453,x-2.97+j*.54,y+.033,z,.532,.035,7.53);
+   box(0x59432b,x,y+.55,z+2.165,4.05,.11,.053);
+   for(let j=0;j<16;j++)box(0x736047,x-1.89+j*.25,y+.46,z+2.154,.037,.89,.033);
+   for(const a of [-1,1]){
+    box(0x775135,x+1.58,y+1.15,z+2.57+a*.27,.73,.19,.048);
+    box(0x775135,x+1.58+a*.35,y+1.15,z+2.57,.055,.19,.53);
+   }
+  }
   if(!shop){
    part('box',0x566044,-1,.27,-2.61,2.3,.54,1.11);
    box(0xb3a282,x-1.77,y+.62,z-2.61,.64,.19,1);
@@ -78,7 +87,11 @@ export function buildExtras(ctx){
   }
   for(let j=0;j<12;j++)box(0x655441,x,y+3.89+j*.18,z,7-j*.56,.19,9.95);
   for(const s of [-1,1]){
-   put('tile',roof,x+s*1.93,y+4.81,z,4.72,.23,10.85,0,0,-s*.55);
+   if([1,6,8].includes(id)&&s===side){
+    for(const a of [-1,1])put('tile',roof,x+s*1.93,y+4.81,z+a*3.43,4.72,.23,3.98,0,0,-s*.55);
+    for(let n=-2;n<=2;n++)box(0x443928,x+s*1.93,y+4.79,z+n*.64,4.63,.19,.13,0,0,-s*.55);
+    put('tile',0x835240,x+s*2.7,y+4.22,z+.82,2.52,.17,1.3,0,.26,-s*.73);
+   }else put('tile',roof,x+s*1.93,y+4.81,z,4.72,.23,10.85,0,0,-s*.55);
    if(ctx.quality.key!=='low'){
     for(let n=0;n<7;n++){
      const a=(n-3)*.65;
@@ -143,6 +156,18 @@ export function buildExtras(ctx){
   }
   for(const s of [-1,1]){
    const fx=front+side*2.35;
+   if(s===-1){
+    for(let k=0;k<14;k++){
+     const a=front+side*(.35+1.62*Math.abs(Math.sin(k*18.1+id))),b=z-1.6-k*.24;
+     put('rush',k%3?0xb7b276:0x91aa58,a,ground(a,b)+.34,b,1.28,.85,1,k+id);
+     if(k%2===0)put('ivy',id%2?0xa28559:0x657d33,a,y+.27,b,.51,.5,.5);
+    }
+    if(id%3===0){
+     for(const a of [-1,1])box(0x514636,fx-side*.55,y+.28,z-3.3+a*.74,.36,.53,.15);
+     box(0x92745b,fx-side*.55,y+.56,z-3.3,.51,.1,1.91);
+     box(0x79614b,fx-side*.32,y+.88,z-3.3,.09,.38,1.91);
+    }
+   }
    if(land&&s===1&&(id===2||id===3)&&(land.phase>=2||land.wind===id-2)){
     for(let n=0;n<6;n++)box(0x69543c,fx+.17*Math.sin(n),y+.025,z+2+n*.4,.92,.055,.18,n*.29);
     continue;

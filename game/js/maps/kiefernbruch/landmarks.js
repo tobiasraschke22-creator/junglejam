@@ -1,6 +1,22 @@
 import * as T from 'three';
 
 export function landmarks({ctx,group,ground,solid,box,put,keepOut}){
+ const bx=-8.51,bz=-14.24,by=ground(bx,bz)+.36;
+ function rod(a,b,color,w){
+  const dy=b[1]-a[1],dz=b[0]-a[0];
+  box(color,bx,by+(a[1]+b[1])/2,bz+(a[0]+b[0])/2,w,Math.hypot(dy,dz),w,0,Math.atan2(dz,dy));
+ }
+ for(const s of [-1,1]){
+  const pt=i=>[s*.58+.345*Math.cos(i*Math.PI/8),.345*Math.sin(i*Math.PI/8)];
+  for(let n=0;n<16;n++){
+   rod(pt(n),pt(n+1),0x21211e,.045);
+   if(n%2===0)rod([s*.58,0],pt(n),0x918a73,.012);
+  }
+ }
+ const rear=[-.58,0],axle=[-.02,.02],seat=[-.18,.54],neck=[.39,.51];
+ for(const [a,b] of [[rear,axle],[rear,seat],[axle,seat],[seat,neck],[axle,neck],[neck,[.58,0]],[neck,[.35,.72]]])rod(a,b,0x993c25,.046);
+ box(0x332d25,bx,by+.57,bz-.18,.15,.062,.27);
+ box(0x68675e,bx,by+.72,bz+.35,.51,.04,.05);
  const timber=0x60432f,rust=0x8c452c;
  function plaque(x,y,z,w,h,angle,lines,bg,ink){
   const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w);
@@ -15,6 +31,7 @@ export function landmarks({ctx,group,ground,solid,box,put,keepOut}){
   const mesh=new T.Mesh(new T.BoxGeometry(w,h,.072),new T.MeshLambertMaterial({map:tex}));
   mesh.rotation.y=angle;mesh.position.set(x,y,z);group.add(mesh);
  }
+ plaque(-14.35,ground(-14,-11)+2.73,-6.32,.81,1.08,Math.PI,['OKTOBER','17','1991'],'#dcceb1','#802819');
  plaque(-10.41,5.17,-11,5.5,.87,Math.PI/2,['K O N S U M'],'#9c3421','#eadcb2');
  // Waiting shelter and a printed timetable.
  const y=ground(5,-31);

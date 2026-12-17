@@ -136,7 +136,7 @@ export function createFx(ctx, root) {
   ];
 
   return {
-    update(dt) { remaining=Math.max(0,remaining-dt); priority=0; updateIndicators(dt); flushRestarts(); },
+    update(dt) { remaining=Math.max(0,remaining-dt); if(remaining===0)priority=0; updateIndicators(dt); flushRestarts(); },
     dispose() { offs.forEach((o) => o()); },
   };
 }

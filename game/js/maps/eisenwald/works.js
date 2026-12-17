@@ -3,6 +3,7 @@ import {batch} from '../kiefernbruch/kit.js';
 export function buildExtras(ctx){
  const group=new T.Group(),{put,finish}=batch(ctx,group),keepOut=[];
  group.name='Eisenwald';
+ const low=ctx.quality.key==='low';
  const steel=0x494c49,rust=0x94472a,glass=0x36454a;
  const box=(c,x,y,z,w,h,d,roll=0)=>put('box',c,x,2+y,z,w,h,d,0,0,roll);
  function block(kind,c,x,y,z,w,h,d){
@@ -13,19 +14,54 @@ export function buildExtras(ctx){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=96;
   const g=canvas.getContext('2d');g.fillStyle='#653a2b';g.fillRect(0,0,768,96);
   g.fillStyle='#f0daae';g.font='bold 59px sans-serif';g.textAlign='center';g.fillText(label,384,69,736);
+  for(let n=0;n<460;n++){
+   g.fillStyle=n%3?'#462d2144':'#e0cba644';
+   g.fillRect((n*137)%768,(n*61)%95,1+n%6,1+n%3);
+  }
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Mesh(new T.PlaneGeometry(w,w/8),new T.MeshLambertMaterial({map:tex}));
   mesh.position.set(x,2+y,z);mesh.rotation.y=Math.PI;group.add(mesh);
  }
  for(let x=-54;x<=54;x+=9)keepOut.push({x,z:0,r:6});
  for(let x=-34;x<=42;x+=12)for(let z=-36;z<=36;z+=12)keepOut.push({x,z,r:10});
+ // Overhead heat pipes and drooping telephone cables clear the walking routes.
+ function pipe(x,y,z,X,Y,Z,r,c){
+  const v=new T.Vector3(X-x,Y-y,Z-z);
+  const a=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize()),'YXZ');
+  put('wheel',c,(x+X)/2,2+(y+Y)/2,(z+Z)/2,r,v.length(),r,a.y,a.x,a.z);
+ }
+ for(let n=0;n<2;n++){
+  const z=-28.3+n*.51,y=4.2+n*.26;
+  pipe(-19,y,z,11,y,z,.39,rust);
+  pipe(-19,y,z,-19,.12,z,.39,rust);
+  for(let j=0;j<10;j++)pipe(-19+3*j,y,z,-18.89+3*j,y,z,.49,steel);
+ }
+ for(const x of [-19,-8,8]){
+  block('box',steel,x,2,-28,.24,4,.24);
+  box(steel,x,3.98,-28,.42,.18,2);
+ }
+ if(!low)for(let k=0;k<2;k++){
+  const y=n=>9-2.7*Math.sin(n*Math.PI/12)+k*.38;
+  for(let n=0;n<12;n++)pipe(-25+n*3,y(n),-18-n,-22+n*3,y(n+1),-19-n,.046,0x211c18);
+ }
  // Open workshops with missing roof bays and clerestory panes.
  function hall(x,z,ruin){
   for(const s of [-1,1]){
    for(const k of [-1,1]){
     block('brick',0xb36249,x+s*4.8,3,z+k*10,5.6,6,.45);
     block('brick',0x9a5341,x+s*7.4,2.1,z+k*6, .45,4.2,8);
-    for(let n=0;n<3;n++)box(glass,x+s*(3+n*1.6),3.7,z+k*10.25,1.31,2,.07);
+    for(let n=0;n<3;n++){
+     const a=x+s*(3+n*1.6),b=z+k*10.25;
+     box(0x161b18,a,3.7,b,1.36,2.1,.07);
+     box(0xb69b77,a,2.64,b,1.56,.14,.41);
+     box(steel,a,3.7,b+k*.055,.057,2.1,.05);
+     for(const j of [-1,0,1])for(const m of [-1,1]){
+      const broken=(n*5+j+m+k+s+10)%5===0;
+      if(!broken)box(j>0?0x687777:glass,a+m*.335,3.7+j*.68,b+k*.06,.59,.63,.033);
+      else if(!low)box(0x899793,a+m*.335,3.57+j*.68,b+k*.07,.43,.13,.024,.36*m);
+     }
+    }
+    if(!low)for(let n=0;n<5;n++)put('vine',0x96a549,x+s*(7-.26*n),4.49-.74*n,z+k*10.51,1.61,2.3,1,0,0,n*.17);
    }
    for(let j=-2;j<=2;j++){
     box(steel,x+s*7,3,z+j*4.75,.28,6,.3);
@@ -35,9 +71,39 @@ export function buildExtras(ctx){
    box(steel,x,5.71,z+s*10,4.4,.6,.54);
    block('box',0x5d7468,x+s*4.4,1,z+3*s,2.2,2,3);
   }
+  for(const s of [-1,1]){
+   const u=x+s*4.4,v=z+3*s;
+   box(steel,u,2.06,v,2.32,.19,3.06);
+   box(0x813926,u,2.45,v+.73,1.51,.79,.69);
+   put('wheel',steel,u,2.57,v+.29,.61,.32,.61,0,1.571);
+   for(let j=0;j<5;j++)box(0x292a21,u, .3+j*.32,v-s*1.52,1.94,.04,.05);
+   box(steel,x+s*6.86,1.12,z-5,1.08,.14,4.7);
+   for(const a of [-1,1])block('box',steel,x+s*6.86,.55,z-5+a*2,.81,1.1,.1);
+   if(!low)for(let j=0;j<7;j++)box(j%2?rust:0x867355,x+s*6.76,1.33,z-6.7+j*.47,.39,.29,.26,.05*j);
+  }
   sign(ruin?'HALLE  II':'VEB  EISENWALD',x,5.3,z-10.54,8);
  }
  hall(-16,-16,false);hall(11,17,true);
+ // Abandoned service vans. Solid chassis, faded glazing and inset wheels.
+ for(const [x,z,c] of [[-11,-32,0x7d967d],[17,33,0xa07a46]]){
+  block('box',c,x,.88,z,2.07,1.12,4.45);
+  box(c,x,1.78,z+.47,1.99,1.12,3.37);
+  box(0xc3bb93,x,2.38,z+.46,2.07,.15,3.48);
+  box(glass,x,1.78,z-1.23,1.8,.8,.06);
+  box(steel,x,.54,z-2.27,2.18,.21,.23);
+  for(const a of [-1,1]){
+   box(0xd8bc80,x+a*.71,.94,z-2.24,.39,.26,.08);
+   box(glass,x+a*1.01,1.78,z-.52,.05,.79,1.14);
+   for(const k of [-1,1])put('wheel',0x262625,x+a*1.03,2.42,z+k*1.45,.84,.21,.84,0,0,1.57);
+   put('vine',0x778749,x+a*1.17,2.84,z+1,2.32,1.88,1,1.57);
+  }
+ }
+ for(let j=0;j<(low?170:510);j++){
+  const x=52*Math.sin(j*137.1),z=(j%2?1:-1)*(1.26+Math.abs(Math.sin(j*72.4))*3.8);
+  if(x>23&&x<45||Math.abs(x)<4)continue;
+  const h=.29+.58*Math.abs(Math.sin(x*.32));
+  put('rush',j%3?0xb7af76:0x8a9753,x,2+h*.39,z,h*1.68,h,1,j*.82);
+ }
  for(let n=-59;n<=59;n++)box(0x5b483a,n,.025,0,.26,.07,2.5);
  for(const s of [-1,1]){
   box(steel,0,.1,s*.79,119,.105,.119);

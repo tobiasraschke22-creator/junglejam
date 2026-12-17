@@ -32,7 +32,26 @@ export function createAmbient(e, ctx) {
     lfo(mod, modDepth, g.gain);
     lfo(slow, base * 0.6, g.gain);
   };
-  const mark=MAP_VARIANT.startsWith('kiefernbruch');
+  const works=MAP_VARIANT==='eisenwald';
+  const mark=works||MAP_VARIANT.startsWith('kiefernbruch');
+  // A loose shutter rings in the wind. Position the source at the nearest hall.
+  let metalTimer=4;
+  function shutter(p){
+    const hall=p.z<0?[-16,-16]:[11,17];
+    const d=Math.hypot(p.x-hall[0],p.z-hall[1]);
+    if(d>56)return;
+    const source=ac.createPanner();
+    source.panningModel='equalpower';source.refDistance=6;source.rolloffFactor=1.4;
+    source.setPosition(hall[0],5,hall[1]);source.connect(bus);
+    for(const f of [224,361,645]){
+      const o=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime;
+      o.frequency.value=f;
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(.033,t+.015);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+1.6);
+      o.connect(gain);gain.connect(source);o.start(t);o.stop(t+1.7);
+    }
+  }
   if(!mark){
   insect(5200, 7, 0.05, 41, 0.035, 0.11);
   insect(3600, 6, 0.04, 29, 0.025, 0.07);
@@ -152,6 +171,10 @@ export function createAmbient(e, ctx) {
   return {
     /** busy: the voice budget is nearly full, so skip the optional birds. */
     update(dt, busy) {
+      if(works&&(metalTimer-=dt)<=0){
+        metalTimer=rndr(13,32);
+        if(!busy&&ctx.player)shutter(ctx.player.position);
+      }
       nextBird -= dt;
       if (nextBird <= 0) {
         const dusk=mark&&(['night','dusk'].includes(ctx.settings.timeOfDay)||ctx.nightMix>.4);
@@ -164,7 +187,7 @@ export function createAmbient(e, ctx) {
       if (riverT <= 0 && ctx.player) {
         riverT = 0.25;
         const p = ctx.player.position;
-        const d = mark?Math.hypot(p.x-34,p.z-18)*2:Math.abs(p.x - riverX(p.z));
+        const d = works?Math.hypot(p.x-34,Math.max(0,Math.abs(p.z)-31))*2:mark?Math.hypot(p.x-34,p.z-18)*2:Math.abs(p.x - riverX(p.z));
         const level = Math.max(0, Math.min(1, 1 - (d - 3) / 50));
         riverGain.gain.setTargetAtTime(level * level * 0.5, ac.currentTime, 0.3);
       }
