@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.4 · Eisenwald
+- Neue Karte mit zwei begehbaren Hallen, Kanal, Gleisen, Güterwagen, Wohnblöcken und Kühlturm. Frontlinie bis 16 pro Team.
+- Offline-Test für Durchgänge, Navigation und Tageszeiten.
+
 ## 1.9.3 · Spuren in der Mark
 - Nebelwellen, Windböen, Vogelschwarm und drei optionale Fundorte mit Klassenpunkten. Handlungshinweise bleiben beim Wetterwechsel lesbar.
 

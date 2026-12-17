@@ -3,6 +3,7 @@
 // maxTeam = größte Teamgröße (Spieler + Bots je Team); kleinere Karten sind enger.
 export const FRONTLINE_MAPS = {
   'frontline-nord': { maxTeam: 32 },
+  eisenwald:{maxTeam:16},
   kiefernbruch:{maxTeam:16}, 'kiefernbruch-herbst':{maxTeam:16},
   gebirge: { maxTeam: 32 },
   berlin: { maxTeam: 16 },

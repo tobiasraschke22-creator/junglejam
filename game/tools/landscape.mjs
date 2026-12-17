@@ -31,6 +31,9 @@ try {
    const street=[1.4,3.7,-19,-3,5.5,12];
    const view={
     morgen:street,abend:street,nacht:street,regen:street,
+    tor:[-8,3.8,-39,-17,7,-20],
+    bahn:[-48,4.2,-1,-18,6,2],
+    kran:[54,6,-13,15,8,7],
     konsum:[-4.8,3.54,-13,-13,4.1,-11],
     innen:[-11.4,3.62,-12.7,-14.8,3.25,-8.7],
     herbst:[2,3.7,-34,-1,5,11],
