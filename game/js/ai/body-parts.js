@@ -95,11 +95,17 @@ export function buildTorso(p) {
     L.push(part(ell(.018,.009,.016,6,4),SKIN,{pos:[s*.012,.584,-.109],head:true,kind:K.SKIN}));
     L.push(part(box(.018,.108,.024),WRAP,{pos:[s*.082,.436,-.109],kind:K.CLOTH,rot:[0,0,s*.38]}));
   }
+  // Curved brow ridge and cheek planes follow the head yaw, including reloads.
+  for(const s of [-1,1]){
+    L.push(part(ell(.048,.011,.014,9,4),HAIR,{head:true,pos:[s*.038,.636,-.107],rot:[0,-s*.2,s*.105]}));
+    L.push(part(ell(.055,.027,.035,9,5),SKIN,{head:true,kind:K.SKIN,pos:[s*.047,.597,-.078],rot:[0,-s*.3,0]}));
+    L.push(part(loft([[-.068,.022,.042],[-.049,.045,.054],[.023,.048,.057],[.068,.034,.048]],10),p.pants,{kind:K.PACK,camo:true,pos:[s*.154,.31,.217]}));
+  }
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
   L.push(part(loft([
-    [-.109,.012,.014,-.049],[-.099,.044,.055,-.036],[-.083,.062,.079,-.023],
-    [-.053,.078,.092,-.008],[-.024,.088,.101],[-.001,.089,.101,.001],
+    [-.109,.012,.014,-.049],[-.099,.037,.053,-.042],[-.087,.052,.066,-.032],[-.074,.067,.079,-.018],
+    [-.053,.074,.092,-.008],[-.032,.084,.096,-.003],[-.016,.087,.102,-.003],[-.001,.086,.099,.001],
     [.019,.09,.108],[.058,.092,.102,.008],[.088,.077,.081,.013],
     [.107,.045,.053,.013],[.111,.002,.003,.013]
   ],18), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
@@ -154,7 +160,7 @@ export function buildArm(p) {
 
 export function buildLeg(p) {
   const thigh = merge([
-    part(box(0.144,0.108,0.064),p.camo,{pos:[0,-0.239,-0.082],camo:true,kind:K.CLOTH}),
+    part(loft([[-.054,.058,.022],[-.04,.071,.032],[.034,.073,.035],[.054,.062,.029]],10),p.camo,{pos:[0,-0.239,-0.082],camo:true,kind:K.CLOTH}),
     part(box(0.148,0.032,0.071),WRAP,{pos:[0,-0.20,-0.082],kind:K.CLOTH}),
     part(loft([[-.247,.05,.052],[-.21,.073,.077],[-.147,.081,.088],[-.12,.074,.08],[-.09,.087,.094],[.04,.092,.101,-.008],[.154,.093,.109],[.21,.085,.098],[.247,.053,.059]]), p.pants, { pos: [0, -0.23, 0], camo: true, kind: K.CLOTH }),
     part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket

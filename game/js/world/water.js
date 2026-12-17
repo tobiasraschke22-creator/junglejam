@@ -96,6 +96,7 @@ void main() {
   vec3 refl = skyCol(R);
 #ifdef SHORE_PROFILE
   vec2 heading=R.xz+(vWorld.xz-uPondCentre)*.018;
+  heading+=.015*vec2(sin(uTime*.91+vWorld.z*1.6),cos(uTime*.63+vWorld.x*1.35))*(.4+.6*smoothstep(0.,1.5,vDepth));
   float bearing=.5+atan(heading.y,heading.x+.00001)*.15915494;
   float elevation=atan(R.y,max(.001,length(heading)))*.63661977;
   vec4 bank=texture2D(uShoreProfile,vec2(bearing,elevation));
@@ -137,7 +138,9 @@ void main() {
 #ifdef RICH
   // shore foam: lapping band that pulses along the bank + a ragged outer edge, plus bubbles
   float lap = 0.5 + 0.5 * sin(uTime * 1.4 + vWorld.z * 0.9 + n2.x * 3.0);
-  float edgeW = 0.26 + 0.1 * lap;
+  float wash=.5+.5*sin(uTime*1.83-vDepth*21.+n2.z*2.1);
+  float edgeW = 0.20 + 0.10 * lap + .055*wash;
+  col=mix(col,col*vec3(.77,.90,.86),.42*(1.-smoothstep(.0,.68,vDepth)));
   float foam = (1.0 - smoothstep(0.02, edgeW, vDepth + wob * 1.4)) * (0.6 + 0.4 * n1.z);
   foam += (1.0 - smoothstep(0.0, 0.07, abs(vDepth - 0.34 - 0.08 * lap + wob * 0.8))) * 0.28 * smoothstep(0.35, 0.7, n3.y * 0.5 + 0.5);
 #else

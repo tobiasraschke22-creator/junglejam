@@ -137,7 +137,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
     w+= (target-w)*-Math.expm1(-dt*0.42);
     out.intensity=w;
     mat.uniforms.uCam.value.copy(ctx.camera.position);
-    mat.uniforms.uAlpha.value = 0.3 * Math.min(1, w * 1.4);
+    mat.uniforms.uAlpha.value = (ctx.settings.timeOfDay==='night'?.19:.3) * Math.min(1, w * 1.4);
     // flashes
     if (flashSeq.length) {
       flashT += dt;
@@ -152,7 +152,7 @@ export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, 
     atmo.setWeather(w, flash);
     const wet=terrain.uniforms.uWet;
     const goalWet=Math.min(1,w*1.2);
-    wet.value=goalWet>=wet.value?goalWet:Math.max(goalWet,wet.value-dt*.032);
+    wet.value+=(goalWet-wet.value)*-Math.expm1(-dt*(goalWet>wet.value?.85:ctx.settings.timeOfDay==='day'?.09:.04));
     for (const m of materials) m.color.setScalar(1 - 0.1 * w);
     if (lightfxGroup) lightfxGroup.visible = w<0.12 && ctx.settings.timeOfDay!=="night";
     if (sunGlint) waterMat.uniforms.uSunCol.value.copy(sunGlint).multiplyScalar(1 - 0.92 * w);

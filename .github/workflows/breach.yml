@@ -24,7 +24,7 @@ jobs:
       - run: npx playwright install chromium
       - run: node game/tools/breach.mjs ${{ matrix.map }} ${{ matrix.extra }}
       - if: always() && runner.os == 'Linux'
-        run: for f in intact ruins woods cleared; do if test -f "$f.jpg"; then base64 -w 3000 "$f.jpg" | sed "s/^/IMAGE-$f:/"; fi; done
+        run: for f in intact ruins woods cleared back gone; do if test -f "$f.jpg"; then base64 -w 3000 "$f.jpg" | sed "s/^/IMAGE-$f:/"; fi; done
   legacy:
     runs-on: ubuntu-24.04
     steps:

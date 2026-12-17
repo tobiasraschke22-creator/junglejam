@@ -48,7 +48,7 @@ export function operations(start,read){
   describe();
  });
  function describe(){
-  weather.textContent=(d.land.wind===null?'Zufälliger Wind':d.land.wind?'Ostwind':'Westwind')+' · '+d.land.fallen.length+'/4 Mauern beschädigt · Wind wechseln und Mauern wiederherstellen';
+  weather.textContent=(d.land.wind===null?'Zufälliger Wind':d.land.wind?'Ostwind':'Westwind')+' · '+d.land.fallen.length+'/4 Mauern beschädigt · '+(d.land.ruins?.length||0)+' Gebäude zerstört · Wind wechseln und Mauern wiederherstellen (inkl. Gebäude)';
  }
  describe();
  dialog.append(weather,stats,button('Zurück',()=>dialog.close()));
@@ -73,6 +73,19 @@ export function operations(start,read){
   attach(ctx){
    const i=ctx.settings.operation;
    if(!Number.isInteger(i)||!missions[i])return null;
+   if(i>=3&&ctx.destruct?.landscape){
+    // Stable map coordinates survive decoration and quality changes.
+    const tag=b=>b.type+'@'+Math.round(b.x)+','+Math.round(b.z);
+    const buildings=ctx.structures.filter(b=>b.type!=='conifer');
+    const lost=new Set(d.land.ruins||[]);
+    ctx.destruct.landscape.apply(buildings.filter(b=>lost.has(tag(b))).map(b=>[b.id,0]),true);
+    ctx.events.on('landscapeDamage',()=>{
+      if(ctx.match.over||!ctx.flow.is('playing'))return;
+      const before=lost.size;
+      for(const b of buildings)if(b.dead)lost.add(tag(b));
+      if(lost.size!==before){d.land.ruins=[...lost];save(d)}
+    });
+   }
    return createRoute(ctx,i,d,(won,east)=>{
     if(won&&i>=3)d.mark=Math.max(d.mark,i-2);
     if(won&&i<3){d.done=Math.max(d.done,i+1);if(i<2)d.east=east}

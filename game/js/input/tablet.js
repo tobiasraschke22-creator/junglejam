@@ -1,3 +1,4 @@
+import {wake} from '../audio/context.js';
 // Opt-in tablet controls. Hardware-only remains available in the main menu.
 const app = !!window.AndroidBridge || new URLSearchParams(location.search).has('tablet');
 const key = 'js-tablet-touch';
@@ -28,7 +29,7 @@ export function pad(ctx, s, refresh) {
   function bind(el, start, move, stop) {
     el.onpointerdown = e => {
       if (e.pointerType === 'mouse' || held.has(el)) return;
-      e.preventDefault();
+      wake(false);e.preventDefault();
       el.setPointerCapture(e.pointerId);
       held.set(el, {id:e.pointerId, stop});
       start(e);
@@ -75,6 +76,8 @@ export function pad(ctx, s, refresh) {
     held.clear(); s.useTouch = false; refresh();
   };
   window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
+  window.addEventListener('pagehide',reset);
   return active => {
     reset();
     root.hidden = !active;

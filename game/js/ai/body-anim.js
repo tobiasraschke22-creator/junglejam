@@ -27,7 +27,7 @@ export function gaitStep(b, dt, bot) {
   b.wasAir = !bot.onGround;
   b.landTgt *= Math.exp(-dt * 6);                                                   // slower release: a soft settle
   b.landDip += (b.landTgt - b.landDip) * -Math.expm1(-dt * 29);                      // eased onset instead of a pop
-  b.phase += dt * (1 - 0.84 * b.airW) * b.spd * (1.35 - 0.2 * b.sprintW);
+  b.phase += dt * (1 - 0.84 * b.airW) * b.spd * (1.46 - 0.34 * b.sprintW + .28*b.crouch);
   extraStep(b, dt, bot);
   return clamp(b.spd / 2, 0, 1);                             // 0 idle .. 1 moving
 }
@@ -54,7 +54,7 @@ export function poseLegs(b, bot, c, moving) {
     b.thigh[i].rotation.set(ax, 0, az);
     b.shin[i].rotation.set(ay, 0, 0);
     // Keep the planted sole level. Flex the toe only during swing and flight.
-    const toe=lerp(lift*(.18*s-.17)*gait,-.29,air);
+    const toe=lerp(lift*(.18*s-.17-.09*sp)*gait*(1-.55*c),-.29,air);
     b.ankle[i].rotation.set(clamp(toe-ax-ay,-.82,1.05),sgn*.065,-az*.65);
     const dz = DIM.thigh*Math.cos(ax)+DIM.shin*Math.cos(ax+ay)+.076;
     if (dz > drop) drop = dz;
@@ -66,7 +66,7 @@ export function poseLegs(b, bot, c, moving) {
 export function poseTorso(b, dt, bot, c, moving, drop) {
   const sp = b.sprintW, a = b.aim, fs = b.flinchS;
   const sinP = Math.sin(b.phase);
-  const bob = (0.5-0.5*Math.cos(b.phase*2-0.36)) * (0.031+0.024*sp) * sstep(moving) * (1-c) * (1-b.airW);
+  const bob = (0.5-0.5*Math.cos(b.phase*2-0.36)) * (0.023+0.023*sp) * sstep(moving) * (1-c) * (1-b.airW);
   const idle = Math.sin(b.t * 0.6 + bot.id) * 0.008 * (1 - moving);
   // visible lean (realism): leanOffset is the eye shift to the side, +x of the bot = its right
   const rx = Math.cos(bot.yaw), rz = -Math.sin(bot.yaw);
@@ -88,7 +88,7 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(
-    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + .019*follow*(1-a) + fs * 0.49 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
+    clamp(bot.pitch, -1.2, 1.2) * 0.6 - lean + b.recoil * 0.04 + breathe + .019*follow*(1-a) + fs * .32 * b.flinchFB + b.landDip * 0.2 - b.revW * 0.55,
     Math.sin(b.phase-0.31) * (0.085+0.04*sp) * moving * b.fwdS + 0.1 * (1 - a) - 0.2 * a + b.flinchSide * fs * 0.2,
     -l * 0.3 + b.flinchSide * fs * 0.38 - side * 0.05 + b.bank,
   );
@@ -119,6 +119,6 @@ export function poseHead(b, dt, bot) {
 
 /** Hit reaction envelope: fast attack, slower recovery. */
 export function flinchStep(b, dt) {
-  b.flinch = Math.max(0, b.flinch - dt * 2.5);
+  b.flinch = Math.max(0, b.flinch - dt * 3.2);
   b.flinchS += (b.flinch - b.flinchS) * Math.min(1, dt * 24);
 }

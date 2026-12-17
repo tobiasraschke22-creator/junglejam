@@ -1,7 +1,8 @@
 // Stable landmark ids across both seasons of Kiefernbruch.
 export const walls=[[-6,-32],[-15,-56],[6,32],[15,56]];
 export function landscape(v){
- return {wind:v?.wind===0||v?.wind===1?v.wind:null,
+ const ruins=Array.isArray(v?.ruins)?[...new Set(v.ruins.filter(k=>typeof k==='string'&&/^(cottage|bellTower|church|sawmill|shelter|garden|glasshouse)@-?\d+,-?\d+$/.test(k)))].slice(0,64):[];
+ return {...(ruins.length?{ruins}:{}),wind:v?.wind===0||v?.wind===1?v.wind:null,
   fallen:walls.map((_,i)=>i).filter(i=>Array.isArray(v?.fallen)&&v.fallen.includes(i))};
 }
 export function approach(map,settings){

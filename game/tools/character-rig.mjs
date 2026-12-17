@@ -49,6 +49,14 @@ for(const weapon of ['rifle','pistol','sniper']){
     for(const bone of [...body.elbow,...body.shin,...body.ankle])assert(Math.abs(bone.quaternion.length()-1)<1e-5);
   }
 }
+body.doFlinch(actor,new T.Vector3(1,1,1));
+body.update(.016,actor,camForTest());
+assert(body.flinchS>0);
+body.die(.7,.5,actor.yaw);
+for(let f=0;f<50;f++)body.update(1/60,actor,camForTest());
+assert(body.dead&&Math.abs(body.tilt.rotation.x)>1.3);
+body.reset();assert(!body.dead&&body.tilt.rotation.z===0);
+function camForTest(){return new T.Vector3(0,1.6,4)}
 console.log('Character templates, blended joint weights and 24 poses OK');
 const {createBotRenderer}=await import('../js/ai/instancing.js');
 const cam=new T.PerspectiveCamera(70,1.5,.1,100);cam.position.set(0,1.6,4);cam.lookAt(0,1,0);

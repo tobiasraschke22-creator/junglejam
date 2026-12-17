@@ -72,7 +72,7 @@ export function createBotRenderer(S, material) {
       pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       frustum.setFromProjectionMatrix(pv);
       const cp = cam.position, far = Math.min(cam.far, (ctx.quality && ctx.quality.viewDist ? ctx.quality.viewDist : 200) + 40);
-      const far2 = far * far, near2 = NEAR_ALWAYS * NEAR_ALWAYS, det2 = (ctx.quality?.key==='low'?34:DETAIL)**2;
+      const far2 = far * far, near2 = NEAR_ALWAYS * NEAR_ALWAYS, det2 = (ctx.quality?.key==='low'?(S.bots.length>24?28:34):DETAIL)**2;
       for (const k in counts) counts[k] = 0;
       const bots = S.bots;
       for (let bi = 0; bi < bots.length; bi++) {

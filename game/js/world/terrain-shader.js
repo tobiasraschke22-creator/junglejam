@@ -95,7 +95,10 @@ ${field?`
  vec3 fieldData=texture2D(uForestBase,vWPos.xz/uFieldSize+.5).rgb;
  float litter=smoothstep(.04,.66,fieldData.g+.23*(cs.a-.5));
  albedo=mix(albedo,vec3(.29,.159,.069)*(.35+cs.rgb)*(.69+cg.a*.51),litter*.78);
- albedo*=.49+.51*fieldData.r;
+ float humus=smoothstep(.22,.85,cs.a*.52+macro*.48);
+ albedo*=mix(vec3(.94,.89,.84),vec3(1.04,1.06,.98),humus);
+ albedo*=mix(vec3(.47,.51,.55),vec3(1.),fieldData.r);
+ albedo+=vec3(.014,.019,.008)*(1.-fieldData.r)*litter;
  albedo+=vec3(.007,.012,.005)*fieldData.b;
 }
 `:''}

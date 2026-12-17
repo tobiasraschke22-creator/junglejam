@@ -57,6 +57,13 @@ function caveIn(S,b,instant,angle=0){
   }
   const supported=b.base && !b.base.dead;
   const lag=b.base && !supported ? .38 : 0;
+  // A failed wall starts a travelling collapse. Roof bays fall towards the
+  // unsupported side. The same angle is carried in the network event.
+  const failed=b.supports?.filter(a=>!a.c.active)||[];
+  if(failed.length){
+    const dx=failed.reduce((v,a)=>v+a.c.cx-b.x,0),dz=failed.reduce((v,a)=>v+a.c.cz-b.z,0);
+    if(Math.hypot(dx,dz)>.01)angle=Math.atan2(dz,dx);
+  }
   for(const c of b.solids){
     if(!c.active)continue;
     S.dirty.push(S.physics.bounds(c));S.physics.remove(c);
@@ -82,7 +89,8 @@ function caveIn(S,b,instant,angle=0){
       q.setFromEuler(new T.Euler(.12*Math.sin(a),a,.16*Math.cos(a)));
       rest.compose(pos,q,scale.set(.38+.34*Math.abs(Math.sin(a)),.12+.09*Math.abs(Math.cos(a)),.42));
     }
-    const delay=lag+.04*(i%7)+Math.min(.65,Math.max(0,y-g)*.045);
+    const span=(x-b.x)*Math.cos(angle)+(z-b.z)*Math.sin(angle);
+    const delay=lag+Math.max(0,.18-.026*span)+.015*(i%5)+Math.min(.65,Math.max(0,y-g)*.045);
     blocks.push({slot,start,rest,delay,drop:Math.max(.05,y-g),sign:i%2?1:-1});
   });
   const settle=()=>{for(const r of blocks)write(r.slot,r.rest);b.settled=true;};
@@ -101,7 +109,7 @@ function caveIn(S,b,instant,angle=0){
       const fall=4.905*t*t;
       if(fall>=r.drop){write(r.slot,r.rest);r.done=true;continue;}
       pending=true;
-      m.makeRotationAxis(axis,r.sign*t*t*.45).multiply(r.start);
+      m.makeRotationAxis(axis,-Math.min(1.45,t*t*(.57+.1*r.sign))).multiply(r.start);
       m.elements[14]=r.start.elements[14]+Math.sin(angle)*fall*.18;
       m.elements[12]=r.start.elements[12]+Math.cos(angle)*fall*.18;
       m.elements[13]=r.start.elements[13]-fall;
@@ -127,10 +135,10 @@ export function buildLandscape(S){
   // Stable indices come from physics shapes, never the number of decorations.
   const supports=new Map();
   for(const b of all){
-    if(!['cottage','hall','sawmill'].includes(b.type))continue;
+    if(!['cottage','hall','sawmill','block','upper'].includes(b.type))continue;
     b.supports=[];
     for(const c of b.solids){
-      if(c.hy<1.6 || (b.type==='hall'&&c.data.material!=='stone'))continue;
+      if(c.kind==='cyl'||c.hy<1.6 || (b.type==='hall'&&c.data.material!=='stone'))continue;
       const key=80000+b.id*64+b.supports.length;
       const support={key,c,owner:b,hp:b.type==='hall'?680:540,slots:[]};
       b.supports.push(support);supports.set(key,support);c.data.support=support;

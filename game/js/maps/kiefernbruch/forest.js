@@ -27,6 +27,11 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   // Firs get a conical spine and a lower skirt of drooping branches.
   for(let n=0;n<2;n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w*(pine ? .59:.77),l,1,yaw+n*Math.PI/2,.055);
   const levels=low?3:pine?6:8;
+  // Break the uniform conical outline with a forked crown, without changing
+  // the RNG stream used for colliders or the network IDs.
+  if(!low&&pine&&i%3===0){
+    for(const s of [-1,1])put('pine',color,x+s*w*.11,y+h-l*.23,z+s*.24,w*.38,l*.48,1,yaw+s*.9,.12,s*.22);
+  }
   for(let k=0;k<levels;k++){
    const t=(k+.5)/levels,a=yaw+2.4*k;
    const radius=w*(pine ? .22+.06*Math.sin(t*4):.08+.21*t)*(.81+.31*details());
@@ -65,7 +70,14 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   const x=rnd()*190-95,z=rnd()*190-95;
   if(!clear(x,z))continue;
   patch(x,z);
-  const y=ground(x,z),h=.5+rnd()*2.2;
+  const pocket=.5+.25*Math.sin(x*.32+z*.13)+.25*Math.cos(z*.44);
+  const y=ground(x,z),h=.36+rnd()*(.88+1.55*pocket);
+  if(!low&&pocket>.74){
+   for(let j=0;j<3;j++){
+    const a=i+j*2.094;
+    put('rush',0x9ba762,x+.29*Math.cos(a),y+.21,z+.29*Math.sin(a),.8,.72,1,a,.48);
+   }
+  }
   for(let n=0;n<2;n++)put('fir',fall&&i%3===0?0xff8437:i%5?0xcad179:0xffbc60,x,y+h*.47,z,h*1.1,h,1,n*1.57+i);
   stats.bush++;
  }

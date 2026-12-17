@@ -124,7 +124,7 @@ export function installDamage(S) {
 
   S.update = (dt) => {
     S.time += dt;
-    S.budget.dust = 24; S.budget.frag = 48;
+    const constrained=ctx.quality?.key==='low'||S.anims.length>10; S.budget.dust = constrained?12:24; S.budget.frag = constrained?24:48;
     if (S.timers.length) {
       for (let i = S.timers.length - 1; i >= 0; i--) {
         if (S.timers[i].t <= S.time) { const f = S.timers[i].fn; S.timers.splice(i, 1); f(); }

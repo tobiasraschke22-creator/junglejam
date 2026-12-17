@@ -175,6 +175,19 @@ export function buildExtras(ctx){
    const f=rnd()*3.5;
    put('vine',0xccc588,x+side*f,y+6.19-f*.613+j*.002,z+rnd()*9-4.5,1.28,1.5,1,side*1.571,-1.02,0);
   }
+  // Keep the doorway and centre aisle free for both approaches.
+  if(ctx.quality.key!=='low'){
+   const rear=x-side*2.85;
+   if(id%3===0){
+    for(let n=0;n<3;n++)box(0x865635,rear,y+1.12+n*.34,z+3.1,.4,.045,1.58);
+    for(let n=0;n<7;n++)box(n%2?0x424b39:0x9a5d40,rear,y+1.26,z+2.6+n*.14,.25,.23,.105);
+   }else if(id%3===1){
+    box(0xe4dab9,rear,y+1.7,z-3.1,.045,.84,1.08);
+    for(const k of [-1,1])box(0x573822,rear,y+1.7+k*.43,z-3.1,.06,.06,1.2);
+   }else{
+    for(const k of [-1,1])box(0x776747,rear,y+1.6,z+3.1+k*.59,.14,1.56,.24);
+   }
+  }
   end(); // the garden fence stands independently
   for(const s of [-1,1]){
    const fx=front+side*2.35;

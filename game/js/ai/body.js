@@ -153,7 +153,7 @@ export class BotBody {
     // fall backwards if hit from the front, forwards otherwise
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     this.deathDir = (dirX * fx + dirZ * fz) < 0 ? 1 : -1;   // dir = travel direction of the bullet
-    this.deathTwist = (Math.random() - 0.5) * 0.9;
+    this.deathTwist = Math.max(-.64,Math.min(.64,dirX*Math.cos(yaw)-dirZ*Math.sin(yaw)))*.78;
   }
 
   reset() {
@@ -203,7 +203,7 @@ export class BotBody {
     const root = this.root;
     if (this.ragdollMode) return;                        // bones are driven by the ragdoll manager
     root.position.copy(bot.position);
-    root.rotation.y = bot.yaw + (this.dead ? this.deathTwist : 0);
+    root.rotation.y = bot.yaw + (this.dead ? this.deathTwist*Math.min(1,this.deathT/.5) : 0);
 
     if (this.dead) { this._updateDeath(dt, bot); this._tag(bot, camPos); return; }
 
@@ -228,9 +228,10 @@ export class BotBody {
   _updateDeath(dt, bot) {
     this.deathT += dt;
     const p = clamp(this.deathT / 0.65, 0, 1);
-    const e = 1 - (1 - p) * (1 - p);
+    const e = p*p*(3-2*p);
+    this.tilt.rotation.z=this.deathTwist*.42*Math.sin(p*Math.PI);
     this.tilt.rotation.x = this.deathDir * (Math.PI / 2 - 0.12) * e;
-    this.tilt.position.y = 0.1 * e;
+    this.tilt.position.y = .1*e-.085*Math.sin(p*Math.PI);
     this.tilt.position.z = this.deathDir * -0.15 * e;
     for (let i = 0; i < 2; i++) {
       this.thigh[i].rotation.set(0.7 * e * (i ? 1 : 0.4), 0, (i ? 0.2 : -0.2) * e);

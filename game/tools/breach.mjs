@@ -45,11 +45,23 @@ async function connect(page, role) {
       c.weapons.fireRocket(c.player,origin,dir,'rpg');
       for(let i=0;i<12;i++)c.weapons.debug.rockets.update(1/60);
     };
+    const Three=await import('three');
     window.frame=kind=>{
+      const b=c.structures[0];
       const cam=c.camera;
       cam.children.forEach(o=>o.visible=false);
       cam.position.set(p.x-6,3.7,p.z+1.6);cam.lookAt(p.x,3.45,p.z);
-      cam.fov=55;if(kind)window.vista(kind);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+      cam.fov=55;if(kind)window.vista(kind);if(kind==='reverse'){
+        cam.position.set(b.x+8,b.y+6,b.z+12);cam.lookAt(b.x,b.y+3,b.z);cam.fov=53;
+      }
+      cam.updateProjectionMatrix();cam.updateMatrixWorld();
+      if(kind==='whole'||kind==='reverse'){
+        const ray=new Three.Raycaster(new V(b.x,b.y+20,b.z+.85),new V(0,-1,0),0,19);
+        const meshes=[...new Set(b.slots.map(s=>s.mesh))];
+        const hits=ray.intersectObjects(meshes,false).filter(h=>Number.isFinite(h.distance));
+        console.log('roof ray',b.x,b.z,b.dead,hits.length);
+        if(b.dead&&hits.length)throw Error('Standing roof '+hits[0].object.name);
+      }
       c.render.followShadow(cam.position);
       c.scene.getObjectByName('sky')?.position.copy(cam.position);
       render();
@@ -87,6 +99,7 @@ try {
   const before=await check();console.log({before});
   await capture('before');
   await capture('intact','whole');
+  if(map==='kiefernbruch')await capture('back','reverse');
   if(map==='kiefernbruch')await capture('woods','forest');
   const shooter=regular||process.platform==='win32'?guest:host;
   await shooter.waitForFunction(()=>window.__game.player.alive);
@@ -118,6 +131,7 @@ try {
   }
   await host.evaluate(()=>window.advance(5));
   await capture('ruins','whole');
+  if(map==='kiefernbruch')await capture('gone','reverse');
   if(map==='kiefernbruch')await capture('cleared','forest');
   const reports=await Promise.all([host,guest].map(page=>page.evaluate(()=>window.inspectDamage())));
   console.log('DEMOLITION',JSON.stringify(reports));

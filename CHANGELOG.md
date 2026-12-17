@@ -1,6 +1,10 @@
 # Änderungen
 
 ## In Entwicklung · Reforged
+- Tragende Wände der Wohnblöcke und gerichtete Folgeeinstürze. Dachprüfung aus zwei Blickwinkeln und mit senkrechtem Teststrahl.
+- Stille Mark übernimmt zerstörte Gebäude in spätere Einsätze. Die Funktion zum Wiederherstellen der Mauern setzt auch die Gebäude zurück. Ältere Spielstände beginnen mit intakten Gebäuden.
+- Gesichtsformen, Kleidung, Bewegungsrhythmus, Waffenhaltung, Magazinwechsel und gerichtete Fallbewegung überarbeitet.
+- Neue Kronenvarianten, Unterholzgruppen, Inneneinrichtung, Bodenfarben und Uferwellen. Reduzierte Effekte unter Last und bei niedriger Grafikstufe. Touch-Eingaben beim Verlassen zurücksetzen.
 - Vorbereitung 1.9.6: neue Torso-/Westenprofile sowie gewichtete, instanzierte Gelenkübergänge am vorhandenen Skelett. Tests für 24 Posen und Distanzmodell bestanden; GPU-Bildprüfung offen.
 - Kiefernbruch: Dach in einzelne Einsturzfelder zerlegt; Gebäudeteile nutzen unveränderte Ausgangstransformen und vollständige Instanz-Uploads. Glockenturm mit separat zerstörbarem oberen Abschnitt. Lokale Matrix-, Kollisions- und Bot-Tests; visuelle Browser-Abnahme ausstehend.
 - Eisenwald erhält separat zerstörbare Obergeschosse auf drei Wohnblöcken. Fällt das Erdgeschoss, folgt das obere zeitversetzt.
