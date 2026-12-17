@@ -23,6 +23,7 @@ function arm(M, watch = false, thick = 1) {
 /** Right hand wrapped around a pistol grip (grip axis = Y). Origin = grip centre. */
 export function rightGripHand(M, lean = 0) {
   const b = new ModelBuilder();
+  for(let n=0;n<4;n++)b.rbox(M.glove,.011,.014,.026,.004,.046,.026-n*.017,-.008);
   b.rbox(M.glove, 0.024, 0.08, 0.076, 0.008, 0.034, 0.0, 0.012);               // back of hand
   b.rbox(M.strap, 0.008, 0.05, 0.034, 0.003, 0.048, 0.003, 0.0);              // knuckle guard
   b.rbox(M.glove, 0.022, 0.05, 0.05, 0.008, 0.03, 0.04, 0.0, 0.2, 0, 0);       // thumb web

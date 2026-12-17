@@ -186,7 +186,8 @@ export function createViewmodel(ctx, att) {
       const xMul = Math.min(1, s.aspect / 1.65);
 
       // sway from look input (weapon lags behind view)
-      const turnLag = -Math.expm1(-dt * 11);
+      const mass=st.id==='pistol'?0.68:st.id==='smg'?.82:st.id==='rpg'||st.id==='sniper'?1.32:1;
+      const turnLag = -Math.expm1(-dt * 11/mass);
       st.swayY += (s.lookX * 0.55 - st.swayY) * turnLag;
       st.swayX += (-s.lookY * 0.55 - st.swayX) * turnLag;
       const lag = -Math.expm1(-dt * 8);
@@ -206,7 +207,8 @@ export function createViewmodel(ctx, att) {
       // Ease into the stride and settle more slowly on stopping.
       st.stride += (s.bobAmt - st.stride) * -Math.expm1(-dt * (s.bobAmt > st.stride ? 16 : 10));
       const bobK = (1 - aim * (1 - cfg.bobAds)) * st.stride * motionScale;
-      const bobX = Math.cos(s.bobT) * 0.012 * bobK;
+      const bobX = Math.cos(s.bobT-.12*mass) * 0.012 * bobK;
+      const settle=s.reloadP>.73&&s.reloadP<1?Math.sin((s.reloadP-.73)*Math.PI/.27)**2*motionScale*(1-aim):0;
       const bobY = (1 - Math.cos(2 * s.bobT - 0.28)) * -0.007 * bobK;
       const bobRz = Math.cos(s.bobT) * 0.014 * bobK, bobRy = Math.sin(s.bobT) * 0.009 * bobK, bobRx = Math.sin(s.bobT * 2) * 0.007 * bobK;
       // strafe lean: the weapon rolls against the movement direction
@@ -250,10 +252,12 @@ export function createViewmodel(ctx, att) {
 
       x += bobX + Math.max(-0.032, Math.min(0.032, st.swayPX * 0.4)) * (1 - 0.72 * aim) * motionScale + A.px - st.strafe * 0.012 * (1 - aim * 0.7);
       y += bobY + breathe + Math.max(-0.024, Math.min(0.024, st.swayPY * 0.3)) * (1 - 0.72 * aim) * motionScale + st.ld + air + A.py + M.rigY;
-      z += -st.kz + A.pz;
+      z += -st.kz + A.pz + .018*mass*settle;
+      rx -= .021*settle;
+      rz += .024*settle;
       rx += sx + st.kr + A.rx + air * 2 + bobRx + st.ld * -1.6 + M.rigRx + M.breath * 6;
       ry += sy + A.ry + bobRy;
-      rz += st.krz + A.rz + st.swayY * 0.4 + bobRz - st.strafe * 0.04 * (1 - aim * 0.7);
+      rz += st.krz + A.rz + st.swayY * 0.4 * motionScale + bobRz - st.strafe * 0.04 * (1 - aim * 0.7);
       rig.position.set(x, y, z);
       rig.rotation.set(rx, ry, rz);
 

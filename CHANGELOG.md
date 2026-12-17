@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.9.2 · Bewegung und Trefferanzeige
+- Gewichtsabhängiger Nachlauf und weichere Rückkehr aus dem Nachladen, ruhigere Seitenbewegung, Knöchelpolster und korrigierte Trefferfolgen.
+
 ## 1.9.1 · Kiefernbruch im Detail
 - Ladeneinrichtung, alte Radios, Dachkanten, Moos, Waldboden, Baumkronen, Handschuhe und Kleidung.
 

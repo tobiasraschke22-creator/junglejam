@@ -68,7 +68,7 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   // visible lean (realism): leanOffset is the eye shift to the side, +x of the bot = its right
   const rx = Math.cos(bot.yaw), rz = -Math.sin(bot.yaw);
   const lt = clamp((bot.leanOffset.x * rx + bot.leanOffset.z * rz) / 0.4, -1, 1);
-  b.leanV += (lt - b.leanV) * Math.min(1, dt * 10);
+  b.leanV += (lt - b.leanV) * -Math.expm1(-dt*10);
   // Smooth yaw across the +/- pi wrap. Bank only on planted turns.
   const delta = bot.yaw - (b.lastGaitYaw ?? bot.yaw);
   b.lastGaitYaw = bot.yaw;
@@ -76,10 +76,11 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   const targetBank = turn*.042*moving*(1-b.airW)*(1-c)*(.5+.5*sp);
   b.bank = lerp(b.bank ?? 0,targetBank,-Math.expm1(-dt*9));
   const l = b.leanV;
-  b.hips.position.set(l * 0.08 + idle + .022*sinP*moving*(1-b.airW)*(1-c*.6), drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
-  b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 + sinP * 0.04 * moving);
+  const balance=b.sideS*moving*(1-b.airW)*(1-c*.5);
+  b.hips.position.set(.026*balance+l * 0.08 + idle + .022*sinP*moving*(1-b.airW)*(1-c*.6), drop + bob - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
+  b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 - .043*balance + sinP * 0.04 * moving);
 
-  const lean = b.lean += ((sp * 0.22 + c * 0.28 + .07*b.landDip) - b.lean) * Math.min(1, dt * 7);
+  const lean = b.lean += ((sp * 0.22 + c * 0.28 + .095*b.landDip) - b.lean) * -Math.expm1(-dt*7);
   const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(

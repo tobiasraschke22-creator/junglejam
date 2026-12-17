@@ -101,7 +101,12 @@ export function createFx(ctx, root) {
       const rank=e.kill ? 3 : e.headshot ? 2 : 1;
       chain=remaining>0 ? Math.min(99,chain+1) : 1;
       remaining=0.46;
-      if (rank<priority) return;
+      if (rank<priority) {
+        confirm.textContent=confirm.textContent.split(' ×')[0]+' ×'+chain;
+        restart(confirm,'show');
+        return;
+      }
+      hit.style.scale=String(1+.12*(rank-1)+.035*Math.min(4,chain-1));
       priority=rank;
       const label=e.kill?'ABSCHLUSS':e.headshot?'KOPFTREFFER':'TREFFER';
       confirm.textContent=label+(chain>1?' ×'+chain:'');
