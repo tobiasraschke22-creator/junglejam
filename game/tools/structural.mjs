@@ -58,6 +58,17 @@ for(const map of ['kiefernbruch','eisenwald']){
   const n=window.level();window.fell();
   for(let i=0;i<120;i++)S.update(1/30);
   console.log(map,key,n,window.inspectDamage());
+  const checkGeometry=b=>{
+    const temp=new T.Matrix4();
+    for(const slot of b.slots){
+      slot.mesh.getMatrixAt(slot.i,temp);
+      const m=temp.elements;
+      const extent=Math.max(Math.hypot(m[0],m[1],m[2]),Math.hypot(m[4],m[5],m[6]),Math.hypot(m[8],m[9],m[10]));
+      assert(extent<=.73, 'oversize debris or intact geometry '+b.type);
+      if(extent>0)assert(m[13]<=(b.base&&!b.base.dead?b.y:physics.heightAt(m[12],m[14]))+.41);
+    }
+  };
+  checkGeometry(b);
   const {Actor}=await import('../js/core/actor.js');
   // Exercise bot path invalidation and movement without constructing a skinned model.
   const bot=Object.setPrototypeOf(new Actor({name:'Test',team:'A'}),Bot.prototype);
@@ -86,12 +97,31 @@ for(const map of ['kiefernbruch','eisenwald']){
    land.hit(base.solids[0],1600);
    assert(!ray(3));
   }
+  if(map==='kiefernbruch'){
+   const base=all.find(o=>o.type==='bellTower'),u=base.upper;
+   assert(u&&!u.dead&&u.solids[0].active);
+   land.hit(u.solids[0],900);
+   for(let j=0;j<180;j++)S.update(1/30);
+   assert(u.settled&&!base.dead&&base.solids[0].active);
+   checkGeometry(u);
+   land.hit(base.solids[0],1600);
+   assert(u.slots.every(({mesh,i})=>mesh.instanceMatrix.array[i*16]===0));
+  }
   const group=all.filter(o=>!o.dead&&o.type!=='conifer');
   const start=performance.now();
   land.apply(group.map(o=>[o.id,0]),false);
   const frames=[];
   for(let i=0;i<150;i++){const t=performance.now();S.update(1/30);frames.push(performance.now()-t);}
   assert(group.every(o=>o.settled&&o.solids.every(c=>!c.active)));
+  group.forEach(checkGeometry);
+  for(const structure of all.filter(o=>o.type!=='conifer')){
+    assert(structure.dead&&structure.settled&&structure.solids.every(c=>!c.active));
+    checkGeometry(structure);
+    if(structure.upper){
+      assert(structure.upper.dead&&structure.upper.settled&&structure.upper.solids.every(c=>!c.active));
+      checkGeometry(structure.upper);
+    }
+  }
   console.log({structures:group.length,totalMs:performance.now()-start,p95UpdateMs:frames.sort((a,b)=>a-b)[142]});
  }
 }

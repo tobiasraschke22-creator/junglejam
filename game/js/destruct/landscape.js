@@ -5,7 +5,13 @@ const empty=new T.Matrix4().makeScale(0,0,0);
 function write(slot,m){
   const {mesh,i}=slot;
   if(mesh.userData.writeForest)mesh.userData.writeForest(i,m);
-  else {mesh.setMatrixAt(i,m);mesh.instanceMatrix.needsUpdate=true;}
+  else {
+    mesh.setMatrixAt(i,m);
+    // Geometry belongs to a shared batch. Do not retain a stale partial upload
+    // range from an earlier frame when a different building changes.
+    mesh.instanceMatrix.clearUpdateRanges();
+    mesh.instanceMatrix.needsUpdate=true;
+  }
 }
 function distance(c,p){
   const dx=p.x-c.cx,dz=p.z-c.cz;
@@ -36,13 +42,13 @@ function detachTree(ctx,b,group){
   ctx.forestDirty=true;
 }
 
-function caveIn(S,b,instant){
+function caveIn(S,b,instant,angle=0){
   // Losing the base pulls down the supported storey. A previously broken
   // upper floor must never leave floating debris or finish an old animation.
   const generation=b.generation=(b.generation||0)+1;
   if(b.upper){
     const u=b.upper;
-    if(!u.dead){u.dead=true;caveIn(S,u,instant);}
+    if(!u.dead){u.dead=true;caveIn(S,u,instant,angle);}
     else {
       u.generation++;
       for(const slot of u.slots)write(slot,empty);
@@ -58,12 +64,13 @@ function caveIn(S,b,instant){
   for(const c of b.panels)for(const part of c.parts)if(part.alive)S.destroyPart(part,{quiet:instant});
   for(const o of b.objects)o.visible=false;
   const blocks=[],m=new T.Matrix4(),q=new T.Quaternion(),scale=new T.Vector3(),pos=new T.Vector3();
+  const axis=new T.Vector3(-Math.sin(angle),0,Math.cos(angle));
   // Falling pieces keep their original transform, then settle as low rubble.
   // Limit rubble per building regardless of the quality-specific decoration.
   let stones=0;
   b.slots.forEach((slot,i)=>{
-    if(slot.broken)return;
-    const start=new T.Matrix4();slot.mesh.getMatrixAt(slot.i,start);
+    if(slot.broken){write(slot,empty);return;}
+    const start=slot.original.clone();
     const x=start.elements[12],z=start.elements[14],y=start.elements[13];
     const g=supported?b.y:S.physics.heightAt(x,z);
     const keep=stones<32 && / (brick|stone|tile|box|bark)$/.test(slot.mesh.name) && y>g+.4;
@@ -75,7 +82,7 @@ function caveIn(S,b,instant){
       q.setFromEuler(new T.Euler(.12*Math.sin(a),a,.16*Math.cos(a)));
       rest.compose(pos,q,scale.set(.38+.34*Math.abs(Math.sin(a)),.12+.09*Math.abs(Math.cos(a)),.42));
     }
-    const delay=lag+.04*(i%7)+Math.min(.5,Math.max(0,y-g)*.04);
+    const delay=lag+.04*(i%7)+Math.min(.65,Math.max(0,y-g)*.045);
     blocks.push({slot,start,rest,delay,drop:Math.max(.05,y-g),sign:i%2?1:-1});
   });
   const settle=()=>{for(const r of blocks)write(r.slot,r.rest);b.settled=true;};
@@ -94,13 +101,13 @@ function caveIn(S,b,instant){
       const fall=4.905*t*t;
       if(fall>=r.drop){write(r.slot,r.rest);r.done=true;continue;}
       pending=true;
-      m.makeRotationZ(r.sign*t*t*.45).multiply(r.start);
-      m.elements[14]=r.start.elements[14]+Math.sign(b.z-r.start.elements[14])*fall*.13;
-      m.elements[12]=r.start.elements[12]+r.sign*t*.36;
+      m.makeRotationAxis(axis,r.sign*t*t*.45).multiply(r.start);
+      m.elements[14]=r.start.elements[14]+Math.sin(angle)*fall*.18;
+      m.elements[12]=r.start.elements[12]+Math.cos(angle)*fall*.18;
       m.elements[13]=r.start.elements[13]-fall;
       write(r.slot,m);
     }
-    if(!pending){b.settled=true;S.fx.dust(b.x,b.y+.3,b.z,9,[.46,.4,.32],1.3,4);}
+    if(!pending){settle();S.fx.dust(b.x,b.y+.3,b.z,9,[.46,.4,.32],1.3,4);}
     return !pending;
   });
 }
@@ -108,7 +115,14 @@ function caveIn(S,b,instant){
 export function buildLandscape(S){
   const {ctx}=S, all=ctx.structures.concat(ctx.structures.filter(b=>b.upper).map(b=>b.upper)), history=new Map();
   const isGuest=()=>ctx.net?.role==='guest';
-  all.forEach((b,id)=>{b.id=id;b.maxHp=b.hp;});
+  all.forEach((b,id)=>{
+    b.id=id;b.maxHp=b.hp;
+    // Keep an immutable transform for every static structural piece. A damaged
+    // support or a partial GPU upload must never become the collapse's source.
+    if(b.type!=='conifer')for(const slot of b.slots){
+      slot.original=new T.Matrix4();slot.mesh.getMatrixAt(slot.i,slot.original);
+    }
+  });
   // Load-bearing facade sections lose their attached shutters, glass and trim.
   // Stable indices come from physics shapes, never the number of decorations.
   const supports=new Map();
@@ -162,7 +176,7 @@ export function buildLandscape(S){
         const tree={x:b.x,y:b.y,z:b.z,H:b.height,r:b.solids[0].r,alive:true,hp:1,
           collider:b.solids[0],parts:[],detach:group=>detachTree(ctx,b,group),instant};
         ctx.forestFall(tree,{x:b.x-Math.cos(angle),z:b.z-Math.sin(angle)});
-      }else caveIn(S,b,instant);
+      }else caveIn(S,b,instant,angle);
     }
     history.set(id,angle);
   }

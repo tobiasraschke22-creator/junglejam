@@ -124,6 +124,7 @@ export function batch(ctx,group){
     };
    }
    const mesh=new T.InstancedMesh(geo,mat,list.length);
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    list.forEach(([m,c,body],i)=>{
     mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);
     if(body)body.slots.push({mesh,i});

@@ -53,6 +53,8 @@ async function connect(page, role) {
       c.render.followShadow(cam.position);
       c.scene.getObjectByName('sky')?.position.copy(cam.position);
       render();
+      const gl=c.renderer.getContext();gl.finish();
+      if(gl.isContextLost())throw Error('capture context lost');
       return c.renderer.domElement.toDataURL('image/jpeg',.91).split(',')[1];
     };
   },{role,map,regular});
@@ -108,10 +110,11 @@ try {
     const report=await page.evaluate(()=>{
       const b=window.__game.structures[0];
       const high=b.slots.filter(({mesh,i})=>mesh.instanceMatrix.array[16*i+13]>b.y+.4);
-      return {settled:b.settled,parts:b.slots.length,standing:high.length};
+      const large=b.slots.filter(({mesh,i})=>{const m=mesh.instanceMatrix.array,k=i*16;return Math.max(Math.hypot(m[k],m[k+1],m[k+2]),Math.hypot(m[k+4],m[k+5],m[k+6]),Math.hypot(m[k+8],m[k+9],m[k+10]))>.73;});
+      return {settled:b.settled,parts:b.slots.length,standing:high.length,large:large.length};
     });
     console.log('Structure matrices',report);
-    if(!report.settled||!report.parts||report.standing)throw Error('standing geometry');
+    if(!report.settled||!report.parts||report.standing||report.large)throw Error('standing geometry');
   }
   await host.evaluate(()=>window.advance(5));
   await capture('ruins','whole');

@@ -107,7 +107,11 @@ export function buildExtras(ctx){
     for(const a of [-1,1])put('tile',roof,x+s*1.93,y+4.81,z+a*3.43,4.72,.23,3.98,0,0,-s*.55);
     for(let n=-2;n<=2;n++)box(0x443928,x+s*1.93,y+4.79,z+n*.64,4.63,.19,.13,0,0,-s*.55);
     put('tile',0x835240,x+s*2.7,y+4.22,z+.82,2.52,.17,1.3,0,.26,-s*.73);
-   }else put('tile',roof,x+s*1.93,y+4.81,z,4.72,.23,10.85,0,0,-s*.55);
+   }else {
+    // Separate roof bays are individual collapse pieces, with the same
+    // overall profile and nearly seamless edges.
+    for(const n of [-1,0,1])put('tile',roof,x+s*1.93,y+4.81,z+n*3.615,4.72,.23,3.62,0,0,-s*.55);
+   }
    if(ctx.quality.key!=='low'){
     for(let n=0;n<7;n++){
      const a=(n-3)*.65;
@@ -206,15 +210,19 @@ export function buildExtras(ctx){
   put('tile',0x854633,x,y+7.4,z+1.9*s,13,.28,4.8,0,s*.57);
   for(const a of [-4,-1,2])box(0x283236,x+a,y+3.55,z+s*3.54,1.16,3.4,.15);
  }
- end();begin('bellTower',-10,y,z,1500);
- put('stone',0xcbbfa6,-10,y+5.6,z,5,11.8,5);solid(-10,y+5.6,z,5,11.8,5);
+ end();const towerBase=begin('bellTower',-10,y,z,1500);
+ put('stone',0xcbbfa6,-10,y+3.1,z,5,6.8,5);solid(-10,y+3.1,z,5,6.8,5);
+ box(0x37291e,-7.46,y+1.7,z,.16,3.5,2);
+ end();
+ towerBase.upper=begin('belfry',-10,y+6.5,z,850);
+ ctx.structures.pop();towerBase.upper.base=towerBase;
+ put('stone',0xcbbfa6,-10,y+9,z,5,5,5);solid(-10,y+9,z,5,5,5);
  for(const s of [-1,1]){
   box(0x25231d,-10+s*2.52,y+9.3,z,.12,2.44,1.36);
   box(0x25231d,-10,y+9.3,z+s*2.52,1.36,2.44,.12);
  }
  box(0x504638,-10,y+11.48,z,5.6,.4,5.6);put('spire',0x364946,-10,y+15.35,z,5.9,7.65,5.9);
  box(0x493e32,-10,y+19.7,z,.14,2,.14);box(0x493e32,-10,y+20,z,.14,.13,1.15);
- box(0x37291e,-7.46,y+1.7,z,.16,3.5,2);
  end();
  for(let i=0;i<680;i++){
   const a=rnd()*2-1,b=rnd()*68-34;

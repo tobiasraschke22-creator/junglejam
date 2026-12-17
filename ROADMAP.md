@@ -21,7 +21,7 @@
 
 ## Reforged · Gebäudezerstörung als Kernmechanik
 - [x] Eisenwald-Wohnblöcke mit getrennten Geschossen und Folgeschäden bei Ausfall des Erdgeschosses. Routentest, Sichtprüfung und gleichzeitiger Einsturz im Physiktest.
-- [ ] Tragwerk auf weitere mehrgeschossige Gebäudetypen ausweiten und Einsturz unter Grafiklast messen.
+- [ ] Tragwerk auf weitere mehrgeschossige Gebäudetypen ausweiten und Einsturz unter Grafiklast messen. Glockenturm in Kiefernbruch jetzt mit unabhängigem oberen Abschnitt und Folgekollaps; lokale Tests bestanden.
 - [x] Tragende Fassaden, vollständiger Einsturz und begehbare Trümmer in Kiefernbruch und Eisenwald. Bäume fällen und Unterholz wegsprengen. Zerstörung bei erneutem Beitritt übernehmen.
 - [ ] Einsturz und Waldschäden auf echten Android-Geräten unter Last prüfen. Auf neuen Karten immer den vollständigen Abbruch mitprüfen.
 - [x] Kiefernbruch und Eisenwald mit zerstörbarem Mauerwerk, wegfallender Deckung und neuen Laufwegen. Der Host verteilt Durchbrüche und übermittelt sie beim Beitritt.
@@ -30,7 +30,7 @@
 - [x] Gast-RPG im Team-Deathmatch auf beiden Karten mit lokalem WebRTC und Wiederbeitritt nach unterbrochener Sitzung getestet.
 - [x] Routenwechsel durch Haus und Halle auf Low und Medium mit Bot-Bewegungsphysik sowie freie Sicht nach dem Durchbruch geprüft.
 - [ ] Über getrennte Internetzugänge unter Paketverlust und nach Abbruch testen. Windows-Wiederbeitritt nach Zeitüberschreitungen erneut prüfen.
-- [ ] Kiefernbruch untersuchen. Nach dem Einsturz zeigt die Aufnahme von Preview 34 noch ein Dach, obwohl die Kollision weg ist.
+- [ ] Kiefernbruch: Dach in Preview 34 trotz abgeräumter Kollision sichtbar. Dachfelder getrennt, stabile Ausgangsmatrizen und vollständige GPU-Uploads implementiert; lokale Geometrieprüfung bestanden, visueller Browser-Nachweis noch offen.
 - [ ] Browser, Windows und Galaxy Tab S7+ gleichwertig abnehmen, inklusive Touch, Trümmerlast und Bildrate.
 
 ## Grafik und Modellierung · Gesamtziele (geplant 1.9.6–1.9.7)
