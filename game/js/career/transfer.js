@@ -1,3 +1,4 @@
+import {landscape} from '../app/land.js';
 import {normalizeProfile} from './profile.js';
 import {today} from './challenges.js';
 import { flush, xp, kills } from '../progress.js';
@@ -29,7 +30,7 @@ function extras(data){
  const cos=data.cosmetics||{};
  const style=x=>x===''||token(x)?x:'';
  return {profile:normalizeProfile(data.profile),cosmetics:{camo:style(cos.camo),title:style(cos.title),frame:style(cos.frame),camoW:clean(cos.camoW||{},token)},
-  journey:{chapter,ops:{done:ops.done,mark:ops.mark,east:ops.east,xp:clean(ops.xp,count)},squad:history}};
+  journey:{chapter,ops:{land:landscape(ops.land),done:ops.done,mark:ops.mark,east:ops.east,xp:clean(ops.xp,count)},squad:history}};
 }
 export function unpack(code) {
   if (!code.startsWith(prefix) || code.length > 65536) throw Error();
@@ -48,7 +49,7 @@ export function pack() {
   const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
   const ops=JSON.parse(localStorage.getItem(keys[1])||'{}');
   const journey={chapter:Number(localStorage.getItem(keys[0])||0),
-   ops:{done:ops.done??0,mark:ops.mark??0,xp:ops.xp||{},east:!!ops.east},
+   ops:{land:landscape(ops.land),done:ops.done??0,mark:ops.mark??0,xp:ops.xp||{},east:!!ops.east},
    squad:JSON.parse(localStorage.getItem(keys[2])||'{}')};
   const data = {progress:{v:2,kills:kills(),xp:xp()},career:career(),journey,profile:normalizeProfile(raw.profile),cosmetics:raw.cosmetics};
   const code = prefix + btoa(JSON.stringify(data));

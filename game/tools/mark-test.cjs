@@ -15,7 +15,17 @@ const {pathToFileURL}=require('node:url');
    await p.evaluate(i=>{
     const c=window.__game;
     if(c.settings.map!==(i===3?'kiefernbruch':'kiefernbruch-herbst'))throw Error('map');
-    const o=c.operation;
+    const o=c.operation,land=c.settings.land;
+    if(![0,1].includes(land.wind))throw Error('wind');
+    const before=o.rainTarget;
+    if(i===3){
+     const bounds={minX:-6.4,maxX:-5.6,minZ:-32.2,maxZ:-31.8};
+     c.events.emit('destroyed',{bounds});c.events.emit('destroyed',{bounds});
+    }else if(land.fallen.join(',')!=='0')throw Error('wall persistence');
+    for(const [id,x,z] of [[0,-8.14,-7.8],[1,7.14,-5.8]]){
+     const blocked=c.physics.overlapSphere(x,c.physics.heightAt(x,z)+.48,z,.12).length>0;
+     if(blocked===(land.phase>=2||land.wind===id))throw Error('gate '+id);
+    }
     for(let n=0;n<3;n++){
      const {x,z}=o.point;
      const h=c.physics.heightAt(x,z);
@@ -23,7 +33,9 @@ const {pathToFileURL}=require('node:url');
      c.player.position.set(x,h+.05,z);
      for(let j=0;j<65&&c.match.score[c.player.team]===n;j++)o.update(.1);
     }
+    if(before===o.rainTarget)throw Error('weather');
     const save=JSON.parse(localStorage.getItem('js-brotherhood-v1'));
+    if(save.land.fallen.join(",")!=="0")throw Error("damage");
     if(!c.match.over||save.mark!==i-2||save.done!==0)throw Error('save');
    },i);
    if(i<5)await p.click('#btn-again',{timeout:90000});

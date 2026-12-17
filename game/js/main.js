@@ -1,3 +1,4 @@
+import {approach} from './app/land.js';
 import {summary as teamSummary} from './ai/companions.js';
 import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
@@ -126,7 +127,7 @@ async function start(settings) {
   const events = new Events();
   flow.attach(events);
   // map choice: swap the layout data before the height grid and the world are built
-  const mapDef = await loadMap(settings.map);
+  const mapDef = approach(await loadMap(settings.map),settings);
   if (mapDef.id !== settings.map) {
     $('loading').classList.add('hidden');
     $('btn-play').disabled = false;

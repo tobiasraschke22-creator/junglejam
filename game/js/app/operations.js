@@ -1,3 +1,4 @@
+import {landscape,collapse} from './land.js';
 import * as THREE from 'three';
 import { CLASSES } from '../classes/defs.js';
 const KEY='js-brotherhood-v1', NEXT=KEY+'-next';
@@ -15,7 +16,7 @@ function load(){
  let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
  const xp={};
  for(const id of Object.keys(CLASSES)) xp[id]=Number.isSafeInteger(d.xp?.[id])?Math.min(9999,Math.max(0,d.xp[id])):0;
- return {mark:Number.isInteger(d.mark)?Math.min(3,Math.max(0,d.mark)):0,done:Number.isInteger(d.done)?Math.min(3,Math.max(0,d.done)):0,east:d.east===true,xp};
+ return {land:landscape(d.land),mark:Number.isInteger(d.mark)?Math.min(3,Math.max(0,d.mark)):0,done:Number.isInteger(d.done)?Math.min(3,Math.max(0,d.done)):0,east:d.east===true,xp};
 }
 function save(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch{return false}}
 function button(text,action){
@@ -23,7 +24,10 @@ function button(text,action){
 }
 export function operations(start,read){
  const d=load(), dialog=document.createElement('dialog');
- const launch=i=>start({...read(),operation:i,map:i<3?'jungle':i===3?'kiefernbruch':'kiefernbruch-herbst',mode:'tdm',teamSize:5,timeOfDay:missions[i][1],weather:missions[i][2]});
+ const launch=i=>{
+  if(i>=3&&d.land.wind===null){d.land.wind=Math.random()<.5?0:1;save(d)}
+  return start({...read(),land:i>=3?{...d.land,fallen:[...d.land.fallen],phase:d.mark}:null,operation:i,map:i<3?'jungle':i===3?'kiefernbruch':'kiefernbruch-herbst',mode:'tdm',teamSize:5,timeOfDay:missions[i][1],weather:i>=3?'rain':missions[i][2]});
+ };
  dialog.id='brotherhood';
  dialog.innerHTML='<header>MINI-KAMPAGNE  /  5 GEGEN 5</header><h2>Brotherhood</h2><p>Bleib im Leuchtkreis, bis er gefüllt ist. Verbündete beschleunigen den Fortschritt. Im Pausenmenü steuerst du den Trupp.</p>';
  document.body.append(dialog);
@@ -37,7 +41,17 @@ export function operations(start,read){
  });
  const stats=document.createElement('p');
  stats.textContent='KLASSENMEISTERSCHAFT · 3 / 6 / 12 Punkte\n'+Object.entries(d.xp).map(([id,x])=>CLASSES[id].name+' · '+rank(x)+' · '+x).join('\n');
- dialog.append(stats,button('Zurück',()=>dialog.close()));
+ const weather=button('',()=>{
+  const old=d.land;
+  d.land={wind:old.wind===0?1:0,fallen:[]};
+  if(!save(d)){d.land=old;weather.textContent='Speichern fehlgeschlagen';return}
+  describe();
+ });
+ function describe(){
+  weather.textContent=(d.land.wind===null?'Zufälliger Wind':d.land.wind?'Ostwind':'Westwind')+' · '+d.land.fallen.length+'/4 Mauern beschädigt · Wind wechseln und Mauern wiederherstellen';
+ }
+ describe();
+ dialog.append(weather,stats,button('Zurück',()=>dialog.close()));
  const open=button('BROTHERHOOD · '+d.done+'/3',()=>{dialog.showModal();dialog.scrollTop=0});
  open.id='brother-open';document.getElementById('campaign-open').after(open);
  const mark=button('STILLE MARK · '+d.mark+'/3',()=>{dialog.showModal();dialog.querySelectorAll('h2')[1].scrollIntoView();});
@@ -152,6 +166,9 @@ function createRoute(ctx,i,data,complete){
  match.scoreLimit=3;match.timeLeft=360;
  // A destroyed structure inside the active sector invalidates this station once per mission.
  ctx.events.on('destroyed',({bounds:b})=>{
+  if(i>=3&&b&&!match.over&&ctx.flow.is('playing')&&collapse(data.land,b)){
+   tell(save(data)?'Mauer beschädigt · Durchgang ab nächstem Einsatz':'Speichern fehlgeschlagen');
+  }
   if(i>=3||!b||changed||match.over||stage>=3||!ctx.flow.is('playing'))return;
   const t=nodes[stage];
   if(Math.hypot((b.minX+b.maxX)/2-t.x,(b.minZ+b.maxZ)/2-t.z)>10)return;
@@ -161,6 +178,11 @@ function createRoute(ctx,i,data,complete){
   nodes[stage]={x:replacement[0],z:replacement[1],name:'Ersatzstation'};
   light.flat.color.setHex(0xffbb60);move();tell('Strukturschaden · Ziel verlegt');
  });
+ let interval=28+Math.random()*32,front=0;
+ const wind=data.land.wind||0;
+ const strength=()=>[.02,.52,1,.12][(wind*2+i-3+stage+front)%4];
+ const forecast=()=>tell(strength()>.75?'Starkregen · Sicht nimmt ab':strength()>.25?'Schauer über dem Dorf':'Der Himmel klart auf');
+ if(i>=3)tell((wind?'Ostwind':'Westwind')+' · '+(data.mark>=2?'Beide Hofwege offen':wind?'Östlicher Hof offen':'Westlicher Hof offen'));
  const direction=new THREE.Vector3();
  let uiTime=0,nearby=0,think=0;
  const intentions=new Map();
@@ -195,7 +217,7 @@ function createRoute(ctx,i,data,complete){
  return {
   get point(){return nodes[stage]},
   get mode(){return mode},
-  get rainTarget(){return i===1 ? (stage===0 ? .34:stage===1?1:.06) : undefined},
+  get rainTarget(){return i>=3?strength():i===1 ? (stage===0 ? .34:stage===1?1:.06) : undefined},
   goal(bot){
    if(bot.team!==team || !nodes[stage] || match.over)return null;
    const j=friends.indexOf(bot);if(j<0)return null;
@@ -209,6 +231,10 @@ function createRoute(ctx,i,data,complete){
   },
   update(dt){
    if(match.over||stage>=3)return;
+   if(i>=3&&(interval-=dt)<=0){
+    front=(front+1)%4;forecast()
+    interval=28+Math.random()*32;
+   }
    age+=dt;noticeTime-=dt;uiTime-=dt;
    const t=nodes[stage],distance=dist(p.position,t);
    nearby=friends.filter(b=>b.alive&&dist(b.position,t)<9).length;
@@ -233,6 +259,7 @@ function createRoute(ctx,i,data,complete){
       ['Kein Grab von 1991','Die Försterin verwahrte den Schlüssel'],
       ['Aufnahme · Rauch über dem Moor','Die Busse fuhren nach Waldmühle']
     ][i-3][stage-1]);
+    if(i>=3){interval=28+Math.random()*32;forecast()}
     if(i===1)tell(stage===1?'Relais · Starkregen zieht auf':'Tempelzugang · Regen lässt nach');
     label();move();coordinate();light.flat.color.setHex(0x75ffce);return;
    }

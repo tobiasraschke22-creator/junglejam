@@ -24,7 +24,7 @@ export function createSabTasks(S) {
   const nearest = (bots, s) => bots.reduce((m, b) => Math.min(m, dist(b, s)), Infinity);
 
   /** Bereitstellung gilt nur, solange der Bot-Kommandant sie laufend erneuert (Kommandant gestorben / Spieler = Kommandant: sofort vorruecken). */
-  const staged = (s) => !!(task && task.stage && !s.armed && S.time - task.stageT < 25);
+  const staged = (s) => !!(task && task.stage && S.time-task.assigned<25 && !s.armed && S.time - task.stageT < 25);
 
   function give(bot, role) {
     if (bot.sabTask === role) { roles.add(bot); return; }
@@ -49,11 +49,17 @@ export function createSabTasks(S) {
 
   function refresh() {
     const s = sab();
-    if (!s || !s.active) { if (roles.size) clear(); return; }
+    if (!s || !s.active) { if (task || roles.size) clear(); return; }
+    if(task?.stage&&!staged(s)){
+      task.stage=null;
+      for(const b of roles)if(b.sabTask==='plant'&&!b.target){
+        b.goalActive=false;b.hasGoal=false;b.path=null;b.holdT=0;
+      }
+    }
     const sq = ctx.match.frontline.squads;
     if (!task || task.post !== s.post || task.atk !== s.attacker) {
       for (const b of roles) { b.sabTask = null; b.goalActive = false; }
-      roles.clear(); task = { post: s.post, atk: s.attacker, key: null, since: S.time, best: Infinity };
+      roles.clear(); task = { post: s.post, atk: s.attacker, key: null, assigned: S.time, since: S.time, best: Infinity };
     }
     // ---- Angreifer-Trupp ----
     let cur = task.key && sq.list[s.attacker].find((q) => q.key === task.key);
@@ -98,7 +104,9 @@ export function createSabTasks(S) {
     /** Bot-Kommandant (gameplay/frontline-assault.js): Bereitstellungspunkt, an dem die Plant-Trupps sammeln, bis der gemeinsame Angriff beginnt (null = vorruecken). */
     setStage(team, pt) {
       if (!task || task.atk !== team) return;
-      const was = staged(sab() || { armed: false }), fresh = !!pt !== was;     // Bereitstellung beginnt / endet: Plant-Bots holen sich ein neues Ziel
+      // Repeated orders must not keep the same objective in the rally phase indefinitely.
+      if(S.time-task.assigned>=25)pt=null;
+      const was = !!task.stage, fresh = !!pt !== was;     // Bereitstellung beginnt / endet: Plant-Bots holen sich ein neues Ziel
       task.stage = pt; task.stageT = S.time;
       if (fresh) for (const b of roles) if (b.sabTask === 'plant' && !b.target) { b.goalActive = false; b.hasGoal = false; b.path = null; b.holdT = 0; }
     },

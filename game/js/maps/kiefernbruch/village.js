@@ -1,3 +1,4 @@
+import {walls} from '../../app/land.js';
 import { landmarks } from './landmarks.js';
 import * as T from 'three';
 import { mulberry32 } from '../../core/noise.js';
@@ -8,6 +9,14 @@ export function buildExtras(ctx){
  const ground=(x,z)=>ctx.physics.heightAt(x,z);
  const solid=(x,y,z,w,h,d)=>ctx.physics.addBox(x,y,z,w/2,h/2,d/2,0,{static:true,material:'stone'});
  const box=(...args)=>put('box',...args);
+ const land=ctx.settings.operation>=3?ctx.settings.land:null;
+ for(const id of land?.fallen||[]){
+  const [x,z]=walls[id];
+  for(let n=0;n<18;n++){
+   const a=x+(n-9)*.26,b=z+Math.sin(n*17)*.49;
+   put('stone',0x998e7c,a,ground(a,b)+.025,b,.31,.13,.38,n*.86,.12);
+  }
+ }
  function cottage(x,z,id){
   const y=ground(x,z),side=-Math.sign(x),front=x+side*3.51;
   const wall=[0xca9b78,0xc0ad8e,0x985442,0xddd0ac,0x833f36][id%5],roof=[0xa04d34,0x844636,0x674638][id%3];
@@ -105,6 +114,10 @@ export function buildExtras(ctx){
   }
   for(const s of [-1,1]){
    const fx=front+side*2.35;
+   if(land&&s===1&&(id===2||id===3)&&(land.phase>=2||land.wind===id-2)){
+    for(let n=0;n<6;n++)box(0x69543c,fx+.17*Math.sin(n),y+.025,z+2+n*.4,.92,.055,.18,n*.29);
+    continue;
+   }
    for(let i=0;i<10;i++)if(rnd()>.21)box(0x69543c,fx,y+.51,z+s*(1.55+i*.37),.11,.8+.38*rnd(),.23,0,rnd()*.27-.13);
    box(0x534733,fx,y+.43,z+s*3.2,.15,.13,3.55);
    solid(fx,y+.42,z+s*3.2,.15,.85,3.55);

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.9.0 · Wetterfronten
+- Stille Mark wechselt zwischen Aufklaren, Schauern und Starkregen. Wind und Kapitelstand öffnen Hofwege.
+- Vier Feldsteinmauern hinterlassen bei Zerstörung eines Abschnitts ab der nächsten Runde begehbaren Schutt. Im Kapitelmenü lassen sich die Mauern wiederherstellen und der Wind wechseln.
+- Der Spielstandtransfer enthält auch diese Kartenänderungen.
+
 ## 1.8.0 · Einsatzpass
 - Kartenbilanz, Klassenabzeichen und vier freischaltbare Truppuniformen.
 - Transfer umfasst Kampagnen, Trupp, Profil und Erscheinungsbild. Alte JS1-Codes bleiben lesbar.
