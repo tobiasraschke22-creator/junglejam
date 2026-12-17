@@ -27,7 +27,10 @@
 - [x] Kiefernbruch und Eisenwald mit zerstörbarem Mauerwerk, wegfallender Deckung und neuen Laufwegen. Der Host verteilt Durchbrüche und übermittelt sie beim Beitritt.
 - [ ] Für jede neue Karte echte Durchbrüche, Sichtlinien und Bot-Navigation prüfen. Altbau-Regression auf Berlin und Dschungel mitführen.
 - [x] WebRTC mit Host und Gast, getrennten Grafikstufen und erneutem Beitritt in beiden Karten im Sandkasten getestet. Alte Hütten- und Berliner Wandkollisionen geprüft.
-- [ ] Sprengschaden von Gästen außerhalb des Sandkastens und Verbindungsabbruch über Internet prüfen.
+- [x] Gast-RPG im Team-Deathmatch auf beiden Karten mit lokalem WebRTC und Wiederbeitritt nach unterbrochener Sitzung getestet.
+- [x] Routenwechsel durch Haus und Halle auf Low und Medium mit Bot-Bewegungsphysik sowie freie Sicht nach dem Durchbruch geprüft.
+- [ ] Über getrennte Internetzugänge unter Paketverlust und nach Abbruch testen. Windows-Wiederbeitritt nach Zeitüberschreitungen erneut prüfen.
+- [ ] Kiefernbruch untersuchen. Nach dem Einsturz zeigt die Aufnahme von Preview 34 noch ein Dach, obwohl die Kollision weg ist.
 - [ ] Browser, Windows und Galaxy Tab S7+ gleichwertig abnehmen, inklusive Touch, Trümmerlast und Bildrate.
 
 ## 1.9.6 · Grafik und Modellierung (geplant)

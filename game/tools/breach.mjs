@@ -65,7 +65,7 @@ async function capture(name,kind){
 try {
   g.context.setDefaultTimeout(150000);
   await connect(host,'host');
-  const guest=await g.context.newPage();
+  let guest=await g.context.newPage();
   guest.on('pageerror',e=>g.errors.push(e.message));
   await guest.goto(g.url.replace('q=medium','q=low'),{waitUntil:'commit',timeout:150000});
   await connect(guest,'guest');
@@ -104,6 +104,16 @@ try {
   await host.evaluate(()=>window.fell());
   await guest.waitForFunction(()=>window.__game.structures[0].dead&&window.__game.structures[window.target.id].dead);
   for(const page of [host,guest])await page.evaluate(()=>window.advance(4));
+  for(const page of [host,guest]){
+    const report=await page.evaluate(()=>{
+      const b=window.__game.structures[0];
+      const high=b.slots.filter(({mesh,i})=>mesh.instanceMatrix.array[16*i+13]>b.y+.4);
+      return {settled:b.settled,parts:b.slots.length,standing:high.length};
+    });
+    console.log('Structure matrices',report);
+    if(!report.settled||!report.parts||report.standing)throw Error('standing geometry');
+  }
+  await host.evaluate(()=>window.advance(5));
   await capture('ruins','whole');
   if(map==='kiefernbruch')await capture('cleared','forest');
   const reports=await Promise.all([host,guest].map(page=>page.evaluate(()=>window.inspectDamage())));
@@ -112,7 +122,13 @@ try {
   const finalWalls=await host.evaluate(()=>window.__game.destruct.panels.snapshot());
   // Abrupt page loss in TDM, graceful disconnect in sandbox.
   if(!regular)await guest.evaluate(()=>window.ticket.room.close());
-  await guest.reload({waitUntil:'commit',timeout:150000});
+  // Drop the previous renderer and its WebGL context before loading another
+  // world on software-rendered Windows workers. Rejoin with a new peer.
+  const guestURL=g.url.replace('q=medium','q=low');
+  await guest.close({runBeforeUnload:false});
+  guest=await g.context.newPage();
+  guest.on('pageerror',e=>g.errors.push(e.message));
+  await guest.goto(guestURL,{waitUntil:'commit',timeout:150000});
   await connect(guest,'guest');
   console.log('connecting',regular?'tdm':'sandbox');
   await pair();

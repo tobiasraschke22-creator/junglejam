@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 registerHooks({resolve(id,ctx,next){
+  if(id.startsWith('three/addons/'))return {url:new URL('../vendor/three/examples/jsm/'+id.slice(13),import.meta.url).href,shortCircuit:true};
   if(id==='three')return {url:new URL('../vendor/three/build/three.module.min.js',import.meta.url).href,shortCircuit:true};
   return next(id,ctx);
 }});
@@ -14,6 +15,7 @@ const {buildPanels}=await import('../js/destruct/panels.js');
 const {Pool}=await import('../js/destruct/pool.js');
 const {Physics}=await import('../js/core/physics.js');
 const {buildLandscape}=await import('../js/destruct/landscape.js');
+const {Bot}=await import("../js/ai/bot.js");
 const {buildVegetation}=await import('../js/maps/kiefernbruch/forest.js');
 const noop=()=>{},g=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop});
 globalThis.document={createElement:()=>({getContext:()=>g})};
@@ -51,14 +53,29 @@ for(const map of ['kiefernbruch','eisenwald']){
   ctx.events.emit=(name,r)=>{if(name==='navChanged')queue.add(r)};
   const b=all[0];
   const route=()=>nav.findPath(b.x-6,b.z,2,b.x+6,b.z,2);
-  assert(route().length>2);
+  const oldRoute=route();assert(oldRoute.length>2);
   const p=ctx.wallPanels[0];ctx.weapons.fireRocket(null,new T.Vector3(p.x-1.6,3.35,p.z),new T.Vector3(1,0,0));
   const n=window.level();window.fell();
   for(let i=0;i<120;i++)S.update(1/30);
   console.log(map,key,n,window.inspectDamage());
-  const bot={alive:true,pathTouches:r=>b.x>=r.minX&&b.x<=r.maxX&&b.z>=r.minZ&&b.z<=r.maxZ};
+  const {Actor}=await import('../js/core/actor.js');
+  // Exercise bot path invalidation and movement without constructing a skinned model.
+  const bot=Object.setPrototypeOf(new Actor({name:'Test',team:'A'}),Bot.prototype);
+  Object.assign(bot,{alive:true,path:oldRoute,pathIdx:0});
   for(let j=0;j<180;j++){clock.time+=1/30;queue.flush([bot]);}
   assert(bot.replan && route().length===2 && !route().partial);
+  const {navTo}=await import('../js/ai/move.js');
+  const state={nav,ctx,bots:[],time:6,camPos:ctx.camera.position,paths:{request(agent,x,z){agent.setPath(nav.findPath(agent.position.x,agent.position.z,2,x,z,2),x,z)}}};
+  const walker=bot;
+  Object.assign(walker,{S:state,alive:true,path:oldRoute,pathIdx:0,hasGoal:true,reqX:b.x+6,reqZ:b.z,replan:bot.replan,lastPathReq:0,throwT:-1,stuckT:0,stepTimer:0});
+  walker.position.set(b.x-6,2.1,b.z);
+  for(let i=0;i<180;i++){
+    state.time+=1/30;
+    if(navTo(walker,b.x+6,b.z,4,state,.7))break;
+    walker.moveStep(1/30);
+  }
+  console.log('BOT',map,key,walker.position.x-b.x,walker.position.z-b.z);
+  assert(walker.position.x-b.x>4 && Math.abs(walker.position.z-b.z)<.5);
   if(map==='eisenwald'){
    const base=all.find(o=>o.upper&&!o.dead),u=base.upper;
    const ray=h=>!!physics.raycast(new T.Vector3(base.x,h,base.z-5),new T.Vector3(0,0,1),10,{actors:false});
