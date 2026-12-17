@@ -1,0 +1,26 @@
+name: Reforged breaches
+on:
+  push:
+    branches: [codex/junglejam-stability]
+    paths: ['game/js/**','game/tools/breach.mjs','.github/workflows/breach.yml']
+permissions:
+  contents: read
+jobs:
+  breach:
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [kiefernbruch, eisenwald]
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node game/tools/breach.mjs ${{ matrix.map }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.os }}-${{ matrix.map }}
+          path: '*.jpg'

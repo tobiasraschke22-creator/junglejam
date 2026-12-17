@@ -29,7 +29,9 @@ export function createGuest(S) {
   const onMessage = (msg) => {
     switch (msg.t) {
       case MSG.ready: S.sendHost({ t: MSG.hello }); break;
+      case 's.breach': ctx.destruct?.panels?.apply(msg.walls); break;
       case MSG.welcome:
+        ctx.destruct?.panels?.apply(msg.walls);
         S.me = msg.you;
         reg.setLocal(S.me, ctx.player);
         if (msg.team === 'A' || msg.team === 'B') ctx.player.team = msg.team;

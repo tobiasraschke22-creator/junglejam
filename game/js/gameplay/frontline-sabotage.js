@@ -56,7 +56,9 @@ export function createSabotage(fl) {
     const nav = ctx.ai?.S?.nav;
     const node = {};
     // Nord's three flags span 430 m. Link each to a separate road station.
-    const road = ctx.settings.map==='gebirge' ? ({
+    // Berlin: prefer the approach to the courtyard, still inside the post.
+    const berlin = ctx.settings.map==='berlin' && post.id==='B';
+    const road = berlin ? [post.x, post.z + (post.owner==='B' ? -6 : 6)] : ctx.settings.map==='gebirge' ? ({
       A: [-54,-64], E: [54,64], C: post.owner==='B'?[-44,-40]:[44,40]
     })[post.id] : ctx.settings.map==='frontline-nord' && ({
       A: [-110,15], C: [110,-15], B: post.owner==='B'?[-72,0]:[72,0]
@@ -66,6 +68,7 @@ export function createSabotage(fl) {
       const origin = road && i<24 ? road : [post.x,post.z];
       const a = i * 2.399963, r = Math.min(10, i * R.siteRing / 10);
       const x = origin[0] + Math.cos(a) * r, z = origin[1] + Math.sin(a) * r, y = ph.heightAt(x, z);
+      if (berlin && Math.hypot(x-post.x,z-post.z)>9) continue;
       if (y <= -0.8 || ph.overlapSphere(x, y + 0.5, z, 0.6).length) continue;
       if (nav?.built && (!nav.isSafeAt(x, z) || !nav.nearestFree(x, z, node, 2, y, true)
           || Math.hypot(node.x - x, node.z - z) > Math.min(3,R.radius))) continue;

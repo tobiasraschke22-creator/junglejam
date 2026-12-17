@@ -51,7 +51,11 @@ export function buildExtras(ctx){
   for(const s of [-1,1]){
    for(const k of [-1,1]){
     block('brick',0xb36249,x+s*4.8,3,z+k*10,5.6,6,.45);
-    block('brick',0x9a5341,x+s*7.4,2.1,z+k*6, .45,4.2,8);
+    // Replace the lower bay between two steel columns.
+    (ctx.wallPanels??=[]).push({x:x+s*7.4,y:2,z:z+k*7.1,d:.45,h:2.7,w:3.8});
+    block('brick',0x9a5341,x+s*7.4,2.1,z+k*3.6,.45,4.2,3.2);
+    block('brick',0x9a5341,x+s*7.4,2.1,z+k*9.5,.45,4.2,1);
+    block('brick',0x9a5341,x+s*7.4,3.45,z+k*7.1,.45,1.5,3.8);
     for(let n=0;n<3;n++){
      const a=x+s*(3+n*1.6),b=z+k*10.25;
      box(0x161b18,a,3.7,b,1.36,2.1,.07);
@@ -79,9 +83,9 @@ export function buildExtras(ctx){
    box(0x813926,u,2.45,v+.73,1.51,.79,.69);
    put('wheel',steel,u,2.57,v+.29,.61,.32,.61,0,1.571);
    for(let j=0;j<5;j++)box(0x292a21,u, .3+j*.32,v-s*1.52,1.94,.04,.05);
-   box(steel,x+s*6.86,1.12,z-5,1.08,.14,4.7);
-   for(const a of [-1,1])block('box',steel,x+s*6.86,.55,z-5+a*2,.81,1.1,.1);
-   if(!low)for(let j=0;j<7;j++)box(j%2?rust:0x867355,x+s*6.76,1.33,z-6.7+j*.47,.39,.29,.26,.05*j);
+   box(steel,x+s*6.86,1.12,z-3.5,1.08,.14,2.7);
+   for(const a of [-1,1])block('box',steel,x+s*6.86,.55,z-3.5+a*1.1,.81,1.1,.1);
+   if(!low)for(let j=0;j<7;j++)box(j%2?rust:0x867355,x+s*6.76,1.33,z-4.55+j*.35,.39,.29,.26,.05*j);
   }
   sign(ruin?'HALLE  II':'VEB  EISENWALD',x,5.3,z-10.54,8);
  }

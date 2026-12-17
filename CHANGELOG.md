@@ -1,5 +1,10 @@
 # Änderungen
 
+## In Entwicklung · Reforged
+- Durchbrüche in den rückwärtigen Wänden von zehn Häusern in Kiefernbruch und in beiden Werkhallen von Eisenwald. Mauerstücke verlieren ihre Kollision und melden die Änderung an die Wegsuche.
+- Der Host synchronisiert zerstörte Wandfelder auch bei späterem Beitritt.
+- Berlin: Sprengziel B bevorzugt den Zugang der Angreifer zum Hof. Der Interaktionsradius bleibt unverändert.
+
 ## 1.9.5 · Operation Reforged
 - Westentaschen, Klassenabzeichen, Helm, Gepäck und dynamischere Bewegung. Niedrige Grafikstufe wechselt bei 34 Metern auf die einfache Figur.
 - Neue Details bei Gewehr, Karabiner, MP und Pistole. Geänderte Nachladebewegungen und Trefferanzeige.

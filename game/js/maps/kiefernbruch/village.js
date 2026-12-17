@@ -31,6 +31,14 @@ export function buildExtras(ctx){
   for(const s of [-1,1]){
    part('brick',wall,0,1.59,4.87*s,6.52,4.4,.26);
    for(const a of [-1,1]){
+    // Rear infill between the doorpost and the shelf, clear of the counter.
+    if(s===-side){
+     (ctx.wallPanels??=[]).push({x:x+s*3.38,y:y-.61,z:z+a*2.39,d:.24,h:3.26,w:2.54});
+     part('brick',wall,s*3.38,3.225,a*2.39,.24,1.15,2.54);
+     part('brick',wall,s*3.38,1.59,a*4.33,.24,4.4,1.34);
+     box(0x443325,x+s*3.39,y+1.32,z+a*1.11,.31,2.7,.12);
+     continue;
+    }
     part(id===4?'box':'brick',wall,3.38*s,1.6,3.06*a,.24,4.4,3.88);
     put('stone',0x82786a,x+3.38*s,y+.04,z+3.06*a,.32,.82,3.88);
     box(0x443325,x+s*3.39,y+1.32,z+a*1.11,.31,2.7,.12);
@@ -111,6 +119,7 @@ export function buildExtras(ctx){
    }
    box(0x413b32,x+s*3.84,y+3.53,z,.18,.23,10.9);
    for(const a of [-3.35,-1.62,1.62,3.35]){
+    if(s===-side){ if(rnd()<.48)rnd(); continue; } // preserve scenery seed
     const f=x+s*3.52;
     box(0xc8bc9e,f,y+1.88,z+a,.09,1.66,1.21);
     box(0x253034,f+s*.055,y+1.88,z+a,.06,1.48,1.04);

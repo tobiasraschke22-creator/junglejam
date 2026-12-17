@@ -47,10 +47,11 @@ export function createHost(S) {
     return g;
   }
 
+  S.listen('wallBreached', () => S.bcast({t:'s.breach', walls:ctx.destruct.panels.snapshot()}));
   function welcome(peerId) {
     const g = addGuest(peerId);
     const roster = [rosterEntry(ctx.player, 'Host'), ...reg.avatars.filter((a) => a !== g.avatar).map((a) => rosterEntry(a)), ...bots.roster()];
-    S.send(peerId, { t: MSG.welcome, you: peerId, team: g.avatar.team, name: g.avatar.name, roster, s: { ...match.score }, tl: match.timeLeft });
+    S.send(peerId, { t: MSG.welcome, walls:ctx.destruct?.panels?.snapshot(), you: peerId, team: g.avatar.team, name: g.avatar.name, roster, s: { ...match.score }, tl: match.timeLeft });
     if (cq) cq.snapshotTo(peerId);
     if (fl) fl.snapshotTo(peerId);
     if (cp) cp.snapshotTo(peerId);
