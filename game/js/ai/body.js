@@ -40,11 +40,15 @@ export class BotBody {
     this.hips = new THREE.Bone();
     this.root.add(this.tilt);
     this.tilt.add(this.hips);
-    this.thigh = []; this.shin = [];
+    this.thigh = []; this.shin = []; this.ankle=[];
     for (const side of [-1, 1]) {
       const th = new THREE.Bone(); th.position.set(side * DIM.hipX, 0, 0);
       const sh = new THREE.Bone(); sh.position.y = -DIM.thigh;
       th.add(sh);
+      const foot=new THREE.Bone();
+      foot.name=side<0?'ankle.L':'ankle.R';
+      foot.position.y=-DIM.shin;
+      sh.add(foot);this.ankle.push(foot);
       this.hips.add(th);
       this.thigh.push(th); this.shin.push(sh);
     }
@@ -94,12 +98,13 @@ export class BotBody {
     const labels=['pelvis','spine','shoulder.L','shoulder.R','elbow.L','elbow.R','thigh.L','thigh.R','shin.L','shin.R'];
     this.rig.forEach((bone,i)=>bone.name=labels[i]);
     this.root.updateMatrixWorld(true);
-    this.skeleton=new THREE.Skeleton(this.rig);
+    this.skeleton=new THREE.Skeleton([...this.rig,...this.ankle]);
     this.restPos = this.rig.map((o) => o.position.clone());
   }
 
   /** A physical ragdoll takes over: bones are driven in world space, so the root goes to the origin. */
   beginRagdoll() {
+    for(const foot of this.ankle)foot.quaternion.identity();
     this.dead = true; this.ragdollMode = true;
     this.root.position.set(0, 0, 0); this.root.rotation.set(0, 0, 0);
     this.tilt.rotation.set(0, 0, 0); this.tilt.position.set(0, 0, 0);
@@ -152,6 +157,7 @@ export class BotBody {
   }
 
   reset() {
+    for(const foot of this.ankle)foot.quaternion.identity();
     if (this.ragdollMode) { this.ragdollMode = false; this.restoreRig(); }
     this.dead = false; this.deathT = 0;
     this.tilt.rotation.set(0, 0, 0);
@@ -228,7 +234,7 @@ export class BotBody {
     this.tilt.position.z = this.deathDir * -0.15 * e;
     for (let i = 0; i < 2; i++) {
       this.thigh[i].rotation.set(0.7 * e * (i ? 1 : 0.4), 0, (i ? 0.2 : -0.2) * e);
-      this.shin[i].rotation.set(-0.9 * e, 0, 0);
+      this.shin[i].rotation.set(-0.9 * e, 0, 0);this.ankle[i].rotation.x=-.18*e;
     }
     this.hips.position.x = 0; this.hips.rotation.set(0, 0, 0);
     this.hips.position.y = lerp(this.hips.position.y, 0.5, Math.min(1, dt * 10));

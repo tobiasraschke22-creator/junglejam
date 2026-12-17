@@ -1,0 +1,24 @@
+name: Navigation audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/junglejam-stability]
+    paths: ['.github/workflows/routes.yml','game/tools/frontline-nav.mjs']
+permissions:
+  contents: read
+jobs:
+  routes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [frontline-nord, eisenwald, kiefernbruch]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node game/tools/frontline-nav.mjs --map ${{ matrix.map }} --seconds 360 --team 10

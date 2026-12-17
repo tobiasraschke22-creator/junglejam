@@ -53,7 +53,10 @@ export function poseLegs(b, bot, c, moving) {
     ay = lerp(ay, -.76-.2*sgn-.22*ascent, air);
     b.thigh[i].rotation.set(ax, 0, az);
     b.shin[i].rotation.set(ay, 0, 0);
-    const dz = DIM.thigh * Math.cos(ax) + DIM.shin * Math.cos(ax + ay) + DIM.foot * 0.9;
+    // Keep the planted sole level. Flex the toe only during swing and flight.
+    const toe=lerp(lift*(.18*s-.17)*gait,-.29,air);
+    b.ankle[i].rotation.set(clamp(toe-ax-ay,-.82,1.05),sgn*.065,-az*.65);
+    const dz = DIM.thigh*Math.cos(ax)+DIM.shin*Math.cos(ax+ay)+.076;
     if (dz > drop) drop = dz;
   }
   return drop;

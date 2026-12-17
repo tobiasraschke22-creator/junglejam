@@ -76,7 +76,7 @@ export function getTemplates() {
   const arm = buildArm(p);
   const leg = buildLeg(p);
   cache = {
-    pelvis: buildPelvis(p), torso: buildTorso(p), upper: arm.upper, fore: arm.fore, thigh: leg.thigh, shin: leg.shin,
+    pelvis: buildPelvis(p), torso: buildTorso(p), upper: arm.upper, fore: arm.fore, thigh: leg.thigh, shin: leg.shin, boot:leg.boot,
     rifle: buildRifle(), sniper: buildSniper(), pistol: buildPistol(), rpg: buildRpg(), far: buildFar(p),
   };
   return cache;

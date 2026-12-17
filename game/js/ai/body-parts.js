@@ -2,7 +2,7 @@
 // Per-bot variants (headgear, face cover, pack, skin, cloth tone) live in the SAME meshes and are switched in the
 // vertex shader through the vertex attribute aPart (body-vary.js) - no extra draw calls or instances.
 import * as THREE from 'three';
-import { part, box, cyl, cap, ell, tube, merge, PART as K } from './body-prim.js';
+import { part, loft, box, cyl, cap, ell, tube, merge, PART as K } from './body-prim.js';
 
 // One neutral palette for both teams; accent parts (accent: true) take the team colour per instance.
 export const PAL = { camo: 0x727a5a, pants: 0x626a4b, vest: 0x3a414b, accent: 0xffffff, helmet: 0x4d5640, band: 0xffffff };
@@ -70,7 +70,7 @@ export function buildTorso(p) {
   // Sculpted collar, brow and cheek planes follow the head and existing variation masks.
   for(const side of [-1,1]){
     L.push(part(box(0.045,0.008,0.013),HAIR,{pos:[side*0.038,0.638,-0.103],rot:[0,-side*0.26,side*0.12],head:true}));
-    L.push(part(ell(0.067,0.072,0.044,6,4),SKIN,{pos:[side*0.047,0.586,-0.072],head:true,kind:K.SKIN}));
+    L.push(part(ell(0.061,0.051,0.038,10,6),SKIN,{pos:[side*0.047,0.586,-0.072],head:true,kind:K.SKIN}));
     L.push(part(box(0.13,0.052,0.072),p.pants,{pos:[side*0.068,0.487,-0.099],rot:[0,-side*0.24,side*0.35],kind:K.CLOTH}));
     L.push(part(box(0.115,0.025,0.022),p.accent,{pos:[side*0.048,0.299,-0.188],rot:[0,0,side*0.43],accent:true}));
     L.push(part(box(0.083,0.163,0.11),p.pants,{pos:[side*0.14,0.265,0.208],kind:K.PACK,camo:true}));
@@ -87,7 +87,7 @@ export function buildTorso(p) {
     L.push(part(box(.045,.018,.014),0xb5a889,{pos:[s*.095,.216,-.173],kind:K.VEST}));
     L.push(part(box(.026,.092,.03),0x474536,{pos:[s*.091,.458,.27],kind:K.PACK}));
   }
-  L.push(part(ell(.126,.079,.123,10,6),SKIN,{pos:[0,.561,-.04],head:true,kind:K.SKIN}));
+  L.push(part(ell(.112,.07,.111,10,6),SKIN,{pos:[0,.561,-.04],head:true,kind:K.SKIN}));
   for(const s of [-1,1])L.push(part(ell(.02,.038,.024,6,4),0x935e48,{pos:[s*.1,.615,-.009],head:true,kind:K.SKIN}));
   for(const s of [-1,1]){
     L.push(part(ell(.033,.011,.009,7,4),0xc7b499,{pos:[s*.036,.621,-.109],head:true}));
@@ -97,11 +97,16 @@ export function buildTorso(p) {
   }
   // head (turns about the neck via aLook)
   L.push(part(cyl(0.062, 0.1, 8), SKIN, { pos: [0, 0.53, 0], head: true, kind: K.SKIN }));                         // neck
-  L.push(part(ell(0.18, 0.23, 0.21, 16, 12), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
-  L.push(part(ell(0.031, 0.052, 0.043, 8, 5), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
+  L.push(part(loft([
+    [-.109,.012,.014,-.049],[-.099,.044,.055,-.036],[-.083,.062,.079,-.023],
+    [-.053,.078,.092,-.008],[-.024,.088,.101],[-.001,.089,.101,.001],
+    [.019,.09,.108],[.058,.092,.102,.008],[.088,.077,.081,.013],
+    [.107,.045,.053,.013],[.111,.002,.003,.013]
+  ],18), SKIN, { pos: [0, 0.615, -0.005], head: true, kind: K.SKIN }));      // head
+  L.push(part(loft([[-.019,.009,.009],[-.014,.016,.018,-.003],[-.006,.014,.021,-.004],[.012,.011,.014,.005],[.034,.006,.01,.009]],10), SKIN, { pos: [0, 0.6, -0.105], head: true, kind: K.SKIN }));          // nose
   for (const sx of [-1, 1]) L.push(part(ell(0.03, 0.065, 0.045, 5, 3), SKIN, { pos: [sx * 0.093, 0.615, 0.0], head: true, kind: K.SKIN }));   // ears
   L.push(part(ell(0.2, 0.05, 0.07, 12, 5), SCOPE, { pos: [0, 0.625, -0.087], head: true, kind: K.GLASSES }));         // glasses / goggles
-  L.push(part(ell(0.2, 0.115, 0.215, 10, 4), WRAP, { pos: [0, 0.549, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face
+  L.push(part(loft([[-.061,.064,.071,.016],[-.035,.088,.095,.006],[-.012,.094,.108],[.001,.091,.106],[.009,.095,.11],[.039,.094,.107],[.043,.093,.106]],16), WRAP, { pos: [0, 0.549, -0.01], head: true, kind: K.WRAP }));          // balaclava / scarf over the lower face
   // Ear cups and pads follow the existing head joint and helmet mask.
   for(const side of [-1,1]){
     L.push(part(ell(.048,.092,.077,8,6),0x212726,{pos:[side*.104,.618,.002],head:true,kind:K.HELMET}));
@@ -132,14 +137,14 @@ export function buildArm(p) {
   const upper = [
     part(ell(0.156,0.148,0.155,8,4),p.camo,{pos:[0,-0.05,0],kind:K.CLOTH,camo:true}),
     part(cyl(0.067,0.031,8),p.accent,{pos:[0,-0.12,0],accent:true}),
-    part(cap(0.052, 0.17, 2, 10), p.camo, { pos: [0, -0.135, 0], camo: true, kind: K.CLOTH }),
+    part(loft([[-.141,.036,.038],[-.118,.052,.054],[-.082,.064,.065,.005],[-.061,.059,.058],[-.015,.071,.072],[.051,.077,.076],[.113,.069,.069],[.14,.026,.028]]), p.camo, { pos: [0, -0.135, 0], camo: true, kind: K.CLOTH }),
     part(cyl(0.058, 0.055, 8), p.accent, { pos: [0, -0.09, 0], accent: true }),                                       // armband
   ];
   const fore = [
     part(tube(0.114,0.097,0.105,0.125,8),p.pants,{pos:[0,-0.067,0],kind:K.CLOTH}),
     part(cyl(0.052,0.034,8),GLOVE,{pos:[0,-0.211,0]}),
     part(cyl(.054,.028,10),WRAP,{pos:[0,-.196,0],kind:K.CLOTH}),
-    part(cap(0.046, 0.17, 2, 10), p.camo, { pos: [0, -0.125, 0], camo: true, kind: K.CLOTH }),
+    part(loft([[-.132,.034,.038],[-.095,.043,.045],[-.051,.051,.056],[.004,.055,.059,.007],[.041,.062,.067],[.067,.06,.062],[.114,.049,.051],[.132,.022,.025]]), p.camo, { pos: [0, -0.125, 0], camo: true, kind: K.CLOTH }),
     ...[0,1,2,3].map(i=>part(ell(.025,.056,.062,6,4),GLOVE,{pos:[(i-1.5)*.019,-.302,-.019]})),
     part(ell(0.085, 0.1, 0.105, 8, 5), GLOVE, { pos: [0, -0.275, 0] }),                                               // gloved hand
   ];
@@ -150,21 +155,22 @@ export function buildLeg(p) {
   const thigh = merge([
     part(box(0.144,0.108,0.064),p.camo,{pos:[0,-0.239,-0.082],camo:true,kind:K.CLOTH}),
     part(box(0.148,0.032,0.071),WRAP,{pos:[0,-0.20,-0.082],kind:K.CLOTH}),
-    part(cap(0.09, 0.30, 2, 10), p.pants, { pos: [0, -0.23, 0], camo: true, kind: K.CLOTH }),
+    part(loft([[-.247,.05,.052],[-.21,.073,.077],[-.147,.081,.088],[-.12,.074,.08],[-.09,.087,.094],[.04,.092,.101,-.008],[.154,.093,.109],[.21,.085,.098],[.247,.053,.059]]), p.pants, { pos: [0, -0.23, 0], camo: true, kind: K.CLOTH }),
     part(ell(0.075, 0.13, 0.085, 6, 4), METAL, { pos: [0.08, -0.2, 0], kind: K.VEST }),                               // cargo pocket
   ]);
   const shin = merge([
     part(ell(.134,.147,.079,8,5),0x41473e,{pos:[0,-.045,-.061],kind:K.CLOTH}),
     part(cyl(.073,.021,10),WRAP,{pos:[0,-.094,0],kind:K.CLOTH}),
-    part(box(0.128,0.036,0.26),0x191c1d,{pos:[0,-0.389,-0.051]}),
-    part(cyl(0.077,0.028,8),WRAP,{pos:[0,-0.224,0],kind:K.CLOTH}),
-    part(cap(0.07, 0.26, 2, 10), p.pants, { pos: [0, -0.2, 0], camo: true, kind: K.CLOTH }),
-    part(box(.124,.026,.267),0x24251f,{pos:[0,-.394,-.05]}),
-    part(cyl(0.078, 0.12, 10), BOOT, { pos: [0, -0.305, 0] }),                                                          // boot shaft
-    part(ell(0.125, 0.115, 0.3, 10, 6), BOOT, { pos: [0, -0.35, -0.05] }),                                              // boot, rounded toe
+    part(loft([[-.339,.054,.058],[-.29,.061,.064],[-.26,.072,.076],[-.242,.062,.066],[-.203,.077,.079,.009],[-.124,.078,.084,.013],[-.041,.064,.067],[.008,.055,.058]]),p.pants,{camo:true,kind:K.CLOTH}),
+    part(cyl(.071,.061,10),BOOT,{pos:[0,-.303,0]}),
     part(ell(0.1, 0.1, 0.07, 6, 3), METAL, { pos: [0, -0.02, -0.075], kind: K.VEST }),                                 // knee pad
   ]);
-  return { thigh, shin };
+  const boot=merge([
+    part(loft([[-.066,.062,.144,-.055],[-.045,.067,.148,-.055],[-.015,.065,.137,-.047],[.012,.062,.098,-.017],[.054,.058,.068],[.081,.059,.064]],12),BOOT),
+    part(tube(.132,.126,.024,.299,14),0x21221f,{pos:[0,-.064,-.056]}),
+    ...[0,1,2].map(n=>part(box(.071,.009,.012),0x665d46,{pos:[0,.004+n*.014,-.129+n*.019],rot:[-.55,0,0]}))
+  ]);
+  return { thigh, shin, boot };
 }
 
 export function buildPelvis(p) {

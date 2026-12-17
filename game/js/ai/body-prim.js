@@ -53,3 +53,33 @@ export const merge = (list) => {
   g.computeBoundingSphere();
   return g;
 };
+
+// Loft elliptical rings in joint space. Rows go from bottom to top:
+// height, horizontal radius, depth radius, centre along Z, optional lateral offset.
+// Duplicate the UV seam and weld its normals so the fabric remains continuous.
+export function loft(rows, sides=12){
+  const pos=[],uv=[],indices=[];
+  const stride=sides+1;
+  for(let i=0;i<rows.length;i++){
+    const [y,w,d,z=0,x=0]=rows[i];
+    for(let j=0;j<=sides;j++){
+      const a=2*Math.PI*j/sides;
+      pos.push(x+Math.sin(a)*w,y,z+Math.cos(a)*d);
+      uv.push(j/sides,i/(rows.length-1));
+      if(i&&j){
+        const q=i*stride+j;
+        indices.push(q-stride-1,q-stride,q-1,q-1,q-stride,q);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const normals=geo.attributes.normal,n=new THREE.Vector3(),v=new THREE.Vector3();
+  for(let q=0;q<normals.count;q+=stride){
+    n.fromBufferAttribute(normals,q).add(v.fromBufferAttribute(normals,q+sides)).normalize();
+    normals.setXYZ(q,n.x,n.y,n.z);normals.setXYZ(q+sides,n.x,n.y,n.z);
+  }
+  return geo;
+}

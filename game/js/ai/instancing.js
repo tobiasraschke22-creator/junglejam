@@ -10,7 +10,7 @@ const kitIndex={medic:1,engineer:2,recon:3,assault:0};
 const DETAIL = 55;              // m: full model (casts shadows) up to here, silhouette beyond
 const NEAR_ALWAYS = 40;         // m: kept even when off screen (their shadows may be visible)
 const TYPES = [
-  ['pelvis', 1], ['torso', 1], ['upper', 2], ['fore', 2], ['thigh', 2], ['shin', 2],
+  ['pelvis', 1], ['torso', 1], ['upper', 2], ['fore', 2], ['thigh', 2], ['shin', 2], ['boot',2],
   ['rifle', 1], ['sniper', 1], ['pistol', 1], ['rpg', 1], ['far', 1],
 ];
 
@@ -86,6 +86,7 @@ export function createBotRenderer(S, material) {
             put('fore', bones[4+s].matrixWorld, rgb);
             put('thigh', bones[6+s].matrixWorld, rgb);
             put('shin', bones[8+s].matrixWorld, rgb);
+            put('boot',bones[10+s].matrixWorld,rgb);
           }
           if (!body.dead || body.ragdollMode) put(body.weaponId, body.weaponPivot.matrixWorld, rgb);
           if (body.rpgMesh && body.rpgMesh.visible) put('rpg', body.rpgMesh.matrixWorld, rgb);

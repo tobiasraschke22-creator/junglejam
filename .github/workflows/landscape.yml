@@ -11,14 +11,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: ['jungle day face','kiefernbruch day rig','kiefernbruch day innen','kiefernbruch day rad','eisenwald day tor','eisenwald day bahn']
+        scene: ['jungle day face','jungle day lauf','kiefernbruch day trupp']
         version: [before, after]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - if: matrix.version == 'before'
-        run: git checkout 1e72120c2764679983b670fec077015de7803522 -- game/js game/css game/index.html
+        run: git checkout d60b0685ec978404dbda6b10faff34bb4aab2353 -- game/js game/css game/index.html
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install chromium
       - run: node game/tools/landscape.mjs ${{ matrix.scene }}

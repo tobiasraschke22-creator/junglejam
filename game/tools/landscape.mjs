@@ -18,6 +18,7 @@ try {
    await g.page.screenshot({path:'frame.jpg',type:'jpeg',quality:90});
  }else{
  await g.page.waitForFunction(()=>window.__game?.flow.is('playing'),null,{timeout:300000});
+ if(angle==='lauf')await g.page.evaluate(async()=>{window.poseLegs=(await import('/js/ai/body-anim.js')).poseLegs});
  const data=await g.page.evaluate((angle)=>{
    const c=window.__game,cam=c.camera;
    if(angle!=='play'&&angle!=='rig') cam.children.forEach(o=>o.visible=false);
@@ -72,12 +73,17 @@ try {
      holder.scale.setScalar(.25);
      rig.position.set(.03,-.08,-.63);
      rig.rotation.set(.16,.91,-.14);
-   } else if(angle==='portrait'||angle==='face'){
+   } else if(['portrait','face','lauf','trupp'].includes(angle)){
      const bot=c.ai.bots[0], pos=bot.position;
-     const close=angle==='face', orbit=bot.yaw+(close?Math.PI+0.29:0.45);
-     const distance=close?0.79:1.9;
-     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.67:1.22),pos.z+Math.cos(orbit)*distance);
-     cam.lookAt(pos.x,pos.y+(close?1.51:1.0),pos.z);
+     if(angle==='lauf'){
+       const {poseLegs}=window;
+       Object.assign(bot.body,{phase:1.75,spd:4.7,sprintW:.68,airW:0,fwdS:1,sideS:0});
+       bot.body.hips.position.y=poseLegs(bot.body,bot,0,1);
+     }
+     const close=angle==='face', orbit=bot.yaw+(close?Math.PI+.38:angle==='lauf'?1.91:Math.PI+.66);
+     const distance=close?0.61:2.24;
+     cam.position.set(pos.x+Math.sin(orbit)*distance,pos.y+(close?1.63:1.08),pos.z+Math.cos(orbit)*distance);
+     cam.lookAt(pos.x,pos.y+(close?1.54:.94),pos.z);
      cam.updateMatrixWorld();
      c.ai.S.botRender.update();
    } else {
