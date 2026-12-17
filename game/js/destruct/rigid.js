@@ -108,7 +108,7 @@ export function createRigid(ctx, pools) {
     /** A destroyed part continues as a rigid body in its own instance slot. */
     launch(part, vel, ang, o = {}) {
       if (part.idx < 0) return null;
-      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life, chunk: true });
+      const r = enqueue([{ pool: part.poolName, idx: part.idx, pos: part.pos, quat: part.quat, size: part.size, mat: part.mat }], part.mat, { vel, ang, attacker: o.attacker, life: o.life, chunk: part.obj?.type !== 'masonry' });
       part.idx = -1;
       return r;
     },

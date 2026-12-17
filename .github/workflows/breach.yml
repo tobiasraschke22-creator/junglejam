@@ -19,8 +19,28 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install chromium
       - run: node game/tools/breach.mjs ${{ matrix.map }}
+      - if: always() && runner.os == 'Linux'
+        run: for f in before after; do if test -f "$f.jpg"; then base64 -w 3000 "$f.jpg" | sed "s/^/IMAGE-$f:/"; fi; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.os }}-${{ matrix.map }}
           path: '*.jpg'
+  legacy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node game/tools/legacy-walls.mjs
+  berlin:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node game/tools/frontline-sab.mjs --map berlin

@@ -30,6 +30,12 @@ export function createSabotage(fl) {
   const acting = (a) => (a === ctx.player ? !!ctx.input?.state.useHeld : a.netUse ?? true);   // netUse: Taste eines Netz-Gastes (net/sync/frontline-orders.js)
 
   /** Ziel waehlen, das die Angreifer erreichen koennen: kleinster mittlerer Abstand der 8 naechsten Angreifer, Verteidiger in 40 m kosten Meter. */
+  const berlin = ctx.settings.map==='berlin';
+  function attackers(post) {
+    return fl.match.actors.filter(a => a.alive && !a.vehicle && a.team===other(post.owner))
+      .map(a=>({dx:a.position.x-post.x,dz:a.position.z-post.z}))
+      .map(v=>({...v,d:Math.hypot(v.dx,v.dz)})).sort((a,b)=>a.d-b.d);
+  }
   function pickPost(posts) {
     let best = null, bs = Infinity;
     for (const p of posts) {
@@ -56,9 +62,10 @@ export function createSabotage(fl) {
     const nav = ctx.ai?.S?.nav;
     const node = {};
     // Nord's three flags span 430 m. Link each to a separate road station.
-    // Berlin: prefer the approach to the courtyard, still inside the post.
-    const berlin = ctx.settings.map==='berlin' && post.id==='B';
-    const road = berlin ? [post.x, post.z + (post.owner==='B' ? -6 : 6)] : ctx.settings.map==='gebirge' ? ({
+    // Use the contested edge of the Berlin square, then fall back to the flag.
+    const approach = berlin && attackers(post)[0];
+    const scale = approach ? Math.min(1, 8 / Math.max(.1,approach.d)) : 0;
+    const road = approach ? [post.x+scale*approach.dx,post.z+scale*approach.dz] : ctx.settings.map==='gebirge' ? ({
       A: [-54,-64], E: [54,64], C: post.owner==='B'?[-44,-40]:[44,40]
     })[post.id] : ctx.settings.map==='frontline-nord' && ({
       A: [-110,15], C: [110,-15], B: post.owner==='B'?[-72,0]:[72,0]
@@ -119,6 +126,12 @@ export function createSabotage(fl) {
       else { def++; if (acting(a)) defActing = true; }
     }
     S.near.att = att; S.near.def = def;
+    // The city blocks are much closer than the mountain bases. Reassign
+    // idle sites sooner, without interrupting an approach or planting.
+    if (berlin && !S.armed && !lead && S.plant<=0 && S.age>22 && minAtk>18 &&
+        fl.posts.some(p=>p!==S.post && p.owner && attackers(p)[0]?.d<16)) {
+      lastPost=S.post; view?.dispose(); view=null; S.active=false; S.wait=.25; return;
+    }
     // Prefer a newly contested post to a distant, idle objective. Never move an ongoing interaction.
     if (!S.armed && !lead && S.plant <= 0 && S.age > 20 && minAtk > 42 &&
         fl.posts.some(p => p !== S.post && p.owner && fl.match.actors.some(a =>
@@ -126,7 +139,7 @@ export function createSabotage(fl) {
       lastPost = S.post; view?.dispose(); view = null; S.active = false; S.wait = .25; return;
     }
     // Ziel unerreichbar (zu weit weg oder kein Angreifer kommt durch): neues Ziel an anderer Stelle, das Angreifer erreichen koennen
-    if (!S.armed && !lead && S.plant <= 0 && ((S.age += dt) > R.relocateAfter || (S.age > R.farAfter && minAtk > R.farDist))) {
+    if (!S.armed && !lead && S.plant <= 0 && ((S.age += dt) > (berlin ? 65 : R.relocateAfter) || (S.age > R.farAfter && minAtk > R.farDist))) {
       lastPost = S.post; view?.dispose(); view = null; S.active = false; S.wait = 2; return;
     }
     if (!S.armed) {

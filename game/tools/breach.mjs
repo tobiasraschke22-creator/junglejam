@@ -8,16 +8,21 @@ async function connect(page, role) {
   await page.evaluate(async ({role,map})=>{
     const c=window.__game;
     c.paused=true;
+    const render=c.render.render.bind(c.render);
+    c.render.render=()=>{}; // single-step captures on software WebGL
     if(c.settings.map!==map || !c.destruct.panels) throw Error('missing panels '+c.settings.map);
     const {attachSync}=await import('/js/net/sync/index.js');
-    // Real game sessions, same-origin tab transport instead of internet signaling.
-    const bus=new BroadcastChannel('breach'), handlers=new Map();
-    const send=(to,msg)=>bus.postMessage({to,msg,role});
-    bus.onmessage=({data})=>{
-      if(!data.to||data.to===role) handlers.get('message')?.(data.msg,data.role);
-    };
-    attachSync(c,{role,send,broadcast:msg=>send(null,msg),
-      on:(k,f)=>handlers.set(k,f),off:k=>handlers.delete(k)});
+    const rtc=await import('/js/net/rtc.js');
+    if(role==='host'){
+      window.room=rtc.createRoom({iceServers:[]});
+      attachSync(c,window.room);
+    }else{
+      window.answer=async text=>{
+        window.ticket=await rtc.joinRoom(text,{iceServers:[]});
+        return window.ticket.answerText;
+      };
+      window.join=async()=>{attachSync(c,await window.ticket.ready);};
+    }
     const p=c.wallPanels.find(p=>map==='eisenwald'?p.x < -20 && p.z > -16:p.x < -15 && p.z < -27);
     const V=c.player.position.constructor, ph=c.physics;
     const origin=new V(p.x-1.6,3.35,p.z), dir=new V(1,0,0);
@@ -37,7 +42,7 @@ async function connect(page, role) {
       cam.fov=55;cam.updateProjectionMatrix();cam.updateMatrixWorld();
       c.render.followShadow(cam.position);
       c.scene.getObjectByName('sky')?.position.copy(cam.position);
-      c.render.render();
+      render();
       return c.renderer.domElement.toDataURL('image/jpeg',.91).split(',')[1];
     };
   },{role,map});
@@ -47,12 +52,24 @@ async function capture(name){
   fs.writeFileSync(name+'.jpg',Buffer.from(jpg,'base64'));
 }
 try {
+  g.context.setDefaultTimeout(150000);
   await connect(host,'host');
   const guest=await g.context.newPage();
   guest.on('pageerror',e=>g.errors.push(e.message));
-  await guest.goto(g.url.replace('q=medium','q=low'));
+  await guest.goto(g.url.replace('q=medium','q=low'),{waitUntil:'commit',timeout:150000});
   await connect(guest,'guest');
-  await guest.waitForFunction(()=>window.__game.net.me);
+  const pair=async()=>{
+    const offer=await host.evaluate(async()=>{
+      window.invitation=await window.room.invite();
+      return window.invitation.text;
+    });
+    const answer=await guest.evaluate(text=>window.answer(text),offer);
+    await host.evaluate(text=>window.invitation.accept(text).then(()=>true),answer);
+    await guest.evaluate(()=>window.join());
+    await guest.waitForFunction(()=>window.__game.net?.me);
+  };
+  console.log('connecting');
+  await pair();
   const check=async()=>Promise.all([host,guest].map(page=>page.evaluate(()=>window.walk())));
   const before=await check();console.log({before});
   await capture('before');
@@ -66,5 +83,13 @@ try {
   const after=await check(); console.log(JSON.stringify({before,after}));
   if(before.some(b=>b.x>=0||!b.ray)||after.some(b=>b.x<.6||b.ray)||
      JSON.stringify(after[0].walls)!==JSON.stringify(after[1].walls))throw Error('breach mismatch');
+  await guest.evaluate(()=>window.ticket.room.close());
+  await guest.reload({waitUntil:'commit',timeout:150000});
+  await connect(guest,'guest');
+  console.log('connecting');
+  await pair();
+  const late=await guest.evaluate(()=>window.walk());
+  console.log('WebRTC rejoin',late);
+  if(late.ray||late.x<.6||JSON.stringify(late.walls)!==JSON.stringify(after[0].walls))throw Error('rejoin');
   if(g.errors.length)throw Error(g.errors.join());
 } finally { console.log(g.errors); await g.close(); }
