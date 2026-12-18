@@ -48,6 +48,8 @@ export function createLod(S) {
       const c = S.camPos, p = S.ctx.player;
       let d = Math.hypot(x - c.x, z - c.z);
       if (p && p.alive) d = Math.min(d, Math.hypot(x - p.position.x, z - p.position.z));
+      const av = S.ctx.net?.active ? S.ctx.net.avatars : null;   // Netz-Gäste zählen wie der Spieler
+      if (av) for (const a of av) if (a.alive && !a.netBot) d = Math.min(d, Math.hypot(x - a.position.x, z - a.position.z));
       return d;
     },
     camDist2(bot) { const c = S.camPos, dx = bot.position.x - c.x, dy = bot.position.y - c.y, dz = bot.position.z - c.z; return dx * dx + dy * dy + dz * dz; },
@@ -94,7 +96,7 @@ export function createLod(S) {
       const cur = b.lodTier | 0;
       let d = L.focusDist(b.position.x, b.position.z);
       const t = b.target;
-      if (t && t.alive && S.time - b.targetSeenT < 2 && (t.isPlayer || (t.lodTier | 0) === 0 && cur === 0)) d = Math.min(d, LOD.near - 1);   // im Gefecht mit Stufe 0
+      if (t && t.alive && S.time - b.targetSeenT < 2 && (t.isPlayer || t.isRemote && !t.netBot || (t.lodTier | 0) === 0 && cur === 0)) d = Math.min(d, LOD.near - 1);   // im Gefecht mit Stufe 0
       b.lodD = d;
       if (d < LOD.near + (cur === 0 ? LOD.hyst : 0)) want.push(b);
       else if (d < LOD.mid + (cur <= 1 ? LOD.hyst : 0)) cand.push(b);
