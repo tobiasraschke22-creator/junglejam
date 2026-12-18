@@ -9,7 +9,9 @@ const _p = new THREE.Vector3();
 
 export function createTileCuller(ctx, vegGroup) {
   const phys = ctx.physics;
-  const tiles = vegGroup.children.filter((m) => m.geometry?.boundingBox);
+  // Instanced forests (e.g. Kiefernbruch) manage their own visibility (maps/*/visibility.js): their geometry
+  // bounding box is one local tree at the origin, not a world tile, so they must not be culled here.
+  const tiles = vegGroup.children.filter((m) => m.geometry?.boundingBox && !m.isInstancedMesh);
   const state = tiles.map(() => ({ occ: false, far: false }));
   let t = 0, cursor = 0;
   const stats = { tiles: tiles.length, hidden: 0, occluded: 0, far: 0 };
