@@ -109,7 +109,7 @@ function shoot(bot, e, seen, dt, S) {
   if (bot.turnErr > thresh) return;
   // do not shoot into walls / trees: re-check the line to the aim point every ~0.1 s
   if (now > bot.losCheckT) {
-    bot.losCheckT = now + 0.1;
+    bot.losCheckT = now + (S.lod ? S.lod.shotLos(bot) : 0.1);   // Bauplan 19 E2: fernere Stufen prüfen seltener
     bot.eyePosition(_from);
     _to.set(bot.lookX, bot.lookY, bot.lookZ);
     bot.losOk = S.ctx.physics.lineOfSight(_from, _to);

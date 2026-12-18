@@ -64,6 +64,22 @@ export function createBotRenderer(S, material) {
     if (look) { const l = m.geometry.attributes.aLook.array; l[i * 3] = look[0]; l[i * 3 + 1] = look[1]; l[i * 3 + 2] = look[2]; }
   }
 
+  // Bauplan 19 E2 / 19.4: Nahdetail-Obergrenze je Stufe (nur bei aktiven KI-Stufen, ai/lod.js); liefert die Abstands-Schwelle².
+  const DETAIL_CAP = { low: 12, medium: 18, high: 24, ultra: 24 }, _d2 = [];
+  function detailLimit(cp, det2) {
+    if (!S.lod || !S.lod.active) return det2;
+    const cap = DETAIL_CAP[ctx.quality?.key] || 24;
+    _d2.length = 0;
+    for (const b of S.bots) {
+      if (!b.body.root.visible || b.body.dead) continue;
+      const dx = b.position.x - cp.x, dy = b.position.y - cp.y, dz = b.position.z - cp.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 <= det2) _d2.push(d2);
+    }
+    if (_d2.length <= cap) return det2;
+    _d2.sort((a, b) => a - b);
+    return _d2[cap - 1];
+  }
+
   return {
     meshes,
     update() {
@@ -75,6 +91,7 @@ export function createBotRenderer(S, material) {
       const far2 = far * far, near2 = NEAR_ALWAYS * NEAR_ALWAYS, det2 = (ctx.quality?.key==='low'?(S.bots.length>24?28:34):DETAIL)**2;
       for (const k in counts) counts[k] = 0;
       const bots = S.bots;
+      const lim = detailLimit(cp, det2);           // Großschlacht: höchstens N Bots mit vollem Körper (die nächsten), Rest Silhouette
       for (let bi = 0; bi < bots.length; bi++) {
         const bot = bots[bi], body = bot.body;
         if (!body.root.visible) continue;
@@ -85,7 +102,7 @@ export function createBotRenderer(S, material) {
         const rgb = accentRGB[bot.team];
         curVar = (bi * 0.6180339 + 0.17) % 1 + (bot.team===ctx.player?.team?uniformId:0)+8*(kitIndex[bot.classId]||0);
         curFx = body.dead ? 0 : Math.min(1, body.flinch * 1.25) ** 2;
-        if (d2 <= det2) {
+        if (d2 <= det2 && (d2 <= lim || body.dead)) {          // Gefallene in der Nähe bleiben immer sichtbar
           body.root.updateMatrixWorld(true);
           const bones=body.skeleton.bones; // rigid segments already in bone-local coordinates
           put('pelvis', bones[0].matrixWorld, rgb);

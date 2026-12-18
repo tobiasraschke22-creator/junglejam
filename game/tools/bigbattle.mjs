@@ -3,23 +3,34 @@
 // JS-Heap, Festhaenger > 20 s, Abschuesse/min, Bots (gesamt/lebendig/Instanzen), FPS (SwiftShader: nicht belastbar), Konsolenfehler.
 // Nutzt den Testschalter bigtest=1 (erlaubt t=80 auf frontline-nord) - nur fuer Tests.
 // Usage: flock /tmp/browser.lock env NODE_PATH=$(npm root -g) node game/tools/bigbattle.mjs
-//          [--map frontline-nord] [--team 80] [--seconds 300] [--q low] [--d medium] [--fpsSeconds 8] [--json out.json]
+//          [--map frontline-nord] [--team 80] [--seconds 300] [--q low] [--d medium] [--fpsSeconds 8] [--json out.json] [--extra "&ailod=0"]
+// --focus mid: Spieler steht unverwundbar am mittleren Stützpunkt (Nahkampf-Messung: Abschüsse im 120-m-Umkreis).
+// E2: zusätzlich p99, Ticks > 9 ms, Abschüsse im 120-m-Umkreis des Spielers (killsNearPerMin) und KI-Stufen (lodTiers nah/Mitte/fern).
 import fs from 'node:fs';
 import { cli, openGame } from './lib.mjs';
 
 const { opt } = cli();
 const mapId = opt('map', 'frontline-nord'), team = opt('team', '80'), seconds = parseFloat(opt('seconds', '300'));
-const q = opt('q', 'low'), diff = opt('d', 'medium'), fpsSeconds = parseFloat(opt('fpsSeconds', '8')), jsonOut = opt('json', null);
+const q = opt('q', 'low'), diff = opt('d', 'medium'), fpsSeconds = parseFloat(opt('fpsSeconds', '8')), jsonOut = opt('json', null), extra = opt('extra', ''), focus = opt('focus', '');
 
 /** In der Seite: simuliert `sec` Sekunden in Schritten von 1/30 s und misst je System. */
-function simChunk(sec) {
+function simChunk([sec, focus]) {
   const state = window.__st || (window.__st = {});
   const g = window.__game, step = 1 / 30, n = Math.round(sec / step);
-  const S = state.S || (state.S = { ai: [], sys: {}, kills: 0, stuck: new Map(), simT: 0, maxStuck: 0, draw: [], bots: 0 });
-  if (!state.hooked) { state.hooked = true; g.events.on('kill', () => { S.kills++; }); }
+  const S = state.S || (state.S = { ai: [], sys: {}, kills: 0, near: 0, stuck: new Map(), simT: 0, maxStuck: 0, draw: [], bots: 0 });
+  if (!state.hooked) {
+    state.hooked = true;
+    g.events.on('kill', (e) => { S.kills++; const v = e && e.victim, p = g.player; if (v && p && Math.hypot(v.position.x - p.position.x, v.position.z - p.position.z) < 120) S.near++; });
+  }
   const T = (k, t0) => { const t = performance.now(); S.sys[k] = (S.sys[k] || 0) + t - t0; return t; };
+  if (focus && !state.focused && g.match.frontline) {   // Spieler an den mittleren Stützpunkt (einmal)
+    state.focused = true;
+    const ps = g.match.frontline.posts, p = ps[Math.floor(ps.length / 2)];
+    g.player.position.set(p.x + 4, g.physics.heightAt(p.x + 4, p.z) + 0.1, p.z); g.player.velocity.set(0, 0, 0);
+  }
   for (let i = 0; i < n && !g.match.over; i++) {
     g.time += step;
+    if (focus) g.player.protectTimer = 1;
     let t = performance.now();
     g.player.update(step, g); t = T('player', t);
     g.ai.update(step); const aiMs = performance.now() - t; S.ai.push(aiMs); S.sys.ai = (S.sys.ai || 0) + aiMs; t = performance.now();
@@ -46,10 +57,10 @@ function simChunk(sec) {
   S.draw.push({ calls: r.calls, tris: r.triangles });
   let far = 0, pelvis = 0;
   const m = g.ai.S.botRender?.meshes; if (m) { far = m.far.count; pelvis = m.pelvis.count; }
-  return { bodies: g.rb?.world?.bodies?.length ?? -1, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, far, pelvis };
+  return { lod: g.ai.S.lod && g.ai.S.lod.active ? g.ai.S.lod.counts.join('/') : 'aus', bodies: g.rb?.world?.bodies?.length ?? -1, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, far, pelvis };
 }
 
-const g = await openGame({ query: `d=${diff}&t=${team}&q=${q}&map=${mapId}&m=frontlinie&bigtest=1` });
+const g = await openGame({ query: `d=${diff}&t=${team}&q=${q}&map=${mapId}&m=frontlinie&bigtest=1${extra}` });
 let out = {};
 try {
   if (!(await g.waitStart(180000))) throw new Error('Spiel startete nicht: ' + g.errors[0]);
@@ -62,25 +73,25 @@ try {
   // 2) Simulation in Abschnitten
   let mem = [], last = null;
   for (let done = 0; done < seconds; done += 10) {
-    last = await g.page.evaluate(simChunk, Math.min(10, seconds - done)).catch(async (e) => { console.log('chunk-Fehler', e.message); return null; });
+    last = await g.page.evaluate(simChunk, [Math.min(10, seconds - done), focus]).catch(async (e) => { console.log('chunk-Fehler', e.message); return null; });
     if (!last) break;
     mem.push(last.heapMB);
   }
   const res = await g.page.evaluate(() => {
     const G = window.__game, S = window.__st && window.__st.S;
-    return { S: S && { ai: S.ai, sys: S.sys, kills: S.kills, simT: S.simT, maxStuck: S.maxStuck, draw: S.draw }, alive: G.ai.bots.filter((b) => b.alive).length, total: G.ai.bots.length, score: G.match.score, over: G.match.over };
+    return { S: S && { ai: S.ai, sys: S.sys, kills: S.kills, near: S.near, simT: S.simT, maxStuck: S.maxStuck, draw: S.draw }, alive: G.ai.bots.filter((b) => b.alive).length, total: G.ai.bots.length, score: G.match.score, over: G.match.over };
   });
   const S = res.S, a = [...S.ai].sort((x, y) => x - y), avg = (v) => v.reduce((s, x) => s + x, 0) / Math.max(1, v.length);
   const f1 = (v) => Math.round(v * 10) / 10;
   out = {
-    map: mapId, team: +team, quality: q, difficulty: diff, simSeconds: f1(S.simT), ticks: a.length,
-    aiMsMean: f1(avg(a)), aiMsP95: f1(a[Math.floor(a.length * 0.95)] || 0), aiMsMax: f1(a[a.length - 1] || 0),
+    map: mapId, team: +team, focus: focus || 'basis', extra, quality: q, difficulty: diff, simSeconds: f1(S.simT), ticks: a.length,
+    aiMsMean: f1(avg(a)), aiMsP95: f1(a[Math.floor(a.length * 0.95)] || 0), aiMsMax: f1(a[a.length - 1] || 0), aiMsP99: f1(a[Math.floor(a.length * 0.99)] || 0), ticksOver9ms: a.filter((x) => x > 9).length,
     msPerSystemPerTick: Object.fromEntries(Object.entries(S.sys).map(([k, v]) => [k, f1(v / a.length)])),
     drawCalls: { mean: Math.round(avg(S.draw.map((d) => d.calls))), max: Math.max(...S.draw.map((d) => d.calls)) },
     triangles: { mean: Math.round(avg(S.draw.map((d) => d.tris))), max: Math.max(...S.draw.map((d) => d.tris)) },
     bodies: last && last.bodies, heapMB: { start: mem[0], end: mem[mem.length - 1], max: Math.max(...mem) },
     stuckOver20s: S.maxStuck > 20, maxStillSeconds: f1(S.maxStuck),
-    kills: S.kills, killsPerMin: f1(S.kills / (S.simT / 60)), score: res.score, matchOver: res.over,
+    kills: S.kills, killsPerMin: f1(S.kills / (S.simT / 60)), killsNear120: S.near, killsNearPerMin: f1(S.near / (S.simT / 60)), lodTiers: last && last.lod, score: res.score, matchOver: res.over,
     botsTotal: res.total, botsAlive: res.alive, actors: info.actors, instancesDetail: last && last.pelvis, instancesFar: last && last.far,
     fpsSwiftShader: f1(fps), errors: g.errors.length,
   };

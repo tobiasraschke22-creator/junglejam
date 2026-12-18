@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { noteHeard, noteSeen } from './recall.js';
 
 const _eye = new THREE.Vector3(), _chest = new THREE.Vector3(), _head = new THREE.Vector3();
+const _seen2 = new Set(), _fade = { bot: null, d: 0 };
+function fadeSpot(v, id, m) { if (_seen2.has(id)) return; if (v <= _fade.d) m.delete(id); else m.set(id, v - _fade.d); }
 
 /** Scan interval (s) for a bot; engaged bots look more often. */
 function scanInterval(bot) {
@@ -13,10 +15,39 @@ function scanInterval(bot) {
 export function updatePerception(bot, dt, S) {
   bot.scanT -= dt;
   if (bot.scanT > 0) return;
-  const step = scanInterval(bot);
+  const L = S.lod && S.lod.active ? S.lod : null;            // Bauplan 19 E2: Stufen + Strahlen-Budget (lod.js)
+  if (L && !L.canScan(bot)) { bot.scanT = 0; return; }       // Budget dieses Ticks verbraucht: im nächsten Tick blicken
+  const step = scanInterval(bot) * (L ? L.scanMul(bot) : 1);
   bot.scanT = step;
-  scan(bot, step, S);
+  scan(bot, step, S, L);
 }
+
+const _near = [], _seen = new Set(), _pick = [];
+/** Bei mehr Gegnern im Blickfeld als `cap`: das Ziel, die nächsten und reihum einige weitere prüfen (Rest bleibt unverändert). */
+function pickChecks(bot, enemies, cap, baseRange, fx, fz, cosHalf, S) {
+  _pick.length = 0;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive) continue;
+    const dx = e.position.x - bot.position.x, dz = e.position.z - bot.position.z;
+    const dist = Math.hypot(dx, dz, e.position.y - bot.position.y);
+    if (dist >= baseRange * (S.time - (S.shotTime.get(e.id) || -99) < 0.7 ? 1.5 : 1)) continue;   // wie scan(): laut = weiter sichtbar
+    const dh = Math.hypot(dx, dz) || 1;
+    if (dist < 7 || (dx * fx + dz * fz) / dh > cosHalf) _pick.push(e === bot.target ? -1 : dist, e);
+  }
+  const m = _pick.length >> 1;
+  if (m <= cap) return null;
+  _idx.length = 0;
+  for (let i = 0; i < m; i++) _idx.push(i * 2);
+  _idx.sort(byPick);
+  _seen.clear();
+  const near = Math.ceil(cap / 2);                                    // Ziel + die nächsten …
+  for (let k = 0; k < near; k++) _seen.add(_pick[_idx[k] + 1]);
+  const rest = m - near, off = (bot.scanRot = ((bot.scanRot | 0) + cap - near) % rest);   // … und reihum der Rest, damit jeder Gegner drankommt
+  for (let k = 0; k < cap - near; k++) _seen.add(_pick[_idx[near + (off + k) % rest] + 1]);
+  return _seen;
+}
+const _idx = [], byPick = (a, b) => _pick[a] - _pick[b];
 
 function foliage(S, a, b) {
   const w = S.ctx.world;
@@ -27,18 +58,22 @@ function foliage(S, a, b) {
   return 0;
 }
 
-function scan(bot, step, S) {
+function scan(bot, step, S, L) {
   const D = bot.diff, ph = S.ctx.physics, now = S.time;
-  const enemies = S.enemiesOf(bot);
   bot.eyePosition(_eye);
   const fx = -Math.sin(bot.yaw), fz = -Math.cos(bot.yaw);
   const cosHalf = Math.cos((D.fov * Math.PI) / 360);
   const baseRange = D.viewDist * (bot.role === 'sniper' ? 1.8 : 1) * (bot.aimRaised > 0.7 ? 1 : 0.85);
+  const enemies = L ? L.enemiesNear(bot, baseRange * 1.5, _near) : S.enemiesOf(bot);   // Raster statt Vollliste
+  const cap = L ? L.losCap(bot) : Infinity;
+  const allow = cap < enemies.length ? pickChecks(bot, enemies, cap, baseRange, fx, fz, cosHalf, S) : null;
+  if (L) _seen2.clear();
   let best = null, bestScore = Infinity;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (!e.alive) { bot.spot.delete(e.id); continue; }
     let spot = bot.spot.get(e.id) || 0;
+    if (L) _seen2.add(e.id);
     const dx = e.position.x - bot.position.x, dz = e.position.z - bot.position.z;
     const dy = e.position.y - bot.position.y;
     const dist = Math.hypot(dx, dz, dy);
@@ -48,15 +83,17 @@ function scan(bot, step, S) {
     if (dist < range) {
       const dh = Math.hypot(dx, dz) || 1;
       const inCone = dist < 7 || (dx * fx + dz * fz) / dh > cosHalf;
+      if (inCone && allow && !allow.has(e)) { bot.spot.set(e.id, Math.max(0, spot - L.capFade * step)); continue; }   // nicht geprüft (Obergrenze je Blick): langsam vergessen
       if (inCone) {
         const eh = e.height;
         _chest.set(e.position.x, e.position.y + eh * 0.55, e.position.z);
         _head.set(e.position.x, e.position.y + eh - 0.2, e.position.z);
+        if (L) L.spend(1);
         if (ph.lineOfSight(_eye, _chest)) { visible = true; bot.seePoint = 0; }
-        else if (ph.lineOfSight(_eye, _head)) { visible = true; bot.seePoint = 1; }
+        else if ((L && L.spend(1), ph.lineOfSight(_eye, _head))) { visible = true; bot.seePoint = 1; }
         if (visible && S.ctx.match.frontline && S.ctx.match.frontline.support.smokeBlocks(_eye, _chest)) visible = false;   // Frontlinie: Rauchwolke
         if (visible && S.ctx.classes && S.ctx.classes.gadgets.smokeBlocks(_eye, _chest)) visible = false;                    // Gadget Nebelkerze
-        if (visible) dens = foliage(S, _eye, _chest);
+        if (visible) { if (L) L.spend(1); dens = foliage(S, _eye, _chest); }
       }
     }
     if (visible) {
@@ -82,6 +119,7 @@ function scan(bot, step, S) {
     }
     bot.spot.set(e.id, spot);
   }
+  if (L) { _fade.bot = bot; _fade.d = 0.5 * step; bot.spot.forEach(fadeSpot); }   // außer Reichweite: langsam vergessen
   if (best) {
     if (bot.target !== best) acquire(bot, best, S);
     bot.targetSeenT = now;

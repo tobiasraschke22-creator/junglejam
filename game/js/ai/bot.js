@@ -23,6 +23,7 @@ export class Bot extends Actor {
     this.post = null; this.postUntil = 0;                                      // floors.js
     this.vehicle = null; this.vehRole = null; this.vehTask = null; this.vehCd = 0; this.vehFail = null; this.drive = null; this.gun = null;   // vehicles/bot (crews)
     this.lastFiredAt = -99;
+    this.lodTier = 0;                                                          // ai/lod.js (0 nah, 1 Mitte, 2 fern)
     this.sprinting = false;
     this.hitWall = false;
 
@@ -105,7 +106,7 @@ export class Bot extends Actor {
     if (this.vehicle) this.S.ctx.vehicles.eject(this, true);       // a dead crew member falls out of the vehicle first
     super.die(info);
     const d = info && info.dir;
-    const ragdoll = this.S.ragdolls && this.S.ragdolls.start(this, info);    // uses the current velocity
+    const ragdoll = this.S.ragdolls && (!this.S.lod || this.S.lod.allowRagdoll(this)) && this.S.ragdolls.start(this, info);    // uses the current velocity; Großschlacht: nur in Kameranähe (lod.js)
     if (!ragdoll) this.body.die(d ? d.x : 0, d ? d.z : 0, this.yaw);
     this.velocity.set(0, 0, 0);
     this.cs = 0; this.target = null; this.throwT = -1; this.rpgT = 0;
@@ -183,7 +184,7 @@ export class Bot extends Actor {
 
   update(dt) {
     const S = this.S;
-    if (!this.alive) { this.body.update(dt, this, S.camPos); return; }
+    if (!this.alive) { const bd = S.lod ? S.lod.bodyDt(this, dt) : dt; if (bd > 0) this.body.update(bd, this, S.camPos); return; }
     // timers
     if (this.fireCd > 0) this.fireCd -= dt;
     if (this.switchT > 0) this.switchT -= dt;
@@ -206,7 +207,8 @@ export class Bot extends Actor {
     }
     this.turn(dt);
     this.moveStep(dt);
-    this.body.update(dt, this, S.camPos);
+    const bd = S.lod ? S.lod.bodyDt(this, dt) : dt;           // Bauplan 19 E2: Körperanimation nach Kameraabstand
+    if (bd > 0) this.body.update(bd, this, S.camPos);
   }
 
   /** Smooth view toward the look target (or the movement direction). */

@@ -21,6 +21,7 @@ import { createOrders } from './orders.js';
 import { createPosts } from './floors.js';
 import { createMemory, memoryEnabled } from './memory.js';
 import { clearRecall } from './recall.js';
+import { createLod } from './lod.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -119,6 +120,7 @@ export function createAI(ctx) {
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
   S.unstick = createUnstick(S);               // 20 s Stillstand ohne Absicht -> nächster freier Nav-Punkt (unstick.js)
   S.posts = createPosts(S);                   // Ausbaustufe 8 E5: upper-floor fighting posts (floors.js)
+  S.lod = createLod(S);                       // Bauplan 19 E2: KI-/Darstellungs-Stufen + Raster, nur bei vielen Bots aktiv (lod.js)
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;
@@ -169,6 +171,7 @@ export function createAI(ctx) {
       navQueue.flush(bots);
       S.posts.update();
       if (ctx.match.over) return;
+      S.lod.update(dt);
       paths.update();
       S.ragdolls.update(dt);
       S.hazards.update();

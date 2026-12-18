@@ -5,6 +5,7 @@ import { playerYield } from './bot-yield.js';
 
 const GROUND_ACCEL = 45, AIR_ACCEL = 8, FRICTION = 9;
 const _py = { x: 0, z: 0 };
+const _nb = [];
 
 export class BotMove {
   // ---------------------------------------------------------------- physics
@@ -32,10 +33,11 @@ export class BotMove {
     }
     // separation from nearby bots
     let px = 0, pz = 0;
-    const bots = S.bots;
+    const grid = S.lod && S.lod.active && S.lod.grid.built ? S.lod.grid : null;     // Großschlacht: nur Nachbarn aus dem Raster (ai/spatial.js)
+    const bots = grid ? grid.query(this.position.x, this.position.z, 1.6, (_nb.length = 0, _nb)) : S.bots;
     for (let i = 0; i < bots.length; i++) {
       const o = bots[i];
-      if (o === this || !o.alive) continue;
+      if (o === this || !o.alive || (grid && o.S !== S)) continue;
       const dx = this.position.x - o.position.x, dz = this.position.z - o.position.z;
       const d2 = dx * dx + dz * dz;
       if (d2 < 1.44 && d2 > 1e-4) { const d = Math.sqrt(d2); const k = (1.2 - d) / 1.2; px += (dx / d) * k; pz += (dz / d) * k; }
