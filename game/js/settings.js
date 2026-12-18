@@ -28,6 +28,8 @@ export const DEFAULTS = {
 export const params = new URLSearchParams(location.search);
 /** Test mode (?test): exposes window.__game, fast simulate(), logs. */
 export const TEST = params.has(PARAM.test);
+/** Nur fuer Tests (?test=1&bigtest=1): erlaubt Teamgroessen bis 80 (160 Akteure) auf frontline-nord, Messbasis Bauplan 19 E1. */
+export const BIGTEST = TEST && params.has('bigtest');
 
 // Bots may use vehicles (options screen "Bots fahren Fahrzeuge", URL bv=0 switches off). options-store.js keeps it current.
 let botVehicles = DEFAULTS.botVehicles;

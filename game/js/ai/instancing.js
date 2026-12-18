@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TEAMS } from '../config.js';
 import { getTemplates } from './body-geo.js';
 
-const CAP = 72;                 // bots (Frontlinie 32 gegen 32 = 63 Bots; Puffer darf nie kleiner als die Zahl der Instanzen sein, sonst zeichnet die GPU das ganze Buendel nicht)
+const CAP = 176;                // bots (Großschlacht 80 gegen 80 = 159 Bots + Puffer; Frontlinie 32 gegen 32 = 63 Bots; Puffer darf nie kleiner als die Zahl der Instanzen sein, sonst zeichnet die GPU das ganze Buendel nicht)
 const kitIndex={medic:1,engineer:2,recon:3,assault:0};
 const DETAIL = 55;              // m: full model (casts shadows) up to here, silhouette beyond
 const NEAR_ALWAYS = 40;         // m: kept even when off screen (their shadows may be visible)

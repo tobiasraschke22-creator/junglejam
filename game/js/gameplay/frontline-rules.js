@@ -3,6 +3,7 @@
 // gameplay/frontline.js (Stand, Punkte, Stützpunkte) und – ab E3 bis E5 – in den Teilen für Vorposten,
 // Sprengziel und Befehlskette. Eigene Namen und Zahlen, nichts aus fremden Spielen übernommen.
 import { FRONTLINE_MAPS } from '../maps/frontline-maps.js';
+import { BIGTEST } from '../settings.js';
 
 export const FRONTLINE = {
   id: 'frontlinie',
@@ -96,7 +97,7 @@ export const FRONTLINE = {
 
 /** Gültige Teamgröße für Frontlinie: Werte im Bereich bleiben, alles andere wird zum Standard (16); mit Karte höchstens deren maxTeam (Berlin 16). */
 export function frontlineTeamSize(n, mapId) {
-  const t = FRONTLINE.teamSize, cap = Math.min(t.max, (FRONTLINE_MAPS[mapId] || t).maxTeam || t.max);
+  const t = FRONTLINE.teamSize, cap = BIGTEST ? 80 : Math.min(t.max, (FRONTLINE_MAPS[mapId] || t).maxTeam || t.max);
   return Number.isFinite(n) && n >= t.min ? Math.min(Math.round(n), cap) : t.default;
 }
 

@@ -2,7 +2,7 @@
 // Main-menu fields live in the (hidden) selects; weather, time of day, sensitivity, graphics and keys live in the
 // options screen (ui/options-store.js `opts`, saved immediately). Both end up in one settings object per match.
 import { opts } from '../ui/options-store.js';
-import { STORAGE_KEY, PARAM, DEFAULTS, params, TEST } from '../settings.js';
+import { STORAGE_KEY, PARAM, DEFAULTS, params, TEST, BIGTEST } from '../settings.js';
 import { frontlineTeamSize } from '../gameplay/frontline-rules.js';
 import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP } from '../maps/frontline-maps.js';
 
@@ -34,6 +34,7 @@ export function applyParamsToMenu() {
     const valid = value => Array.from(select.options).some(option => option.value === String(value));
     // Partial saves (e.g. audio only) must never clear a select or override a launch parameter.
     const requested = params.get(PARAM[field]);
+    if (BIGTEST && field === 'teamSize' && +requested > 0 && !valid(requested)) select.add(new Option(requested + ' gegen ' + requested, requested));   // Testschalter bigtest
     if (requested !== null && valid(requested)) select.value = requested;
     else if (saved?.[field] != null && valid(saved[field])) select.value = String(saved[field]);
   }
