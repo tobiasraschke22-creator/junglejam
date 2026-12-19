@@ -54,7 +54,7 @@ const byD = (i, j) => dArr[i] - dArr[j] || i - j;                // |dh|, then s
 /** Colliders near cell (ix,iz) for the walks; cached for consecutive calls on the same cell (reset by g._plc = -1). */
 function cellList(g, ix, iz, a) {
   if (g._plc === a) return g._pll;
-  const l = g._nearList(g.centerX(ix), g.centerX(iz), 3.8), out = g._pll || (g._pll = []);
+  const l = g._nearList(g.centerX(ix), g.centerZ(iz), 3.8), out = g._pll || (g._pll = []);
   out.length = 0;
   for (let i = 0; i < l.length; i++) out.push(l[i]);
   g._plc = a;

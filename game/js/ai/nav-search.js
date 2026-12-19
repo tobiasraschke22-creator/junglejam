@@ -7,16 +7,16 @@ import { NavGrid as GridBase, CELL, K, NB, SQRT2 } from './nav-grid.js';
 export const MAX_EXPAND = 16000;      // per search; longest real search seen: ~6500 (frontline-nord, 960 m), the rest < 3000
 
 export class NavSearch extends GridBase {
-  constructor(physics) {
-    super(physics);
-    const NK = this.n * this.n * K;
-    this.g = new Float32Array(NK);
-    this.parent = new Int32Array(NK);
-    this.stamp = new Uint32Array(NK);
-    this.closed = new Uint32Array(NK);
+  constructor(physics, region = null) {
+    super(physics, region);
+    const NK = this.n * this.n * K, sh = region && region.shared;   // tiles of nav-tiles.js share one set of search arrays (and the stamp counter)
+    this.g = sh ? sh.g : new Float32Array(NK);
+    this.parent = sh ? sh.parent : new Int32Array(NK);
+    this.stamp = sh ? sh.stamp : new Uint32Array(NK);
+    this.closed = sh ? sh.closed : new Uint32Array(NK);
     this.curStamp = 0;
-    this.heapN = new Int32Array(200000);
-    this.heapK = new Float32Array(200000);
+    this.heapN = sh ? sh.heapN : new Int32Array(200000);
+    this.heapK = sh ? sh.heapK : new Float32Array(200000);
     this.heapSize = 0;
     this.budget = Infinity;
     this.stats = { searches: 0, expanded: 0, capped: 0, unreachable: 0, pauses: 0, maxExpanded: 0 };

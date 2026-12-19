@@ -6,6 +6,7 @@
 //          [--map frontline-nord] [--team 80] [--seconds 300] [--q low] [--d medium] [--fpsSeconds 8] [--json out.json] [--extra "&ailod=0"]
 // --focus mid: Spieler steht unverwundbar am mittleren Stützpunkt (Nahkampf-Messung: Abschüsse im 120-m-Umkreis).
 // E2: zusätzlich p99, Ticks > 9 ms, Abschüsse im 120-m-Umkreis des Spielers (killsNearPerMin) und KI-Stufen (lodTiers nah/Mitte/fern).
+// E3: Speicher Navigation (navMB, Kacheln) und Höhenraster (heightMB), Wegsuche-Zähler (navStats); Testkarte: --map bigtest.
 import fs from 'node:fs';
 import { cli, openGame } from './lib.mjs';
 
@@ -57,7 +58,9 @@ function simChunk([sec, focus]) {
   S.draw.push({ calls: r.calls, tris: r.triangles });
   let far = 0, pelvis = 0;
   const m = g.ai.S.botRender?.meshes; if (m) { far = m.far.count; pelvis = m.pelvis.count; }
-  return { lod: g.ai.S.lod && g.ai.S.lod.active ? g.ai.S.lod.counts.join('/') : 'aus', bodies: g.rb?.world?.bodies?.length ?? -1, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, far, pelvis };
+  const nav = g.ai.S.nav, navMB = nav.memoryMB ? nav.memoryMB() : +(['gh', 'sn', 'sh', 'sx', 'sz', 'sc', 'sg', 'edge', 'reach', 'cells', 'g', 'parent', 'stamp', 'closed', 'heapN', 'heapK', 'dirtyFlag', 'pairFlag'].reduce((b, k) => b + (nav[k] ? nav[k].byteLength : 0), 0) / 1048576).toFixed(1);
+  S.navMax = Math.max(S.navMax || 0, navMB);
+  return { navMB, navMax: S.navMax, tiles: nav.pool ? nav.pool.all.filter((t) => t.built).length : -1, navStats: nav.stats, heightMB: +(g.physics.grid.data.byteLength / 1048576).toFixed(1), lod: g.ai.S.lod && g.ai.S.lod.active ? g.ai.S.lod.counts.join('/') : 'aus', bodies: g.rb?.world?.bodies?.length ?? -1, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, far, pelvis };
 }
 
 const g = await openGame({ query: `d=${diff}&t=${team}&q=${q}&map=${mapId}&m=frontlinie&bigtest=1${extra}` });
@@ -93,6 +96,7 @@ try {
     stuckOver20s: S.maxStuck > 20, maxStillSeconds: f1(S.maxStuck),
     kills: S.kills, killsPerMin: f1(S.kills / (S.simT / 60)), killsNear120: S.near, killsNearPerMin: f1(S.near / (S.simT / 60)), lodTiers: last && last.lod, score: res.score, matchOver: res.over,
     botsTotal: res.total, botsAlive: res.alive, actors: info.actors, instancesDetail: last && last.pelvis, instancesFar: last && last.far,
+    navMB: last && last.navMB, navMBMax: last && last.navMax, navTiles: last && last.tiles, heightMB: last && last.heightMB, navStats: last && last.navStats,
     fpsSwiftShader: f1(fps), errors: g.errors.length,
   };
   console.log(JSON.stringify(out, null, 2));

@@ -82,7 +82,7 @@ export function makeGrass(count, quality, terrain, uTime) {
 
   const uniforms = {
     uTime, uCam: { value: new THREE.Vector3() }, uR: { value: R },
-    tH: { value: terrain.dataTex }, uHalf: { value: MAP.size / 2 }, uN: { value: MAP.size + 1 },
+    tH: { value: terrain.dataTex }, uHalf: { value: MAP.size / 2 / (terrain.gridStep || 1) }, uN: { value: MAP.size / (terrain.gridStep || 1) + 1 }, uIS: { value: 1 / (terrain.gridStep || 1) },   // uIS: 1 / grid spacing (0.5 on 3-km maps)
     uWalk: FX.walk, uSunW: sunU,
     uGT: { value: new THREE.Vector3(...(FEATURES.grassTint || [1, 1, 1])) },   // map hook: dry steppe colour (Gebirge)
   };
@@ -94,7 +94,7 @@ export function makeGrass(count, quality, terrain, uTime) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aInst; attribute float aVar;
-uniform float uTime, uR, uHalf, uN; uniform vec3 uCam, uGT; uniform highp sampler2D tH;
+uniform float uTime, uR, uHalf, uN, uIS; uniform vec3 uCam, uGT; uniform highp sampler2D tH;
 varying vec3 vGC; varying float vGY;${bend ? BEND_GLSL : ''}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `
@@ -102,7 +102,7 @@ vec2 o = aInst.xy * uR;
 vec2 base = floor((uCam.xz - o) / uR + 0.5) * uR + o;
 float dist = length(base - uCam.xz);
 float fade = 1.0 - smoothstep(uR * 0.30, uR * 0.47, dist);
-vec2 gp = clamp(base + uHalf, vec2(0.0), vec2(uN - 2.0));
+vec2 gp = clamp(base * uIS + uHalf, vec2(0.0), vec2(uN - 2.0));
 ivec2 i0 = ivec2(floor(gp)); vec2 f = fract(gp);
 vec2 a00 = texelFetch(tH, i0, 0).rg, a10 = texelFetch(tH, i0 + ivec2(1, 0), 0).rg;
 vec2 a01 = texelFetch(tH, i0 + ivec2(0, 1), 0).rg, a11 = texelFetch(tH, i0 + ivec2(1, 1), 0).rg;

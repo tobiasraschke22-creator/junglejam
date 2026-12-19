@@ -37,6 +37,7 @@ export function navTo(bot, x, z, speed, S, arriveR = 1.6, moving = false, y = un
       else break;
     }
     bot.pathIdx = idx;
+    if (p.macroAt && idx >= p.macroAt && !bot.pathQueued && S.time - bot.lastPathReq > 1) bot.replan = true;   // Ende des feinen Teils eines Makro-Wegs (ai/nav-tiles.js): neu planen
     if (idx >= n) {
       if ((d < 3.5 && vertOK) || bot.pathPartial) { bot.path = null; bot.hasGoal = false; return true; }
       bot.path = null; bot.hasGoal = false;               // ended short of goal -> replan next frame

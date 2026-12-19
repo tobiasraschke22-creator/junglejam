@@ -52,6 +52,7 @@ export function applyMap(def) {
   MAP.size = def.SIZE || 240;            // playable-area edge length (m); only the Gebirge is bigger than the 240 m default
   MAP_VARIANT = def.id || MAP_VARIANT;
   MAP_ID = def.family || def.id || MAP_ID;
+  MAP.gridStep = def.GRID_STEP || 1;     // height grid spacing (m): 1 everywhere, 2 on 3-km maps (world/terrain-height.js, Bauplan 19 E3)
   CITY = def.CITY || null;
   FEATURES = def.FEATURES || {};
   if (def.height) MAP_HEIGHT = def.height;

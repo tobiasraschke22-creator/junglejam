@@ -58,8 +58,8 @@ export function buildTerrain(ctx) {
   const q = ctx.quality;
   const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), isUltra(q) ? 16 : isHigh(q) ? 8 : q.key === 'medium' ? 4 : 2);
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
-  const g = ctx.grid, half = g.half, n = g.n;
-  const step = isHigh(q) ? 1 : 2; // 2 m mesh on phones (physics height differs by a few cm)
+  const g = ctx.grid, half = g.half, n = g.n, gs = g.step || 1;   // gs: height grid spacing (1 m; 2 m on 3-km maps)
+  const step = Math.max(gs, FEATURES.terrainStep || 1, isHigh(q) ? 1 : 2); // 2 m mesh on phones (physics height differs by a few cm); map hook terrainStep: coarser mesh on 3-km maps
   const lodCfg = FEATURES.terrainLod && q.key !== 'low' && !/[?&]terrainlod=0\b/.test(location.search) ? FEATURES.terrainLod : null;   // map hook: distance levels (world/terrain-lod.js)
   const chunkM = q.key === 'low' ? 240 : lodCfg && isHigh(q) ? lodCfg.chunkHigh : 120;
   const CH = Math.max(1, Math.round(MAP.size / chunkM)); // chunks per side (fewer draw calls): 240 m chunks on low, 120 m otherwise (LOD map on Hoch: smaller)
@@ -73,7 +73,7 @@ export function buildTerrain(ctx) {
   const normal = new THREE.Vector3();
   for (let iz = 0; iz < n; iz++) {
     for (let ix = 0; ix < n; ix++) {
-      const x = ix - half, z = iz - half, h = g.data[iz * n + ix];
+      const x = ix * gs - half, z = iz * gs - half, h = g.data[iz * n + ix];
       ctx.physics.normalAt(x, z, normal);
       const pd = pathDist(x, z);
       pathGrid[iz * n + ix] = pd;
@@ -109,13 +109,13 @@ export function buildTerrain(ctx) {
       for (let j = 0; j < m; j++) {
         for (let i = 0; i < m; i++, v++) {
           const x = x0 + i * step, z = z0 + j * step;
-          const ix = Math.round(x + half), iz = Math.round(z + half);
+          const ix = Math.min(n - 1, Math.round((x + half) / gs)), iz = Math.min(n - 1, Math.round((z + half) / gs));   // clamp: chunk size need not divide the mesh step (3-km maps)
           const hgt = g.data[iz * n + ix];
           pos[v * 3] = x; pos[v * 3 + 1] = hgt; pos[v * 3 + 2] = z;
           // normals from the 1 m grid (seamless across chunks)
           const hl = g.data[iz * n + Math.max(0, ix - 1)], hr = g.data[iz * n + Math.min(n - 1, ix + 1)];
           const hd = g.data[Math.max(0, iz - 1) * n + ix], hu = g.data[Math.min(n - 1, iz + 1) * n + ix];
-          normal.set(hl - hr, 2, hd - hu).normalize();
+          normal.set(hl - hr, 2 * gs, hd - hu).normalize();
           nor[v * 3] = normal.x; nor[v * 3 + 1] = normal.y; nor[v * 3 + 2] = normal.z;
           const o = (iz * n + ix) * 4;
           spl[v * 4] = splat[o]; spl[v * 4 + 1] = splat[o + 1]; spl[v * 4 + 2] = splat[o + 2]; spl[v * 4 + 3] = splat[o + 3];
@@ -147,5 +147,5 @@ export function buildTerrain(ctx) {
   dataTex.needsUpdate = true;
 
   const lod = lodCfg ? createTerrainLod(ctx, chunks, meshes, chunkM1, isHigh(q) ? lodCfg.high : lodCfg.medium) : null;
-  return { group, material: mat, uniforms, lod, pathGrid, dataTex, mask, chunks, textures: T };
+  return { group, material: mat, uniforms, lod, pathGrid, dataTex, mask, chunks, textures: T, gridStep: gs };
 }

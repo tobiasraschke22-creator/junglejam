@@ -35,6 +35,7 @@ export function applyParamsToMenu() {
     // Partial saves (e.g. audio only) must never clear a select or override a launch parameter.
     const requested = params.get(PARAM[field]);
     if (BIGTEST && field === 'teamSize' && +requested > 0 && !valid(requested)) select.add(new Option(requested + ' gegen ' + requested, requested));   // Testschalter bigtest
+    if (BIGTEST && field === 'map' && requested === 'bigtest' && !valid(requested)) select.add(new Option('Testkarte 3 km', requested));   // Testkarte bigtest (Bauplan 19 E3)
     if (requested !== null && valid(requested)) select.value = requested;
     else if (saved?.[field] != null && valid(saved[field])) select.value = String(saved[field]);
   }

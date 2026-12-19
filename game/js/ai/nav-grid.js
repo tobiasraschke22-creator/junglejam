@@ -8,11 +8,14 @@ import { pairs } from './nav-edges.js';
 import { queries } from './nav-queries.js';
 
 export class NavGrid {
-  constructor(physics) {
+  /** region (tiles of ai/nav-tiles.js only): { x0, z0, n, shared } = a square window of n x n cells instead of the whole map. */
+  constructor(physics, region = null) {
     this.ph = physics;
     this.half = physics.limit;
-    this.n = Math.ceil((this.half * 2) / CELL);
-    this.origin = -this.half;
+    this.region = region;
+    this.n = region ? region.n : Math.ceil((this.half * 2) / CELL);
+    this.origin = region ? region.x0 : -this.half;
+    this.originZ = region ? region.z0 : this.origin;
     const N = this.n * this.n, NK = N * K;
     this.gh = new Float32Array(N);              // terrain height at the cell centre
     this.sn = new Uint8Array(N);                // surfaces per cell
@@ -51,8 +54,9 @@ export class NavGrid {
   }
 
   cellX(x) { return Math.min(this.n - 1, Math.max(0, Math.floor((x - this.origin) / CELL))); }
-  cellZ(z) { return Math.min(this.n - 1, Math.max(0, Math.floor((z - this.origin) / CELL))); }
+  cellZ(z) { return Math.min(this.n - 1, Math.max(0, Math.floor((z - this.originZ) / CELL))); }
   centerX(ix) { return this.origin + (ix + 0.5) * CELL; }
+  centerZ(iz) { return this.originZ + (iz + 0.5) * CELL; }
 
   build() {
     const n = this.n;
@@ -126,9 +130,10 @@ export class NavGrid {
   // ------------------------------------------------------------ surfaces
   _surfaces(ix, iz) {
     const ph = this.ph, n = this.n, i = iz * n + ix;
-    const cx = this.centerX(ix), cz = this.centerX(iz);
+    const cx = this.centerX(ix), cz = this.centerZ(iz);
     const g = ph.heightAt(cx, cz);
     this.gh[i] = g;
+    if (this.region && (cx < -this.half || cx > this.half || cz < -this.half || cz > this.half)) { this.sn[i] = 0; return; }   // tile cell beyond the map edge
     const list = this._nearList(cx, cz, 2.6);
     const cand = this._cand; cand.length = 0;
     cand.push({ h: g, x: cx, z: cz, t: 1 });

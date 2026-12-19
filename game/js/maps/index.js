@@ -14,6 +14,7 @@ const LOADERS = {
   quick: async () => (await import('./quick/index.js')).QUICK,
   gebirge: async () => (await import('./gebirge/index.js')).GEBIRGE,
   'frontline-nord': async () => (await import('./frontline-nord/index.js')).FRONTLINE_NORD,   // only via ?map= (not in the menu list yet)
+  bigtest: async () => (await import('./bigtest/index.js')).BIGTEST,   // Testkarte 3 km (Bauplan 19 E3), only via ?test=1&bigtest=1&map=bigtest
   berlin: async () => (await import('./berlin/layout.js')).BERLIN,
   'berlin-hof': async () => (await import('./berlin-hof/layout.js')).BERLIN_HOF,
   'berlin-park': async () => (await import('./berlin-park/layout.js')).BERLIN_PARK,

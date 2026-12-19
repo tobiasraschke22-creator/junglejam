@@ -3,8 +3,9 @@ import { assignPersona } from './personality.js';
 // Bots: creation, shared AI state (navigation, team contact info), event wiring, per-frame update.
 import { createUnstick } from './unstick.js';
 import { DIFFICULTY, TEAMS, BOT_NAMES } from '../config.js';
-import { WAYPOINTS } from '../world/layout.js';
+import { WAYPOINTS, FEATURES } from '../world/layout.js';
 import { NavGrid, PathService } from './nav.js';
+import { TiledNav } from './nav-tiles.js';
 import { Bot } from './bot.js';
 import { makeBotMaterial } from './body-geo.js';
 import { think } from './brain.js';
@@ -26,7 +27,7 @@ import { createLod } from './lod.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
-  const nav = new NavGrid(ctx.physics);
+  const nav = FEATURES.navTiles ? new TiledNav(ctx.physics) : new NavGrid(ctx.physics);   // große Karten: Makro-Netz + Kacheln (Bauplan 19 E3)
   const paths = new PathService(nav);
   const material = makeBotMaterial(ctx.quality?.key !== 'low');
   const bots = [];
@@ -122,6 +123,7 @@ export function createAI(ctx) {
   S.unstick = createUnstick(S);               // 20 s Stillstand ohne Absicht -> nächster freier Nav-Punkt (unstick.js)
   S.posts = createPosts(S);                   // Ausbaustufe 8 E5: upper-floor fighting posts (floors.js)
   S.lod = createLod(S);                       // Bauplan 19 E2: KI-/Darstellungs-Stufen + Raster, nur bei vielen Bots aktiv (lod.js)
+  if (nav.attach) nav.attach(S);              // TiledNav: wählt Kacheln nach Bots und Stufen
 
   // ------------------------------------------------------------------ events
   const ev = ctx.events;

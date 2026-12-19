@@ -7,14 +7,14 @@ const FADE_TIME = 160;   // seconds until a scorch mark has faded to its floor
 const FADE_FLOOR = 0.45;
 
 export function createTerrainFx(ctx, terrain) {
-  const g = ctx.grid, n = g.n, half = g.half;
+  const g = ctx.grid, n = g.n, half = g.half, gs = g.step || 1;   // gs: grid spacing (2 m on 3-km maps)
   const { chunks, mask, dataTex } = terrain;
   let now = 0, fadeClock = 0, texDirty = false;
 
   const normalAtGrid = (ix, iz, out, o) => {
     const hl = g.data[iz * n + Math.max(0, ix - 1)], hr = g.data[iz * n + Math.min(n - 1, ix + 1)];
     const hd = g.data[Math.max(0, iz - 1) * n + ix], hu = g.data[Math.min(n - 1, iz + 1) * n + ix];
-    const x = hl - hr, y = 2, z = hd - hu, il = 1 / Math.hypot(x, y, z);
+    const x = hl - hr, y = 2 * gs, z = hd - hu, il = 1 / Math.hypot(x, y, z);
     out[o] = x * il; out[o + 1] = y * il; out[o + 2] = z * il;
   };
 
@@ -31,7 +31,7 @@ export function createTerrainFx(ctx, terrain) {
       for (let j = j0; j <= j1; j++) {
         for (let i = i0; i <= i1; i++) {
           const v = j * c.m + i, x = c.x0 + i * c.step, z = c.z0 + j * c.step;
-          const ix = Math.round(x + half), iz = Math.round(z + half);
+          const ix = Math.min(n - 1, Math.round((x + half) / gs)), iz = Math.min(n - 1, Math.round((z + half) / gs));
           c.pos[v * 3 + 1] = g.data[iz * n + ix];
           normalAtGrid(ix, iz, c.nor, v * 3);
           if (e.radius !== undefined) {
@@ -48,14 +48,14 @@ export function createTerrainFx(ctx, terrain) {
       c.geo.attributes.aScorch.needsUpdate = true;
     }
     // grass height + mask (1 m grid)
-    const gx0 = Math.max(0, Math.floor(minX + half)), gx1 = Math.min(n - 1, Math.ceil(maxX + half));
-    const gz0 = Math.max(0, Math.floor(minZ + half)), gz1 = Math.min(n - 1, Math.ceil(maxZ + half));
+    const gx0 = Math.max(0, Math.floor((minX + half) / gs)), gx1 = Math.min(n - 1, Math.ceil((maxX + half) / gs));
+    const gz0 = Math.max(0, Math.floor((minZ + half) / gs)), gz1 = Math.min(n - 1, Math.ceil((maxZ + half) / gs));
     for (let iz = gz0; iz <= gz1; iz++) {
       for (let ix = gx0; ix <= gx1; ix++) {
         const o = (iz * n + ix) * 2;
         mask[o] = g.data[iz * n + ix];
         if (e.radius !== undefined) {
-          const d = Math.hypot(ix - half - e.x, iz - half - e.z) / R;
+          const d = Math.hypot(ix * gs - half - e.x, iz * gs - half - e.z) / R;
           if (d < 1) mask[o + 1] *= smoothstep(0.1, 0.7, d);
         }
       }
@@ -66,11 +66,11 @@ export function createTerrainFx(ctx, terrain) {
   /** Blast: grass and ground cover vanish inside the radius. */
   function onExplosion(e) {
     const p = e.position, r = (e.radius ?? 5) * 0.9;
-    const gx0 = Math.max(0, Math.floor(p.x - r + half)), gx1 = Math.min(n - 1, Math.ceil(p.x + r + half));
-    const gz0 = Math.max(0, Math.floor(p.z - r + half)), gz1 = Math.min(n - 1, Math.ceil(p.z + r + half));
+    const gx0 = Math.max(0, Math.floor((p.x - r + half) / gs)), gx1 = Math.min(n - 1, Math.ceil((p.x + r + half) / gs));
+    const gz0 = Math.max(0, Math.floor((p.z - r + half) / gs)), gz1 = Math.min(n - 1, Math.ceil((p.z + r + half) / gs));
     for (let iz = gz0; iz <= gz1; iz++) {
       for (let ix = gx0; ix <= gx1; ix++) {
-        const d = Math.hypot(ix - half - p.x, iz - half - p.z) / r;
+        const d = Math.hypot(ix * gs - half - p.x, iz * gs - half - p.z) / r;
         if (d < 1) mask[(iz * n + ix) * 2 + 1] *= smoothstep(0.35, 1.0, d);
       }
     }

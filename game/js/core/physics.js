@@ -11,6 +11,7 @@ import { CELL, clamp } from './physics-util.js';
 import { mixin } from './mixin.js';
 import { PhysicsMove } from './physics-move.js';
 import { PhysicsRay, actorHeadCenter } from './physics-ray.js';
+import { heightAtStep, deformTerrainStep } from './physics-step.js';
 
 export class Physics {
   constructor(grid) {
@@ -24,6 +25,7 @@ export class Physics {
     this.maxTerrain = -Infinity;
     for (const h of grid.data) if (h > this.maxTerrain) this.maxTerrain = h;
     this.limit = MAP.size / 2 - MAP.border;
+    if ((grid.step || 1) !== 1) { this.heightAt = heightAtStep; this.deformTerrain = deformTerrainStep; }   // coarse grid (3-km maps); 1-m maps keep the methods below
   }
 
   // ------------------------------------------------------------------ terrain
