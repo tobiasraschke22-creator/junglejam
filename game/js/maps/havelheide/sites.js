@@ -1,6 +1,7 @@
 // Havelheide sites (Bauplan 19 E5): villages, named places and pads for the buildings of E6, power line, airfield data. Pure data.
 // E6 builds the houses, the bridge, the wind park etc. on these pads; nothing here is a structure yet.
 import { FLAGS, AIRFIELD_DEFS, pitPoint, PIT } from './plan.js';
+import { afWorld } from '../airfield.js';
 
 const flag = (id) => FLAGS.find((f) => f.id === id);
 /** Angerdoerfer (Vorschau): r = flache Dorffläche, church = Feldsteinkirche, pond = Dorfteich. Lindenhain = Stuetzpunkt G. */
@@ -25,10 +26,22 @@ export const SITES = {
   kiesgrube: { name: 'Kiesgrube', x: -260, z: 590, pad: null },
   tagebau: { name: 'Tagebau-Restloch', x: PIT.x, z: PIT.z, pad: null },
 };
+/** Vorfelder der Flugfelder (E6 b): je Flugfeld 4 Flaechen neben der Bahn (a = Meter entlang der Startrichtung, b = rechts davon; die Basis steht bei a 40, b 80):
+ *  3 Hangar-Pads (a -100 / -170 / -240) und der Kontrollturm (a -30). Gelaendepads wie bei den anderen Orten. */
+export const APRON = [];
+for (const F of AIRFIELD_DEFS) {
+  [['tower', -30, 52, 14], ['h1', -100, 64, 24], ['h2', -170, 64, 24], ['h3', -240, 64, 24]].forEach(([k, a, b, r]) => {
+    const p = afWorld(F, a, b), id = `${F.id}-${k}`;
+    APRON.push({ id, team: F.team, kind: k, a, b, x: Math.round(p.x), z: Math.round(p.z) });
+    SITES[id] = { name: `${F.name} ${k === 'tower' ? 'Kontrollturm' : 'Hangar ' + k.slice(1)}`, x: Math.round(p.x), z: Math.round(p.z), pad: [r, 20] };
+  });
+}
 /** Foerderbruecke: Achse ueber den Tagebau (Endpunkte auf der Kante), Stuetzpunkt B steht auf der Terrasse darunter. E6 baut sie, E5 haelt Daten. */
 export const CONVEYOR = { from: [-705, 1125], to: [-135, 1005], mid: [pitPoint(0, 0).x, pitPoint(0, 0).z] };
 /** Hochspannungstrasse (Masten alle ~170 m, E6). */
 export const POWER_LINE = [[-1500, 900], [-900, 780], [-300, 780], [600, 780], [1500, 960]];
 /** Windpark: Ringmitte und Radius, 12 Windraeder in E6 auf dem Hoehenzug nordwestlich des Hirschkamms. */
 export const WINDPARK = { x: 840, z: -900, count: 12, spread: 260 };
+/** Die 12 Windrad-Standorte (E6 b, vorab auf dem Hang nordwestlich des Hirschkamms gewaehlt: >= 22 m von Wegen, Hang <= 0,47). Das 12. [x,z] knickt im Kartenereignis. */
+export const TURBINES = [[672, -802], [757, -802], [842, -814], [963, -802], [1048, -832], [694, -893], [772, -887], [862, -911], [988, -911], [1062, -887], [778, -1008], [832, -1008]];
 export const AIRFIELD_SITES = AIRFIELD_DEFS.map((f) => ({ team: f.team, id: f.id, name: f.name }));

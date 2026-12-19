@@ -1,7 +1,8 @@
-// Havelheide layout for applyMap(): base camps, cover at the flags, waypoints, spawns. Villages / houses / landmarks come in E6 (hook: PROPS).
+// Havelheide layout for applyMap(): base camps, cover at the flags, waypoints, spawns. Villages, houses and places: buildings.js (E6 b).
 import { ring } from '../variant.js';
 import { BASES, FLAGS } from './plan.js';
 import { VILLAGES, SITES } from './sites.js';
+import { BUILDINGS } from './buildings.js';
 
 const around = (cx, cz, list) => list.map(([dx, dz, rest]) => ({ x: cx + dx, z: cz + dz, ...rest }));
 const wall = (len, rot, h = 1.3) => ({ type: 'wall', rot, len, h, material: 'sandbag' });
@@ -15,7 +16,7 @@ const camp = (B, s) => around(B.x, B.z, [
 const cover = FLAGS.flatMap((f) => around(f.x, f.z, [
   [-8, 4, wall(5, FRONT + 0.4, 1.2)], [7, -6, wall(5, FRONT - 0.5, 1.2)], [-5, -8, { type: 'crateStack', rot: 0.6 }], [8, 6, { type: 'crate', rot: 0.2 }],
 ]));
-export const PROPS = [...camp(BASES.A, 1), ...camp(BASES.B, -1), ...cover];
+export const PROPS = [...camp(BASES.A, 1), ...camp(BASES.B, -1), ...cover, ...BUILDINGS];   // + villages, manor, station, barracks ruin, airfield buildings (buildings.js)
 
 const wp = (id, x, z, weight = 1) => ({ id, x, z, weight });
 export const WAYPOINTS = [
