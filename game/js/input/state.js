@@ -25,7 +25,7 @@ export function createInputState() {
     gadget: false,     // edge: use the active class gadget (H key / touch button GADGET) – js/classes/gadgets
     gadgetNext: false, // edge: switch to the next unlocked gadget of the class (J key / long press on the touch button)
     charge: false,     // edge: place an explosive charge (T key) – js/gameplay
-    flares: false,     // edge: drop flares (X key / touch button FLARES) – jet and helicopter, js/vehicles/countermeasures.js
+    flares: false,     // edge: drop flares (K key / touch button FLARES) – jet and helicopter, js/vehicles/countermeasures.js
     order: 0,          // edge: team command 1 Angriff, 2 Deckung, 3 Sammeln (keys 5-7) – js/gameplay
     support: '',       // edge: Frontlinie support call from the touch buttons ('artillery'|'smoke'|'supply') – js/input/touch-orders.js
     lean: 0,           // realism: -1 lean left, +1 lean right (held; default Q/E)

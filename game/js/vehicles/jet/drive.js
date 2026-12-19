@@ -1,7 +1,7 @@
 // Player control of a jet (kinds.js calls reset / update / hudInfo).
 //  W / S = throttle lever up / down, Shift = afterburner, C = wheel / air brake, A / D = rudder, Space = pull up.
 //  Mouse = virtual stick: left / right banks, forward (up) pulls the nose up, it drifts back to the middle. Wings level out hands-off.
-//  FEUER = nose cannon, ZIELEN = guided missile (one per press; locked when the seeker shows ZIEL ERFASST), X = flares, next-weapon = cockpit / chase view.
+//  FEUER = nose cannon, ZIELEN = guided missile (one per press; locked when the seeker shows ZIEL ERFASST), K = flares, next-weapon = cockpit / chase view.
 //  Take-off: full thrust, at ~40 m/s the nose lifts by itself. Landing: throttle back, level, touch down below 9 m/s sink on the runway.
 import * as THREE from 'three';
 import { SEAT, FLIGHT, MISSILES } from './consts.js';

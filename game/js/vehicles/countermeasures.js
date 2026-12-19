@@ -1,5 +1,5 @@
 // Flare launcher of aircraft (mixin for Jet and Heli, Bauplan 19 E9): 3 charges, one charge = a salvo of 3 flares (weapons/flares.js),
-// a spent charge comes back after 20 s. Needs this.ctx, this.team, this.body, this._fwdV. Player key `flares` (X), bots call popFlares too (E10).
+// a spent charge comes back after 20 s. Needs this.ctx, this.team, this.body, this._fwdV. Player key `flares` (K), bots call popFlares too (E10).
 import { mixin } from '../core/mixin.js';
 
 export const FLARE = { charges: 3, regen: 20, perSalvo: 3, cooldown: 0.7 };
