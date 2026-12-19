@@ -7,6 +7,8 @@ import { fbm2, smoothstep } from '../../core/noise.js';
 import { AIRFIELDS } from './terrain.js';
 import { roadDist, clearDist, openness } from './nature-grid.js';
 import { fieldAt } from './fields.js';
+import { ellipseE } from './geo.js';
+import { PIT } from './plan.js';
 
 const WL = -1.2;                                   // MAP.waterLevel
 const _f = { crop: 0, edge: 0 };
@@ -17,7 +19,7 @@ export const K = { PINE: 0, BIRCH: 1, OAK: 2, SHRUB: 3, REED: 4 };
  * broad (share of broadleaf), wet, heath (0..1), shore (reed weight), open (clearance factor), clear (distance to road/rail/strip, m).
  */
 export function landAt(x, z, h, ny, out) {
-  const open = openness(x, z, 12, AIRFIELDS);
+  const open = ellipseE(PIT, x, z) < 1.2 ? 0 : openness(x, z, 12, AIRFIELDS);   // open-pit mine: bare sand, nothing grows
   const crop = fieldAt(x, z, _f) > 0 && open > 0.5 ? _f.crop : 0, field = crop > 0 ? smoothstep(-0.5, 0.5, _f.edge) : 0;   // no field inside settlements
   const heath = smoothstep(0.08, 0.4, fbm2(x * 0.0017 - 33, z * 0.0017 + 21, 3, 1409));
   const stand = smoothstep(-0.22, 0.1, fbm2(x * 0.0029 + 40, z * 0.0029 - 17, 3, 977));   // forest patches ~350 m, open land between
@@ -29,7 +31,7 @@ export function landAt(x, z, h, ny, out) {
   out.wood = cover * tall * smoothstep(7, 15, clear) * smoothstep(0.8, 0.9, ny) * smoothstep(WL + 0.1, WL + 1.3, h);
   const mix = smoothstep(-0.1, 0.4, fbm2(x * 0.0045 + 3, z * 0.0045 - 8, 3, 1503));
   out.broad = Math.min(0.95, 0.1 + 0.5 * mix + 0.6 * wet + 0.35 * smoothstep(0.2, 0.8, heath));
-  out.shore = smoothstep(WL - 0.5, WL - 0.1, h) * (1 - smoothstep(WL + 0.9, WL + 1.7, h)) * smoothstep(0.6, 0.8, ny) * smoothstep(3, 8, clear);
+  out.shore = smoothstep(WL - 0.5, WL - 0.1, h) * (1 - smoothstep(WL + 0.9, WL + 1.7, h)) * smoothstep(0.6, 0.8, ny) * smoothstep(3, 8, clear) * open;
   return out;
 }
 
