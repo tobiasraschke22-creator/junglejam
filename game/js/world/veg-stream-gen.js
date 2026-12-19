@@ -1,10 +1,13 @@
-// Deterministic tree placement of one forest tile (world/veg-stream.js): jittered grid, the map decides per spot how likely a tree is.
-// Result: Float32Array, STRIDE floats per tree = x, y, z, scale, yaw, rank (0..3: far thinning) - the same tile always gives the same trees.
+// Deterministic plant placement of one forest tile (world/veg-stream.js): jittered grid, the map decides per spot what grows there.
+// Result: Float32Array, STRIDE floats per plant = x, y, z, scale, yaw, rank (0..3: far thinning), kind (index into cfg.kinds), tint (0..1)
+// - the same tile always gives the same plants. Maps either give chance(x, z, h, ny) -> 0..1 (one kind, E4) or pick(x, z, h, ny, roll, out)
+// which sets out.kind (-1 = none), out.tint and out.scale (E6, several kinds: trees, shrubs, reeds).
 import { mulberry32 } from '../core/noise.js';
 
-export const STRIDE = 6;
+export const STRIDE = 8;
+const _p = { kind: -1, tint: 0, scale: 1 };
 
-/** cfg = { tile, cell, seed, chance(x, z, h, ny) -> 0..1, scale: [min, max] }, heightAt(x, z) from the physics grid. */
+/** cfg = { tile, cell, seed, chance | pick, scale: [min, max], kinds? }, heightAt(x, z) from the physics grid. */
 export function generateTile(cfg, heightAt, tx, tz) {
   const rnd = mulberry32(Math.imul(tx + 4096, 73856093) ^ Math.imul(tz + 4096, 19349663) ^ cfg.seed);
   const n = Math.max(1, Math.round(cfg.tile / cfg.cell)), cell = cfg.tile / n, x0 = tx * cfg.tile, z0 = tz * cfg.tile;
@@ -13,11 +16,17 @@ export function generateTile(cfg, heightAt, tx, tz) {
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const x = x0 + (i + 0.15 + rnd() * 0.7) * cell, z = z0 + (j + 0.15 + rnd() * 0.7) * cell;
-      const roll = rnd(), s = cfg.scale[0] + rnd() * (cfg.scale[1] - cfg.scale[0]), yaw = rnd() * 6.2832, rank = Math.floor(rnd() * 4);
+      const roll = rnd(), r1 = rnd(), yaw = rnd() * 6.2832, rank = Math.floor(rnd() * 4);
       const h = heightAt(x, z);
       const ny = 4 / Math.hypot(heightAt(x - 2, z) - heightAt(x + 2, z), 4, heightAt(x, z - 2) - heightAt(x, z + 2));   // normal.y of the ground (4 m stencil)
-      if (roll >= cfg.chance(x, z, h, ny)) continue;
-      out[k++] = x; out[k++] = h - 0.2; out[k++] = z; out[k++] = s; out[k++] = yaw; out[k++] = rank;
+      let kind = 0, tint = 0, mul = 1;
+      if (cfg.pick) {
+        cfg.pick(x, z, h, ny, roll, _p);
+        if (_p.kind < 0) continue;
+        kind = _p.kind; tint = _p.tint; mul = _p.scale;
+      } else if (roll >= cfg.chance(x, z, h, ny)) continue;
+      const sc = cfg.kinds ? cfg.kinds[kind].scale : cfg.scale;
+      out[k++] = x; out[k++] = h - (cfg.kinds ? cfg.kinds[kind].sink : 0.2); out[k++] = z; out[k++] = (sc[0] + r1 * (sc[1] - sc[0])) * mul; out[k++] = yaw; out[k++] = rank; out[k++] = kind; out[k++] = tint;
     }
   }
   return out.slice(0, k);

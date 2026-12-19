@@ -32,8 +32,14 @@ function measure(P) {
     G.world.update(0.016);
     G.render.render();
     const r = info();
+    let vc = 0, vt = 0, bt = 0;   // vegetation (veg-* / forest-*) calls + triangles, bots triangles (not map work)
+    G.scene.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const t = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+      if (/^(veg-|forest-)/.test(o.name)) { vc++; vt += t; } else if (/^bots-/.test(o.name)) bt += t;
+    });
     out.push({
-      name, calls: r.calls, tris: r.triangles, refreshMs: +refreshMs.toFixed(1),
+      name, calls: r.calls, tris: r.triangles, vegCalls: vc, vegTris: Math.round(vt), botTris: Math.round(bt), mapTris: r.triangles - Math.round(bt), refreshMs: +refreshMs.toFixed(1),
       chunks: F.terrain.stats.chunks, full: F.terrain.stats.full, farTris: Math.round(F.terrain.farTris()),
       treesNear: F.forest ? F.forest.stats.near : 0, treesFar: F.forest ? F.forest.stats.far : 0,
       water: F.water ? F.water.stats.fine + '/' + F.water.stats.coarse : '-', vehFar: F.vehicles ? F.vehicles.stats.far : 0,
@@ -68,7 +74,7 @@ function flight([sec, speed, height]) {
   };
 }
 
-const g = await openGame({ query: `d=medium&t=${team}&q=${q}&map=bigtest&m=frontlinie&bigtest=1` });
+const g = await openGame({ query: `d=medium&t=${team}&q=${q}&map=${opt('map','bigtest')}&m=frontlinie${opt('map','bigtest')==='bigtest'?'&bigtest=1':''}` });
 let res = {};
 try {
   if (!(await g.waitStart(240000))) throw new Error('Spiel startete nicht: ' + g.errors[0]);

@@ -1,23 +1,36 @@
 // Forest streaming for the 3-km maps (Bauplan 19 E4). The map is cut into 120 m tiles; tiles are generated on demand (nearest first, at most
 // `budgetMs` per frame, the first frames get more), kept while they are within the far radius and dropped beyond it.
-// Rendering: all trees within `nearR` of the camera = one InstancedMesh with a low-poly conifer, trees between nearR and `farR` = one
-// InstancedMesh of crossed silhouette cards (thinned with distance). The two instance buffers are re-packed from the tile cache when the
-// camera has moved 20 m or a tile arrived (~0.3 ms, never per tree work per frame). Trees here are scenery: no colliders, no felling.
+// Rendering: every plant kind within `nearR` (x kind.nearMul) of the camera = one InstancedMesh with its low-poly model, trees between nearR and
+// `farR` = one InstancedMesh of crossed silhouette cards per silhouette group (thinned with distance). The instance buffers are re-packed from
+// the tile cache when the camera has moved 20 m or a tile arrived (~0.3 ms, never per tree work per frame). Plants are scenery: no colliders.
+// Without cfg.kinds (bigtest) it is the E4 single-kind forest; Havelheide (E6) has pine / birch / oak / shrub / reed kinds.
 import * as THREE from 'three';
-import { createTreeMeshes, TREE_H, TREE_R } from './veg-stream-meshes.js';
+import { createKindMeshes, TREE_H, TREE_R } from './veg-stream-meshes.js';
 import { generateTile, STRIDE } from './veg-stream-gen.js';
 import { isHigh, isUltra } from './qtier.js';
 
 const MOVE = 20, PERIOD = 0.2;
 const shade = (r) => 0.8 + 0.4 * r;
+const lerp3 = (a, b, t, k, o) => { for (let i = 0; i < 3; i++) o[i] = k * (a[i] + (b[i] - a[i]) * t); };
 
-/** cfg: { tile, cell, seed, scale: [a, b], chance, nearR[4], farR[4], capNear[4], capFar[4], budgetMs } (index = Niedrig..Ultra). */
-export function createVegStream(ctx, cfg) {
+/** E4 default: one spruce-cone kind (colour 1:1, no tint), caps and scale from the flat config. */
+function defaultKinds(cfg) {
+  return [{ geo: 'conifer', far: 'conifer', nearMul: 1, capNear: cfg.capNear, scale: cfg.scale, sink: 0.2, tintA: [1, 1, 1], tintB: [1, 1, 1], unitH: TREE_H, unitR: TREE_R }];
+}
+
+/**
+ * cfg: { tile, cell, seed, chance | pick, scale, nearR[4], farR[4], capNear[4], capFar[4], budgetMs, kinds? } (index = Niedrig..Ultra).
+ * kinds (E6, optional): [{ geo, far, nearMul, capNear[4], scale, sink, tintA, tintB, unitH, unitR }] - the plant kinds a map's pick() can return
+ * (kind = index); nearMul scales the near radius (reeds, shrubs: short), far = silhouette group or null (kind has no far impostor).
+ */
+export function createVegStream(ctx, cfgIn) {
+  const cfg = cfgIn.kinds ? cfgIn : { ...cfgIn, kinds: defaultKinds(cfgIn) };
   const q = ctx.quality, lvl = isUltra(q) ? 3 : isHigh(q) ? 2 : q.key === 'medium' ? 1 : 0;
   const nearR = cfg.nearR[lvl], farR = cfg.farR[lvl];
-  const { near, far } = createTreeMeshes(q.key === 'low', cfg.capNear[lvl], cfg.capFar[lvl]);
+  const kinds = cfg.kinds.map((k) => ({ ...k, capNear: k.capNear[lvl] }));
+  const { nears, fars } = createKindMeshes(q.key === 'low', kinds, cfg.capFar[lvl]);
   const group = new THREE.Group();
-  group.name = 'vegetation'; group.add(near, far);
+  group.name = 'vegetation'; group.add(...nears, ...Object.values(fars));
   ctx.scene.add(group);
   const cam = ctx.camera.position, heightAt = (x, z) => ctx.physics.heightAt(x, z);
   const tiles = new Map();                      // "tx,tz" -> Float32Array
@@ -25,6 +38,8 @@ export function createVegStream(ctx, cfg) {
   const last = new THREE.Vector2(1e9, 1e9);
   let dirty = true, t = 0, boost = 24;           // boost: first frames may use a big budget (loading screen)
   const R = Math.ceil((farR + cfg.tile) / cfg.tile);
+  const nn = new Int32Array(kinds.length), col = [0, 0, 0], farCount = {};
+  const near2 = kinds.map((k) => (nearR * k.nearMul) ** 2);
 
   function wanted() {                            // missing tiles within farR, nearest first
     const cx = Math.floor(cam.x / cfg.tile), cz = Math.floor(cam.z / cfg.tile), list = [];
@@ -42,37 +57,40 @@ export function createVegStream(ctx, cfg) {
 
   function compose() {
     stats.composes++;
-    const nm = near.instanceMatrix.array, nc = near.instanceColor.array, fm = far.instanceMatrix.array, fc = far.instanceColor.array;
-    const capN = near.instanceMatrix.count, capF = far.instanceMatrix.count;
-    const n2 = nearR * nearR, f2 = farR * farR, mid2 = (farR * 0.45) ** 2, out2 = (farR * 0.75) ** 2;
-    let nn = 0, nf = 0;
+    const f2 = farR * farR, mid2 = (farR * 0.45) ** 2, out2 = (farR * 0.75) ** 2;
+    nn.fill(0); for (const g in fars) farCount[g] = 0;
     for (const data of tiles.values()) {
       for (let o = 0; o < data.length; o += STRIDE) {
         const dx = data[o] - cam.x, dz = data[o + 2] - cam.z, d2 = dx * dx + dz * dz;
         if (d2 >= f2) continue;
-        const s = data[o + 3], yaw = data[o + 4], c = Math.cos(yaw), sn = Math.sin(yaw), rank = data[o + 5];
-        const k = shade((yaw * 7.3) % 1);
-        if (d2 < n2) {
-          if (nn >= capN) continue;
-          const m = nn * 16;
-          nm[m] = c * s; nm[m + 1] = 0; nm[m + 2] = -sn * s; nm[m + 3] = 0; nm[m + 4] = 0; nm[m + 5] = s; nm[m + 6] = 0; nm[m + 7] = 0;
-          nm[m + 8] = sn * s; nm[m + 9] = 0; nm[m + 10] = c * s; nm[m + 11] = 0; nm[m + 12] = data[o]; nm[m + 13] = data[o + 1]; nm[m + 14] = data[o + 2]; nm[m + 15] = 1;
-          nc[nn * 3] = k; nc[nn * 3 + 1] = k; nc[nn * 3 + 2] = k; nn++;
+        const ki = data[o + 6], kd = kinds[ki], s = data[o + 3], yaw = data[o + 4], c = Math.cos(yaw), sn = Math.sin(yaw), rank = data[o + 5];
+        lerp3(kd.tintA, kd.tintB, data[o + 7], shade((yaw * 7.3) % 1), col);
+        let arr, n, m, w, h;
+        if (d2 < near2[ki]) {
+          if (nn[ki] >= kd.capNear) continue;
+          arr = nears[ki]; n = nn[ki]++; w = h = s;
         } else {
+          if (!kd.far) continue;
           const keep = d2 < mid2 ? 4 : d2 < out2 ? 2 : 1;      // thinning: every tree / every 2nd / every 4th, the rest grows bigger
-          if (rank >= keep || nf >= capF) continue;
-          const w = s * TREE_R * 2 * (keep === 4 ? 1 : keep === 2 ? 1.25 : 1.6), h = s * TREE_H * (keep === 4 ? 1 : 1.1), m = nf * 16;
-          fm[m] = c * w; fm[m + 1] = 0; fm[m + 2] = -sn * w; fm[m + 3] = 0; fm[m + 4] = 0; fm[m + 5] = h; fm[m + 6] = 0; fm[m + 7] = 0;
-          fm[m + 8] = sn * w; fm[m + 9] = 0; fm[m + 10] = c * w; fm[m + 11] = 0; fm[m + 12] = data[o]; fm[m + 13] = data[o + 1]; fm[m + 14] = data[o + 2]; fm[m + 15] = 1;
-          fc[nf * 3] = k; fc[nf * 3 + 1] = k; fc[nf * 3 + 2] = k; nf++;
+          if (rank >= keep || farCount[kd.far] >= fars[kd.far].instanceMatrix.count) continue;
+          arr = fars[kd.far]; n = farCount[kd.far]++;
+          w = s * kd.unitR * 2 * (keep === 4 ? 1 : keep === 2 ? 1.25 : 1.6); h = s * kd.unitH * (keep === 4 ? 1 : 1.1);
         }
+        const mm = arr.instanceMatrix.array, cc = arr.instanceColor.array;
+        m = n * 16;
+        mm[m] = c * w; mm[m + 1] = 0; mm[m + 2] = -sn * w; mm[m + 3] = 0; mm[m + 4] = 0; mm[m + 5] = h; mm[m + 6] = 0; mm[m + 7] = 0;
+        mm[m + 8] = sn * w; mm[m + 9] = 0; mm[m + 10] = c * w; mm[m + 11] = 0; mm[m + 12] = data[o]; mm[m + 13] = data[o + 1]; mm[m + 14] = data[o + 2]; mm[m + 15] = 1;
+        cc[n * 3] = col[0]; cc[n * 3 + 1] = col[1]; cc[n * 3 + 2] = col[2];
       }
     }
-    for (const [mesh, n] of [[near, nn], [far, nf]]) {
+    let sumN = 0, sumF = 0;
+    const set = (mesh, n) => {
       mesh.count = n; mesh.visible = n > 0;
       for (const a of [mesh.instanceMatrix, mesh.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
-    }
-    stats.near = nn; stats.far = nf;
+    };
+    nears.forEach((mesh, i) => { set(mesh, nn[i]); sumN += nn[i]; });
+    for (const g in fars) { set(fars[g], farCount[g]); sumF += farCount[g]; }
+    stats.near = sumN; stats.far = sumF;
     last.set(cam.x, cam.z); dirty = false;
   }
 
@@ -109,5 +127,5 @@ export function createVegStream(ctx, cfg) {
     stats.tiles = tiles.size;
     compose();
   }
-  return { group, stats, update, refresh, nearR, farR };
+  return { group, stats, update, refresh, nearR, farR, kinds: nears };
 }

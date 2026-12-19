@@ -9,6 +9,7 @@ import { patchMaterial } from './terrain-shader.js';
 import { createTerrainLod, lodIndices } from './terrain-lod.js';
 import { createFarTerrain } from './far-terrain.js';
 import { skirtRing, withSkirt } from './far-skirt.js';
+import { createGroundTint } from './ground-tint.js';
 
 /** Per-grid-point surface classification, shared with vegetation + grass. */
 export function classify(x, z, h, ny, rd, pd) {
@@ -96,6 +97,7 @@ export function buildTerrain(ctx) {
     uGrassTint: { value: new THREE.Vector3(...(FEATURES.grassTint || [1, 1, 1])) },
     uRockTint: { value: new THREE.Vector3(...(FEATURES.rockTint || [1, 1, 1])) },   // map hook: sandstone instead of dark jungle rock   // map hook: dry steppe grass (Gebirge) instead of jungle green
   };
+  if (FEATURES.groundTint) { uniforms.uGroundTint = { value: createGroundTint(g, FEATURES.groundTint) }; uniforms.uGroundSize = { value: half * 2 }; }   // map hook: land-cover colour map
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   patchMaterial(mat, T, q, uniforms);
 

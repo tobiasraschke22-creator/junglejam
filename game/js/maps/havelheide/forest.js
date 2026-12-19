@@ -1,27 +1,18 @@
-// Havelheide forest hook (streamed by world/veg-stream.js, budget table in CLAUDE.md 19.4). E5 = first pine forests so the map can be measured;
-// E6 (a) replaces this with the full mix (pine plantations with fire breaks, birch groves, mixed forest, reeds, fields).
-import { fbm2, smoothstep } from '../../core/noise.js';
-import { pathDistIn } from '../paths.js';
-import { ellipseE } from './geo.js';
-import { PIT } from './plan.js';
-import { ROADS, RAILS, TRAILS } from './roads.js';
-import { havelNoVeg } from './terrain.js';
+// Havelheide forest hook (streamed by world/veg-stream.js, budget table in CLAUDE.md 19.4): five plant kinds, decided by nature.js pick().
+// 0 Kiefer (dark pine forest), 1 Birke, 2 Eiche/Erle/Linde, 3 Strauch (Heidekraut, Wacholder, Unterholz, Hecken), 4 Schilf (Ufer).
+// Index of the level lists = Niedrig, Mittel, Hoch, Ultra. Cell 7 m (candidate spacing; nature.js scales the tree chance to keep the density).
+import { pick } from './nature.js';
 
-const LINES = [...ROADS, ...RAILS];
-const CLEAR = TRAILS;   // fire breaks: no trees within 6 m (E6 paints them)
-
-/** 0..1 chance of a tree at a candidate spot (h = ground height, ny = ground normal y). */
-function chance(x, z, h, ny) {
-  if (h < 1.6 || h > 135 || ny < 0.8 || havelNoVeg(x, z) || ellipseE(PIT, x, z) < 1.2) return 0;
-  const stand = smoothstep(-0.05, 0.3, fbm2(x * 0.0029 + 40, z * 0.0029 - 17, 3, 977));   // forest patches ~350 m, open heath between
-  if (stand <= 0) return 0;
-  const pd = pathDistIn(LINES, x, z);
-  if (pd < 6 || pathDistIn(CLEAR, x, z) < 6) return 0;
-  return stand * smoothstep(7, 15, pd) * smoothstep(0.8, 0.9, ny) * 0.85;
-}
-
+const kind = (o) => ({ nearMul: 1, sink: 0.2, far: null, unitH: 14, unitR: 3.2, ...o });
 export const FOREST = {
-  tile: 120, cell: 9.2, seed: 0x4a7e1, scale: [0.75, 1.4], chance, budgetMs: 4,
+  tile: 126, cell: 7, seed: 0x4a7e1, scale: [0.75, 1.4], pick, budgetMs: 4,
   nearR: [150, 220, 300, 360], farR: [700, 900, 1200, 1500],
   capNear: [1400, 2400, 3400, 4600], capFar: [9000, 13000, 19000, 26000],
+  kinds: [
+    kind({ geo: 'pine', far: 'conifer', capNear: [1100, 1900, 2700, 3700], scale: [0.8, 1.4], tintA: [0.95, 1.05, 0.9], tintB: [1.4, 1.3, 1.05], unitR: 2.9 }),
+    kind({ geo: 'birch', far: 'broad', capNear: [450, 800, 1200, 1700], scale: [0.85, 1.35], tintA: [0.95, 1, 0.7], tintB: [1.4, 1.3, 0.85], unitH: 11, unitR: 2.3 }),
+    kind({ geo: 'oak', far: 'broad', capNear: [450, 800, 1200, 1700], scale: [0.8, 1.35], tintA: [0.6, 0.72, 0.55], tintB: [1.25, 1.1, 0.8], unitH: 10.5, unitR: 3.5 }),
+    kind({ geo: 'shrub', nearMul: 0.6, sink: 0.1, capNear: [900, 1400, 2000, 2800], scale: [0.7, 1.3], tintA: [1.6, 0.8, 2.2], tintB: [0.75, 1.15, 0.8] }),
+    kind({ geo: 'reed', nearMul: 0.7, sink: 0.05, capNear: [700, 1000, 1400, 1800], scale: [0.8, 1.3], tintA: [0.95, 0.85, 0.55], tintB: [0.85, 1.1, 0.8] }),
+  ],
 };

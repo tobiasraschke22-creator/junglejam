@@ -7,7 +7,7 @@ import { isHigh } from './qtier.js';
 export function patchMaterial(mat, T, quality, uniforms) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
-    const field=!!uniforms.uForestBase;
+    const field=!!uniforms.uForestBase, gt=!!uniforms.uGroundTint;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aSplat; attribute float aDirt; attribute float aScorch;${quality.key !== 'low' ? ' attribute float aAO; varying float vAO;' : ''}
@@ -19,6 +19,7 @@ vSplat = aSplat; vDirt = aDirt; vScorch = aScorch; vWPos = position; vWN = norma
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 ${field?'uniform sampler2D uForestBase; uniform float uFieldSize;':''}
+${gt?'uniform sampler2D uGroundTint; uniform float uGroundSize;':''}
 uniform sampler2D tGrass, tSoil, tMud, tRock, tDirt, tMacro;
 uniform float uSurfaceClock,uRainRate; uniform vec3 uSkySheen; uniform float uWet, uWaterY; uniform vec3 uGrassTint, uRockTint;${hi ? ' varying float vAO;' : ''}
 varying float vScorch;
@@ -76,6 +77,13 @@ ${hi ? `{ // graphics upgrade (medium+): patchy lush / dry ground colour, moss +
   albedo *= 1.0 - 0.34 * shore;
 }` : ''}
 albedo *= 0.72 + 0.56 * macro;
+${gt?`
+{ // map ground colour (world/ground-tint.js): forest floor, heath, fields; only over the grass / soil share, detail from the grass layer
+ vec4 gt=texture2D(uGroundTint,vWPos.xz/uGroundSize+.5);
+ float gw=(bw4.x+bw4.y)/tot;
+ albedo=mix(albedo,gt.rgb*(.62+.5*macro)*(.78+.44*cg.a),clamp(gt.a*gw*1.15,0.,1.));
+}
+`:''}
 ${MAP_VARIANT.startsWith('kiefernbruch') ? `
 {
  vec2 v=vWPos.xz;

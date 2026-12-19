@@ -1,35 +1,9 @@
-// Shared meshes of the streamed forest (world/veg-stream.js): a low-poly conifer for the near ring and a crossed-card impostor with a
-// painted silhouette for the far band. Both are InstancedMeshes (one draw call each); every tree is 14 m tall at scale 1.
+// Shared meshes of the streamed vegetation (world/veg-stream.js): one InstancedMesh per plant kind for the near ring (models: veg-kinds.js) and
+// crossed-card impostors with a painted silhouette for the far band (one mesh per silhouette group 'conifer' / 'broad'). One draw call each.
 import * as THREE from 'three';
+import { coniferGeometry, pineGeometry, birchGeometry, oakGeometry, shrubGeometry, reedGeometry, reedTexture, broadTexture } from './veg-kinds.js';
 
-export const TREE_H = 14, TREE_R = 3.3;   // unit tree: height and crown radius (m)
-
-/** Merge non-indexed geometries with a baked vertex colour each. */
-function merge(parts) {
-  const pos = [], nor = [], col = [];
-  for (const [g, c] of parts) {
-    const ng = g.index ? g.toNonIndexed() : g;
-    pos.push(...ng.attributes.position.array); nor.push(...ng.attributes.normal.array);
-    for (let i = 0; i < ng.attributes.position.count; i++) col.push(c[0], c[1], c[2]);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return geo;
-}
-
-/** Trunk + three stacked cones (sides 6 on low, 8 otherwise): about 40 / 56 triangles. */
-export function nearTreeGeometry(low) {
-  const s = low ? 6 : 8, parts = [];
-  const trunk = new THREE.CylinderGeometry(0.22, 0.4, 5, 5, 1, true); trunk.translate(0, 2.5, 0);
-  parts.push([trunk, [0.3, 0.21, 0.13]]);
-  [[2.6, 6.2, 3.3, 0.9], [4.8, 5.6, 2.55, 1.0], [7.4, 6.6, 1.75, 1.1]].forEach(([y, h, r, k]) => {
-    const cone = new THREE.ConeGeometry(r, h, s, 1, true); cone.translate(0, y + h / 2, 0);
-    parts.push([cone, [0.07 * k, 0.2 * k, 0.09 * k]]);
-  });
-  return merge(parts);
-}
+export const TREE_H = 14, TREE_R = 3.3;   // unit tree of the E4 default kind: height and crown radius (m)
 
 /** Two crossed cards of the unit tree (1 wide, 1 high, base at y = 0), normals up so they light like the ground. */
 export function farTreeGeometry() {
@@ -69,15 +43,30 @@ function silhouetteTexture() {
   return tex;
 }
 
-export function createTreeMeshes(low, capNear, capFar) {
-  const near = new THREE.InstancedMesh(nearTreeGeometry(low), new THREE.MeshLambertMaterial({ vertexColors: true }), capNear);
-  const far = new THREE.InstancedMesh(farTreeGeometry(), new THREE.MeshLambertMaterial({ map: silhouetteTexture(), alphaTest: 0.45, side: THREE.DoubleSide }), capFar);
-  for (const m of [near, far]) {
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3);
-    m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    m.frustumCulled = false; m.count = 0; m.castShadow = false; m.receiveShadow = false;
+const NEAR = { conifer: coniferGeometry, pine: pineGeometry, birch: birchGeometry, oak: oakGeometry, shrub: shrubGeometry, reed: reedGeometry };
+
+function prepare(m, cap) {
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+  m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  m.frustumCulled = false; m.count = 0; m.castShadow = false; m.receiveShadow = false;
+  return m;
+}
+
+/** kinds = [{ geo, far: 'conifer' | 'broad' | null, capNear }, ...]; returns { nears: [InstancedMesh per kind], fars: { group: InstancedMesh } }. */
+export function createKindMeshes(low, kinds, capFar) {
+  const nears = kinds.map((k) => {
+    const mat = k.geo === 'reed' ? new THREE.MeshLambertMaterial({ map: reedTexture(), alphaTest: 0.4, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+    const m = prepare(new THREE.InstancedMesh(NEAR[k.geo](low), mat, k.capNear), k.capNear);
+    m.name = 'veg-near-' + k.geo;
+    return m;
+  });
+  const fars = {};
+  for (const k of kinds) {
+    if (!k.far || fars[k.far]) continue;
+    const tex = k.far === 'broad' ? broadTexture() : silhouetteTexture();
+    fars[k.far] = prepare(new THREE.InstancedMesh(farTreeGeometry(), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide }), capFar), capFar);
+    fars[k.far].name = 'veg-far-' + k.far;
   }
-  near.name = 'forest-near'; far.name = 'forest-far';
-  return { near, far };
+  return { nears, fars };
 }

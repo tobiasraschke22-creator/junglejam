@@ -3,6 +3,7 @@
 // Aufruf: ?map=havelheide&m=frontlinie. Gelände/Streaming wie die Testkarte bigtest (Höhenraster 2 m, Makro-Netz + Kacheln, Fernsicht).
 import { havelHeight, havelNoVeg, AIRFIELDS } from './terrain.js';
 import { havelSurface } from './surface.js';
+import { GROUND_TINT } from './ground-tint.js';
 import { SIZE, RIVER, BASES, FLAGS } from './plan.js';
 import { LANES, CROSS_PATHS } from './roads.js';
 import { PROPS, WAYPOINTS, SPAWNS, SPAWN_YAW } from './layout.js';
@@ -18,7 +19,7 @@ export const HAVELHEIDE = {
     temple: false, ruins: false, bridges: false, piers: false, swamp: false,
     navTiles: true, terrainStep: 4,
     farView: { chunk: 250, verts: 65, skirt: 10, coarse: 4, nearR: [360, 520, 620, 740], fullR: [150, 210, 250, 300], farStep: [25, 12.5, 12.5, 12.5], tiles: [1, 3, 3, 3], far: 4700, fogDist: 3600 },
-    surface: havelSurface, noVeg: havelNoVeg,
+    surface: havelSurface, noVeg: havelNoVeg, groundTint: GROUND_TINT,
     vegetation: () => import('./veg.js'),
     extras: () => import('./extras.js'),
     grassTint: [1.7, 0.95, 0.8], rockTint: [1.18, 1.09, 1],
