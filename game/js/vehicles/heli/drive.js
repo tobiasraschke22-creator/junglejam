@@ -78,6 +78,7 @@ export function createHeliDrive(ctx) {
         i.pitchCmd = clamp(i.pitchCmd + inp.lookY, FLIGHT.pitchMin, FLIGHT.pitchMax);
         if (inp.fire) v.fireCannon(pl);
         if (inp.aim) v.fireRocket(pl);
+        if (inp.flares) v.popFlares(pl);
       }
       pilotCamera(dt, v);
     },
@@ -90,7 +91,7 @@ export function createHeliDrive(ctx) {
           const alt = `Höhe ${Math.max(0, Math.round(v.agl - 1))} m`;
           if (gunner) return `${alt} · Maus: Türwaffe schwenken · ${k.fire} Feuer · ${k.use} – Aussteigen (nur am Boden)`;
           const warm = v.rotor < 0.9 ? 'Rotor startet … · ' : '';
-          return `${warm}${alt} · ${k.jump} hoch · ${k.crouch} runter · ${k.fire} Kanone · ${k.aim} Raketen (${v.rocketCount}) · ${k.next} Ansicht · ${k.use} – Aussteigen (nur am Boden)`;
+          return `${warm}${alt} · ${k.jump} hoch · ${k.crouch} runter · ${k.fire} Kanone · ${k.aim} Raketen (${v.rocketCount}) · ${k.flares} Flares (${v.flareCount}) · ${k.next} Ansicht · ${k.use} – Aussteigen (nur am Boden)`;
         },
       };
     },

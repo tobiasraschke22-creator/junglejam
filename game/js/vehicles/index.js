@@ -12,6 +12,8 @@ import { createRunOver } from './runover.js';
 import { PASS_SIDES } from './bot/seat.js';
 import { findHeliSpot, heliSpotFree } from './heli/spot.js';
 import { placeHelis } from './heli/places.js';
+import { placeJets } from './jet/index.js';
+import { createWarn } from './warn.js';
 import { createSeatSwap } from './seat-swap.js';
 
 const RESPAWN = 45;
@@ -171,6 +173,15 @@ export function createVehicles(ctx) {
     return h;
   }
 
+  /** Place a jet (runways of the map, tests, dev console). Respawns at the same spot 180 s after its wreck. */
+  function spawnJet(team, x, z, yaw = 0) {
+    const sp = { team, x, z, yaw, jet: true };
+    spots.push(sp);
+    const j = spawn(sp);
+    list.push(j);
+    return j;
+  }
+
   /** Dev console: put an extra jeep or tank at a free spot chosen by the caller (respawns there after its wreck burnt out). */
   function spawnGround(kind, team, x, z, yaw = 0) {
     const sp = { team, x, z, yaw, tank: kind === 'tank' };
@@ -182,11 +193,14 @@ export function createVehicles(ctx) {
 
   const seats = createSeatSwap(ctx, kinds);                    // F5..F8 / N: change seats (swap with bots)
   placeHelis(ctx, spawnHeli);                                  // map pads / Frontlinie: one helicopter per team
+  placeJets(ctx, spawnJet);                                    // runways of the map (AIRFIELDS): one jet per team
+  const warn = createWarn(ctx);                                // lock / missile warning of the player's aircraft
 
   return {
     list,
     nearest,
     spawnHeli,
+    spawnJet,
     spawnGround,
     eject,
     crews,
@@ -221,6 +235,7 @@ export function createVehicles(ctx) {
       if (pl.vehicle) { kinds.drive(dt, pl.vehicle, pl, inp); if (kinds.rams(pl.vehicle)) runOver(pl.vehicle, dt); wasDriving = true; }
       else if (wasDriving) { wasDriving = false; }
       seats.update(dt);
+      warn.update(dt, pl.vehicle || null);
     },
     hudInfo() {
       const pl = ctx.player;

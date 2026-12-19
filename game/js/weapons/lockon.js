@@ -1,7 +1,8 @@
-// Stinger lock-on (WEAPONS `guided: { lock, turn }`): while aiming, an enemy helicopter inside a narrow cone in front of the crosshair
+// Stinger lock-on (WEAPONS `guided: { lock, turn }`): while aiming, an enemy helicopter or jet (Bauplan 19 E9) inside a narrow cone in front of the crosshair
 // and in sight is acquired; after `lock` seconds it counts as locked and the next rocket homes onto it. Shooting without a lock
 // fires a plain rocket. A small German hint ("ZIEL AUFSCHALTEN" / "ZIEL ERFASST") shows the state.
 import * as THREE from 'three';
+import { enemyVehicles, markLock } from './air-targets.js';
 
 const CONE = 0.11, CONE_LOCKED = 0.2;   // half angles (rad): to acquire / to keep a locked target
 const _eye = new THREE.Vector3(), _fwd = new THREE.Vector3(), _to = new THREE.Vector3();
@@ -19,11 +20,8 @@ export function createLockon(ctx, play) {
     el.style.display = text ? 'block' : 'none';
     if (text) { el.textContent = text; el.style.color = locked ? '#ff5a4a' : '#ffd45e'; }
   }
-  function enemyHelis(team) {
-    const out = [], list = ctx.vehicles && ctx.vehicles.list;
-    if (list) for (const v of list) if (v && v.isHeli && !v.dead && !v.wreck && v.team !== team && v.body) out.push(v);
-    return out;
-  }
+  const air = [];
+  const enemyHelis = (team) => enemyVehicles(ctx, team, true, false, air);   // helicopters and jets
   function reset() { S.target = null; S.t = 0; S.tone = false; hint(''); }
 
   /** Per frame. w = attachment-aware weapon values; aim01 = aim progress. Only does work for guided weapons. */
@@ -46,6 +44,7 @@ export function createLockon(ctx, play) {
     if (best !== S.target) { S.target = best; S.t = 0; S.tone = false; }
     if (!S.target) { hint(''); return; }
     S.t += dt;
+    markLock(ctx, S.target, S.t >= g.lock ? 2 : 1);   // the target's warning system beeps (vehicles/warn.js)
     if (S.t >= g.lock) {
       if (!S.tone) { S.tone = true; play('hitmarker'); }
       hint('ZIEL ERFASST', true);

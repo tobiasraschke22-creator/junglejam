@@ -116,7 +116,9 @@ export function createWeapons(ctx) {
     mortar,
     /** Earned artillery strike state for the HUD. */
     special() { return art.info(); },
-    fireRocket(shooter, origin, dir, id) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr, id); },
+    fireRocket(shooter, origin, dir, id, target) { _fr.copy(dir).normalize(); rockets.launch(shooter, origin, _fr, id, target || null); },   // target: guided missiles (jet)
+    /** Flares (flares.js): release(aircraft), decoyFor(missile, target), list. */
+    flares: rockets.flares,
     explode: gren.explode,
     /** Fill every weapon to a full magazine and full reserve (supply crate, kill-streak reward). True if anything was missing. */
     refillAmmo() {

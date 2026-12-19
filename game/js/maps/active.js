@@ -33,6 +33,8 @@ export let FLAGS = JUNGLE.FLAGS;
 export let WALKWAYS = JUNGLE.WALKWAYS || [];
 /** Helicopter pads [{team, id, x, z, yaw}] of the active map (maps/<id>/); empty = no helicopter outside the Frontlinie mode. */
 export let HELI_PADS = JUNGLE.HELI_PADS || [];
+/** Runways [{team, id, x, z, yaw, len, width, height}] of the active map (maps/airfield.js); each gets one jet (vehicles/jet/places.js). */
+export let AIRFIELDS = [];
 
 /** Frontlinie data of the active map ({ posts: [{id, name, x, z, outpost?: {x, z, rot}}] }, maps/<id>/frontline.js); null = use the conquest flags. */
 export let FRONTLINE_DATA = null;
@@ -70,6 +72,7 @@ export function applyMap(def) {
   if (def.FLAGS) FLAGS = def.FLAGS;
   WALKWAYS = def.WALKWAYS || [];
   HELI_PADS = def.HELI_PADS || [];
+  AIRFIELDS = def.AIRFIELDS || [];
   FRONTLINE_DATA = def.FRONTLINE || null;
   DAM = def.DAM || null; RESERVOIR = def.RESERVOIR || null; VALLEY = def.VALLEY || null;
 }

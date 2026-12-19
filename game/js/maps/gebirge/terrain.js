@@ -5,6 +5,8 @@ import { fbm2, smoothstep, lerp } from '../../core/noise.js';
 import { riverXOf, pathDistIn } from '../paths.js';
 import { SIZE, RIVER, BASES, FLAGS, VILLAGES, RIDGES, PASSES, LANES, CROSS_PATHS } from './plan.js';
 import { DAM, RESERVOIR as RES } from './dam.js';
+import { AIRFIELDS } from './airfields.js';
+import { flatLevel, levelAirfields, airfieldNoVeg } from '../airfield.js';
 
 const HALF = SIZE / 2;
 const ROADS = [...Object.values(LANES), ...CROSS_PATHS];
@@ -53,6 +55,7 @@ for (const k of ['A', 'B']) { addPad(BASES[k].x, BASES[k].z, BASES[k].radius, 16
 for (const v of VILLAGES) addPad(v.x, v.z, v.r, 12, 0.2);
 for (const f of FLAGS) addPad(f.x, f.z, 7, 9, 0.2);
 export const GEB_PADS = PADS;
+for (const F of AIRFIELDS) F.height = flatLevel(F, (x, z) => core(x, z, 0));   // flat level of each runway (Bauplan 19 E9)
 
 export function gebirgeHeight(x, z) {
   // roads follow a smooth ground profile: small-scale bumps and crags fade out toward the road (gentle grades, no cuts)
@@ -68,6 +71,7 @@ export function gebirgeHeight(x, z) {
     if (dx * dx + dz * dz > p.rampRadius * p.rampRadius) continue;
     h = lerp(h, p.height, 1 - smoothstep(p.radius, p.rampRadius, Math.hypot(dx, dz)));
   }
+  h = levelAirfields(h, x, z, AIRFIELDS);                    // runways: flat strip + embankment (maps/airfield.js)
   // river bed (carved after the terraces so no pad can fill the water)
   const rd = Math.abs(x - riverXOf(RIVER, z));
   if (rd < RIVER.halfWidth + RIVER.bankWidth) h = lerp(h, RIVER.bedY, 1 - smoothstep(RIVER.halfWidth, RIVER.halfWidth + RIVER.bankWidth, rd));
@@ -78,5 +82,6 @@ export function gebirgeHeight(x, z) {
 export function gebirgeNoVeg(x, z) {
   for (const v of VILLAGES) if (Math.hypot(x - v.x, z - v.z) < v.r - 1) return true;
   for (const k of ['A', 'B']) if (Math.hypot(x - BASES[k].x, z - BASES[k].z) < BASES[k].radius + 2) return true;
+  if (airfieldNoVeg(AIRFIELDS, x, z)) return true;
   return Math.abs(x - DAM.x) < 32 && Math.abs(z - DAM.z) < 8;
 }

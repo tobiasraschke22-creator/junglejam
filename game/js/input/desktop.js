@@ -34,6 +34,7 @@ export function attachDesktop(state, canvas, getSensitivity, getBindings) {
     gadget: () => { state.gadget = true; },
     gadgetNext: () => { state.gadgetNext = true; },
     charge: () => { state.charge = true; },
+    flares: () => { state.flares = true; },
     orderAttack: () => { state.order = 1; },
     orderCover: () => { state.order = 2; },
     orderRally: () => { state.order = 3; },

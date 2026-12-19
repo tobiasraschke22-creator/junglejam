@@ -4,6 +4,8 @@ import { mulberry32 } from '../../core/noise.js';
 import { pathDistIn } from '../paths.js';
 import { VILLAGES, LANES, CROSS_PATHS, RIVER } from './plan.js';
 import { gebirgeHeight } from './terrain.js';
+import { AIRFIELDS } from './airfields.js';
+import { runwayAt } from '../airfield.js';
 
 const ROADS = [...Object.values(LANES), ...CROSS_PATHS];
 const riverX = (z) => RIVER.baseX + RIVER.amp * Math.sin(z / RIVER.period);
@@ -22,6 +24,7 @@ export function spread(x, z, hx, hz, rot) {
 /** True when a footprint is free: flat enough, off the roads and away from the river. */
 export function fits(x, z, hx, hz, rot, maxSpread = 0.9, roadGap = 4.5) {
   const r = Math.hypot(hx, hz);
+  if (runwayAt(AIRFIELDS, x, z, r + 12)) return false;                // nothing stands on or next to a runway
   return pathDistIn(ROADS, x, z) > r + roadGap && Math.abs(x - riverX(z)) > RIVER.halfWidth + RIVER.bankWidth + r + 2 && spread(x, z, hx, hz, rot) < maxSpread;
 }
 

@@ -166,7 +166,7 @@ export function createBallistics(ctx, fx, slow) {
       const c = hit.collider, veh = c && c.data && c.data.vehicle;
       if (c && c.data && c.data.onBullet) c.data.onBullet(dmg, shooter, hit.point);   // Schutzfeld nimmt Schaden
       if (veh && w.repairRate && veh.team === shooter.team && veh.repair) veh.repair(w.repairRate * tick);   // torch mends friendly vehicles
-      else if (veh && veh.onBullet) veh.onBullet(dmg * (veh.isHeli && w.heliMul ? w.heliMul : w.vehicleMul || 1), shooter, dir, hit.point, weaponId);   // armoured hull (tank)
+      else if (veh && veh.onBullet) veh.onBullet(dmg * ((veh.isHeli || veh.isJet) && w.heliMul ? w.heliMul : w.vehicleMul || 1), shooter, dir, hit.point, weaponId);   // armoured hull (tank)
       const destructible = c && c.data && (c.data.destructible || c.data.breakable);
       if (destructible && ctx.destruct) ctx.destruct.damage(c, dmg * (w.structureMul || 1), hit.point, dir, shooter);
       const mat = materialOf(c);

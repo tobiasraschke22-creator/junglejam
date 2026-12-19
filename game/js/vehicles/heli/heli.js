@@ -9,6 +9,7 @@ import { MAX_HP, HULL, GROUND, FLIGHT, PODS, EXIT_SIDES, GUNNER_EXIT } from './c
 import { HeliFlight } from './flight.js';
 import { HeliCombat } from './combat.js';
 import { HeliGuns } from './guns.js';
+import { addCountermeasures } from '../countermeasures.js';
 
 export { MAX_HP };
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _off = new THREE.Vector3();
@@ -28,6 +29,7 @@ export class Heli extends VehicleBase {
     // input: throttle / steer (strafe) / climb -1..1, yawCmd / pitchCmd absolute targets (player: mouse, bot: AI)
     this.input = { throttle: 0, steer: 0, climb: 0, yawCmd: yaw, pitchCmd: 0 };
     this._fwdV = new THREE.Vector3(0, 0, -1); this._upV = new THREE.Vector3(0, 1, 0);
+    this.initFlares();
     this.cannonCd = 0; this.doorCd = 0; this.rocketCd = 0; this.rocketIdle = 0; this.rockets = PODS.max; this.pod = 0; this.kick = 0;
     this.gun = { yaw: Math.PI / 2, pitch: 0 };                     // door gun, local yaw from the nose toward the right
     this.model = buildHeli(ctx.weapons.debug.vm.env, team, ctx.quality.key);
@@ -68,6 +70,7 @@ export class Heli extends VehicleBase {
   update(dt) {
     if (dt <= 0) return;
     const ctx = this.ctx;
+    this.tickFlares(dt);
     this.crashCd -= dt; this.cannonCd -= dt; this.doorCd -= dt; this.rocketCd -= dt;
     this.kick = Math.max(0, this.kick - dt * 3);
     if (this.wreck) this.deadT += dt;
@@ -132,3 +135,4 @@ export class Heli extends VehicleBase {
 mixin(Heli, HeliFlight);   // flightStep, crashStep, collide
 mixin(Heli, HeliCombat);   // takeDamage, onBullet, onExplosion, repair, explodeNow, effects
 mixin(Heli, HeliGuns);     // fireCannon, fireRocket, fireDoor, aimDoor, aimDoorAt, tickGuns
+addCountermeasures(Heli);  // popFlares, tickFlares, flareCount, missileWarning (Bauplan 19 E9)

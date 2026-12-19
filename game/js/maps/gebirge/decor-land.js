@@ -8,6 +8,8 @@ import { spread, fits } from './villages.js';
 import { gebirgeHeight as H } from './terrain.js';
 import { fieldBelt, fieldPatch, fieldStripe } from './surface.js';
 import { PROPS } from './layout.js';
+import { AIRFIELDS } from './airfields.js';
+import { runwayAt } from '../airfield.js';
 
 const ROADS = [...Object.values(LANES), ...CROSS_PATHS];
 const rnd = mulberry32(8200);
@@ -38,7 +40,7 @@ for (const f of FLAGS) {
 function spot(x, z, maxR) {
   for (let r = 0; r <= maxR; r += 3) for (let k = 0; k < Math.max(1, r * 1.2); k++) {
     const a = k * 2.4 + r, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    if (spread(px, pz, 2.6, 2.6, 0) < 2.3 && pathDistIn(ROADS, px, pz) > 12 && !propNear(px, pz, 6)) return [px, pz];
+    if (spread(px, pz, 2.6, 2.6, 0) < 2.3 && pathDistIn(ROADS, px, pz) > 12 && !propNear(px, pz, 6) && !runwayAt(AIRFIELDS, px, pz, 14)) return [px, pz];
   }
   return null;
 }
@@ -58,7 +60,7 @@ for (const v of VILLAGES) {
     const dx = -gx / g, dz = -gz / g, qx = px + dx * 2.2, qz = pz + dz * 2.2;
     if (fieldStripe(px, pz, h) === fieldStripe(qx, qz, H(qx, qz))) continue;
     const wx = px + dx * 1.1, wz = pz + dz * 1.1;
-    if (pathDistIn(ROADS, wx, wz) < 5 || propNear(wx, wz, 2)) continue;
+    if (pathDistIn(ROADS, wx, wz) < 5 || propNear(wx, wz, 2) || runwayAt(AIRFIELDS, wx, wz, 12)) continue;
     TERRACE.push({ x: wx, z: wz, yaw: Math.atan2(-gx, -gz), len: 3 });
   }
 }

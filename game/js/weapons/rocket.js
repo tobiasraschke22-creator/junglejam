@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { WEAPONS } from '../config.js';
 import { buildRocket } from './models-rpg.js';
+import { createFlares } from './flares.js';
+import { isAir } from './air-targets.js';
 
-const MAX = 12;   // 4 for the player's launcher + helicopter pods (vehicles/heli)
+const MAX = 16;   // 4 for the player's launcher + helicopter pods (vehicles/heli) + jet missiles (vehicles/jet)
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _dir = new THREE.Vector3();
@@ -12,12 +14,13 @@ const _z = new THREE.Vector3(0, 0, -1);
 export function createRockets(ctx, fx, materials, explode) {
   const play = (n, p, o) => { if (ctx.audio) ctx.audio.play(n, p, o); };
   const template = buildRocket(materials);
+  const flares = createFlares(ctx, fx);   // decoys that pull guided missiles off aircraft (flares.js)
   const pool = [];
   for (let i = 0; i < MAX; i++) {
     const mesh = template.clone();
     mesh.visible = false;
     ctx.scene.add(mesh);
-    pool.push({ mesh, id: 'rpg', W: WEAPONS.rpg, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0, target: null });
+    pool.push({ mesh, id: 'rpg', W: WEAPONS.rpg, active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), owner: null, life: 0, dist: 0, target: null, decoyT: 0 });
   }
   let next = 0;
 
@@ -27,7 +30,8 @@ export function createRockets(ctx, fx, materials, explode) {
     r.id = WEAPONS[id] && WEAPONS[id].projectile ? id : 'rpg'; r.W = WEAPONS[r.id];
     r.mesh.scale.setScalar(r.W.scale || 1);
     r.active = true; r.owner = owner; r.life = 0; r.dist = 0;
-    r.target = target && r.W.guided ? target : null;   // guided (stinger): homes onto the locked helicopter
+    r.target = target && r.W.guided ? target : null;   // guided (stinger, jet missile): homes onto the locked vehicle
+    r.decoyT = 0;
     r.pos.copy(origin);
     r.vel.copy(dir).multiplyScalar(r.W.speed);
     r.mesh.visible = true;
@@ -53,7 +57,7 @@ export function createRockets(ctx, fx, materials, explode) {
     const list = ctx.vehicles && ctx.vehicles.list, saved = [];
     if (!list) return null;
     for (const v of list) {
-      if (!v || v.isHeli || typeof v.takeDamage !== 'function') continue;
+      if (!v || isAir(v) || typeof v.takeDamage !== 'function') continue;
       const orig = v.takeDamage;
       saved.push([v, orig]);
       v.takeDamage = function (amount, ...rest) { return orig.call(v, amount * mul, ...rest); };
@@ -61,20 +65,24 @@ export function createRockets(ctx, fx, materials, explode) {
     return () => { for (const [v, orig] of saved) v.takeDamage = orig; };
   }
 
-  /** Extra damage of anti-air rockets (`heliMul`) to enemy helicopters inside the blast. */
+  /** Extra damage of anti-air rockets (`heliMul`) to enemy aircraft (helicopters, jets) inside the blast. */
   function heliHit(r, point) {
     const W = r.W, list = ctx.vehicles && ctx.vehicles.list;
     if (!list) return;
     for (const v of list) {
-      if (!v || !v.isHeli || v.dead || !v.body || (r.owner && v.team === r.owner.team)) continue;
+      if (!isAir(v) || v.dead || !v.body || (r.owner && v.team === r.owner.team)) continue;
       if (v.body.position.distanceTo(point) <= W.blastRadius + 2.5) v.takeDamage(W.damage * W.heliMul, r.owner);
     }
   }
 
   /** Turn the velocity toward the target (max `turn` rad/s), speed unchanged. */
   function steer(r, h) {
-    const t = r.target;
+    let t = r.target;
     if (!t || t.dead || !t.body) { r.target = null; return; }
+    if (!t.isFlare) {
+      t.incomingT = ctx.time;                                     // the target's warning system sounds the missile alarm (vehicles/warn.js)
+      if ((r.decoyT -= h) <= 0) { r.decoyT = 0.05; const f = flares.decoyFor(r, t); if (f) { r.target = t = f; } }   // a flare may take over
+    }
     _b.copy(t.body.position).sub(r.pos);
     const d = _b.length();
     if (d < 0.01) return;
@@ -89,6 +97,7 @@ export function createRockets(ctx, fx, materials, explode) {
   }
 
   function update(dt) {
+    flares.update(dt);
     for (const r of pool) {
       if (!r.active) continue;
       r.life += dt;
@@ -111,6 +120,7 @@ export function createRockets(ctx, fx, materials, explode) {
         r.pos.copy(_b);
         r.dist += len;
         fx.rocketTrail(_a, _b);
+        if (W.fuze && r.target && r.pos.distanceTo(r.target.body.position) < W.fuze) { detonate(r, r.pos); break; }   // proximity fuze
         if (r.dist > W.range || r.life > 8) { r.active = false; r.mesh.visible = false; break; }
       }
       if (r.active) {
@@ -120,5 +130,5 @@ export function createRockets(ctx, fx, materials, explode) {
     }
   }
 
-  return { launch, update, pool };
+  return { launch, update, pool, flares };
 }

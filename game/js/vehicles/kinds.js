@@ -1,11 +1,12 @@
-// The three vehicle kinds (jeep, tank, heli) behind one table: build, entering, per-frame player drive, HUD, ramming.
+// The four vehicle kinds (jeep, tank, heli, jet) behind one table: build, entering, per-frame player drive, HUD, ramming.
 // vehicles/index.js only talks to this table (no if (isHeli) / (isTank) chains there).
 //   createKinds(ctx) -> { spawn(sp, id), reset(v, pl), drive(dt, v, pl, inp), hud(v), rams(v), tankDrive }
-// sp = { team, x, z, yaw?, tank?, heli? }; jeeps face the enemy base (YAW), tanks / helis use sp.yaw.
+// sp = { team, x, z, yaw?, tank?, heli?, jet? }; jeeps face the enemy base (YAW), tanks / helis use sp.yaw.
 import * as THREE from 'three';
 import { Jeep, MAX_HP as JEEP_HP } from './jeep.js';
 import { Tank, MAX_HP as TANK_HP } from './tank.js';
 import { Heli, createHeliDrive } from './heli/index.js';
+import { Jet, createJetDrive } from './jet/index.js';
 import { createChaseCam } from './chase-cam.js';
 import { createTankDrive } from './tank-drive.js';
 import { RELOAD as TANK_RELOAD } from './tank-fire.js';
@@ -19,6 +20,7 @@ export function createKinds(ctx) {
   const chase = createChaseCam(ctx);
   const tankDrive = createTankDrive(ctx);
   const heliDrive = createHeliDrive(ctx);
+  const jetDrive = createJetDrive(ctx);
   let handT = 0;
 
   /** Player driving a jeep: pedals + handbrake, the actor follows the seat (so bots can shoot the driver), chase camera, engine. */
@@ -60,11 +62,18 @@ export function createKinds(ctx) {
       hud: (v) => heliDrive.hudInfo(v),
       rams: false,
     },
+    jet: {
+      make: (sp, id) => new Jet(ctx, sp.team, sp.x, sp.z, sp.yaw, id),
+      reset: (v, pl) => jetDrive.reset(v, pl),
+      drive: (dt, v, pl, inp) => jetDrive.update(dt, v, pl, inp),
+      hud: (v) => jetDrive.hudInfo(v),
+      rams: false,
+    },
   };
 
   return {
     tankDrive,
-    spawn: (sp, id) => KINDS[sp.heli ? 'heli' : sp.tank ? 'tank' : 'jeep'].make(sp, id),
+    spawn: (sp, id) => KINDS[sp.jet ? 'jet' : sp.heli ? 'heli' : sp.tank ? 'tank' : 'jeep'].make(sp, id),
     reset: (v, pl) => KINDS[v.kind].reset(v, pl),
     drive: (dt, v, pl, inp) => KINDS[v.kind].drive(dt, v, pl, inp),
     hud: (v) => KINDS[v.kind].hud(v),

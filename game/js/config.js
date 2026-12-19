@@ -147,6 +147,20 @@ export const WEAPONS = {
     mag: 999, reserve: 0, reload: 0, range: 260, falloffStart: 90,
     spread: 0.02, spreadMove: 0.02, spreadAim: 0.02, recoil: 0, aimFov: 60,
   },
+  // Fighter jet (js/vehicles/jet/, Bauplan 19 E9): nose cannon through fireBullet, guided missile through rocket.js (seeker `guided`,
+  // proximity fuze `fuze`, `heliMul` = extra damage to aircraft inside the blast; flares pull it off: weapons/flares.js).
+  jet_cannon: {
+    name: 'Jet-Kanone', slot: 96, vehicleOnly: true, auto: true, damage: 26, headMul: 1.2, rpm: 900, sound: 'heli_cannon',
+    mag: 999, reserve: 0, reload: 0, range: 460, falloffStart: 160, structureMul: 1.4,
+    spread: 0.012, spreadMove: 0.012, spreadAim: 0.012, recoil: 0, aimFov: 60,
+  },
+  jet_missile: {
+    name: 'Jet-Lenkrakete', slot: 95, vehicleOnly: true, auto: false, damage: 260, headMul: 1, rpm: 60, projectile: true, heliMul: 2.0,
+    guided: { lock: 1.5, turn: 3.2, target: 'any' }, fuze: 8,
+    mag: 4, reserve: 0, reload: 0, range: 1100, falloffStart: 1100, sound: 'rpg',
+    spread: 0, spreadMove: 0, spreadAim: 0, recoil: 0, aimFov: 60,
+    speed: 200, gravity: 0, blastRadius: 10, structureDamage: 600, crater: 1.0, scale: 1.4,
+  },
 };
 
 // Klassen-Erweiterung (CLAUDE.md 17, E4): 13 more weapons from classes/gadgets/weapons-data.js. `meta` (class, loadout slot, level, modes)
