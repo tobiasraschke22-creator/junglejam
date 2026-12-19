@@ -105,6 +105,7 @@ export function createOrders(S) {
     },
 
     /** After a bot arrived at an order goal: how long it stays. Returns true if it handled the bot. */
+      if (o.by === 'sq' && Math.random() > bot.persona.obey) return null;   // Persönlichkeit: Einzelgänger/Draufgänger folgen KI-Trupp-Befehlen nicht immer (Spielerbefehle gelten immer)
     onArrive(bot) {
       if (bot.goalMode === FOLLOW_MODE) { bot.holdT = 1.5 + Math.random() * 2.5; bot.holdCrouch = false; return true; }
       const o = O.activeFor(bot);

@@ -23,7 +23,7 @@ export function followGoal(bot, S) {
   if (!fl || !fl.squads || bot.role === 'sniper') return null;
   const lead = fl.squads.leaderOf(bot);
   if (!lead || lead === bot || !lead.alive) return null;
-  if (Math.random() > FOLLOW_SHARE) return null;       // sonst eigene Ziele (Stützpunkte, Deckung, Gegner-Erinnerung)
+  if (Math.random() > FOLLOW_SHARE * bot.persona.follow) return null;       // sonst eigene Ziele (Stützpunkte, Deckung, Gegner-Erinnerung)
   const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 6;
   const py = lead.position.y - S.ctx.physics.heightAt(lead.position.x, lead.position.z) > 1.6 ? lead.position.y : undefined;
   return { x: lead.position.x + Math.cos(a) * r, z: lead.position.z + Math.sin(a) * r, y: py, mode: FOLLOW_MODE };

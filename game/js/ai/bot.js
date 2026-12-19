@@ -5,6 +5,7 @@ import { WEAPONS, GRENADE } from '../config.js';
 import { BotBody } from './body.js';
 import { BotMove } from './bot-move.js';
 import { mixin } from '../core/mixin.js';
+import { DEFAULT_PERSONA } from './personality.js';
 
 const _eye = new THREE.Vector3(), _dir = new THREE.Vector3(), _mz = new THREE.Vector3();
 const _vel = new THREE.Vector3();
@@ -29,6 +30,7 @@ export class Bot extends Actor {
 
     // character traits
     this.aggr = Math.random();
+    this.persona = DEFAULT_PERSONA;       // ai/personality.js (Faktoren auf vorhandene Werte)
     this.flanker = false;
     this.lane = 'center';
     // ammo bookkeeping

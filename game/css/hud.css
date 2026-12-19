@@ -150,6 +150,7 @@
 .feed-row.mine { border-right-color: #f4c95d; background: rgba(40, 32, 8, 0.65); }
 .feed-row.died { border-right-color: #ff5a4a; }
 .fn { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.ptype { font-size: 10px; opacity: 0.6; font-weight: 400; margin-left: -2px; }
 .fn.tA { color: var(--ta); }
 .fn.tB { color: var(--tb); }
 .ftag { font-size: 9px; font-weight: 800; letter-spacing: 0.8px; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); }

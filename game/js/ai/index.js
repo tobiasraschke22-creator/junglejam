@@ -1,4 +1,5 @@
 import { identity } from './companions.js';
+import { assignPersona } from './personality.js';
 // Bots: creation, shared AI state (navigation, team contact info), event wiring, per-frame update.
 import { createUnstick } from './unstick.js';
 import { DIFFICULTY, TEAMS, BOT_NAMES } from '../config.js';
@@ -145,6 +146,7 @@ export function createAI(ctx) {
           bot.profile=identity(team,i);
           bot.rpgRole = sniperTeams && n >= 2 && i === 0 && role === 'rifle';
           bots.push(bot);
+          assignPersona(bot, team, i);
           ctx.match.add(bot);
         }
         ni = Math.max(ni, 8);

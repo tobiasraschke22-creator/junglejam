@@ -4,6 +4,7 @@
 // and read-only polling of bot state (reload, new target, low health).
 import { createVoice } from './voice.js';
 import { LINES, pickText } from './voice-lines.js';
+import { styleLines } from './voice-styles.js';
 import { voiceEnabled } from './levels.js';
 import { WEAPONS } from '../config.js';
 
@@ -14,7 +15,7 @@ export function createRadio(e, ctx) {
   const ac = e.ac, voice = createVoice(e, ctx);
   const lastKind = { f: {}, e: {} };
   const next = { all: 0 };              // clock time when anyone may call again (global, urgent calls skip it)
-  let poll = 0, clock = 0;
+  let poll = 0, clock = 0, nextOrder = 0;
   const prev = new WeakMap();           // bot -> { reload, target, low }
   const stats = { calls: 0, friend: 0, enemy: 0 };
   const box = document.createElement('div');
@@ -44,17 +45,20 @@ export function createRadio(e, ctx) {
   const dist = (a) => Math.hypot(a.position.x - ctx.player.position.x, a.position.z - ctx.player.position.z);
   const ready = (a) => a && !a.isPlayer && a.alive && ctx.player && ctx.match && !ctx.match.over;
 
-  function say(kind, bot, dead) {
+  function say(kind, bot, dead, fixed) {
     const L = LINES[kind];
     if (!L || !(dead ? bot && !bot.isPlayer && ctx.player && ctx.match && !ctx.match.over : ready(bot)) || ac.state !== 'running' || !voiceEnabled()) return;
     const friend = bot.team === ctx.player.team, side = friend ? 'f' : 'e';
     if (dist(bot) > (friend ? MAX_FRIEND : MAX_ENEMY)) return;
-    if (clock < next.all - (L.pri ? 2 : 0) || clock - (lastKind[side][kind] ?? -99) < L.gap || Math.random() > L.p) return;
-    const text = pickText(L);
+    const P = bot.persona;   // Persönlichkeit: Funkfreude + eigener Stil (voice-styles.js)
+    if (clock < next.all - (L.pri ? 2 : 0) || clock - (lastKind[side][kind] ?? -99) < L.gap / Math.max(0.5, P ? P.chatter : 1) || Math.random() > L.p * Math.min(1.25, P ? P.chatter : 1)) return;
+    const own = P && !fixed ? styleLines(P.voice, kind) : null;
+    const text = fixed || (own && Math.random() < 0.75 ? own[Math.floor(Math.random() * own.length)] : pickText(L));
     if (!voice.speak(text, bot, friend)) return;
     next.all = clock + gapRand(); lastKind[side][kind] = clock;
     stats.calls++; stats[friend ? 'friend' : 'enemy']++;
-    if (friend) { click(); show(bot.name || 'Funk', text, bot.team); }
+    if (friend) { click(); show(kind === 'order' && bot.cmdTitle ? bot.cmdTitle.split(' · ')[0] : bot.name || 'Funk', text, bot.team); }
+    return true;
   }
 
   const ev = ctx.events;
@@ -72,6 +76,11 @@ export function createRadio(e, ctx) {
       const d = dist(a); if (d < bd) { bd = d; best = a; }
     }
     if (best) say('plant', best);
+  });
+  ev.on('squadOrder', (e) => {   // Bauplan 19 E8: Befehl eines KI-Trupp-Kommandanten (nur eigene Seite hörbar)
+    if (!ctx.player || e.team !== ctx.player.team || !e.commander || !e.commander.alive || clock < nextOrder || dist(e.commander) > MAX_FRIEND) return;
+    nextOrder = clock + 6;
+    if (!say('order', e.commander, false, e.text)) show(e.name, e.text, e.team);
   });
   ev.on('flagCaptured', ({ flag, team }) => {
     if (!ctx.match || !flag || flag.x === undefined) return;

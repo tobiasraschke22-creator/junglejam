@@ -120,7 +120,7 @@ export function createCommand(fl) {
     const stage = focus && atkSquads.length > 1 ? assault.stageFor(team, focus, atkSquads) : null;   // null = angreifen
     if (ctx.ai && ctx.ai.S.objective) ctx.ai.S.objective.sab.setStage(team, sabAtk ? stage : null);
     for (const s of all) {
-      if (!s.leader) continue;
+      if (!s.leader || (fl.commanders && fl.commanders.owns(s))) continue;      // Bauplan 19 E8: Teams mit KI-Trupp-Kommandant führt dieser (squad-commander.js)
       const cur = O.squadOrder(s.key);
       if (sabO && sabO.key === s.key && !(sabAtk && stage)) {                                    // Sprengziel: Angreifer legen, Verteidiger halten
         if (!(cur && cur.post === sabO.post && cur.kind === sabO.kind)) O.issue(team, sabO.kind, cmdr, { time: R.orderTime, target: { x: sabO.x, z: sabO.z }, post: sabO.post, squad: s.key });

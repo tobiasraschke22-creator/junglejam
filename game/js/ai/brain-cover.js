@@ -113,7 +113,7 @@ export function tryGrenade(bot, S, dt) {
   const lk = bot.lastKnown;
   const dist = Math.hypot(lk.x - bot.position.x, lk.z - bot.position.z);
   if (dist < 10 || dist > (D.grenadeMax ?? 32)) return;
-  const chance = D.grenadeChance ?? (D.accuracy > 0.75 ? 0.7 : D.accuracy > 0.55 ? 0.4 : 0.2);
+  const chance = bot.persona.grenade * (D.grenadeChance ?? (D.accuracy > 0.75 ? 0.7 : D.accuracy > 0.55 ? 0.4 : 0.2));
   if (Math.random() > chance) return;
   bot.eyePosition(_from);
   _to.set(lk.x, S.ctx.physics.heightAt(lk.x, lk.z) + 0.3, lk.z);

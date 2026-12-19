@@ -5,6 +5,7 @@
 import { speakFormant } from './voice-formant.js';
 import { pitchOf, colorOf } from './voice-lines.js';
 import { levels, voiceEnabled } from './levels.js';
+import { voiceMod } from './voice-styles.js';
 
 export function createVoice(e, ctx) {
   const ac = e.ac;
@@ -32,13 +33,13 @@ export function createVoice(e, ctx) {
   /** Speak `text` for a bot. radio = team mate over radio. Returns false when inaudible or switched off. */
   function speak(text, bot, radio) {
     if (!voiceEnabled() || ac.state !== 'running') return false;
-    const { dist, pan } = geometry(bot.position);
+    const { dist, pan } = geometry(bot.position), vm = voiceMod(bot);   // Persönlichkeit: Tempo/Tonlage (voice-styles.js)
     const atten = radio ? 1 / (1 + dist / 60) : 1 / (1 + Math.max(0, dist - 4) / 9);
     if (atten < 0.12) return false;
     if (radio && synth && deVoice && levels.master * levels.sfx > 0.02) {     // own team: real speech (not spatial)
       try {
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = deVoice.lang; u.voice = deVoice; u.rate = 1.15; u.pitch = 0.8 + (pitchOf(bot.name) - 100) / 80;
+        u.lang = deVoice.lang; u.voice = deVoice; u.rate = 1.15 * vm.rate; u.pitch = 0.8 + (pitchOf(bot.name) - 100) / 80 + vm.pitch;
         u.volume = Math.min(1, levels.master * levels.sfx * 0.7 * Math.max(0.35, atten * 1.5));
         if (synth.speaking) synth.cancel();
         synth.speak(u); stats.speech++;
@@ -56,7 +57,7 @@ export function createVoice(e, ctx) {
       const pn = ac.createStereoPanner(); pn.pan.value = pan; tail.connect(pn); tail = pn;
     }
     tail.connect(radio ? radioBand : e.sfx);
-    const dur = speakFormant(e, text, g, pitchOf(bot.name) * (0.97 + Math.random() * 0.06), ac.currentTime + 0.05, colorOf(bot.name));
+    const dur = speakFormant(e, text, g, pitchOf(bot.name) * vm.f0 * (0.97 + Math.random() * 0.06), ac.currentTime + 0.05, colorOf(bot.name));
     setTimeout(() => { try { g.disconnect(); } catch (err) { /* ignore */ } }, (dur + 0.5) * 1000);
     return true;
   }

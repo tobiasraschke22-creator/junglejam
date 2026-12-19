@@ -133,7 +133,7 @@ function hunDur(D) { return D.reaction < 0.3 ? 9 : D.reaction < 0.4 ? 7 : D.reac
 
 function acquire(bot, e, S) {
   bot.target = e;
-  bot.fireAfter = S.time + bot.diff.reaction * (0.25 + Math.random() * 0.4);
+  bot.fireAfter = S.time + bot.diff.reaction * bot.persona.react * (0.25 + Math.random() * 0.4);
   if (e.isPlayer) bot.fireAfter = Math.max(bot.fireAfter, S.time + (bot.diff.humanDelay ?? 0.3) + bot.diff.reaction * (0.5 + Math.random() * 0.3));   // fair reaction time vs the human (shrinks on hard / elite)
   bot.burstLeft = 0; bot.burstPause = 0;
   bot.trackT = 0;

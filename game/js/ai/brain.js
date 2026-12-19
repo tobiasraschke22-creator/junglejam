@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { WEAPONS } from '../config.js';
 import { updatePerception } from './perception.js';
-import { navTo, setWant, lookAtPoint, WALK } from './move.js';
+import { navTo, setWant, lookAtPoint, WALK, SPRINT } from './move.js';
 import { patrol, investigate, hold, elevatedY } from './goals.js';
 import { findCover } from './tactics.js';
 import { freeCover } from './goals-free.js';
@@ -10,6 +10,7 @@ import { rpgPick, rpgStep, rocketReady } from './rpg.js';
 import { jeepDodge, dodgeStep, jeepGrenade } from './vehicles.js';
 import { aimAt, distTo } from './brain-aim.js';
 import { coverStep, startRetreat, retreat, hunt, tryGrenade } from './brain-cover.js';
+import { aimFactor } from './personality.js';
 
 const _from = new THREE.Vector3(), _to = new THREE.Vector3();
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -85,7 +86,7 @@ export function updateBias(bot, dt) {
   const hsp = Math.hypot(bot.velocity.x, bot.velocity.z);
   const tg = bot.target;
   const kind = (D.accuracy < 0.3 ? 2.1 : D.accuracy < 0.5 ? 1.25 : D.accuracy < 0.7 ? 1.05 : 1) * (tg && tg.isPlayer ? (D.accuracy < 0.3 ? 1.4 : D.accuracy < 0.5 ? 1.2 : 1) : 1);   // easy bots are sloppy, and gentle with the human
-  let s = kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
+  let s = aimFactor(bot.persona) * kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
   const fd = tg && D.farAim !== undefined && D.farAim < 1 ? Math.hypot(tg.position.x - bot.position.x, tg.position.z - bot.position.z) : 0;
   if (fd > 40) s *= lerp(1, D.farAim, Math.min(1, (fd - 40) / 35));   // better aim at range on hard / elite
   bot.sigma = s;
@@ -103,7 +104,7 @@ function shoot(bot, e, seen, dt, S) {
     if (dist > 22 && bot.weapon === 'pistol') { bot.switchWeapon('sniper'); return; }
   }
   const range = bot.weapon === 'sniper' ? D.viewDist * 1.5 : bot.weapon === 'pistol' ? 40 : Math.min(D.viewDist * 1.1, 95, WEAPONS[bot.weapon].range * 0.9);
-  if (dist > range) return;
+  if (dist > range * (bot.weapon === 'sniper' ? 1 : Math.min(1, bot.persona.engage))) return;   // Persönlichkeit: Draufgänger schießen erst auf kurze Distanz (sie laufen vorher heran)
   if (!bot.canFire()) return;
   const thresh = bot.weapon === 'sniper' ? 0.02 : 0.015 + 1.0 / Math.max(dist, 5) + 0.4 * (bot.sigma || 0.03);
   if (bot.turnErr > thresh) return;
@@ -143,14 +144,16 @@ function combat(bot, e, dt, S) {
     return;
   }
   // low health -> run away; hurt / empty -> cover
-  if (bot.health < 32 && D.accuracy > 0.3 && now > bot.retreatCd) { startRetreat(bot, S, false); return; }
+  const P = bot.persona;                                             // Persönlichkeit (ai/personality.js)
+  if (bot.health < P.retreatHp && D.accuracy > 0.3 && now > bot.retreatCd) { startRetreat(bot, S, false); return; }
   if (bot.cs === 0 && now > bot.coverCd && now > bot.coverCheckT) {
     bot.coverCheckT = now + 0.4;
-    const use = Math.min(1, Math.max(0, (D.accuracy - 0.15) * 1.5));
+    const use = Math.min(1, Math.max(0, (D.accuracy - 0.15) * 1.5 * P.cover));
     const hurt = now - bot.lastHitT < 2 && Math.random() < use * 0.6;
     const lowAmmo = bot.mags[bot.weapon] < 7 && Math.random() < use;
     const hot = !!S.memory && S.memory.danger(bot.team, bot.position.x, bot.position.z) > 1.5 && Math.random() < use * 0.5;   // standing where we keep losing people
-    if (hurt || lowAmmo || hot) {
+    const early = P.pre > 0 && Math.random() < P.pre;                 // Vorsichtige suchen Deckung schon vor dem ersten Treffer
+    if (hurt || lowAmmo || hot || early) {
       let spot = findCover(bot, e.position, S);
       const M = S.memory;                                  // E3/E4: no cover found, or it lies where we keep losing people -> free point off the route
       if (M && (!spot || M.danger(bot.team, spot.x, spot.z) + M.presence(bot.team, spot.x, spot.z) > 1)) spot = freeCover(bot, e.position, S) || spot;
@@ -179,8 +182,8 @@ function combat(bot, e, dt, S) {
     }
     bot.strafeT = 0.5 + Math.random() * 1.1;
   }
-  const far = 28 + bot.aggr * 18, near = 6;
-  const approach = dist > far ? 1 : dist < near ? -1 : 0;
+  const far = (28 + bot.aggr * 18) * P.engage, near = P.keep;
+  const approach = dist > far ? Math.min(1, P.rush) : dist < near ? -1 : 0;
   const fx = dx / dist, fz = dz / dist;
   const rx = -fz, rz = fx;
   let mx = rx * bot.strafeDir * 0.9 + fx * approach, mz = rz * bot.strafeDir * 0.9 + fz * approach;
@@ -190,7 +193,7 @@ function combat(bot, e, dt, S) {
   if (sp) { mx = mx * 0.35 + sp.x; mz = mz * 0.35 + sp.z; }
   const ml = Math.hypot(mx, mz);
   const settle = !sp && D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
-  if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? WALK : WALK * (0.5 + 0.5 * D.strafe));
+  if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? (P.rush >= 1.3 ? SPRINT * 0.92 : WALK * (0.6 + 0.4 * P.rush)) : WALK * (0.5 + 0.5 * D.strafe));
   else if (!settle) bot.wantCrouch = bot.combatCrouch;
 }
 

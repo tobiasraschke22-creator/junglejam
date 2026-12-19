@@ -11,6 +11,7 @@ import { createSabotage } from './frontline-sabotage.js';
 import { createSquads } from './frontline-squads.js';
 import { createSupport } from './frontline-support.js';
 import { createCommand } from './frontline-command.js';
+import { createCommanders } from './squad-commander.js';
 
 /** n gleichmäßig verteilte Einträge (erster, mittlerer, letzter …), bei weniger Daten alle. */
 function pickEven(list, n) {
@@ -37,6 +38,7 @@ export class Frontline {
     this.squads = createSquads(this);     // E5: Trupps zu 4, Truppführer, Kommandant
     this.support = createSupport(this);   // E5: Artillerie / Rauch / Versorgung alle 180 s
     this.command = createCommand(this);   // E5: Befehlskette (Bot-Kommandant, Spieler-Tasten)
+    this.commanders = createCommanders(this);   // Bauplan 19 E8: KI-Trupp-Kommandanten mit Führungsstil + Feldherr-Sektoren
   }
 
   /** Vorposten-Props für destruct.build (main.js hängt sie vor dem Bauen an PROPS an). */
@@ -57,6 +59,7 @@ export class Frontline {
     this.sabotage.update(dt);
     this.squads.update(dt);
     this.command.update();
+    this.commanders.update(dt);
     this.support.update(dt);
     this.holdTimer += dt;
     while (this.holdTimer >= R.holdInterval) {

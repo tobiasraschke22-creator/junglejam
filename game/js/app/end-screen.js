@@ -3,6 +3,7 @@ import { TEAMS } from '../config.js';
 import { rankBadge } from '../career/icons.js';
 import { rankInfo, rankName } from '../career/ranks.js';
 import { endLayout } from './end-layout.js';
+import { typeLabel } from '../ai/personality.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -64,7 +65,7 @@ export function showEnd(ctx, e) {
   xpBox.hidden = !s;
   if (s) xpBox.innerHTML = xpHtml(s);
   const rows = [...ctx.match.actors].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
-    .map((a) => `<tr class="${a.team}${a.isPlayer ? ' me' : ''}"><td>${a.isPlayer ? '<b>' + esc(a.name) + '</b>' : esc(a.name)}</td><td>${a.kills}</td><td>${a.deaths}</td></tr>`).join('');
+    .map((a) => `<tr class="${a.team}${a.isPlayer ? ' me' : ''}"><td>${a.isPlayer ? '<b>' + esc(a.name) + '</b>' : esc(a.name)}${a.cmdTitle ? ' <small>' + esc(a.cmdTitle) + '</small>' : typeLabel(a) ? ' <small>' + esc(typeLabel(a)) + '</small>' : ''}</td><td>${a.kills}</td><td>${a.deaths}</td></tr>`).join('');
   $('end-table').innerHTML = `<table><tr><th>Name</th><th>Abschüsse</th><th>Tode</th></tr>${rows}</table>`;
   setTimeout(() => { end.classList.remove('hidden'); if (s) animateBar(xpBox); }, 1200);
 }

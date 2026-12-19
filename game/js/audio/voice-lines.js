@@ -13,6 +13,7 @@ export const LINES = {
   retreat: { text: ['Rückzug!', 'Zurückfallen!', 'Ich ziehe mich zurück!'], gap: 18, p: 0.8 },
   ammo:    { text: ['Nachschub!', 'Munition!', 'Ich brauche Munition!'], gap: 20, p: 0.8 },
   follow:  { text: ['Mir nach!', 'Folgt mir!', 'Los, weiter!'], gap: 22, p: 0.5 },
+  order:   { text: ['Vorwärts!'], gap: 4, p: 1 },   // Befehl eines KI-Trupp-Kommandanten (Text kommt aus gameplay/squad-commander.js)
   plant:   { text: ['Sprengladung gelegt!', 'Ladung scharf!', 'Ladung liegt!'], gap: 15, p: 1 },
 };
 export const pickText = (L) => (Array.isArray(L.text) ? L.text[Math.floor(Math.random() * L.text.length)] : L.text);

@@ -1,4 +1,5 @@
 // HUD effects driven by game events: hitmarker, damage direction, damage flash, kill feed, kill messages.
+import { typeLabel } from '../ai/personality.js';
 const FEED_LIFE = 5000;
 const DMG_LIFE = 2.2;
 
@@ -83,12 +84,13 @@ export function createFx(ctx, root) {
     const row = document.createElement('div');
     row.className = 'feed-row' + (k.killer === p ? ' mine' : k.victim === p ? ' died' : '');
     const suicide = k.killer === k.victim;
-    if (!suicide) row.appendChild(span('fn t' + k.killer.team, k.killer.name));
+    if (!suicide) { row.appendChild(span('fn t' + k.killer.team, k.killer.name)); if (typeLabel(k.killer)) row.appendChild(span('ptype', typeLabel(k.killer))); }
     const w = k.weapon ? (WEAPON_TAG[k.weapon] || (/gren|expl/i.test(k.weapon) ? 'GRANATE' : String(k.weapon).slice(0, 4).toUpperCase())) : '✕';
     const tag = span('ftag', suicide ? (k.weapon === 'collapse' ? 'EINSTURZ' : 'SELBST') : w);
     row.appendChild(tag);
     if (k.headshot) { const h = document.createElement('span'); h.className = 'fhs'; h.innerHTML = HEAD_ICON; row.appendChild(h); }
     row.appendChild(span('fn t' + k.victim.team, k.victim.name));
+    if (typeLabel(k.victim)) row.appendChild(span('ptype', typeLabel(k.victim)));   // Bauplan 19 E8: Persönlichkeit hinter dem Namen
     feed.prepend(row);
     while (feed.children.length > maxFeed) feed.lastChild.remove();
     setTimeout(() => row.classList.add('fade'), FEED_LIFE);
