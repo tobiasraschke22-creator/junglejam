@@ -41,6 +41,9 @@ export const ACTIONS = [
   { id: 'supportSmoke', label: 'Unterstützung: Rauch', note: 'Frontlinie', sec: 3, def: 'Digit9' },
   { id: 'supportSupply', label: 'Unterstützung: Versorgung', note: 'Frontlinie', sec: 3, def: 'Digit0' },
   { id: 'commandMap', label: 'Kommandokarte', note: 'Frontlinie', sec: 3, def: 'KeyM' },
+  { id: 'rtsView', label: 'Draufsicht (RTS)', note: 'Frontlinie', sec: 3, def: 'Tab', mode: 'n' },
+  { id: 'rtsViewReal', label: 'Draufsicht (RTS)', note: 'Frontlinie, Realismus', sec: 3, def: 'KeyY', mode: 'r' },
+  { id: 'takeOver', label: 'In Bot springen', note: 'in der Draufsicht', sec: 3, def: 'KeyF' },
   { id: 'flares', label: 'Täuschkörper (Flares)', note: 'Jet, Hubschrauber', sec: 1, def: 'KeyK' },
   { id: 'pause', label: 'Pause', sec: 3, def: 'Escape' },
 ];

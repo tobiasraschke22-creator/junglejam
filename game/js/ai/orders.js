@@ -50,6 +50,11 @@ export function createOrders(S) {
     },
     /** Active order for this bot or null (expired, already carried out by this bot, or target post taken = free again). */
     activeFor(bot) {
+      const ro = bot.rtsOrder;                       // RTS-Draufsicht (ui/rts): Befehl an diesen einen Bot, gilt nur für dieses Leben
+      if (ro) {
+        if (ro.life === bot.deaths && S.time < ro.until && live(ro, bot)) return ro;
+        bot.rtsOrder = null;                         // abgelaufen / ausgeführt / gestorben: eigene Ziele (danach Trupp- und Team-Befehle)
+      }
       const so = bot.squadKey && squad.get(bot.squadKey);
       if (so && S.time < so.until) return live(so, bot) ? so : null;
       const o = cur[bot.team]; return o && S.time < o.until && live(o, bot) ? o : null;
@@ -64,7 +69,32 @@ export function createOrders(S) {
       }
     },
     /** All orders gone (new round). */
-    reset() { cur.A = null; cur.B = null; squad.clear(); },
+    reset() { cur.A = null; cur.B = null; squad.clear(); for (const b of S.bots) b.rtsOrder = null; },
+    /** RTS-Draufsicht (ui/rts/orders.js): Befehl `kind` an einzelne Bots (`bots`), je Bot ein eigenes Ziel `targetOf(bot)` = {x, z} (oder opts.target für alle).
+     *  Fahrzeug-Besatzungen und Scharfschützen im Nest nehmen ihn nicht an. Gibt die Zahl der Bots mit Befehl zurück. */
+    issueBots(bots, kind, opts) {
+      if (!MODE[kind]) return 0;
+      let n = 0;
+      for (const b of bots) {
+        if (!b.alive || b.vehicle || b.role === 'sniper') continue;
+        const t = opts.targetOf ? opts.targetOf(b) : opts.target;
+        const o = { kind, team: b.team, t: S.time, until: S.time + (opts.time || ORDER_TIME), commander: opts.commander || null, target: t ? { x: t.x, z: t.z } : null, post: opts.post || null, squad: null, life: b.deaths, rts: true, label: opts.label || null };
+        o.postOwner = o.post ? o.post.owner : null;
+        b.rtsOrder = o; b.orderDone = null;
+        b.goalActive = false; b.hasGoal = false; b.path = null; b.holdT = 0; b.alertT = -99;
+        if (kind === 'attack') b.flanker = false;
+        n++;
+      }
+      return n;
+    },
+    /** RTS: Befehle dieser Bots aufheben (sie planen wieder eigene Ziele). */
+    cancelBots(bots) {
+      for (const b of bots) {
+        if (!b.rtsOrder) continue;
+        b.rtsOrder = null;
+        if (b.alive && /^order|^squadFollow$/.test(b.goalMode)) { b.goalActive = false; b.hasGoal = false; b.path = null; b.holdT = 0; }
+      }
+    },
     /** Active squad order ('A0' …) or null (Frontlinie, commander chain). */
     squadOrder(key) { const o = squad.get(key); return o && S.time < o.until ? o : null; },
     clearSquads(team) { for (const k of [...squad.keys()]) if (!team || k[0] === team) squad.delete(k); },
@@ -75,6 +105,7 @@ export function createOrders(S) {
       if (bot.role === 'sniper') return null;
       const o = O.activeFor(bot);
       if (!o) return followGoal(bot, S);
+      if (o.by === 'sq' && Math.random() > bot.persona.obey) return null;   // Persönlichkeit: Einzelgänger/Draufgänger folgen KI-Trupp-Befehlen nicht immer (Spielerbefehle gelten immer)
       if (o.target) return targetGoal(bot, o, S, MODE[o.kind]);
       const px = bot.position.x, pz = bot.position.z;
       if (o.kind === 'attack') {
@@ -105,7 +136,6 @@ export function createOrders(S) {
     },
 
     /** After a bot arrived at an order goal: how long it stays. Returns true if it handled the bot. */
-      if (o.by === 'sq' && Math.random() > bot.persona.obey) return null;   // Persönlichkeit: Einzelgänger/Draufgänger folgen KI-Trupp-Befehlen nicht immer (Spielerbefehle gelten immer)
     onArrive(bot) {
       if (bot.goalMode === FOLLOW_MODE) { bot.holdT = 1.5 + Math.random() * 2.5; bot.holdCrouch = false; return true; }
       const o = O.activeFor(bot);

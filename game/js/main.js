@@ -207,7 +207,7 @@ async function start(settings) {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = ctx.input.desktop.locked;
-    if (wasLocked && !locked && flow.is('playing') && !ctx.paused) pause();
+    if (wasLocked && !locked && flow.is('playing') && !ctx.paused && !(ctx.rts && ctx.rts.active)) pause();   // RTS-Draufsicht (ui/rts) gibt die Maus absichtlich frei
     wasLocked = locked;
   });
   ctx.renderer.domElement.addEventListener('click', () => {

@@ -6,6 +6,7 @@ import { createMinimap } from './minimap.js';
 import { createConquestHud } from './hud-conquest.js';
 import { createFrontlineHud } from './hud-frontline.js';
 import { createCmdMap } from './cmd-map.js';
+import { createRts } from './rts/index.js';
 import { createMortarMap } from './mortar-map.js';
 import { createHudQueue } from './hud-queue.js';
 
@@ -96,6 +97,7 @@ export function createHUD(ctx) {
   const frontline = ctx.match.frontline ? createFrontlineHud(ctx, root, E, text, flag) : null;   // Frontlinie: Stützpunkte (hud-frontline.js)
   ctx.mortarMap = createMortarMap(ctx);   // Taktikkarte des Feldmörsers (öffnet nur weapons/mortar.js)
   if (ctx.match.frontline) ctx.cmdMap = createCmdMap(ctx);   // Kommandokarte, Taste M (cmd-map.js)
+  if (ctx.match.frontline) ctx.rts = createRts(ctx);   // RTS-Draufsicht / Kommandantenmodus, Taste Tab (ui/rts/, Bauplan 19 E12)
 
   const fx = createFx(ctx, root);
   const map = createMinimap(ctx, q('.h-map'));
