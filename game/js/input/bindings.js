@@ -43,7 +43,7 @@ export const ACTIONS = [
   { id: 'commandMap', label: 'Kommandokarte', note: 'Frontlinie', sec: 3, def: 'KeyM' },
   { id: 'rtsView', label: 'Draufsicht (RTS)', note: 'Frontlinie', sec: 3, def: 'Tab', mode: 'n' },
   { id: 'rtsViewReal', label: 'Draufsicht (RTS)', note: 'Frontlinie, Realismus', sec: 3, def: 'KeyY', mode: 'r' },
-  { id: 'takeOver', label: 'In Bot springen', note: 'in der Draufsicht', sec: 3, def: 'KeyF' },
+  { id: 'takeOver', label: 'In Bot springen', note: 'in der Draufsicht', sec: 3, def: 'KeyF', rts: true },
   { id: 'flares', label: 'Täuschkörper (Flares)', note: 'Jet, Hubschrauber', sec: 1, def: 'KeyK' },
   { id: 'pause', label: 'Pause', sec: 3, def: 'Escape' },
 ];
@@ -73,7 +73,8 @@ export function normalizeBindings(saved) {
   return out;
 }
 
-const overlap = (a, b) => !a.mode || !b.mode || a.mode === b.mode;
+// rts: only active in the top-down view, so it may share a key with normal actions.
+const overlap = (a, b) => !!a.rts === !!b.rts && (!a.mode || !b.mode || a.mode === b.mode);
 
 /** Which other action already uses this code (and is active at the same time)? */
 function holderOf(keys, action, code) {
