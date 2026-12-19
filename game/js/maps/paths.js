@@ -1,7 +1,7 @@
 // Pure geometry helpers for map data (no state): river centre line and distance to lane polylines.
 
 /** River centre line x(z) of a river definition { baseX, amp, period }. */
-export function riverXOf(river, z) { return river.baseX + river.amp * Math.sin(z / river.period); }
+export function riverXOf(river, z) { return river.xAt ? river.xAt(z) : river.baseX + river.amp * Math.sin(z / river.period); }
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;

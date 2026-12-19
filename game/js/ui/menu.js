@@ -1,5 +1,5 @@
 // Start menu: segmented buttons synced to the (hidden) selects that main.js reads, plus jungle backdrop.
-import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP } from '../maps/frontline-maps.js';
+import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP, FRONTLINE_ONLY } from '../maps/frontline-maps.js';
 function syncSeg(seg) {
   const sel = document.getElementById(seg.dataset.for);
   if (!sel) return;
@@ -27,10 +27,10 @@ function syncMaps() {
   const mode = document.getElementById('opt-mode'), map = document.getElementById('opt-map');
   if (!mode || !map) return;
   const fl = mode.value === 'frontlinie';
-  if (map.value !== FL_MAP) lastMap = map.value;
+  if (!FRONTLINE_ONLY.includes(map.value)) lastMap = map.value;
   if (fl) { if (!FRONTLINE_MAPS[map.value]) map.value = FRONTLINE_MAPS[lastMap] ? lastMap : FL_MAP; }
-  else if (map.value === FL_MAP) map.value = lastMap;
-  for (const o of map.options) o.hidden = o.disabled = fl ? !FRONTLINE_MAPS[o.value] : o.value === FL_MAP;
+  else if (FRONTLINE_ONLY.includes(map.value)) map.value = lastMap;
+  for (const o of map.options) o.hidden = o.disabled = fl ? !FRONTLINE_MAPS[o.value] : FRONTLINE_ONLY.includes(o.value);
   syncTeamSizes();
 }
 
@@ -81,7 +81,7 @@ function init() {
   const modeSel = document.getElementById('opt-mode');
   if (modeSel) modeSel.addEventListener('change', () => syncMaps());
   const mapSel = document.getElementById('opt-map');
-  if (mapSel) mapSel.addEventListener('change', () => { if (mapSel.value !== FL_MAP) lastMap = mapSel.value; syncTeamSizes(); });
+  if (mapSel) mapSel.addEventListener('change', () => { if (!FRONTLINE_ONLY.includes(mapSel.value)) lastMap = mapSel.value; syncTeamSizes(); });
   syncMaps();
   const cv = document.getElementById('menu-bg');
   if (cv) { paintBackdrop(cv); let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => paintBackdrop(cv), 150); }); }

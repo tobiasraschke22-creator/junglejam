@@ -4,7 +4,7 @@
 import { opts } from '../ui/options-store.js';
 import { STORAGE_KEY, PARAM, DEFAULTS, params, TEST, BIGTEST } from '../settings.js';
 import { frontlineTeamSize } from '../gameplay/frontline-rules.js';
-import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP } from '../maps/frontline-maps.js';
+import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP, FRONTLINE_ONLY } from '../maps/frontline-maps.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -42,7 +42,7 @@ export function applyParamsToMenu() {
   // Frontlinie gibt es nur auf den Karten der Liste (maps/frontline-maps.js) und frontline-nord nur dort: Auswahl korrigieren, Speicher bleibt unberührt
   const fl = $('opt-mode').value === 'frontlinie', mapSel = $('opt-map');
   if (fl && !FRONTLINE_MAPS[mapSel.value]) mapSel.value = FRONTLINE_DEFAULT_MAP;
-  else if (!fl && mapSel.value === 'frontline-nord') mapSel.value = DEFAULTS.map;
+  else if (!fl && FRONTLINE_ONLY.includes(mapSel.value)) mapSel.value = DEFAULTS.map;
 }
 
 /** Fallback when sessionStorage is unavailable: options travel in the URL (saved ones come from localStorage). */
