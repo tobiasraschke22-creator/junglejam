@@ -50,10 +50,12 @@ export function buildAtmosphere(ctx, uTime) {
   const sunCol = new THREE.Color(P.sunCol);
 
   // far plane; FEATURES.lowFar = per-map cap on Niedrig (dense night map: fog hides the cut, tablet triangle budget)
-  const viewFar = (s) => Math.min((q.key === 'low' ? q.viewDist * 0.88 : q.viewDist) * s, q.key === 'low' && FEATURES.lowFar ? FEATURES.lowFar * s : Infinity);
+  // FEATURES.farView (3-km maps, world/far-terrain.js): far plane and fog distance of the whole map instead of the quality's view distance
+  const FV = FEATURES.farView, fogDist = FV ? FV.fogDist : q.viewDist;
+  const viewFar = (s) => FV ? FV.far * s : Math.min((q.key === 'low' ? q.viewDist * 0.88 : q.viewDist) * s, q.key === 'low' && FEATURES.lowFar ? FEATURES.lowFar * s : Infinity);
 
   // --- fog / background
-  const dens = 1.55 * P.fog / q.viewDist;
+  const dens = 1.55 * P.fog / fogDist;
   scene.fog = new THREE.FogExp2(horizon.clone().multiplyScalar(0.98), dens);
   scene.background = horizon; // shared: weather changes the colour in place
   camera.far = viewFar(1);
@@ -148,7 +150,7 @@ export function buildAtmosphere(ctx, uTime) {
     mat.uniforms.uNight.value=ctx.nightMix=val('night');
     ctx.renderer.toneMappingExposure=val('exposure')*(MAP_ID==='berlin'&&q.key!=='low'?1.12:1);
     SUN0=val('sun');HEMI0=val('hemi');
-    baseDens=1.55*val('fog')/(q.viewDist*viewScale);
+    baseDens=1.55*val('fog')/(fogDist*viewScale);
     setWeather(over,flash);
   }
   return {

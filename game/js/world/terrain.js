@@ -7,6 +7,8 @@ import { buildGroundTextures } from './texgen.js';
 import { isHigh, isUltra } from './qtier.js';
 import { patchMaterial } from './terrain-shader.js';
 import { createTerrainLod, lodIndices } from './terrain-lod.js';
+import { createFarTerrain } from './far-terrain.js';
+import { skirtRing, withSkirt } from './far-skirt.js';
 
 /** Per-grid-point surface classification, shared with vegetation + grass. */
 export function classify(x, z, h, ny, rd, pd) {
@@ -59,11 +61,13 @@ export function buildTerrain(ctx) {
   const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), isUltra(q) ? 16 : isHigh(q) ? 8 : q.key === 'medium' ? 4 : 2);
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
   const g = ctx.grid, half = g.half, n = g.n, gs = g.step || 1;   // gs: height grid spacing (1 m; 2 m on 3-km maps)
-  const step = Math.max(gs, FEATURES.terrainStep || 1, isHigh(q) ? 1 : 2); // 2 m mesh on phones (physics height differs by a few cm); map hook terrainStep: coarser mesh on 3-km maps
+  const step0 = Math.max(gs, FEATURES.terrainStep || 1, isHigh(q) ? 1 : 2); // 2 m mesh on phones (physics height differs by a few cm); map hook terrainStep: coarser mesh on 3-km maps
   const lodCfg = FEATURES.terrainLod && q.key !== 'low' && !/[?&]terrainlod=0\b/.test(location.search) ? FEATURES.terrainLod : null;   // map hook: distance levels (world/terrain-lod.js)
-  const chunkM = q.key === 'low' ? 240 : lodCfg && isHigh(q) ? lodCfg.chunkHigh : 120;
+  const FV = FEATURES.farView || null;   // map hook (3-km maps, world/far-terrain.js): fixed chunk grid + skirts + coarse far mesh
+  const chunkM = FV ? FV.chunk : q.key === 'low' ? 240 : lodCfg && isHigh(q) ? lodCfg.chunkHigh : 120;
   const CH = Math.max(1, Math.round(MAP.size / chunkM)); // chunks per side (fewer draw calls): 240 m chunks on low, 120 m otherwise (LOD map on Hoch: smaller)
   const per = MAP.size / CH; // metres per chunk
+  const step = FV ? per / (FV.verts - 1) : step0;   // farView: chunk edges land exactly on the far-mesh grid
   const rich = q.key !== 'low';
 
   // ---- classification on the full 1 m grid (also feeds grass + vegetation)
@@ -102,9 +106,10 @@ export function buildTerrain(ctx) {
   for (let cz = 0; cz < CH; cz++) {
     for (let cx = 0; cx < CH; cx++) {
       const x0 = -half + cx * per, z0 = -half + cz * per;
-      const m = Math.round(per / step) + 1;
-      const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3);
-      const spl = new Float32Array(m * m * 4), dirt = new Float32Array(m * m), scorch = new Float32Array(m * m), ao = rich ? new Float32Array(m * m) : null;
+      const m = FV ? FV.verts : Math.round(per / step) + 1;
+      const mv = FV ? m * m + 4 * (m - 1) : m * m;   // farView: + one lowered twin per border vertex (skirt, see skirtLayout)
+      const pos = new Float32Array(mv * 3), nor = new Float32Array(mv * 3);
+      const spl = new Float32Array(mv * 4), dirt = new Float32Array(mv), scorch = new Float32Array(mv), ao = rich ? new Float32Array(mv) : null;
       let v = 0;
       for (let j = 0; j < m; j++) {
         for (let i = 0; i < m; i++, v++) {
@@ -123,7 +128,12 @@ export function buildTerrain(ctx) {
           if (ao) ao[v] = concavity(g, n, ix, iz, hgt);
         }
       }
-      sharedIdx ||= new THREE.BufferAttribute(new (m * m > 65535 ? Uint32Array : Uint16Array)(lodIndices(m, 1)), 1);   // alternating diagonals, +Y winding; one buffer for all chunks
+      if (FV) skirtRing(m).forEach((src, k) => {   // lowered twin of every border vertex
+        const t = m * m + k;
+        for (const [arr, w] of [[pos, 3], [nor, 3], [spl, 4], [dirt, 1], [scorch, 1], [ao, 1]]) if (arr) for (let c = 0; c < w; c++) arr[t * w + c] = arr[src * w + c];
+        pos[t * 3 + 1] -= FV.skirt;
+      });
+      sharedIdx ||= new THREE.BufferAttribute(new (mv > 65535 ? Uint32Array : Uint16Array)(FV ? withSkirt(m, lodIndices(m, 1)) : lodIndices(m, 1)), 1);   // alternating diagonals, +Y winding; one buffer for all chunks
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -146,6 +156,7 @@ export function buildTerrain(ctx) {
   dataTex.minFilter = dataTex.magFilter = THREE.NearestFilter;
   dataTex.needsUpdate = true;
 
-  const lod = lodCfg ? createTerrainLod(ctx, chunks, meshes, chunkM1, isHigh(q) ? lodCfg.high : lodCfg.medium) : null;
+  const lod = FV ? createFarTerrain(ctx, { mat, g, splat, dirtG, rich, chunks, meshes, group, m: chunkM1, per, CH }, FV)
+    : lodCfg ? createTerrainLod(ctx, chunks, meshes, chunkM1, isHigh(q) ? lodCfg.high : lodCfg.medium) : null;
   return { group, material: mat, uniforms, lod, pathGrid, dataTex, mask, chunks, textures: T, gridStep: gs };
 }

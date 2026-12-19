@@ -29,6 +29,7 @@ import { createAmbientFx } from './ambient-fx.js';
 import { createDustVeil } from '../render/dustveil.js';
 import { updateWalkers, updateWind } from '../render/fxuniforms.js';
 import { damConfig } from '../levolution/dam/config.js';
+import { createVehicleLod } from '../vehicles/lod.js';
 
 export async function buildWorld(ctx) {
   if (MAP_ID === 'berlin') return buildCityWorld(ctx);
@@ -89,6 +90,8 @@ export async function buildWorld(ctx) {
   const culler = createTileCuller(ctx, veg.group);
   const governor = createGovernor(ctx, { atmo, grass, vegGroup: veg.group, weather, dust: dustFx });
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
+  const waterLod = water?.userData?.lod || null;   // 3-km maps (FEATURES.farView): chunked water + streamed forest + vehicle silhouettes, see ARCHITECTURE.md "Fernsicht"
+  let vehLod = null;
   const ms = Math.round(performance.now() - t0);
   console.log(`[world] built in ${ms} ms | trees ${veg.stats.trees} palms ${veg.stats.palms} banana ${veg.stats.banana} ferns ${veg.stats.fern} bushes ${veg.stats.bush} tufts ${veg.stats.tuft} rocks ${veg.stats.rock} logs ${veg.stats.log} | veg tris ${veg.tris} | foliage ${veg.blobs.length} | walks ${JSON.stringify(walks.info)}`);
 
@@ -100,6 +103,11 @@ export async function buildWorld(ctx) {
     /** Hide a breakable's mesh + remove its colliders; returns its description or null. */
     hideGroup: (id) => temple.hideGroup(id) ?? walks.hideGroup(id),
     stats: veg.stats,
+    /** Test hook of the far view (null on normal maps): re-evaluates terrain chunks, forest and water for the current camera position now. */
+    farView: FEATURES.farView ? {
+      terrain: terrain.lod, forest: veg.stream || null, water: waterLod, get vehicles() { return vehLod; },
+      refresh() { terrain.lod.refresh(); veg.stream?.refresh(); waterLod?.update(1); vehLod?.update(); },
+    } : null,
     cullStats: culler.stats,
     /** 'clear' | 'rain' (random per match unless ctx.settings.weather forces it) */
     weather: weather.kind,
@@ -116,6 +124,9 @@ export async function buildWorld(ctx) {
       terrainFx.update(dt);
       terrain.lod?.update(dt);
       plantFx.update(dt);
+      veg.update?.(dt);
+      waterLod?.update(dt);
+      if (FEATURES.farView && ctx.vehicles) (vehLod ||= createVehicleLod(ctx)).update();
       treeFx.update(dt);
       waterFx.update(dt);
       dustFx.update(dt);

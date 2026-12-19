@@ -2,7 +2,8 @@
 // depth tint and shoreline foam. No render-to-texture (cheap enough for phones).
 import * as THREE from 'three';
 import { MAP } from '../config.js';
-import { RIVER, riverX } from './layout.js';
+import { RIVER, riverX, FEATURES } from './layout.js';
+import { buildWaterChunks } from './water-chunks.js';
 import { buildWaterNormals } from './texgen.js';
 import { FX, RIPPLES } from '../render/fxuniforms.js';
 
@@ -157,13 +158,8 @@ void main() {
   #include <fog_fragment>
 }`;
 
-export function buildWater(ctx, sky, uTime) {
-  const q = ctx.quality;
-  const aniso = Math.min(4, ctx.renderer.capabilities.getMaxAnisotropy());
-  const normals = buildWaterNormals(q.key === 'low' ? 128 : 256, aniso);
-  const half = MAP.size / 2;
-  const W = RIVER.halfWidth + RIVER.bankWidth + 0.8;
-  const stepZ = q.key === 'low' ? 3 : 2, stepX = q.key === 'low' ? 1.2 : 0.8;
+/** The whole river as one strip mesh (z from -half to +half). */
+function stripGeometry(ctx, half, W, stepX, stepZ) {
   const cols = Math.round((W * 2) / stepX) + 1, rows = Math.round(MAP.size / stepZ) + 1;
   const pos = new Float32Array(cols * rows * 3), dep = new Float32Array(cols * rows);
   let v = 0;
@@ -186,6 +182,17 @@ export function buildWater(ctx, sky, uTime) {
   geo.setAttribute('aDepth', new THREE.BufferAttribute(dep, 1));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeBoundingSphere();
+  return geo;
+}
+
+export function buildWater(ctx, sky, uTime) {
+  const q = ctx.quality;
+  const aniso = Math.min(4, ctx.renderer.capabilities.getMaxAnisotropy());
+  const normals = buildWaterNormals(q.key === 'low' ? 128 : 256, aniso);
+  const half = MAP.size / 2;
+  const W = RIVER.halfWidth + RIVER.bankWidth + 0.8;
+  const stepZ = q.key === 'low' ? 3 : 2, stepX = q.key === 'low' ? 1.2 : 0.8;
+  const geo = FEATURES.farView ? null : stripGeometry(ctx, half, W, stepX, stepZ);   // 3-km maps: chunked strip, world/water-chunks.js
 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG,
@@ -205,6 +212,7 @@ export function buildWater(ctx, sky, uTime) {
   mat.uniforms.uHorizon = { value: sky.horizon };
   mat.uniforms.uZenith = { value: sky.zenith };
   mat.uniforms.uRip = FX.rip; mat.uniforms.uRipT = FX.ripT;
+  if (!geo) return buildWaterChunks(ctx, mat, W, stepX, stepZ);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 5;
   mesh.name = 'water';
