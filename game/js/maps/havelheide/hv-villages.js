@@ -24,7 +24,7 @@ function church(v, placed, rnd) {
 }
 
 function village(v, placed) {
-  const rnd = mulberry32(v.x * 31 + v.z * 17 + 5), out = [], cap = v.cap ?? 9;
+  const rnd = mulberry32(v.x * 31 + v.z * 17 + 5), out = [], cap = v.cap ?? 6;
   if (v.church) { const c = church(v, placed, rnd); if (c) placed.push(c); }
   for (const [rad, step] of [[v.r * 0.52, 19], [v.r * 0.8, 22]]) {
     const n = Math.round(6.283 * rad / step), a0 = rnd() * 6.283;

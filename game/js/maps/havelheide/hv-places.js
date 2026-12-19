@@ -16,15 +16,20 @@ export function stationFrame() {
   const s = SITES.bahnhof, n = nearestOn(RAIL_LINE, RAIL_CUM, s.x, s.z), a = RAIL_LINE[n.i], b = RAIL_LINE[n.i + 1];
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
   const nz = tz > 0 ? -1 : 1, side = { x: -tz * nz, z: tx * nz };                       // unit normal pointing to the north side
-  return { x: n.x, z: n.z, tx, tz, nx: side.x, nz: side.z };
+  return { x: n.x + tx * 10, z: n.z + tz * 10, tx, tz, nx: side.x, nz: side.z };            // centre 10 m east of the nearest rail point: the river bank lies west of it
 }
 
 function station(placed) {
   const F = stationFrame(), out = [], at = (u, v) => [F.x + F.tx * u + F.nx * v, F.z + F.tz * u + F.nz * v];
-  const add = (p) => { if (fits(p, [...placed, ...out], { road: 3, flat: 1.5, gap: 3 })) out.push(p); };
-  const [x0, z0] = at(0, 17); add(house(x0, z0, facing(x0, z0, F.x, F.z), 18, 9));          // station building facing the track
-  const [x1, z1] = at(-38, 20); add(barn(x1, z1, facing(x1, z1, F.x, F.z), 16, 8));         // goods shed
-  const [x2, z2] = at(30, 24); out.push({ type: 'watertower', x: x2, z: z2, rot: 0 });
+  const put = (cands, make) => {                                                         // first candidate (u, v along / north of the track) that fits
+    for (const [u, v] of cands) {
+      const [x, z] = at(u, v), p = make(x, z);
+      if (fits(p, [...placed, ...out], { road: 3, flat: 1.5, gap: 3, flag: 5 })) { out.push(p); return; }
+    }
+  };
+  put([[12, 19], [14, 19], [10, 21], [18, 21]], (x, z) => house(x, z, facing(x, z, F.x, F.z), 18, 9));      // station building facing the track
+  put([[6, 30], [10, 36], [4, 36]], (x, z) => barn(x, z, facing(x, z, F.x, F.z), 16, 8));        // goods shed
+  put([[22, 36], [18, 36], [14, 36], [10, 36]], (x, z) => ({ type: 'watertower', x, z, rot: 0, w: 8, d: 8 }));
   return out;
 }
 
@@ -57,7 +62,7 @@ function airfields() {
     const rot = facing(a.x, a.z, r.x, r.z);
     out.push(a.team === 'A'
       ? { type: 'bunker', x: a.x, z: a.z, rot, w: 16, d: 9 }
-      : barn(a.x, a.z, rot, 26, 14));
+      : barn(a.x, a.z, rot, 24, 10));
     out.push({ type: 'crateStack', x: a.x + (rot % Math.PI ? 0 : 12), z: a.z + (rot % Math.PI ? 12 : 0), rot: 0.4 });
   }
   return out;

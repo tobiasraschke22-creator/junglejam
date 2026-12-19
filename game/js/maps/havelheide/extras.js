@@ -1,10 +1,20 @@
 // Havelheide structures built into the world (world/index.js, before the vegetation), E5: the runways of both airfields (grey slab, edge lines,
-// dashed centre line, threshold bars, visual only: the terrain carries) and the extra water (lakes, canal, pit lake, creek). E6 adds houses,
-// bridges, hangars and the rest through the same hook.
+// dashed centre line, threshold bars, visual only: the terrain carries) and the extra water (lakes, canal, pit lake, creek). E6 b adds the
+// bridges, railway + station, churches, airfield tower + aprons, power line, wind park, Foerderbruecke and the lock (hv-*.js); the houses
+// are destruct props (buildings.js). Hinged parts for the map events: groups bridge-fall, windrad-fall, conveyor-fall, lock-gates.
 import { ExtraKit } from '../../world/extras-kit.js';
 import { afWorld } from '../airfield.js';
 import { AIRFIELDS } from './terrain.js';
 import { buildHavelWater } from './water-mesh.js';
+import { buildBridges } from './hv-bridges.js';
+import { buildRails } from './hv-rails.js';
+import { buildStation } from './hv-station.js';
+import { buildChurches } from './hv-church.js';
+import { buildAirbase } from './hv-airbase.js';
+import { buildPower } from './hv-power.js';
+import { buildWind } from './hv-wind.js';
+import { buildConveyor } from './hv-conveyor.js';
+import { buildLock } from './hv-lock.js';
 
 function runways(k) {
   const P = {};
@@ -21,7 +31,12 @@ function runways(k) {
 export function buildExtras(ctx, mats) {
   const k = new ExtraKit(ctx, mats);
   runways(k);
+  let extra = buildBridges(ctx, mats, k);
+  buildRails(k); buildStation(k); buildChurches(k); buildAirbase(k); buildPower(k);
+  extra += buildWind(ctx, k) + buildConveyor(ctx, mats, k) + buildLock(ctx, mats, k);
   const river = ctx.scene.getObjectByName('water');
   if (river) buildHavelWater(ctx, river.material);
-  return k.finish();
+  const fin = k.finish();
+  fin.tris += extra;
+  return fin;
 }

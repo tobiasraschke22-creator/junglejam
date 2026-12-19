@@ -49,7 +49,7 @@ export function fits(p, placed, o = {}) {
   }
   if (mx - mn > (o.flat ?? 0.9)) return false;
   const r = Math.hypot(hx, hz);
-  if (FLAGS.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 14 + r)) return false;
+  if (FLAGS.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < (o.flag ?? 14) + r)) return false;
   if (Object.values(BASES).some((b) => Math.hypot(b.x - p.x, b.z - p.z) < 36 + r)) return false;
   if (AIRFIELDS.some((F) => onRunway(F, p.x, p.z, 26 + r))) return false;
   return !placed.some((q) => {

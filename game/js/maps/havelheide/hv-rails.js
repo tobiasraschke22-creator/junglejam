@@ -47,7 +47,7 @@ export function buildRails(k) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   m.name = 'rails'; m.receiveShadow = true; m.frustumCulled = false;
   k.add(m);
   return idx.length / 3;

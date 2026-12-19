@@ -29,9 +29,9 @@ function rotorGeometry() {
     const g = new THREE.BoxGeometry(1.5, BLADE, 0.32);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * 0.3);   // narrow towards the tip
-    g.translate(0, BLADE / 2 + 1.2, 0); g.rotateZ(b * Math.PI * 2 / 3); parts.push(g.toNonIndexed());
+    g.translate(0, BLADE / 2 + 1.2, 0); g.rotateZ(b * Math.PI * 2 / 3); parts.push(g.index ? g.toNonIndexed() : g);
   }
-  const hub = new THREE.CylinderGeometry(0.1, 1.2, 3, 8); hub.rotateX(Math.PI / 2); hub.translate(0, 0, 1.0); parts.push(hub.toNonIndexed());
+  const hub = new THREE.CylinderGeometry(0.1, 1.2, 3, 8); hub.rotateX(Math.PI / 2); hub.translate(0, 0, 1.0); parts.push(hub.index ? hub.toNonIndexed() : hub);
   return merge(parts);
 }
 

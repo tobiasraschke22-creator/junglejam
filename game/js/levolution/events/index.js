@@ -19,6 +19,7 @@ const LOADERS = {
   'urban-industrie': () => import('./urban-industrie.js'),
   'urban-neon': () => import('./urban-neon.js'),
   'frontline-nord': () => import('./frontline-nord.js'),
+  havelheide: () => import('./havelheide.js'),
 };
 
 /** ctx.levoEvent for the given map id (null when the map has no registered event). */
