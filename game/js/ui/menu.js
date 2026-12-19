@@ -1,22 +1,28 @@
 // Start menu: segmented buttons synced to the (hidden) selects that main.js reads, plus jungle backdrop.
 import { FRONTLINE_MAPS, FRONTLINE_DEFAULT_MAP, FRONTLINE_ONLY } from '../maps/frontline-maps.js';
+import { BATTLE, isBattleMap, battleSize } from '../gameplay/battle-rules.js';
 function syncSeg(seg) {
   const sel = document.getElementById(seg.dataset.for);
   if (!sel) return;
   for (const b of seg.children) b.classList.toggle('on', b.dataset.v === sel.value);
 }
 
-// Frontlinie: 8 bis 32 pro Team (Knöpfe data-cls="fl"), alle anderen Modi: 3 / 5 / 8 (data-cls="std")
+// Frontlinie: 8 bis 32 pro Team (Knöpfe data-cls="fl"), Großschlacht-Karte (Havelheide): 32/48/64/80 (data-cls="bb" + "fl" 32),
+// alle anderen Modi: 3 / 5 / 8 (data-cls="std")
 function syncTeamSizes(modeChanged) {
   const mode = document.getElementById('opt-mode'), size = document.getElementById('opt-teamsize');
   if (!mode || !size) return;
   const fl = mode.value === 'frontlinie', n = parseInt(size.value, 10);
-  const map = document.getElementById('opt-map'), cap = (fl && map && FRONTLINE_MAPS[map.value] || {}).maxTeam || 32;   // Berlin: höchstens 16
-  if (fl && !(n >= 8 && n <= 32)) size.value = '16';                 // Standard der Frontlinie
+  const map = document.getElementById('opt-map'), battle = fl && !!map && isBattleMap(map.value), cap = (fl && map && FRONTLINE_MAPS[map.value] || {}).maxTeam || 32;   // Berlin: höchstens 16
+  if (battle) size.value = String(battleSize(n));                    // Großschlacht: nächste gültige Stufe (16 -> 32, 50 -> 48)
+  else if (fl && !(n >= 8 && n <= 32)) size.value = '16';           // Standard der Frontlinie
   else if (fl && n > cap) size.value = String(cap);                  // kleinere Karte: größte erlaubte Stufe
   else if (!fl && n > 8) size.value = '5';                           // zurück zum normalen Standard
   const seg = document.querySelector('.seg[data-for="opt-teamsize"]');
-  for (const b of seg.children) b.hidden = (b.dataset.cls === 'fl' && (!fl || parseInt(b.dataset.v, 10) > cap)) || (b.dataset.cls === 'std' && fl);
+  for (const b of seg.children) {
+    const v = parseInt(b.dataset.v, 10), cls = b.dataset.cls;
+    b.hidden = battle ? !BATTLE.steps.includes(v) : cls === 'bb' || (cls === 'fl' && (!fl || v > cap)) || (cls === 'std' && fl);
+  }
   syncSeg(seg);
 }
 

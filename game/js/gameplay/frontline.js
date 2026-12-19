@@ -12,6 +12,8 @@ import { createSquads } from './frontline-squads.js';
 import { createSupport } from './frontline-support.js';
 import { createCommand } from './frontline-command.js';
 import { createCommanders } from './squad-commander.js';
+import { BATTLE } from './battle-rules.js';
+import { attachBattle } from './battle.js';
 
 /** n gleichmäßig verteilte Einträge (erster, mittlerer, letzter …), bei weniger Daten alle. */
 function pickEven(list, n) {
@@ -24,14 +26,15 @@ function pickEven(list, n) {
 export class Frontline {
   constructor(match) {
     this.match = match;
-    this.rules = FRONTLINE;
+    const bData = FRONTLINE_DATA && FRONTLINE_DATA.battle;   // Großschlacht: Kartendaten FRONTLINE.battle (maps/havelheide/battle-data.js)
+    this.rules = bData ? { ...FRONTLINE, match: { ...FRONTLINE.match, ...BATTLE.match } } : FRONTLINE;
     const ph = match.ctx.physics;
     // Stützpunkte: Kartendaten (maps/<id>/frontline.js, mit Vorposten-Standort) oder die gleichmäßig verteilten Flaggen der Karte
     this.posts = (FRONTLINE_DATA ? FRONTLINE_DATA.posts : pickEven(FLAGS, FRONTLINE.posts.count)).map((f) => ({
       ...f, y: ph.heightAt(f.x, f.z), owner: null, progress: 0, contested: false, count: { A: 0, B: 0 }, held: 0,
     }));
     this.flags = this.posts;
-    this.layout = squadLayout(match.ctx.settings.teamSize);   // { squads, platoons, squadSize } je Team
+    this.layout = squadLayout(match.ctx.settings.teamSize, !!bData);   // { squads, platoons, squadSize, perPlatoon } je Team
     this.holdTimer = 0;
     this.forward = createForward(this);
     this.sabotage = createSabotage(this);
@@ -39,6 +42,7 @@ export class Frontline {
     this.support = createSupport(this);   // E5: Artillerie / Rauch / Versorgung alle 180 s
     this.command = createCommand(this);   // E5: Befehlskette (Bot-Kommandant, Spieler-Tasten)
     this.commanders = createCommanders(this);   // Bauplan 19 E8: KI-Trupp-Kommandanten mit Führungsstil + Feldherr-Sektoren
+    this.battle = bData ? attachBattle(this, bData) : null;   // Bauplan 19 E7: Großschlacht (Rollen, Fahrzeug-Pool, Sprung-Wiederkehr), sonst null
   }
 
   /** Vorposten-Props für destruct.build (main.js hängt sie vor dem Bauen an PROPS an). */
@@ -53,7 +57,7 @@ export class Frontline {
 
   /** Pro Frame (aus Match.update): Haltepunkte für gehaltene Stützpunkte, Punktelimit prüfen. */
   update(dt) {
-    const m = this.match, R = FRONTLINE.match;
+    const m = this.match, R = this.rules.match;
     for (const p of this.posts) if (updatePost(p, dt, m.actors, m.ctx.events)) this.forward.onOwnerChange(p);
     this.forward.update();
     this.sabotage.update(dt);
@@ -61,6 +65,7 @@ export class Frontline {
     this.command.update();
     this.commanders.update(dt);
     this.support.update(dt);
+    if (this.battle) this.battle.update(dt);
     this.holdTimer += dt;
     while (this.holdTimer >= R.holdInterval) {
       this.holdTimer -= R.holdInterval;

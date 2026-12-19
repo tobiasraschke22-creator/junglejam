@@ -6,17 +6,45 @@
 //          [--map frontline-nord] [--team 80] [--seconds 300] [--q low] [--d medium] [--fpsSeconds 8] [--json out.json] [--extra "&ailod=0"]
 // --focus mid: Spieler steht unverwundbar am mittleren Stützpunkt (Nahkampf-Messung: Abschüsse im 120-m-Umkreis).
 // E2: zusätzlich p99, Ticks > 9 ms, Abschüsse im 120-m-Umkreis des Spielers (killsNearPerMin) und KI-Stufen (lodTiers nah/Mitte/fern).
+// E7: --battle meldet zusaetzlich Grossschlacht-Werte (Rollen/Kommandanten, Stuetzpunkt-Besitzer, Fahrzeug-Nutzung, Fahrzeug-Verluste, Rundenende per
+//     --endcheck). Beispiel: --map havelheide --team 80 --seconds 900 --battle --endcheck
 // E3: Speicher Navigation (navMB, Kacheln) und Höhenraster (heightMB), Wegsuche-Zähler (navStats); Testkarte: --map bigtest.
 import fs from 'node:fs';
 import { cli, openGame } from './lib.mjs';
 
-const { opt } = cli();
+const { opt, flag } = cli(['battle', 'endcheck']);
 const mapId = opt('map', 'frontline-nord'), team = opt('team', '80'), seconds = parseFloat(opt('seconds', '300'));
-const q = opt('q', 'low'), diff = opt('d', 'medium'), fpsSeconds = parseFloat(opt('fpsSeconds', '8')), jsonOut = opt('json', null), extra = opt('extra', ''), focus = opt('focus', '');
+const q = opt('q', 'low'), battle = flag('battle'), endcheck = flag('endcheck'), diff = opt('d', 'medium'), fpsSeconds = parseFloat(opt('fpsSeconds', '8')), jsonOut = opt('json', null), extra = opt('extra', ''), focus = opt('focus', '');
+
+/** E7: laeuft IN der Seite (wird als Text eingespielt): Besitzerwechsel/Umkampf der Stuetzpunkte, Kommandanten je Trupp, Fahrzeug-Nutzung und -Verluste. */
+function trackBattle(g, S, i) {
+  const B = S.bb || (S.bb = { owners: {}, contested: {}, flips: 0, roleSamples: 0, noCmd: 0, deadCmd: 0, gapMax: 0, used: {}, dead: {}, seen: new Set() });
+  const fl = g.match.frontline;
+  for (const p of fl.posts) {
+    const o = (B.owners[p.id] = B.owners[p.id] || new Set([p.owner || '-']));
+    if (!o.has(p.owner || '-')) { o.add(p.owner || '-'); B.flips++; }
+    if (p.contested) B.contested[p.id] = (B.contested[p.id] || 0) + 1;
+  }
+  if (i % 30 === 0) {
+    B.roleSamples++;
+    for (const r of fl.battle.roles.report()) {
+      if (!r.commander) B.noCmd++;
+      else if (!r.commanderAlive) B.deadCmd++;
+      if (r.gap > B.gapMax) B.gapMax = r.gap;
+    }
+    for (const v of g.vehicles.list) {
+      const k = v.kind + (v.transporter ? '-T' : '') + v.team;
+      B.all = B.all || {}; B.all[v.id] = k;
+      if (v.driver || v.passenger) B.used[v.id] = k;
+      if ((v.dead || v.wreck) && !B.seen.has(v)) { B.seen.add(v); B.dead[k] = (B.dead[k] || 0) + 1; }
+    }
+  }
+}
 
 /** In der Seite: simuliert `sec` Sekunden in Schritten von 1/30 s und misst je System. */
-function simChunk([sec, focus]) {
+function simChunk([sec, focus, bb]) {
   const state = window.__st || (window.__st = {});
+  state.bbOn = !!bb;
   const g = window.__game, step = 1 / 30, n = Math.round(sec / step);
   const S = state.S || (state.S = { ai: [], sys: {}, kills: 0, near: 0, stuck: new Map(), simT: 0, maxStuck: 0, draw: [], bots: 0 });
   if (!state.hooked) {
@@ -44,6 +72,7 @@ function simChunk([sec, focus]) {
     g.match.update(step); t = T('match', t);
     g.input.endFrame();
     S.simT += step;
+    if (state.bbOn) window.__trackBattle(g, S, i);
     if (i % 30 === 0) {   // einmal je Sekunde: Festhaenger pruefen
       for (const b of g.ai.bots) {
         if (!b.alive) { S.stuck.delete(b); continue; }
@@ -69,6 +98,7 @@ try {
   if (!(await g.waitStart(180000))) throw new Error('Spiel startete nicht: ' + g.errors[0]);
   const info = await g.page.evaluate(() => { const G = window.__game; return { actors: G.match.actors.length, bots: G.ai.bots.length, teamSize: G.settings.teamSize, map: G.settings.map, mode: G.settings.mode }; });
   console.log('Start:', JSON.stringify(info));
+  if (battle) await g.page.evaluate(`window.__trackBattle = ${trackBattle.toString()}`);
   // 1) Echtzeit-FPS (Hauptschleife laeuft normal, SwiftShader)
   await g.page.evaluate(() => { window.__f = 0; const f = () => { window.__f++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await g.page.waitForTimeout(fpsSeconds * 1000);
@@ -76,7 +106,7 @@ try {
   // 2) Simulation in Abschnitten
   let mem = [], last = null;
   for (let done = 0; done < seconds; done += 10) {
-    last = await g.page.evaluate(simChunk, [Math.min(10, seconds - done), focus]).catch(async (e) => { console.log('chunk-Fehler', e.message); return null; });
+    last = await g.page.evaluate(simChunk, [Math.min(10, seconds - done), focus, battle]).catch(async (e) => { console.log('chunk-Fehler', e.message); return null; });
     if (!last) break;
     mem.push(last.heapMB);
   }
@@ -84,6 +114,23 @@ try {
     const G = window.__game, S = window.__st && window.__st.S;
     return { S: S && { ai: S.ai, sys: S.sys, kills: S.kills, near: S.near, simT: S.simT, maxStuck: S.maxStuck, draw: S.draw }, alive: G.ai.bots.filter((b) => b.alive).length, total: G.ai.bots.length, score: G.match.score, over: G.match.over };
   });
+  let bb = null;
+  if (battle) bb = await g.page.evaluate((endcheck) => {
+    const G = window.__game, B = window.__st.S.bb, fl = G.match.frontline, cnt = (o) => Object.values(o).reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {});
+    const r = {
+      layout: fl.layout, posts: fl.posts.map((p) => ({ id: p.id, name: p.name, owners: [...B.owners[p.id]].join(''), contestedS: Math.round((B.contested[p.id] || 0) / 30), now: p.owner || '-' })),
+      flips: B.flips, trupps: fl.battle.roles.report().map((t) => `${t.team}${t.trupp} ${t.style} ${t.commander} (${t.alive}/${t.members}, ${t.feuerteams} FT, Luecke ${t.gap}s, Wechsel ${t.changes})`),
+      roleSamples: B.roleSamples, samplesWithoutCommander: B.noCmd, samplesCommanderDead: B.deadCmd, longestNoCommanderS: B.gapMax,
+      vehicles: { seen: cnt(B.all || {}), used: cnt(B.used), destroyed: B.dead }, feldherr: ['A', 'B'].map((t) => fl.battle.feldherr(t).name),
+      spawns: [G.match.actors.length], timeLeft: Math.round(G.match.timeLeft), score: { ...G.match.score },
+    };
+    if (endcheck) {   // Rundenende regulaer: Zeit auf 3 s stellen und 5 s weiterspielen
+      const g = G; g.match.timeLeft = 3;
+      for (let i = 0; i < 150 && !g.match.over; i++) { g.time += 1 / 30; g.ai.update(1 / 30); g.match.update(1 / 30); }
+      r.end = { over: g.match.over, winner: g.match.winner, score: { ...g.match.score } };
+    }
+    return r;
+  }, endcheck);
   const S = res.S, a = [...S.ai].sort((x, y) => x - y), avg = (v) => v.reduce((s, x) => s + x, 0) / Math.max(1, v.length);
   const f1 = (v) => Math.round(v * 10) / 10;
   out = {
@@ -99,6 +146,7 @@ try {
     navMB: last && last.navMB, navMBMax: last && last.navMax, navTiles: last && last.tiles, heightMB: last && last.heightMB, navStats: last && last.navStats,
     fpsSwiftShader: f1(fps), errors: g.errors.length,
   };
+  if (bb) out.battle = bb;
   console.log(JSON.stringify(out, null, 2));
   if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(out, null, 2));
 } catch (e) { console.log('FEHLER', e.message); g.errors.push(e.message); }

@@ -4,6 +4,7 @@
 // Sprengziel und Befehlskette. Eigene Namen und Zahlen, nichts aus fremden Spielen übernommen.
 import { FRONTLINE_MAPS } from '../maps/frontline-maps.js';
 import { BIGTEST } from '../settings.js';
+import { BATTLE, isBattleMap, battleSize } from './battle-rules.js';
 
 export const FRONTLINE = {
   id: 'frontlinie',
@@ -95,15 +96,26 @@ export const FRONTLINE = {
   },
 };
 
-/** Gültige Teamgröße für Frontlinie: Werte im Bereich bleiben, alles andere wird zum Standard (16); mit Karte höchstens deren maxTeam (Berlin 16). */
+/** Gültige Teamgröße für Frontlinie: Werte im Bereich bleiben, alles andere wird zum Standard (16); mit Karte höchstens deren maxTeam (Berlin 16).
+ *  Großschlacht-Karten (Havelheide): nur die Stufen 32/48/64/80 (gameplay/battle-rules.js). */
 export function frontlineTeamSize(n, mapId) {
+  if (isBattleMap(mapId)) return battleSize(n);
   const t = FRONTLINE.teamSize, cap = BIGTEST ? 80 : Math.min(t.max, (FRONTLINE_MAPS[mapId] || t).maxTeam || t.max);
   return Number.isFinite(n) && n >= t.min ? Math.min(Math.round(n), cap) : t.default;
 }
 
-/** Wie viele Trupps und Züge ein Team dieser Größe hat (der letzte Trupp darf kleiner sein). */
-export function squadLayout(teamSize) {
+/** Erlaubte Menü-Stufen der Teamgröße in Frontlinie für diese Karte. */
+export function teamSteps(mapId) {
+  if (isBattleMap(mapId)) return BATTLE.steps.slice();
+  const t = FRONTLINE.teamSize, cap = Math.min(t.max, (FRONTLINE_MAPS[mapId] || t).maxTeam || t.max);
+  return t.steps.filter((v) => v <= cap);
+}
+
+/** Wie viele Trupps und Züge ein Team dieser Größe hat (der letzte Trupp darf kleiner sein). `battle`: Großschlacht = genau 4 Befehlsplätze
+ *  (Trupps) je Seite, `perPlatoon` Feuerteams zu 4 in jedem (80 Mann = 4 × 5). Sonst Standard: Zug = 4 Trupps zu 4. */
+export function squadLayout(teamSize, battle = false) {
   const { size, perPlatoon } = FRONTLINE.squad;
   const squads = Math.ceil(teamSize / size);
-  return { squads, platoons: Math.ceil(squads / perPlatoon), squadSize: size };
+  const per = battle ? Math.max(1, Math.ceil(squads / BATTLE.trupps)) : perPlatoon;
+  return { squads, platoons: Math.ceil(squads / per), squadSize: size, perPlatoon: per };
 }

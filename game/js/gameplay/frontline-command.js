@@ -164,7 +164,7 @@ export function createCommand(fl) {
       t = sq ? `TRUPP ${sq.index + 1}${p.isLeader ? ' · FÜHRER' : ''}` : '';
       if (fl.squads.commanderOf(p.team) === p) {
         const left = Math.ceil(fl.support.left(p.team));
-        t += `  ·  KOMMANDANT ${left > 0 ? `· Unterstützung ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '· 8 ARTILLERIE · 9 RAUCH · 0 VERSORGUNG'}`;
+        t += `  ·  ${fl.battle ? 'FELDHERR' : 'KOMMANDANT'} ${left > 0 ? `· Unterstützung ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '· 8 ARTILLERIE · 9 RAUCH · 0 VERSORGUNG'}`;
       }
     }
     if (t !== lastChip) { lastChip = t; ui.chipPart('squad', t); }

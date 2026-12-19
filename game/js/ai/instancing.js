@@ -71,7 +71,7 @@ export function createBotRenderer(S, material) {
     const cap = DETAIL_CAP[ctx.quality?.key] || 24;
     _d2.length = 0;
     for (const b of S.bots) {
-      if (!b.body.root.visible || b.body.dead) continue;
+      if (!b.body.root.visible) continue;                       // Gefallene zählen mit (sonst sammeln sich bei Gefechten über 40 volle Leichen)
       const dx = b.position.x - cp.x, dy = b.position.y - cp.y, dz = b.position.z - cp.z, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 <= det2) _d2.push(d2);
     }
@@ -102,7 +102,7 @@ export function createBotRenderer(S, material) {
         const rgb = accentRGB[bot.team];
         curVar = (bi * 0.6180339 + 0.17) % 1 + (bot.team===ctx.player?.team?uniformId:0)+8*(kitIndex[bot.classId]||0);
         curFx = body.dead ? 0 : Math.min(1, body.flinch * 1.25) ** 2;
-        if (d2 <= det2 && (d2 <= lim || body.dead)) {          // Gefallene in der Nähe bleiben immer sichtbar
+        if (d2 <= det2 && d2 <= lim) {          // Nahdetail-Obergrenze gilt auch für Gefallene (ohne KI-Stufen ist lim = det2: Gefallene in der Nähe bleiben sichtbar)
           body.root.updateMatrixWorld(true);
           const bones=body.skeleton.bones; // rigid segments already in bone-local coordinates
           put('pelvis', bones[0].matrixWorld, rgb);

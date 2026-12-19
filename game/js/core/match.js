@@ -3,7 +3,6 @@ import { MATCH } from '../config.js';
 import { SPAWNS, SPAWN_YAW } from '../world/layout.js';
 import { Conquest, CONQUEST } from './conquest.js';
 import { Frontline } from '../gameplay/frontline.js';
-import { FRONTLINE } from '../gameplay/frontline-rules.js';
 
 export class Match {
   constructor(ctx) {
@@ -28,8 +27,8 @@ export class Match {
     this.frontline = null;
     if (this.mode === 'frontlinie') {
       this.frontline = new Frontline(this);
-      this.scoreLimit = FRONTLINE.match.scoreLimit;
-      this.timeLeft = FRONTLINE.match.timeLimit;
+      this.scoreLimit = this.frontline.rules.match.scoreLimit;   // Großschlacht (Havelheide) hat eigene Limits (gameplay/battle-rules.js)
+      this.timeLeft = this.frontline.rules.match.timeLimit;
     }
   }
 
@@ -102,7 +101,7 @@ export class Match {
     const scoring = this.mode !== 'capture' && !this.ctx.operation;
     if (killer && killer !== victim) {
       killer.kills++;
-      if (scoring) this.score[killer.team] += this.frontline ? FRONTLINE.match.killPoints : 1;
+      if (scoring) this.score[killer.team] += this.frontline ? this.frontline.rules.match.killPoints : 1;
     } else if (this.ctx.settings.mode !== 'sandbox' && !info?.noScore && scoring) {
       // suicide: point for the other team (not in the sandbox, which keeps no score)
       this.score[victim.team === 'A' ? 'B' : 'A']++;

@@ -5,12 +5,16 @@ import { createRoom, joinRoom } from '../net/index.js';
 import { session } from './net-session.js';
 import { createLobby, pickStartFields, applyStartFields } from './net-lobby-core.js';
 import { readSettings } from '../app/menu.js';
+import { isBattleMap } from '../gameplay/battle-rules.js';
 import { relayMode, applyMode, createViaServer, joinViaServer, showShare, initRelayUi } from './net-lobby-relay.js';
 import { $, showSection, say, nice, copyText, flashButton, renderPlayers, renderInfo, infoFromMenu } from './net-lobby-view.js';
 
 let room = null, lobby = null, invite = null, started = false, joining = null;
 
 const overlay = () => $('net-lobby');
+// Großschlacht (Havelheide, 32 bis 80 je Seite) läuft nur im Einzelspiel: Stützpunkte, Fahrzeug-Pool und Jets sind nicht für das Netz geprüft (Bauplan 19 E7)
+const bigBattleOnline = () => isBattleMap($('opt-map').value) && $('opt-mode').value === 'frontlinie';
+const BB_TEXT = 'Die Großschlacht auf Havelheide gibt es nur im Einzelspiel. Wähle im Hauptmenü eine andere Karte oder einen anderen Modus.';
 const showOverlay = (on) => overlay().classList.toggle('hidden', !on);
 
 function refresh() {
@@ -25,8 +29,9 @@ function refresh() {
   $('nl-wait').hidden = host;
   $('nl-startgame').hidden = !host;
   $('nl-hide').hidden = !host;
-  $('nl-startgame').disabled = others < 1;
-  $('nl-startgame').textContent = others < 1 ? 'WARTE AUF MITSPIELER' : 'SPIEL STARTEN';
+  const bb = host && bigBattleOnline();
+  $('nl-startgame').disabled = others < 1 || bb;
+  $('nl-startgame').textContent = bb ? 'GROSSSCHLACHT NICHT ONLINE' : others < 1 ? 'WARTE AUF MITSPIELER' : 'SPIEL STARTEN';
   $('nl-code').textContent = room.code;
 }
 
@@ -119,6 +124,7 @@ async function acceptAnswer() {
 function startGame() {
   if (!lobby || !lobby.isHost || lobby.players.length < 2) return;
   const settings = readSettings();
+  if (isBattleMap(settings.map) && settings.mode === 'frontlinie') return say(BB_TEXT, 'err', true);
   lobby.start(pickStartFields(settings));
   session.open = false;
   afterStart();

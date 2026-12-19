@@ -15,6 +15,7 @@ import { placeHelis } from './heli/places.js';
 import { placeJets } from './jet/index.js';
 import { createWarn } from './warn.js';
 import { createSeatSwap } from './seat-swap.js';
+import { placePool } from './pool.js';
 
 const RESPAWN = 45;
 
@@ -62,11 +63,17 @@ export function createVehicles(ctx) {
   const FOOT = [[-1, -2], [1, -2], [-1, 2], [1, 2], [0, 0], [-1, 0], [1, 0], [0, -2], [0, 2]];
 
   let nextId = 1;
-  const spawn = (sp) => kinds.spawn(sp, nextId++);
+  const spawn = (sp) => {
+    const v = kinds.spawn(sp, nextId++);
+    if (sp.respawn) v.respawnTime = sp.respawn;               // Großschlacht: eigene Wiederkehrzeit je Fahrzeugart (vehicles/pool.js)
+    if (sp.transporter) v.transporter = true;                 // Großschlacht: Transporter (Jeep-Technik, 6-Sitze-Modell folgt in E11)
+    return v;
+  };
   const spots = [];
   const takenBy = { A: [], B: [] };
   const teams = FEATURES.noVehicles ? [] : ['A', 'B'];   // map flag: dense street-fight maps (Industriestadt) have no parked jeeps / tanks
-  for (const team of teams) {
+  const bigBattle = ctx.match.frontline && ctx.match.frontline.battle;   // Großschlacht (Havelheide): Fahrzeug-Pool statt Standard-Aufstellung (pool.js)
+  for (const team of bigBattle ? [] : teams) {
     for (let i = 0; i < (low ? 1 : 2) + (MAP.size > 300 ? 1 : 0); i++) {   // the big Gebirge map gets one more jeep per team
       const s = findSpot(team, takenBy[team]);
       takenBy[team].push(s);
@@ -76,7 +83,7 @@ export function createVehicles(ctx) {
   }
 
   // one battle tank per team (both maps), parked on flat ground near the base
-  for (const team of teams) {
+  for (const team of bigBattle ? [] : teams) {
     const s = findTankSpot(ctx, team, takenBy[team]);
     takenBy[team].push([s.x, s.z]);
     const sp = { team, x: s.x, z: s.z, yaw: s.yaw, tank: true };
@@ -163,10 +170,10 @@ export function createVehicles(ctx) {
   const crews = createCrews(ctx, { list, eject, fire: tankDrive.fire });
 
   /** Place a helicopter (tests, later maps / modes). Respawns at the same spot after its wreck has burnt out. */
-  function spawnHeli(team, x, z, yaw = 0) {
+  function spawnHeli(team, x, z, yaw = 0, respawn = 0) {
     const s = findHeliSpot(ctx, x, z, yaw, spots);             // nearest dry, level, building-free spot (never inside a house or tree)
     if (s.moved < 0) return null;
-    const sp = { team, x: s.x, z: s.z, yaw, heli: true };
+    const sp = { team, x: s.x, z: s.z, yaw, heli: true, respawn };
     spots.push(sp);
     const h = spawn(sp);
     list.push(h);
@@ -183,8 +190,8 @@ export function createVehicles(ctx) {
   }
 
   /** Dev console: put an extra jeep or tank at a free spot chosen by the caller (respawns there after its wreck burnt out). */
-  function spawnGround(kind, team, x, z, yaw = 0) {
-    const sp = { team, x, z, yaw, tank: kind === 'tank' };
+  function spawnGround(kind, team, x, z, yaw = 0, respawn = 0, transporter = false) {
+    const sp = { team, x, z, yaw, tank: kind === 'tank', respawn, transporter };
     spots.push(sp);
     const v = spawn(sp);
     list.push(v);
@@ -192,7 +199,8 @@ export function createVehicles(ctx) {
   }
 
   const seats = createSeatSwap(ctx, kinds);                    // F5..F8 / N: change seats (swap with bots)
-  placeHelis(ctx, spawnHeli);                                  // map pads / Frontlinie: one helicopter per team
+  if (bigBattle) ctx.poolPlaced = placePool(ctx, bigBattle, { spawnGround, spawnHeli });   // Großschlacht: 4 Jeeps, 2 Transporter, 3 Panzer, 2 Helis je Seite (nach Teamgröße)
+  else placeHelis(ctx, spawnHeli);                             // map pads / Frontlinie: one helicopter per team
   placeJets(ctx, spawnJet);                                    // runways of the map (AIRFIELDS): one jet per team
   const warn = createWarn(ctx);                                // lock / missile warning of the player's aircraft
 

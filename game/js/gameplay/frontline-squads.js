@@ -7,7 +7,7 @@ import { FRONTLINE } from './frontline-rules.js';
 const TEAMS = ['A', 'B'];
 
 export function createSquads(fl) {
-  const match = fl.match, R = FRONTLINE.squad;
+  const match = fl.match, R = FRONTLINE.squad, perPlatoon = (fl.layout && fl.layout.perPlatoon) || R.perPlatoon;   // Großschlacht: 5 Feuerteams je Trupp bei 80 (frontline-rules.js squadLayout)
   const list = { A: [], B: [] };
   let known = -1, acc = 0;
   const cmd = { A: null, B: null };
@@ -21,7 +21,7 @@ export function createSquads(fl) {
       crew.forEach((a, i) => {
         const idx = Math.floor(i / R.size);
         let s = squads[idx];
-        if (!s) s = squads[idx] = { team, index: idx, platoon: Math.floor(idx / R.perPlatoon), members: [], leader: null, key: team + idx };
+        if (!s) s = squads[idx] = { team, index: idx, platoon: Math.floor(idx / perPlatoon), members: [], leader: null, key: team + idx };
         s.members.push(a);
         a.squad = idx; a.platoon = s.platoon; a.squadKey = s.key;
       });
