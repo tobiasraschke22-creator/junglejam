@@ -121,6 +121,7 @@ export function heliPilotStep(ctx, S, bot, v, dt, leave) {
   const h = bot.drive, now = ctx.time, i = v.input;
   i.throttle = 0; i.steer = 0; i.climb = 0;
   sense(ctx, v, h, now);
+  if (v.missileWarning && !v.grounded && v.popFlares(bot)) heliStats.flares = (heliStats.flares || 0) + 1;   // E10: flares when a missile comes
   const air = h.state !== 'spin' && h.state !== 'return' && h.state !== 'land';
   if (air && h.state !== 'climb' && (v.landOrder || now - h.t0 > h.sortie || v.hp < v.maxHp * 0.3)) goHome(h, now);
   switch (h.state) {

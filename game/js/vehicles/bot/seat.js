@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../../config.js';
 import { botVehiclesEnabled } from '../../settings.js';
 import { SEAT } from '../heli/consts.js';
+import { SEAT as JET_SEAT } from '../jet/consts.js';
 
 const _q = new THREE.Quaternion(), _o = new THREE.Vector3(), _h = new THREE.Vector3();
 const DRIVER_OFF = [-0.4, 0.05, 0.3], PASS_OFF = [0.45, 0.05, 0.3];
@@ -46,7 +47,8 @@ export function seatBot(ctx, v, bot, role) {
 /** Bot position / velocity follow the seat (call after the vehicle was moved this frame). */
 export function syncSeat(v, bot, role) {
   const b = v.body.position, q = v.body.quaternion;
-  if (v.isHeli) { v.local(role === 'driver' ? SEAT.pilot : SEAT.gunner, _h); bot.position.set(_h.x, _h.y - 0.35, _h.z); }
+  if (v.isJet) { v.local(JET_SEAT.pilot, _h); bot.position.set(_h.x, _h.y - 0.35, _h.z); }
+  else if (v.isHeli) { v.local(role === 'driver' ? SEAT.pilot : SEAT.gunner, _h); bot.position.set(_h.x, _h.y - 0.35, _h.z); }
   else if (v.isTank) bot.position.set(b.x, b.y - 0.9, b.z);      // crew sits inside the hull (rifle fire cannot reach them)
   else {
     const o = role === 'driver' ? DRIVER_OFF : PASS_OFF;

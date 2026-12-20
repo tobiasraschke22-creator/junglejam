@@ -37,6 +37,7 @@ export class JetCollide {
       this.hurt(sp * 3, 'bump');
       return true;
     }
+    this.crashWhat = `${c.kind} ${c.data ? (c.data.prop || c.data.kind || c.data.material || Object.keys(c.data).join(',')) : ''} top ${((c.kind === 'cyl' ? c.y1 : c.cy + c.hy) | 0)}`;
     this.crashNow('hit');
     return true;
   }
@@ -44,6 +45,7 @@ export class JetCollide {
   /** Immediate destruction (hard impact): no falling phase. */
   crashNow(kind) {
     if (this.wreck) return;
+    this.crashKind = kind;
     this.hp = 0; this.dead = true;
     this.ctx.events.emit('vehicleCrash', { vehicle: this, speed: this.speed, kind });
     this.explodeNow();

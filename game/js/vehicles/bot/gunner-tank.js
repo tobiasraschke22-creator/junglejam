@@ -3,9 +3,10 @@
 // existing tank-fire code (fire.cannon / fire.mg, i.e. the same shells, recoil, sound and events as the player's tank).
 import { botVehiclesEnabled } from '../../settings.js';
 import * as THREE from 'three';
+import { nearestEnemies, countTests } from './scan-cap.js';
 
 const CANNON_MIN = 14, CANNON_MAX = 170, MG_MAX = 115, SHELL_SPEED = 130, SHELL_G = 7;
-const _eye = new THREE.Vector3(), _to = new THREE.Vector3(), _aim = new THREE.Vector3(), _d = new THREE.Vector3();
+const _eye = new THREE.Vector3(), _to = new THREE.Vector3(), _aim = new THREE.Vector3(), _d = new THREE.Vector3(), _cand = [];
 
 /** Per-crew gunner state (lives on bot.gun). */
 export function newGun() {
@@ -19,8 +20,8 @@ function acquire(ctx, S, bot, v, g, now) {
   const D = bot.diff, ph = ctx.physics;
   const range = Math.min(CANNON_MAX, 60 + D.viewDist * 1.1);
   _eye.set(v.body.position.x, v.body.position.y + 1.7, v.body.position.z);
-  let best = null, bs = Infinity, bv = null;
-  const enemies = S.enemiesOf(bot);
+  let best = null, bs = Infinity, bv = null, tested = 0;
+  const enemies = nearestEnemies(S, bot, _eye.x, _eye.z, range, _cand, 14, g.actor);   // E10: grid + at most 14 sight tests per search
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (!e.alive) continue;
@@ -29,6 +30,7 @@ function acquire(ctx, S, bot, v, g, now) {
     const dx = e.position.x - _eye.x, dz = e.position.z - _eye.z, d = Math.hypot(dx, dz);
     if (d > range || d < 6) continue;
     _to.set(e.position.x, e.position.y + e.height * 0.55, e.position.z);
+    tested++;
     if (!ph.lineOfSight(_eye, _to, notOwn(v))) continue;
     if (ctx.world && ctx.world.foliageBetween && ctx.world.foliageBetween(_eye, _to) > 0.6) continue;
     const s = d * (ev ? 0.7 : 1) * (g.actor === e ? 0.6 : 1);
@@ -39,10 +41,12 @@ function acquire(ctx, S, bot, v, g, now) {
     const dx = o.body.position.x - _eye.x, dz = o.body.position.z - _eye.z, d = Math.hypot(dx, dz);
     if (d > range || d < 8) continue;
     _to.set(o.body.position.x, o.body.position.y + 0.8, o.body.position.z);
+    tested++;
     if (!ph.lineOfSight(_eye, _to, notOwn(o))) continue;
     const s = d * (o.isTank ? 0.4 : 0.8);
     if (s < bs) { bs = s; best = null; bv = o; }
   }
+  countTests(tested);
   if (!best && !bv) { g.has = false; g.actor = null; g.veh = null; return; }
   const changed = best !== g.actor || bv !== g.veh;
   g.has = true; g.actor = best; g.veh = bv; g.seenT = now;

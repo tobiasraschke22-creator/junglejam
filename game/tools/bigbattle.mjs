@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import { cli, openGame } from './lib.mjs';
 
-const { opt, flag } = cli(['battle', 'endcheck']);
+const { opt, flag } = cli(['battle', 'endcheck', 'nojets']);
 const mapId = opt('map', 'frontline-nord'), team = opt('team', '80'), seconds = parseFloat(opt('seconds', '300'));
 const q = opt('q', 'low'), battle = flag('battle'), endcheck = flag('endcheck'), diff = opt('d', 'medium'), fpsSeconds = parseFloat(opt('fpsSeconds', '8')), jsonOut = opt('json', null), extra = opt('extra', ''), focus = opt('focus', '');
 
@@ -37,6 +37,14 @@ function trackBattle(g, S, i) {
       B.all = B.all || {}; B.all[v.id] = k;
       if (v.driver || v.passenger) B.used[v.id] = k;
       if ((v.dead || v.wreck) && !B.seen.has(v)) { B.seen.add(v); B.dead[k] = (B.dead[k] || 0) + 1; }
+      if (v.isJet && (v.dead || v.wreck) && !(B.jetDead = B.jetDead || {})[v.id]) { const a = v.lastAttacker; B.jetDead[v.id] = `${v.team}: ${a ? (a.vehicle ? a.vehicle.kind : 'Fussvolk') + ' ' + a.team : 'Absturz/kein Angreifer'} agl ${v.agl | 0} v ${v.speed | 0} t ${Math.round(g.time)}s Zustand ${v.pilotState} ${v.crashKind || ''} ${v.crashWhat || ''} bei ${v.body.position.x | 0},${v.body.position.y | 0},${v.body.position.z | 0}`; }
+      if (v.isJet) {   // E10: pro Jet Sekunden: mit Pilot am Boden fast stehend (ausser Parken/Rollen), in der Luft, ohne Pilot
+        const J = (B.jets = B.jets || {})[v.id] = (B.jets || {})[v.id] || { team: v.team, still: 0, stillMax: 0, air: 0, idle: 0, seated: 0 };
+        const st = v.driver && v.driver.drive ? v.driver.drive.state : '';
+        if (!v.driver) J.idle++; else J.seated++;
+        if (!v.grounded) J.air++;
+        if (v.driver && v.grounded && v.speed < 1.5 && st !== 'spin' && st !== 'turn') { J.still++; if (J.still > J.stillMax) J.stillMax = J.still; } else J.still = 0;
+      }
     }
   }
 }
@@ -52,6 +60,12 @@ function simChunk([sec, focus, bb]) {
     g.events.on('kill', (e) => { S.kills++; const v = e && e.victim, p = g.player; if (v && p && Math.hypot(v.position.x - p.position.x, v.position.z - p.position.z) < 120) S.near++; });
   }
   const T = (k, t0) => { const t = performance.now(); S.sys[k] = (S.sys[k] || 0) + t - t0; return t; };
+  if (!state.losWrapped) {   // E10: Sichtstrahlen (physics.lineOfSight) je Tick zaehlen (KI-Spitzen der Panzer-/Heli-Zielsuche)
+    state.losWrapped = true;
+    const P = g.physics, orig = P.lineOfSight.bind(P);
+    S.los = { tick: 0, sum: 0, max: 0, ticks: 0, over100: 0 };
+    P.lineOfSight = (...a) => { S.los.tick++; return orig(...a); };
+  }
   if (focus && !state.focused && g.match.frontline) {   // Spieler an den mittleren Stützpunkt (einmal)
     state.focused = true;
     const ps = g.match.frontline.posts, p = ps[Math.floor(ps.length / 2)];
@@ -72,6 +86,7 @@ function simChunk([sec, focus, bb]) {
     g.match.update(step); t = T('match', t);
     g.input.endFrame();
     S.simT += step;
+    if (S.los) { const L = S.los; L.sum += L.tick; L.ticks++; if (L.tick > L.max) L.max = L.tick; if (L.tick > 100) L.over100++; L.tick = 0; }
     if (state.bbOn) window.__trackBattle(g, S, i);
     if (i % 30 === 0) {   // einmal je Sekunde: Festhaenger pruefen
       for (const b of g.ai.bots) {
@@ -98,6 +113,7 @@ try {
   if (!(await g.waitStart(180000))) throw new Error('Spiel startete nicht: ' + g.errors[0]);
   const info = await g.page.evaluate(() => { const G = window.__game; return { actors: G.match.actors.length, bots: G.ai.bots.length, teamSize: G.settings.teamSize, map: G.settings.map, mode: G.settings.mode }; });
   console.log('Start:', JSON.stringify(info));
+  if (flag('nojets')) await g.page.evaluate(() => { for (const v of window.__game.vehicles.list) if (v.isJet) v.crewCd = 1e9; });   // Vergleichslauf ohne Jet-Piloten
   if (battle) await g.page.evaluate(`window.__trackBattle = ${trackBattle.toString()}`);
   // 1) Echtzeit-FPS (Hauptschleife laeuft normal, SwiftShader)
   await g.page.evaluate(() => { window.__f = 0; const f = () => { window.__f++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
@@ -112,7 +128,7 @@ try {
   }
   const res = await g.page.evaluate(() => {
     const G = window.__game, S = window.__st && window.__st.S;
-    return { S: S && { ai: S.ai, sys: S.sys, kills: S.kills, near: S.near, simT: S.simT, maxStuck: S.maxStuck, draw: S.draw }, alive: G.ai.bots.filter((b) => b.alive).length, total: G.ai.bots.length, score: G.match.score, over: G.match.over };
+    return { S: S && { los: S.los, ai: S.ai, sys: S.sys, kills: S.kills, near: S.near, simT: S.simT, maxStuck: S.maxStuck, draw: S.draw }, alive: G.ai.bots.filter((b) => b.alive).length, total: G.ai.bots.length, score: G.match.score, over: G.match.over };
   });
   let bb = null;
   if (battle) bb = await g.page.evaluate((endcheck) => {
@@ -122,6 +138,7 @@ try {
       flips: B.flips, trupps: fl.battle.roles.report().map((t) => `${t.team}${t.trupp} ${t.style} ${t.commander} (${t.alive}/${t.members}, ${t.feuerteams} FT, Luecke ${t.gap}s, Wechsel ${t.changes})`),
       roleSamples: B.roleSamples, samplesWithoutCommander: B.noCmd, samplesCommanderDead: B.deadCmd, longestNoCommanderS: B.gapMax,
       vehicles: { seen: cnt(B.all || {}), used: cnt(B.used), destroyed: B.dead }, feldherr: ['A', 'B'].map((t) => fl.battle.feldherr(t).name),
+      jets: { stats: { ...G.vehicles.crews.jetStats }, scan: { ...G.vehicles.crews.scanStats }, deaths: Object.values(B.jetDead || {}), perJet: Object.values(B.jets || {}).map((j) => `${j.team}: Pilot ${j.seated}s, leer ${j.idle}s, Luft ${j.air}s, laengster Stillstand am Boden ${j.stillMax}s`) },
       spawns: [G.match.actors.length], timeLeft: Math.round(G.match.timeLeft), score: { ...G.match.score },
     };
     if (endcheck) {   // Rundenende regulaer: Zeit auf 3 s stellen und 5 s weiterspielen
@@ -144,6 +161,7 @@ try {
     kills: S.kills, killsPerMin: f1(S.kills / (S.simT / 60)), killsNear120: S.near, killsNearPerMin: f1(S.near / (S.simT / 60)), lodTiers: last && last.lod, score: res.score, matchOver: res.over,
     botsTotal: res.total, botsAlive: res.alive, actors: info.actors, instancesDetail: last && last.pelvis, instancesFar: last && last.far,
     navMB: last && last.navMB, navMBMax: last && last.navMax, navTiles: last && last.tiles, heightMB: last && last.heightMB, navStats: last && last.navStats,
+    losPerTick: S.los && { mean: f1(S.los.sum / Math.max(1, S.los.ticks)), max: S.los.max, ticksOver100: S.los.over100 },
     fpsSwiftShader: f1(fps), errors: g.errors.length,
   };
   if (bb) out.battle = bb;

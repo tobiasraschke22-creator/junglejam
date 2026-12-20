@@ -1,8 +1,9 @@
 // Helicopter bot pilot (E3): what to shoot at and where to fly. Targets are visible enemy actors and enemy vehicles with a
 // driver; the sortie goal is the densest enemy cluster, else a flag the enemy holds (Eroberung), else any enemy, else home.
 import * as THREE from 'three';
+import { nearestEnemies, countTests } from '../bot/scan-cap.js';
 
-const _eye = new THREE.Vector3(), _to = new THREE.Vector3();
+const _eye = new THREE.Vector3(), _to = new THREE.Vector3(), _cand = [];
 const notOwn = (v) => (c) => !(c.data && c.data.vehicle === v);
 
 /** Chest-height world position of a target ({ actor } or { veh }). */
@@ -28,14 +29,15 @@ export const spotRange = (bot) => Math.min(190, 70 + bot.diff.viewDist * 1.1);
 export function acquire(ctx, S, bot, v, cur) {
   const ph = ctx.physics, range = spotRange(bot);
   _eye.set(v.body.position.x, v.body.position.y, v.body.position.z);
-  let best = null, bs = Infinity;
-  const enemies = S.enemiesOf(bot);
+  let best = null, bs = Infinity, tested = 0;
+  const enemies = nearestEnemies(S, bot, _eye.x, _eye.z, range, _cand, 14, cur && cur.actor);   // E10: grid + at most 14 sight tests per search
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (!e.alive || (e.vehicle && e.vehicle.isTank)) continue;                   // tank crews: handled as vehicles below
     const d = Math.hypot(e.position.x - _eye.x, e.position.z - _eye.z);
     if (d > range || d < 14) continue;
     _to.set(e.position.x, e.position.y + e.height * 0.55, e.position.z);
+    tested++;
     if (!ph.lineOfSight(_eye, _to, notOwn(v))) continue;
     if (ctx.world && ctx.world.foliageBetween && ctx.world.foliageBetween(_eye, _to) > 0.6) continue;
     const s = d * (e.vehicle ? 0.6 : 1) * (cur && cur.actor === e ? 0.6 : 1);
@@ -46,10 +48,12 @@ export function acquire(ctx, S, bot, v, cur) {
     const d = Math.hypot(o.body.position.x - _eye.x, o.body.position.z - _eye.z);
     if (d > range || d < 14) continue;
     _to.set(o.body.position.x, o.body.position.y + 0.8, o.body.position.z);
+    tested++;
     if (!ph.lineOfSight(_eye, _to, notOwn(o)) && !ph.lineOfSight(_eye, _to, (c) => !(c.data && c.data.vehicle))) continue;
     const s = d * (o.isTank ? 0.35 : 0.7) * (cur && cur.veh === o ? 0.6 : 1);
     if (s < bs) { bs = s; best = { actor: null, veh: o }; }
   }
+  countTests(tested);
   return best;
 }
 

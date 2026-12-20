@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { DOOR } from './consts.js';
 import { heliStats } from './bot-pilot.js';
+import { nearestEnemies } from '../bot/scan-cap.js';
 
-const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _ang = { yaw: 0, pitch: 0 };
+const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _ang = { yaw: 0, pitch: 0 }, _cand = [];
 const notOwn = (v) => (c) => !(c.data && c.data.vehicle === v);
 
 export function newHeliGunner() {
@@ -33,7 +34,7 @@ function pick(ctx, S, bot, v, g) {
     const s = d * (g.tgt && (g.tgt.actor === t.actor && g.tgt.veh === t.veh) ? 0.6 : 1);
     if (s < bs) { bs = s; best = t; }
   };
-  for (const e of S.enemiesOf(bot)) {
+  for (const e of nearestEnemies(S, bot, _from.x, _from.z, range, _cand, 14, g.tgt && g.tgt.actor)) {   // E10: grid + at most 14 candidates
     if (!e.alive || (e.vehicle && e.vehicle.isTank)) continue;
     test({ actor: e, veh: null }, Math.hypot(e.position.x - _from.x, e.position.y - _from.y, e.position.z - _from.z));
   }

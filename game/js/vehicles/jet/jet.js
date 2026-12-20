@@ -52,7 +52,7 @@ export class Jet extends VehicleBase {
   canExit() { return this.wreck || (this.grounded && this.speed < 6); }
 
   seatChanged(actor) { this.model.driver.visible = !!actor && !this.wreck && !(actor && actor.isPlayer && this.cockpitView); }
-  leave(actor) { super.leave(actor); lockHint(''); }
+  leave(actor) { super.leave(actor); if (actor && actor.isPlayer) lockHint(''); }
   clearInput() { const i = this.input; i.thr = 0; i.ab = false; i.brake = true; i.pitch = 0; i.roll = 0; i.yaw = 0; }
 
   update(dt) {

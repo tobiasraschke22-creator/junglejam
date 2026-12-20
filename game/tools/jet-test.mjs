@@ -15,6 +15,7 @@ const check = (name, ok, info = '') => { res.push(ok); console.log(`${ok ? 'OK  
 await page.evaluate(() => {
   const G = window.__game, V = G.player.position.constructor;
   const T = window.__T = {};
+  const noBots = () => { for (const v of G.vehicles.list) if (v.isJet) { v.crewCd = 1e9; v.reserved = null; } }; G.vehicles.crews.releaseAll(); noBots();   // E10: Bot-Piloten stoeren die Einzeltests nicht
   T.jets = (team) => G.vehicles.list.find((v) => v.isJet && v.team === team);
   T.dummy = { team: 'A', alive: false, isBot: true };
   T.sim = (n, fn, step = 1 / 30) => { for (let i = 0; i < n; i++) { if (fn && fn(i) === 'stop') return i; G.simulate(step, step); } return n; };
