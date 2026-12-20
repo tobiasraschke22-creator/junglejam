@@ -13,6 +13,7 @@ import { PROPS, applyMap, FEATURES, MAP_VARIANT } from './world/layout.js';
 import { loadMap } from './maps/index.js';
 import { createRenderer } from './render/renderer.js';
 import { pickQuality } from './render/quality.js';
+import { bigBattle } from './render/tablet-profile.js';
 import { buildWorld } from './world/index.js';
 import { createDestruct } from './destruct/index.js';
 import { createRigidWorld } from './rb/index.js';
@@ -123,7 +124,7 @@ async function start(settings) {
   if (!session.room && settings.chapter == null && settings.operation == null) writeStored(settings);
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
-  const quality = pickQuality(settings.quality, settings.gfx);
+  const quality = pickQuality(settings.quality, settings.gfx, bigBattle(settings));
   const events = new Events();
   flow.attach(events);
   // map choice: swap the layout data before the height grid and the world are built

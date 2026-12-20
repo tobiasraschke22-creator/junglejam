@@ -47,14 +47,16 @@ export async function startServer(root = GAME_ROOT) {
  *  menu      true = stay in the main menu (no autostart)
  *  init      script (string or function) run before any page script (e.g. fake navigator values)
  *  jsFlags   extra V8 flags, e.g. '--max-old-space-size=384'
+ *  chromeArgs extra Chromium switches, e.g. ['--enable-precise-memory-info']
  *  viewport  { width, height }
  * Returns { page, errors, logs, crashed, url, waitStart(), close() }.
  */
-export async function openGame({ query = 'd=medium&t=5&q=low', menu = false, init = null, jsFlags = '', viewport = { width: 1280, height: 720 } } = {}) {
+export async function openGame({ query = 'd=medium&t=5&q=low', menu = false, init = null, jsFlags = '', chromeArgs = [], viewport = { width: 1280, height: 720 } } = {}) {
   const chromium = await loadChromium();
   const srv = await startServer();
   const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   if (jsFlags) args.push('--js-flags=' + jsFlags);
+  args.push(...chromeArgs);
   const browser = await chromium.launch({ args });
   const context = await browser.newContext({ viewport });
   if (init) await context.addInitScript(init);

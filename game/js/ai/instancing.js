@@ -4,6 +4,7 @@ import {outfit} from '../career/profile.js';
 import * as THREE from 'three';
 import { TEAMS } from '../config.js';
 import { getTemplates } from './body-geo.js';
+import { liteTemplates } from './body-lite.js';
 
 const CAP = 176;                // bots (Großschlacht 80 gegen 80 = 159 Bots + Puffer; Frontlinie 32 gegen 32 = 63 Bots; Puffer darf nie kleiner als die Zahl der Instanzen sein, sonst zeichnet die GPU das ganze Buendel nicht)
 const kitIndex={medic:1,engineer:2,recon:3,assault:0};
@@ -12,15 +13,17 @@ const NEAR_ALWAYS = 40;         // m: kept even when off screen (their shadows m
 const TYPES = [
   ['pelvis', 1], ['torso', 1], ['upper', 2], ['fore', 2], ['thigh', 2], ['shin', 2], ['boot',2],
   ['rifle', 1], ['sniper', 1], ['pistol', 1], ['rpg', 1], ['far', 1],
+  ['pelvis_l', 1], ['torso_l', 1], ['upper_l', 2], ['fore_l', 2], ['thigh_l', 2], ['shin_l', 2], ['boot_l', 2],   // lite body (ai/body-lite.js) for the mid-range detail bots
 ];
+const FULL_CAP = { low: 6, medium: 6 };   // Bauplan 19 E13: only the nearest N bots get the full body in the big battles on Low/Medium, the rest of the near-detail ring the lite one
 
 export function createBotRenderer(S, material) {
   const ctx = S.ctx;
-  const T = getTemplates();
+  const T = getTemplates(), LT = liteTemplates(T);
   const meshes = {}, counts = {};
   for (const [key, per] of TYPES) {
     const cap = CAP * per;
-    const geo = T[key].clone();
+    const geo = (key.endsWith('_l') ? LT[key.slice(0, -2)] : T[key]).clone();
     const accent = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     accent.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aAccent', accent);
@@ -66,18 +69,21 @@ export function createBotRenderer(S, material) {
 
   // Bauplan 19 E2 / 19.4: Nahdetail-Obergrenze je Stufe (nur bei aktiven KI-Stufen, ai/lod.js); liefert die Abstands-Schwelle².
   const DETAIL_CAP = { low: 12, medium: 18, high: 24, ultra: 24 }, _d2 = [];
+  let fullD2 = Infinity;                                        // bots nearer than this (squared) get the full body, the others of the near-detail ring the lite one
   function detailLimit(cp, det2) {
+    fullD2 = Infinity;
     if (!S.lod || !S.lod.active) return det2;
-    const cap = DETAIL_CAP[ctx.quality?.key] || 24;
+    const q = ctx.quality?.key, cap = Math.max(4, Math.round((DETAIL_CAP[q] || 24) * (ctx.perf?.botDetail ?? 1))), full = Math.min(cap, FULL_CAP[q] || 0);   // perf.botDetail: Auto-Stufe (render/quality.js)
     _d2.length = 0;
     for (const b of S.bots) {
       if (!b.body.root.visible) continue;                       // Gefallene zählen mit (sonst sammeln sich bei Gefechten über 40 volle Leichen)
       const dx = b.position.x - cp.x, dy = b.position.y - cp.y, dz = b.position.z - cp.z, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 <= det2) _d2.push(d2);
     }
-    if (_d2.length <= cap) return det2;
+    if (_d2.length <= cap && !(full && _d2.length > full)) return det2;
     _d2.sort((a, b) => a - b);
-    return _d2[cap - 1];
+    if (full && _d2.length > full) fullD2 = _d2[full - 1];
+    return _d2.length <= cap ? det2 : _d2[cap - 1];
   }
 
   return {
@@ -105,14 +111,15 @@ export function createBotRenderer(S, material) {
         if (d2 <= det2 && d2 <= lim) {          // Nahdetail-Obergrenze gilt auch für Gefallene (ohne KI-Stufen ist lim = det2: Gefallene in der Nähe bleiben sichtbar)
           body.root.updateMatrixWorld(true);
           const bones=body.skeleton.bones; // rigid segments already in bone-local coordinates
-          put('pelvis', bones[0].matrixWorld, rgb);
-          put('torso', bones[1].matrixWorld, rgb, body.look);
+          const l = d2 > fullD2 ? '_l' : '';                      // lite body behind the nearest few (Low/Medium, big battles)
+          put('pelvis' + l, bones[0].matrixWorld, rgb);
+          put('torso' + l, bones[1].matrixWorld, rgb, body.look);
           for (let s = 0; s < 2; s++) {
-            put('upper', bones[2+s].matrixWorld, rgb);
-            joint('fore', bones[4+s], rgb);
-            put('thigh', bones[6+s].matrixWorld, rgb);
-            joint('shin', bones[8+s], rgb);
-            joint('boot',bones[10+s],rgb);
+            put('upper' + l, bones[2+s].matrixWorld, rgb);
+            joint('fore' + l, bones[4+s], rgb);
+            put('thigh' + l, bones[6+s].matrixWorld, rgb);
+            joint('shin' + l, bones[8+s], rgb);
+            joint('boot' + l, bones[10+s], rgb);
           }
           if (!body.dead || body.ragdollMode) put(body.weaponId, body.weaponPivot.matrixWorld, rgb);
           if (body.rpgMesh && body.rpgMesh.visible) put('rpg', body.rpgMesh.matrixWorld, rgb);
@@ -127,7 +134,7 @@ export function createBotRenderer(S, material) {
       for (const [key] of TYPES) {
         const m = meshes[key], n = counts[key];
         m.count = n; m.visible = n > 0;
-        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; m.geometry.attributes.aVar.needsUpdate = true; m.geometry.attributes.aFx.needsUpdate = true; if (['torso','fore','shin','boot'].includes(key)) m.geometry.attributes.aLook.needsUpdate = true; }
+        if (n > 0) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aAccent.needsUpdate = true; m.geometry.attributes.aVar.needsUpdate = true; m.geometry.attributes.aFx.needsUpdate = true; if (['torso','fore','shin','boot'].includes(key.replace('_l',''))) m.geometry.attributes.aLook.needsUpdate = true; }
       }
     },
   };

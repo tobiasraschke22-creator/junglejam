@@ -20,7 +20,7 @@ export function holder(v) {
 }
 /** Is this bot free for vehicle duty right now? */
 function free(bot, S, now) {
-  if (!bot.alive || bot.vehicle || bot.vehTask || bot.role === 'sniper' || bot.carrying || bot.vehCd > now) return false;
+  if (!bot.alive || bot.vehicle || bot.vehTask || bot.role === 'sniper' || bot.carrying || bot.vehCd > now || bot.vehPend > now) return false;   // vehPend: its route is being searched (route-queue.js)
   if (bot.target && now - bot.targetSeenT < 3) return false;
   if (bot.throwT >= 0 || bot.rpgT > 0 || bot.cs > 0 || bot.barrelC || now - bot.lastHitT < 3 || bot.dodgeT > 0) return false;
   if (!bot.goalActive || SKIP_MODES.has(bot.goalMode)) return false;
@@ -53,7 +53,8 @@ export function startTask(bot, v, role, gx, gz, now, route) {
 }
 
 /** One assignment pass over all vehicles (call about once a second). */
-export function assignCrews(ctx, S, list, now) {
+/** `queue` (route-queue.js) searches the route in slices over the next ticks; without it the route is searched at once (tests). */
+export function assignCrews(ctx, S, list, now, queue) {
   if (!botVehiclesEnabled()) return;
   const pl = ctx.player;
   const chance = CHANCE[S.diffKey] || 0.3;
@@ -63,14 +64,27 @@ export function assignCrews(ctx, S, list, now) {
     const kind = v.isTank ? 'tank' : 'jeep';
     const driver = holder(v);
     if (!driver) {
+      if (v.routeWait > now) continue;                                              // a route for this vehicle is being searched
       if (v.driver) continue;                                                      // somebody else (the player) drives it
       if (pl && pl.alive && pl.team === v.team && !pl.vehicle && Math.hypot(pl.position.x - v.body.position.x, pl.position.z - v.body.position.z) < 12) continue;   // the human is about to take it
       if (Math.random() > chance) continue;
       const bot = candidate(S, v, kind, now, null);
       if (!bot) continue;
-      const p = v.body.position, route = findRoute(ctx, kind, p.x, p.z, bot.gx, bot.gz);   // only start trips that driveable ground connects
-      if (!route) { bot.vehFail = { gx: bot.gx, gz: bot.gz, until: now + 60 }; continue; }
-      startTask(bot, v, 'driver', bot.gx, bot.gz, now, route);
+      const p = v.body.position, gx = bot.gx, gz = bot.gz;
+      if (queue) {                                                                 // only start trips that driveable ground connects (searched over several ticks)
+        const sent = queue.request(kind, p.x, p.z, gx, gz, (route) => {
+          v.routeWait = 0; bot.vehPend = 0;
+          if (!bot.alive || bot.vehicle || bot.vehTask || v.dead || v.wreck || v.driver || holder(v)) return;
+          if (!route) { bot.vehFail = { gx, gz, until: ctx.time + 60 }; return; }
+          if (!bot.goalActive || Math.hypot(bot.gx - gx, bot.gz - gz) > 25 || Math.hypot(bot.position.x - v.body.position.x, bot.position.z - v.body.position.z) > WALK_TO[kind] * 1.6) return;   // plans changed meanwhile
+          startTask(bot, v, 'driver', gx, gz, ctx.time, route);
+        });
+        if (sent) { v.routeWait = bot.vehPend = now + 10; }
+        continue;
+      }
+      const route = findRoute(ctx, kind, p.x, p.z, gx, gz);
+      if (!route) { bot.vehFail = { gx, gz, until: now + 60 }; continue; }
+      startTask(bot, v, 'driver', gx, gz, now, route);
       continue;
     }
     // passengers for a jeep (one) or a troop transporter (up to six) whose driver is about to leave / just left the parking spot

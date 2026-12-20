@@ -12,7 +12,7 @@ import { PIT } from './plan.js';
 
 const WL = -1.2;                                   // MAP.waterLevel
 const _f = { crop: 0, edge: 0 };
-export const K = { PINE: 0, BIRCH: 1, OAK: 2, SHRUB: 3, REED: 4 };
+export const K = { PINE: 0, BIRCH: 1, OAK: 2, SHRUB: 3, REED: 4, HEATHER: 5, TUFT: 6, SAPLING: 7 };   // 5-7 = ground cover (pickCover)
 
 /**
  * Fills out with: crop, edge (field), cover (forest-floor weight 0..1, for the ground colour), wood (tree density 0..1 incl. slope/clearance),
@@ -52,6 +52,7 @@ export function pick(x, z, h, ny, roll, out) {
     const r2 = (roll - t) / p;
     out.tint = (r2 * 7.31) % 1;
     out.kind = r2 < L.broad ? (r2 < L.broad * (0.62 - 0.5 * L.wet) ? K.BIRCH : K.OAK) : K.PINE;
+    out.scale = 0.72 + 0.4 * smoothstep(0.15, 0.75, L.cover) + 0.18 * ((r2 * 19.7) % 1);   // forest edge: smaller, more varied trees
     if (out.kind === K.OAK && L.wet > 0.5) out.tint = 0.1 + 0.3 * out.tint;   // alder carr: dark
     return out;
   }
@@ -63,7 +64,37 @@ export function pick(x, z, h, ny, roll, out) {
   p = L.crop > 0 && L.edge < 3.2 && L.clear > 3 ? 0.8 : 0;                    // hedge row (Feldrain)
   if (roll < t + p) { out.kind = K.SHRUB; out.tint = 0.7 + 0.3 * ((roll * 131) % 1); out.scale = 1.7 + 0.8 * ((roll * 57) % 1); return out; }
   t += p;
-  p = (L.heath * 0.7 + L.cover * 0.12) * smoothstep(4, 9, L.clear) * L.open * (ny > 0.8 && h > WL + 1 ? 1 : 0);   // heather, juniper, undergrowth
+  const edge = smoothstep(0.04, 0.3, L.cover) * (1 - smoothstep(0.3, 0.75, L.cover));   // forest edge belt: understory + juniper
+  p = (L.heath * 0.7 + L.cover * 0.12 + edge * 0.35) * smoothstep(4, 9, L.clear) * L.open * (ny > 0.8 && h > WL + 1 ? 1 : 0);   // heather, juniper, undergrowth
   if (roll < t + p) { out.kind = K.SHRUB; out.tint = fbm2(x * 0.03 + 5, z * 0.03, 2, 1709) * 0.5 + 0.5; out.scale = 0.9 + 0.8 * ((roll * 71) % 1); }
+  return out;
+}
+
+const memo = new Map();
+/** Coarse land cover for the ground-cover layer: landAt() once per 12 m block (the cover grid has thousands of candidates per tile). */
+function coarse(x, z, h, ny) {
+  const key = Math.floor(x / 12) * 8191 + Math.floor(z / 12);
+  let m = memo.get(key);
+  if (!m) { if (memo.size > 6000) memo.clear(); landAt(x, z, h, ny, L); m = { heath: L.heath, cover: L.cover, open: L.open, clear: L.clear, crop: L.crop, shore: L.shore }; memo.set(key, m); }
+  return m;
+}
+
+/**
+ * Ground cover (Bauplan 19 E13, veg-stream-gen.js generateCover, grid 3.4 m): heather on the sandy heath, grass tufts on open land and in clearings,
+ * young pines at forest edges and in the forest. Clumped by noise; nothing on roads / settlements / fields / shores. Same contract as pick().
+ */
+export function pickCover(x, z, h, ny, roll, out) {
+  out.kind = -1; out.scale = 1;
+  if (ny < 0.82 || h < WL + 0.9) return out;
+  const c = coarse(x, z, h, ny);
+  if (c.open < 0.5 || c.clear < 3 || c.crop > 0) return out;
+  const clump = 0.35 + 1.1 * smoothstep(-0.25, 0.35, fbm2(x * 0.055 + 9, z * 0.055 - 4, 2, 1901));
+  const heath = c.heath * (1 - c.cover), edge = smoothstep(0.04, 0.3, c.cover) * (1 - smoothstep(0.3, 0.75, c.cover));
+  let t = 0, p = heath * 0.62 * clump;
+  if (roll < p) { out.kind = K.HEATHER; out.tint = fbm2(x * 0.09 + 2, z * 0.09, 2, 1907) * 0.5 + 0.5; out.scale = 0.7 + 0.6 * (roll / p); return out; }
+  t = p; p = (0.1 + 0.34 * (1 - c.cover) * (1 - 0.5 * heath)) * clump * smoothstep(3, 7, c.clear);
+  if (roll < t + p) { out.kind = K.TUFT; out.tint = fbm2(x * 0.04, z * 0.04 + 7, 2, 1913) * 0.5 + 0.5; out.scale = 0.8 + 0.7 * ((roll - t) / p); return out; }
+  t += p; p = (edge * 0.07 + c.cover * 0.035 + heath * 0.02) * smoothstep(6, 11, c.clear);
+  if (roll < t + p) { out.kind = K.SAPLING; out.tint = ((roll - t) / p * 7.7) % 1; out.scale = 0.7 + 0.8 * ((roll - t) / p); }
   return out;
 }

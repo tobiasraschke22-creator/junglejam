@@ -2,6 +2,7 @@
 // crossed-card impostors with a painted silhouette for the far band (one mesh per silhouette group 'conifer' / 'broad'). One draw call each.
 import * as THREE from 'three';
 import { coniferGeometry, pineGeometry, birchGeometry, oakGeometry, shrubGeometry, reedGeometry, reedTexture, broadTexture } from './veg-kinds.js';
+import { heatherGeometry, heatherTexture, tuftGeometry, tuftTexture } from './veg-cover-kinds.js';
 
 export const TREE_H = 14, TREE_R = 3.3;   // unit tree of the E4 default kind: height and crown radius (m)
 
@@ -43,7 +44,8 @@ function silhouetteTexture() {
   return tex;
 }
 
-const NEAR = { conifer: coniferGeometry, pine: pineGeometry, birch: birchGeometry, oak: oakGeometry, shrub: shrubGeometry, reed: reedGeometry };
+const NEAR = { conifer: coniferGeometry, pine: pineGeometry, birch: birchGeometry, oak: oakGeometry, shrub: shrubGeometry, reed: reedGeometry, heather: heatherGeometry, tuft: tuftGeometry };
+const CARD_TEX = { reed: reedTexture, heather: heatherTexture, tuft: tuftTexture };   // alpha-tested card kinds (E13: heather / tuft = ground cover)
 
 function prepare(m, cap) {
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -56,7 +58,7 @@ function prepare(m, cap) {
 /** kinds = [{ geo, far: 'conifer' | 'broad' | null, capNear }, ...]; returns { nears: [InstancedMesh per kind], fars: { group: InstancedMesh } }. */
 export function createKindMeshes(low, kinds, capFar) {
   const nears = kinds.map((k) => {
-    const mat = k.geo === 'reed' ? new THREE.MeshLambertMaterial({ map: reedTexture(), alphaTest: 0.4, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = CARD_TEX[k.geo] ? new THREE.MeshLambertMaterial({ map: CARD_TEX[k.geo](), alphaTest: 0.4, side: k.cover ? THREE.FrontSide : THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true });
     const m = prepare(new THREE.InstancedMesh(NEAR[k.geo](low), mat, k.capNear), k.capNear);
     m.name = 'veg-near-' + k.geo;
     return m;

@@ -6,7 +6,7 @@
 // Without cfg.kinds (bigtest) it is the E4 single-kind forest; Havelheide (E6) has pine / birch / oak / shrub / reed kinds.
 import * as THREE from 'three';
 import { createKindMeshes, TREE_H, TREE_R } from './veg-stream-meshes.js';
-import { generateTile, STRIDE } from './veg-stream-gen.js';
+import { generateTile, generateCover, STRIDE } from './veg-stream-gen.js';
 import { isHigh, isUltra } from './qtier.js';
 
 const MOVE = 20, PERIOD = 0.2;
@@ -20,6 +20,8 @@ function defaultKinds(cfg) {
 
 /**
  * cfg: { tile, cell, seed, chance | pick, scale, nearR[4], farR[4], capNear[4], capFar[4], budgetMs, kinds? } (index = Niedrig..Ultra).
+ * cover (E13, optional): { cell, R[4], budgetMs, maxHeight, pick } = ground cover layer (kinds with cover: true, only within R[lvl] m of the camera, not while the camera is
+ * higher than maxHeight above the ground; R = 0 switches the layer off = Niedrig costs nothing extra).
  * kinds (E6, optional): [{ geo, far, nearMul, capNear[4], scale, sink, tintA, tintB, unitH, unitR }] - the plant kinds a map's pick() can return
  * (kind = index); nearMul scales the near radius (reeds, shrubs: short), far = silhouette group or null (kind has no far impostor).
  */
@@ -34,7 +36,8 @@ export function createVegStream(ctx, cfgIn) {
   ctx.scene.add(group);
   const cam = ctx.camera.position, heightAt = (x, z) => ctx.physics.heightAt(x, z);
   const tiles = new Map();                      // "tx,tz" -> Float32Array
-  const stats = { tiles: 0, near: 0, far: 0, built: 0, buildMsMax: 0, frameMsMax: 0, composes: 0 };
+  const covers = new Map(), coverR = cfg.cover ? cfg.cover.R[lvl] : 0;   // ground cover tiles (generateCover), only near the camera
+  const stats = { tiles: 0, cover: 0, near: 0, far: 0, built: 0, buildMsMax: 0, frameMsMax: 0, composes: 0 };
   const last = new THREE.Vector2(1e9, 1e9);
   let dirty = true, t = 0, boost = 24;           // boost: first frames may use a big budget (loading screen)
   const R = Math.ceil((farR + cfg.tile) / cfg.tile);
@@ -55,11 +58,26 @@ export function createVegStream(ctx, cfgIn) {
     return list.sort((a, b) => a[0] - b[0]);
   }
 
+  function* allData() { yield* tiles.values(); yield* covers.values(); }
+
+  /** Ground cover tiles within coverR that are still missing, nearest first (none while the camera is high above the ground: jet, helicopter, RTS). */
+  function wantedCover() {
+    if (!coverR || cam.y - heightAt(cam.x, cam.z) > cfg.cover.maxHeight) return [];
+    const cx = Math.floor(cam.x / cfg.tile), cz = Math.floor(cam.z / cfg.tile), r = Math.ceil(coverR / cfg.tile), list = [];
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      const tx = cx + dx, tz = cz + dz, key = tx + ',' + tz;
+      if (covers.has(key)) continue;
+      const mx = Math.max(tx * cfg.tile - cam.x, 0, cam.x - (tx + 1) * cfg.tile), mz = Math.max(tz * cfg.tile - cam.z, 0, cam.z - (tz + 1) * cfg.tile), d = Math.hypot(mx, mz);
+      if (d < coverR) list.push([d, tx, tz, key]);
+    }
+    return list.sort((a, b) => a[0] - b[0]);
+  }
+
   function compose() {
     stats.composes++;
     const f2 = farR * farR, mid2 = (farR * 0.45) ** 2, out2 = (farR * 0.75) ** 2;
     nn.fill(0); for (const g in fars) farCount[g] = 0;
-    for (const data of tiles.values()) {
+    for (const data of allData()) {
       for (let o = 0; o < data.length; o += STRIDE) {
         const dx = data[o] - cam.x, dz = data[o + 2] - cam.z, d2 = dx * dx + dz * dz;
         if (d2 >= f2) continue;
@@ -67,6 +85,7 @@ export function createVegStream(ctx, cfgIn) {
         lerp3(kd.tintA, kd.tintB, data[o + 7], shade((yaw * 7.3) % 1), col);
         let arr, n, m, w, h;
         if (d2 < near2[ki]) {
+          if (kd.cover) { const f = d2 / near2[ki]; if (rank >= (f < 0.25 ? 4 : f < 0.5 ? 3 : f < 0.75 ? 2 : 1)) continue; }   // ground cover thins out towards its radius (no hard cap edge)
           if (nn[ki] >= kd.capNear) continue;
           arr = nears[ki]; n = nn[ki]++; w = h = s;
         } else {
@@ -109,7 +128,19 @@ export function createVegStream(ctx, cfgIn) {
       stats.buildMsMax = Math.max(stats.buildMsMax, now - b0);
       if (now - t0 > budget) break;
     }
+    if (coverR) {                                  // ground cover: own small budget per update
+      const c0 = performance.now();
+      for (const [, tx, tz, key] of wantedCover()) {
+        covers.set(key, generateCover(cfg, heightAt, tx, tz)); stats.cover++; dirty = true;
+        if (performance.now() - c0 > (boost > 0 ? 10 : cfg.cover.budgetMs)) break;
+      }
+    }
     if (dirty || Math.hypot(cam.x - last.x, cam.z - last.y) > MOVE) {
+      for (const [key] of covers) {
+        const [tx, tz] = key.split(',').map(Number);
+        const mx = Math.max(tx * cfg.tile - cam.x, 0, cam.x - (tx + 1) * cfg.tile), mz = Math.max(tz * cfg.tile - cam.z, 0, cam.z - (tz + 1) * cfg.tile);
+        if (Math.hypot(mx, mz) > coverR + cfg.tile * 1.5) covers.delete(key);
+      }
       for (const [key] of tiles) {                 // drop tiles far behind
         const [tx, tz] = key.split(',').map(Number);
         const mx = Math.max(tx * cfg.tile - cam.x, 0, cam.x - (tx + 1) * cfg.tile), mz = Math.max(tz * cfg.tile - cam.z, 0, cam.z - (tz + 1) * cfg.tile);
@@ -124,6 +155,7 @@ export function createVegStream(ctx, cfgIn) {
   /** Build every missing tile now and re-pack (tests, teleports, loading screen). */
   function refresh() {
     for (const [, tx, tz, key] of wanted()) { tiles.set(key, generateTile(cfg, heightAt, tx, tz)); stats.built++; }
+    for (const [, tx, tz, key] of wantedCover()) { covers.set(key, generateCover(cfg, heightAt, tx, tz)); stats.cover++; }
     stats.tiles = tiles.size;
     compose();
   }

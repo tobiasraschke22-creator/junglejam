@@ -31,3 +31,26 @@ export function generateTile(cfg, heightAt, tx, tz) {
   }
   return out.slice(0, k);
 }
+
+/**
+ * Ground cover layer (Bauplan 19 E13): a finer jittered grid (cfg.cover.cell, e.g. 3.4 m) over the same tile; cfg.cover.pick(x, z, h, ny, roll, out)
+ * has the same contract as pick() (kinds with cover: true). The slope uses a 2-sample stencil (cheap: thousands of candidates per tile).
+ */
+export function generateCover(cfg, heightAt, tx, tz) {
+  const cv = cfg.cover, rnd = mulberry32(Math.imul(tx + 977, 83492791) ^ Math.imul(tz + 1213, 2654435761) ^ (cfg.seed + 0x5bd1));
+  const n = Math.max(1, Math.round(cfg.tile / cv.cell)), cell = cfg.tile / n, x0 = tx * cfg.tile, z0 = tz * cfg.tile;
+  const out = new Float32Array(n * n * STRIDE);
+  let k = 0;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (i + 0.1 + rnd() * 0.8) * cell, z = z0 + (j + 0.1 + rnd() * 0.8) * cell;
+      const roll = rnd(), r1 = rnd(), yaw = rnd() * 6.2832;
+      const h = heightAt(x, z), dx = heightAt(x + 2, z) - h, dz = heightAt(x, z + 2) - h, ny = 1 / Math.hypot(dx / 2, 1, dz / 2);
+      cv.pick(x, z, h, ny, roll, _p);
+      if (_p.kind < 0) continue;
+      const sc = cfg.kinds[_p.kind].scale;
+      out[k++] = x; out[k++] = h - cfg.kinds[_p.kind].sink; out[k++] = z; out[k++] = (sc[0] + r1 * (sc[1] - sc[0])) * _p.scale; out[k++] = yaw; out[k++] = Math.floor(((yaw * 5.77) % 1) * 4); out[k++] = _p.kind; out[k++] = _p.tint;
+    }
+  }
+  return out.slice(0, k);
+}

@@ -9,6 +9,7 @@ import { assignCrews, startTask, holder } from './assign.js';
 import { ensurePassengerSeat, seatBot, syncSeat, unseatBot } from './seat.js';
 import { newDrive, driveStep, idle } from './steer.js';
 import { findRoute, markRouteDirty } from './route.js';
+import { createRouteQueue } from './route-queue.js';
 import { newGun, tankGunStep } from './gunner-tank.js';
 import { seatGunStep } from './gunner-seat.js';
 import { botVehiclesEnabled } from '../../settings.js';
@@ -23,6 +24,7 @@ const BOARD_R = 3.3;                       // m to the vehicle (minus its reach)
 export function createCrews(ctx, { list, eject, fire }) {
   const stats = { started: 0, boarded: 0, arrived: 0, failed: 0, cancelled: 0, rode: 0 };
   let assignT = 0;
+  const routeQ = createRouteQueue(ctx);                              // route searches in slices (a search is 60-160 ms on the 3-km maps)
   ctx.events.on('navChanged', () => markRouteDirty(ctx.time));         // craters, flood: driveable ground changed
   const S = () => ctx.ai && ctx.ai.S;
 
@@ -140,8 +142,9 @@ export function createCrews(ctx, { list, eject, fire }) {
         syncSeat(v, bot, bot.vehRole);
         if (bot.vehRole === 'driver' && !v.isHeli && !v.isJet) engineSound(v);
       }
+      routeQ.update();
       assignT -= dt;
-      if (assignT <= 0) { assignT = ASSIGN_EVERY; assignCrews(ctx, s, list, ctx.time); for (const v of list) { if (v.isHeli) assignHeli(ctx, s, v, ctx.time, startTask); else if (v.isJet) assignJet(ctx, s, v, ctx.time, startTask); } }
+      if (assignT <= 0) { assignT = ASSIGN_EVERY; assignCrews(ctx, s, list, ctx.time, routeQ); for (const v of list) { if (v.isHeli) assignHeli(ctx, s, v, ctx.time, startTask); else if (v.isJet) assignJet(ctx, s, v, ctx.time, startTask); } }
     },
     /** Give a bot a trip by hand (tests): bot walks to the vehicle and drives to (gx, gz). */
     command(bot, v, gx, gz) {
@@ -159,6 +162,7 @@ export function createCrews(ctx, { list, eject, fire }) {
     /** Round over / restarted: everybody out, no trips pending. */
     releaseAll() {
       const s = S();
+      routeQ.clear();
       if (!s) return;
       for (const bot of s.bots) { if (bot.vehicle) { if (bot.vehicle.isJet) bot.vehicle.clearInput(); else if (bot.vehicle.isHeli) groundNow(bot.vehicle); else idle(bot.vehicle); eject(bot, true); } cancel(bot); }
     },

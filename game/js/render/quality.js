@@ -1,4 +1,4 @@
-import {tabletProfile} from './tablet-profile.js';
+import {tabletProfile, battleTablet} from './tablet-profile.js';
 // Picks the graphics preset (manual = fixed, auto = hardware detection) and holds the quality levels the
 // auto controller (autoquality.js) steps through at runtime. Manual presets never adapt.
 import { QUALITY } from '../config.js';
@@ -10,11 +10,11 @@ import { customQuality } from './custom-quality.js';
 const preset = (name) => ({ key: name === 'ultra' ? 'high' : name, name, ...QUALITY[name] });
 
 /** setting: 'auto' | 'low' | 'medium' | 'high' | 'ultra' | 'custom' (then `gfx` = the individual controls, see custom-quality.js). Unknown values = Auto. */
-export function pickQuality(setting, gfx) {
+export function pickQuality(setting, gfx, big = false) {
   if (setting === 'custom') return customQuality(gfx);
   if (setting && setting !== 'auto' && QUALITY[setting]) return { ...preset(setting), auto: false };
-  const detect = detectStartPreset();
-  const mobile = tabletProfile();
+  const detect = detectStartPreset(big);
+  const mobile = big ? battleTablet(tabletProfile()) : tabletProfile();   // big = Großschlacht (tablet-profile.js bigBattle)
   const q = { ...preset(detect.key), auto: true, detect, mobile };
   if (mobile) {
     q.pixelRatio = 2;
@@ -62,8 +62,8 @@ export function initFillRate(ctx) {
  */
 export function createGovernor(ctx, hooks) {
   const q = ctx.quality, renderer = ctx.renderer;
-  const MAX = 6, RATIO = [1, 0.85, 0.7], RB_SCALE = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4];
-  const perf = ctx.perf = { fps: 60, level: 0, max: MAX, auto: null };
+  const MAX = 6, RATIO = [1, 0.85, 0.7], RB_SCALE = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4], BOT_DETAIL = [1, 1, 0.75, 0.75, 0.5, 0.5, 0.5];   // BOT_DETAIL: Nahdetail-Bots der Großschlacht (ai/instancing.js)
+  const perf = ctx.perf = { fps: 60, level: 0, max: MAX, auto: null, botDetail: 1 };
   const base = {
     ratio: pixelCeiling(q),
     sunShadow: ctx.render.sun.castShadow,
@@ -77,6 +77,7 @@ export function createGovernor(ctx, hooks) {
   function apply(level) {
     const scale = RATIO[Math.min(level, 2)];
     q.govScale = scale;
+    perf.botDetail = BOT_DETAIL[Math.min(level, MAX)];
     if (scale !== applied.ratio) {
       applied.ratio = scale;
       renderer.setPixelRatio(Math.min(pixelCeiling(q), Math.max(0.5, base.ratio * scale)));

@@ -1,3 +1,4 @@
+import { isBattleMap, battleSize } from '../gameplay/battle-rules.js';
 export const profiles = {
   speed: {pixels:1024000, target:60, benchFps:48, downFps:42, softFps:52, upFps:58, upDip:54},
   balanced: {pixels:1600000, target:45, benchFps:39, downFps:34, softFps:41, upFps:49, upDip:43},
@@ -8,3 +9,8 @@ export function profileKey() {
   return 'balanced';
 }
 export const tabletProfile = () => window.AndroidBridge ? profiles[profileKey()] : null;
+
+/** Großschlacht (Karte mit `battle`, Frontlinie, mehr als 32 je Seite = über 64 Akteure; Bauplan 19 E13): die Budgets aus 19.4 gelten ab Niedrig. */
+export const bigBattle = (s) => !!s && s.mode === 'frontlinie' && isBattleMap(s.map) && battleSize(s.teamSize) > 32;
+/** Tablet in der Großschlacht: weniger Pixel (Füllrate + Bot-Schatten), Rest wie das gewählte Profil. */
+export const battleTablet = (m) => m && { ...m, pixels: Math.round(m.pixels * 0.7) };
