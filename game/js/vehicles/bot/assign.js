@@ -74,6 +74,7 @@ export function assignCrews(ctx, S, list, now, queue) {
       if (queue) {                                                                 // only start trips that driveable ground connects (searched over several ticks)
         const sent = queue.request(kind, p.x, p.z, gx, gz, (route) => {
           v.routeWait = 0; bot.vehPend = 0;
+          if (route === undefined) return;                                         // search aborted (round over)
           if (!bot.alive || bot.vehicle || bot.vehTask || v.dead || v.wreck || v.driver || holder(v)) return;
           if (!route) { bot.vehFail = { gx, gz, until: ctx.time + 60 }; return; }
           if (!bot.goalActive || Math.hypot(bot.gx - gx, bot.gz - gz) > 25 || Math.hypot(bot.position.x - v.body.position.x, bot.position.z - v.body.position.z) > WALK_TO[kind] * 1.6) return;   // plans changed meanwhile

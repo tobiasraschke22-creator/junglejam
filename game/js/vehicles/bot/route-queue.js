@@ -27,6 +27,7 @@ export function createRouteQueue(ctx) {
       const r = job.gen.next();
       if (r.done) { jobs.shift(); job.done(r.value); }
     },
-    clear() { jobs.length = 0; },
+    /** Drop all searches; each caller hears done(undefined) = aborted (not "no route"). */
+    clear() { for (const j of jobs.splice(0)) try { j.done(undefined); } catch (e) { console.warn(e); } },
   };
 }

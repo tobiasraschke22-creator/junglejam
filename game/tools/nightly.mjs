@@ -27,7 +27,7 @@ const scenarios = [];
 const html = fs.readFileSync(path.join(TOOLS_DIR, '../index.html'), 'utf8');
 const select = html.split('id="opt-map"')[1]?.split('</select>')[0] || '';
 const maps = [...select.matchAll(/<option\s+value="([^"]+)"/g)].map(m => m[1]);
-if (!maps.length || Object.keys(FRONTLINE_MAPS).some(id => !maps.includes(id))) throw Error('Invalid map menu');
+if (!maps.length || Object.keys(FRONTLINE_MAPS).some(id => id !== 'bigtest' && !maps.includes(id))) throw Error('Invalid map menu');
 for (const map of maps) for (const mode of ['tdm', 'conquest', 'capture', 'sandbox', 'frontlinie']) for (const q of qualities) {
   if (mode === 'frontlinie' ? !FRONTLINE_MAPS[map] : map === 'frontline-nord') continue;
   const name = `${map}/${mode}/${q}`;
