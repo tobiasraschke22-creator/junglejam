@@ -60,7 +60,7 @@ function useKeyLabel(ctx) {
 /** Key labels for vehicle hints that bring their own text (helicopter). */
 function hintKeys(ctx, use) {
   const k = ctx.settings.keys || {};
-  return { use, fire: codeLabel(k.fire || 'Mouse0'), aim: codeLabel(k.aim || 'Mouse2'), jump: codeLabel(k.jump || 'Space'), crouch: codeLabel(k.crouch || 'KeyC'), next: codeLabel(k.nextWeapon || 'KeyQ'), flares: codeLabel(k.flares || 'KeyX') };
+  return { use, fire: codeLabel(k.fire || 'Mouse0'), aim: codeLabel(k.aim || 'Mouse2'), jump: codeLabel(k.jump || 'Space'), crouch: codeLabel(k.crouch || 'KeyC'), next: codeLabel(k.nextWeapon || 'KeyQ'), flares: codeLabel(k.flares || 'KeyK') };
 }
 
 export function createHUD(ctx) {

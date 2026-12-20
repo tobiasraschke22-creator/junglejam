@@ -24,7 +24,7 @@ export function createWarn(ctx) {
       if (!v || v.flareCount === undefined || v.dead || ctx.paused) { beepT = 0; show('', false); return; }
       const missile = v.missileWarning, lock = v.lockWarning;
       if (!missile && !lock) { beepT = 0; show('', false); return; }
-      const key = codeLabel((ctx.settings.keys || {}).flares || 'KeyX');
+      const key = codeLabel((ctx.settings.keys || {}).flares || 'KeyK');
       show(missile ? `RAKETE!  ${key} = FLARES (${v.flareCount})` : lock >= 2 ? 'ZIEL ERFASST – GEGNER HAT AUFSCHALTUNG' : 'AUFSCHALTUNG', missile || lock >= 2);
       beepT -= dt;
       if (beepT <= 0) { beepT = missile ? 0.22 : lock >= 2 ? 0.35 : 0.8; ctx.audio && ctx.audio.play(missile ? 'jet_warn_missile' : 'jet_warn_lock', null); }
