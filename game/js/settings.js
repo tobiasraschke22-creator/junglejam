@@ -25,7 +25,7 @@ export const DEFAULTS = {
 };
 
 /** URL parameters of this page load. */
-export const params = new URLSearchParams(location.search);
+export const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 /** Test mode (?test): exposes window.__game, fast simulate(), logs. */
 export const TEST = params.has(PARAM.test);
 /** Nur fuer Tests (?test=1&bigtest=1): erlaubt Teamgroessen bis 80 (160 Akteure) auf frontline-nord, Messbasis Bauplan 19 E1. */

@@ -1,9 +1,9 @@
 // Frontlinie Bot-Dynamik (headless, nur Spiellogik): misst in N s Simulationszeit, wann das Sprengziel gelegt wird,
 // wie oft Stuetzpunkte den Besitzer wechseln, wie viele Bots in Fahrzeugen/Helikoptern sitzen. Exit 1 bei Fehlern.
-// Usage: NODE_PATH=$(npm root -g) node game/tools/frontline-sab.mjs [--map gebirge] [--seconds 300] [--team 16] [--d hard]
+// Usage: NODE_PATH=$(npm root -g) node game/tools/frontline-sab.mjs [--map gebirge] [--seconds 420] [--team 16] [--d hard]
 import { cli, openGame } from './lib.mjs';
 const { opt } = cli();
-const mapId = opt('map', 'gebirge'), seconds = parseFloat(opt('seconds', '300')), team = opt('team', '16'), d = opt('d', 'hard');
+const mapId = opt('map', 'gebirge'), seconds = parseFloat(opt('seconds', '420')), team = opt('team', '16'), d = opt('d', 'hard');
 const g = await openGame({ query: `d=${d}&t=${team}&q=low&map=${mapId}&m=frontlinie&cls=assault` });
 let bad = 0;
 try {
