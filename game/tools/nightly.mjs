@@ -6,7 +6,7 @@
 //   --filter  only scenarios whose name contains the text, e.g. "berlin/conquest"
 // Files in <folder>: nightly-summary.txt, nightly-summary.json, nightly-errors.log (error collector of smoke.mjs, only if errors happened).
 // Prints only the summary. Exit code 1 when any scenario had errors.
-import { FRONTLINE_MAPS } from '../js/maps/frontline-maps.js';
+import { FRONTLINE_MAPS, FRONTLINE_ONLY } from '../js/maps/frontline-maps.js';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +29,7 @@ const select = html.split('id="opt-map"')[1]?.split('</select>')[0] || '';
 const maps = [...select.matchAll(/<option\s+value="([^"]+)"/g)].map(m => m[1]);
 if (!maps.length || Object.keys(FRONTLINE_MAPS).some(id => id !== 'bigtest' && !maps.includes(id))) throw Error('Invalid map menu');
 for (const map of maps) for (const mode of ['tdm', 'conquest', 'capture', 'sandbox', 'frontlinie']) for (const q of qualities) {
-  if (mode === 'frontlinie' ? !FRONTLINE_MAPS[map] : map === 'frontline-nord') continue;
+  if (mode === 'frontlinie' ? !FRONTLINE_MAPS[map] : FRONTLINE_ONLY.includes(map)) continue;
   const name = `${map}/${mode}/${q}`;
   if (filter && !name.includes(filter)) continue;
   scenarios.push({ name, query: `d=medium&t=5&q=${q}&map=${map}&m=${mode}` });
