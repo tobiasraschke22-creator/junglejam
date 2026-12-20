@@ -47,6 +47,7 @@ export class TankCombat {
   }
 
   explodeNow() {
+    if (this.kin && this.kinExit) this.kinExit();                    // far vehicle (phys-lod.js): back to a real body before the blast impulse
     const ctx = this.ctx, p = this.body.position;
     this.dead = true; this.wreck = true; this.deadT = 0; this.input.throttle = 0; this.input.steer = 0;
     const pos = new THREE.Vector3(p.x, p.y + 0.8, p.z);

@@ -1,6 +1,7 @@
 // Procedural military jeep: olive body, open cab, windshield frame, roll bar, spare wheel, team stripe.
 // Forward is -Z, origin = hull centre (see jeep.js). Wheels are separate groups (steer + spin).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ModelBuilder, SOFT } from '../weapons/modelkit.js';
 import { upgradeVehicleMaterials } from './paint.js';
 
@@ -31,6 +32,7 @@ export function materials(env, quality = 'low') {
     glass: std({ color: 0x3a5a66, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.35, envMapIntensity: 1.2, side: THREE.DoubleSide }),
     lamp: new THREE.MeshBasicMaterial({ color: 0xfff2c0 }),
     team: { A: std({ color: 0x3d8fe0, roughness: 0.6, metalness: 0.2 }), B: std({ color: 0xd9452f, roughness: 0.6, metalness: 0.2 }) },
+    wheel: std({ color: 0xffffff, vertexColors: true, metalness: 0.15, roughness: 0.85, envMapIntensity: 0.25 }),   // tyre + rim in one mesh (wheelGeometry)
     char: std({ color: 0x151412, roughness: 0.95, metalness: 0.1, envMapIntensity: 0.2 }),
     skin: std({ color: 0xc89b7a, roughness: 0.8 }),
   };
@@ -38,20 +40,55 @@ export function materials(env, quality = 'low') {
   return shared;
 }
 
-function buildWheel(M, treads) {
+const _wheelGeo = {};
+/**
+ * Tyre (rubber) + rim / hub (dark) merged into ONE geometry with vertex colours (a wheel was 3 draw calls, now 1).
+ * Built once per tread type and shared by every wheel of every vehicle (meshes carry userData.shared).
+ */
+function wheelGeometry(M, treads) {
+  const key = treads ? 't' : 'p';
+  if (_wheelGeo[key]) return _wheelGeo[key];
   const b = new ModelBuilder();
   b.lathe(M.rubber, [[0.2, -0.14], [0.33, -0.14], [0.375, -0.1], [0.38, -0.05], [0.38, 0.05], [0.375, 0.1], [0.33, 0.14], [0.2, 0.14]], treads ? 18 : 12);
   b.lathe(M.dark, [[0.1, -0.13], [0.2, -0.15], [0.2, 0.15], [0.1, 0.13]], 12);
-  b.cylZ(M.paint, 0.05, 0.05, 0.3, 0, 0, 0, 8);                                   // hub
+  b.cylZ(M.dark, 0.05, 0.05, 0.3, 0, 0, 0, 8);                                   // hub
   if (treads) {
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
       b.rbox(M.rubber, 0.09, 0.05, 0.24, 0.012, Math.cos(a) * 0.385, Math.sin(a) * 0.385, 0, 0, 0, a + Math.PI / 2);
     }
   }
-  const g = b.build();
-  g.rotation.y = Math.PI / 2;           // lathe axis (Z) -> wheel axle (X)
-  const spin = new THREE.Group(); spin.add(g);
+  const parts = b.build().children.map((m) => {
+    const g = m.geometry.clone(), c = m.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    for (const k of ['uv', 'uv1']) if (g.attributes[k]) g.deleteAttribute(k);
+    return g;
+  });
+  const geo = mergeGeometries(parts, false);
+  geo.rotateY(Math.PI / 2);             // lathe axis (Z) -> wheel axle (X)
+  return (_wheelGeo[key] = geo);
+}
+
+/** Seated crew silhouette (torso, head, helmet in team colour, arms, thighs), hidden until somebody sits there. Shared by jeep + transporter. */
+export function buildFigure(M, ts) {
+  const g = new THREE.Group();
+  const db = new ModelBuilder();
+  db.rbox(M.canvas, 0.38, 0.5, 0.24, 0.07, 0, 0.55, 0);                         // torso
+  db.sphere(M.skin, 0.1, 0, 0.92, -0.02, 1, 1.1, 1, 10);                        // head
+  db.sphere(ts, 0.125, 0, 0.97, -0.02, 1, 0.75, 1.05, 10);                      // helmet in team colour
+  db.rbox(M.canvas, 0.1, 0.1, 0.5, 0.03, 0.16, 0.5, -0.28, 0.5, 0, 0);          // arms to the wheel
+  db.rbox(M.canvas, 0.1, 0.1, 0.5, 0.03, -0.16, 0.5, -0.28, 0.5, 0, 0);
+  db.rbox(M.canvas, 0.3, 0.14, 0.5, 0.05, 0, 0.2, -0.2);                         // thighs
+  db.build(g);
+  g.visible = false;
+  return g;
+}
+
+export function buildWheel(M, treads) {
+  const mesh = new THREE.Mesh(wheelGeometry(M, treads), M.wheel);
+  mesh.userData.shared = true; mesh.castShadow = false; mesh.receiveShadow = false;
+  const spin = new THREE.Group(); spin.add(mesh);
   const steer = new THREE.Group(); steer.add(spin);
   steer.userData.spin = spin;
   return steer;
@@ -121,17 +158,8 @@ export function buildJeep(env, team, quality) {
   body.add(spare);
 
   // driver / passenger silhouette (shown when occupied)
-  const driver = new THREE.Group();
-  const db = new ModelBuilder();
-  db.rbox(M.canvas, 0.38, 0.5, 0.24, 0.07, 0, 0.55, 0);                         // torso
-  db.sphere(M.skin, 0.1, 0, 0.92, -0.02, 1, 1.1, 1, 10);                        // head
-  db.sphere(ts, 0.125, 0, 0.97, -0.02, 1, 0.75, 1.05, 10);                      // helmet in team colour
-  db.rbox(M.canvas, 0.1, 0.1, 0.5, 0.03, 0.16, 0.5, -0.28, 0.5, 0, 0);          // arms to the wheel
-  db.rbox(M.canvas, 0.1, 0.1, 0.5, 0.03, -0.16, 0.5, -0.28, 0.5, 0, 0);
-  db.rbox(M.canvas, 0.3, 0.14, 0.5, 0.05, 0, 0.2, -0.2);                         // thighs
-  db.build(driver);
+  const driver = buildFigure(M, ts);
   driver.position.set(-0.4, 0.1, 0.3);
-  driver.visible = false;
   body.add(driver);
 
   root.add(body);
@@ -140,10 +168,11 @@ export function buildJeep(env, team, quality) {
     w.position.set(m[0], m[1] - 0.25, m[2]);
     w.userData.front = i < 2;
     w.userData.side = m[0] < 0 ? -1 : 1;
-    if (m[0] > 0) w.userData.spin.children[0].rotation.y = -Math.PI / 2;     // mirror right-hand tyres' tread direction
+    if (m[0] > 0) w.userData.spin.children[0].rotation.y = Math.PI;             // mirror right-hand tyres' tread direction (geometry is baked at +90 degrees)
     root.add(w);
     return w;
   });
+  root.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });             // every part culls on its own (the wheels used to be drawn behind the camera too)
   return { root, body, wheels, driver, materials: M, team: ts };
 }
 

@@ -3,8 +3,9 @@
 //   createKinds(ctx) -> { spawn(sp, id), reset(v, pl), drive(dt, v, pl, inp), hud(v), rams(v), tankDrive }
 // sp = { team, x, z, yaw?, tank?, heli?, jet? }; jeeps face the enemy base (YAW), tanks / helis use sp.yaw.
 import * as THREE from 'three';
-import { Jeep, MAX_HP as JEEP_HP } from './jeep.js';
-import { Tank, MAX_HP as TANK_HP } from './tank.js';
+import { Jeep } from './jeep.js';
+import { Transporter } from './transporter.js';
+import { Tank } from './tank.js';
 import { Heli, createHeliDrive } from './heli/index.js';
 import { Jet, createJetDrive } from './jet/index.js';
 import { createChaseCam } from './chase-cam.js';
@@ -42,17 +43,17 @@ export function createKinds(ctx) {
 
   const KINDS = {
     jeep: {
-      make: (sp, id) => new Jeep(ctx, sp.team, sp.x, sp.z, sp.yaw != null ? sp.yaw : YAW[sp.team], id),
+      make: (sp, id) => new (sp.transporter ? Transporter : Jeep)(ctx, sp.team, sp.x, sp.z, sp.yaw != null ? sp.yaw : YAW[sp.team], id),
       reset: (v) => chase.reset(v),
       drive: (dt, v, pl, inp) => (v.passenger === pl ? drivePassenger(ctx, v, pl, inp) : driveJeep(dt, v, pl, inp)),
-      hud: (v) => ({ name: v.passenger === ctx.player ? 'Jeep · Beifahrer' : 'Jeep', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: JEEP_HP }),
+      hud: (v) => ({ name: (v.transporter ? 'Transporter' : 'Jeep') + (v.passenger === ctx.player ? ' · Beifahrer' : ''), speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: v.maxHp }),
       rams: true,
     },
     tank: {
       make: (sp, id) => new Tank(ctx, sp.team, sp.x, sp.z, sp.yaw, id),
       reset: (v) => tankDrive.reset(v),
       drive: (dt, v, pl, inp) => tankDrive.update(dt, v, pl, inp),
-      hud: (v) => ({ name: 'PANZER', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: TANK_HP, reload: 1 - v.reloadT / TANK_RELOAD, crosshair: true }),
+      hud: (v) => ({ name: 'PANZER', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: v.maxHp, reload: 1 - v.reloadT / TANK_RELOAD, crosshair: true }),
       rams: true,
     },
     heli: {

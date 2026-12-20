@@ -78,7 +78,7 @@ export class Tank extends VehicleBase {
     }
     if (fx && !ctx.paused) {
       const p = this.body.position;
-      if (this.hp < MAX_HP * 0.4 && Math.random() < 0.3) { _P.set(p.x, p.y + 1.2, p.z).addScaledVector(this._fwdV, 2.4); fx.smoke(_P, 0.9, 2.6); }
+      if (this.hp < this.maxHp * 0.4 && Math.random() < 0.3) { _P.set(p.x, p.y + 1.2, p.z).addScaledVector(this._fwdV, 2.4); fx.smoke(_P, 0.9, 2.6); }
       if (this.speed > 1.5) {
         this.dustT -= dt;
         if (this.dustT <= 0) {

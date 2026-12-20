@@ -4,7 +4,7 @@
 // module moves the player with the vehicle and sets the camera (third-person chase).
 import * as THREE from 'three';
 import { PLAYER, MAP } from '../config.js';
-import { BASES, FEATURES } from '../world/layout.js';
+import { FEATURES } from '../world/layout.js';
 import { createKinds } from './kinds.js';
 import { findTankSpot, spotUsable } from './tank-spot.js';
 import { createCrews } from './bot/index.js';
@@ -16,6 +16,10 @@ import { placeJets } from './jet/index.js';
 import { createWarn } from './warn.js';
 import { createSeatSwap } from './seat-swap.js';
 import { placePool } from './pool.js';
+import { createPoolReturn } from './pool-return.js';
+import { applyBalance } from './balance.js';
+import { createPhysLod } from './phys-lod.js';
+import { findJeepSpot } from './jeep-spot.js';
 
 const RESPAWN = 45;
 
@@ -34,39 +38,12 @@ export function createVehicles(ctx) {
   let wasDriving = false;
   const low = ctx.quality.key === 'low';
 
-  /** Flat, prop-free ground near the team's base, away from the spawn rings and other jeeps. */
-  function findSpot(team, taken) {
-    const sg = team === 'A' ? -1 : 1, B = BASES[team] || { x: 0, z: sg * 96 };   // search window is relative to the team base (jungle: z 70..104)
-    const P = ctx.physics, cands = [];
-    for (let x = B.x - 30; x <= B.x + 30; x += 2) {
-      for (let off = -8; off <= 26; off += 2) {
-        const z = B.z - sg * off;
-        let mn = 1e9, mx = -1e9;
-        for (const [dx, dz] of FOOT) { const h = P.heightAt(x + dx, z + dz); if (h < mn) mn = h; if (h > mx) mx = h; }
-        if (mx - mn > 0.45 || mn < -0.5) continue;
-        const dsp = Math.hypot(x - B.x, z - (B.z + sg * 2));
-        if (dsp < 9) continue;
-        if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 6)) continue;
-        const gy = P.heightAt(x, z);
-        const cs = P.query(x - 2.5, z - 3.5, x + 2.5, z + 3.5, []);
-        if (cs.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.25)) continue;
-        // the way out (towards the map centre) must be clear for ~10 m
-        const z2 = z - sg * 10;
-        const ahead = P.query(x - 1.6, Math.min(z, z2), x + 1.6, Math.max(z, z2), []);
-        if (ahead.some((c) => c.active && !(c.data && (c.data.vehicle || c.data.rbBody)) && P.bounds(c).maxY > gy + 0.25)) continue;
-        cands.push([x, z, Math.hypot(x - B.x, z - B.z)]);
-      }
-    }
-    cands.sort((p, q) => p[2] - q[2]);
-    return cands.length ? cands[0] : [B.x + (taken.length ? 6 : -6), B.z - sg * 20, 0];
-  }
-  const FOOT = [[-1, -2], [1, -2], [-1, 2], [1, 2], [0, 0], [-1, 0], [1, 0], [0, -2], [0, 2]];
 
   let nextId = 1;
   const spawn = (sp) => {
     const v = kinds.spawn(sp, nextId++);
     if (sp.respawn) v.respawnTime = sp.respawn;               // Großschlacht: eigene Wiederkehrzeit je Fahrzeugart (vehicles/pool.js)
-    if (sp.transporter) v.transporter = true;                 // Großschlacht: Transporter (Jeep-Technik, 6-Sitze-Modell folgt in E11)
+    if (sp.pool) applyBalance(v, sp.pool);                    // Großschlacht: Werte je Fahrzeugart (vehicles/balance.js)
     return v;
   };
   const spots = [];
@@ -75,7 +52,7 @@ export function createVehicles(ctx) {
   const bigBattle = ctx.match.frontline && ctx.match.frontline.battle;   // Großschlacht (Havelheide): Fahrzeug-Pool statt Standard-Aufstellung (pool.js)
   for (const team of bigBattle ? [] : teams) {
     for (let i = 0; i < (low ? 1 : 2) + (MAP.size > 300 ? 1 : 0); i++) {   // the big Gebirge map gets one more jeep per team
-      const s = findSpot(team, takenBy[team]);
+      const s = findJeepSpot(ctx, team, takenBy[team]);
       takenBy[team].push(s);
       const sp = { team, x: s[0], z: s[1] };
       spots.push(sp); list.push(spawn(sp));
@@ -170,10 +147,10 @@ export function createVehicles(ctx) {
   const crews = createCrews(ctx, { list, eject, fire: tankDrive.fire });
 
   /** Place a helicopter (tests, later maps / modes). Respawns at the same spot after its wreck has burnt out. */
-  function spawnHeli(team, x, z, yaw = 0, respawn = 0) {
+  function spawnHeli(team, x, z, yaw = 0, respawn = 0, pool = false) {
     const s = findHeliSpot(ctx, x, z, yaw, spots);             // nearest dry, level, building-free spot (never inside a house or tree)
     if (s.moved < 0) return null;
-    const sp = { team, x: s.x, z: s.z, yaw, heli: true, respawn };
+    const sp = { team, x: s.x, z: s.z, yaw, heli: true, respawn, pool: pool ? 'heli' : null };
     spots.push(sp);
     const h = spawn(sp);
     list.push(h);
@@ -190,15 +167,17 @@ export function createVehicles(ctx) {
   }
 
   /** Dev console: put an extra jeep or tank at a free spot chosen by the caller (respawns there after its wreck burnt out). */
-  function spawnGround(kind, team, x, z, yaw = 0, respawn = 0, transporter = false) {
-    const sp = { team, x, z, yaw, tank: kind === 'tank', respawn, transporter };
+  function spawnGround(kind, team, x, z, yaw = 0, respawn = 0, transporter = false, pool = false) {
+    const sp = { team, x, z, yaw, tank: kind === 'tank', respawn, transporter, pool: pool ? (transporter ? 'transporter' : kind) : null };
     spots.push(sp);
     const v = spawn(sp);
     list.push(v);
     return v;
   }
 
+  const physLod = createPhysLod(ctx, list, !!bigBattle);
   const seats = createSeatSwap(ctx, kinds);                    // F5..F8 / N: change seats (swap with bots)
+  const poolRet = bigBattle ? createPoolReturn(ctx, { list, spots, spawn, battle: bigBattle }) : null;   // abandoned / sunk vehicles come back (pool-return.js)
   if (bigBattle) ctx.poolPlaced = placePool(ctx, bigBattle, { spawnGround, spawnHeli });   // Großschlacht: 4 Jeeps, 2 Transporter, 3 Panzer, 2 Helis je Seite (nach Teamgröße)
   else placeHelis(ctx, spawnHeli);                             // map pads / Frontlinie: one helicopter per team
   placeJets(ctx, spawnJet);                                    // runways of the map (AIRFIELDS): one jet per team
@@ -206,6 +185,9 @@ export function createVehicles(ctx) {
 
   return {
     list,
+    spots,
+    poolRet,
+    physLod,
     nearest,
     spawnHeli,
     spawnJet,
@@ -217,20 +199,23 @@ export function createVehicles(ctx) {
       const pl = ctx.player, inp = ctx.input.state;
       if (!pl) return;
       tankDrive.updateShells(dt);
+      physLod.update(dt);                                  // far ground vehicles: no wheel physics (phys-lod.js)
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
         v.update(dt);
         if (v.wreck && v.deadT > (v.respawnTime || RESPAWN)) {
           const sp = spots[i];
-          if (sp.tank && !spotUsable(ctx, sp)) {            // cratered since: park the new tank on fresh ground, never in a pit
+          if (sp.pool) poolRet.repick(sp, v);                // Großschlacht: free parking place near the base (3-km map)
+          else if (sp.tank && !spotUsable(ctx, sp)) {            // cratered since: park the new tank on fresh ground, never in a pit
             const others = spots.filter((o, k) => k !== i && o.team === sp.team).map((o) => [o.x, o.z]);
             Object.assign(sp, findTankSpot(ctx, sp.team, others));
           }
-          if (sp.heli && !heliSpotFree(ctx, sp.x, sp.z)) Object.assign(sp, findHeliSpot(ctx, sp.x, sp.z, sp.yaw, spots.filter((o, k) => k !== i)));
+          if (sp.heli && !sp.pool && !heliSpotFree(ctx, sp.x, sp.z)) Object.assign(sp, findHeliSpot(ctx, sp.x, sp.z, sp.yaw, spots.filter((o, k) => k !== i)));
           v.dispose();
           list[i] = spawn(sp);
         }
       }
+      if (poolRet) poolRet.update(dt);                     // Großschlacht: abandoned / sunk vehicles return, waiting spots refill
       // drivers who died / match over
       if (pl.vehicle && ctx.match.over) eject(pl, true);
       if (pl.vehicle && (!pl.alive || pl.vehicle.wreck || pl.vehicle.dead && pl.vehicle.wreck)) eject(pl, true);

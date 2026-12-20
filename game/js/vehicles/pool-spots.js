@@ -36,6 +36,9 @@ function usable(ctx, kind, x, z, yaw, data) {
   return mx - mn;
 }
 
+/** Is the parking spot still free (flat, dry, no props / runway)? Used when a vehicle returns to its spot. */
+export const poolSpotOk = (ctx, kind, x, z, yaw, data) => usable(ctx, kind, x, z, yaw, data) >= 0;
+
 /**
  * Nächster freier Parkplatz um die Basis. kind = 'tank' | 'jeep'; taken = [[x, z], ...] schon vergebene Plätze (Abstand ≥ 11 m);
  * data = GROUND aus den Kartendaten ({ minR, maxR, runwayMargin }). Rückgabe { x, z, yaw } (ohne freien Platz: Notplatz an der Basis).

@@ -13,7 +13,7 @@ export function createActorContacts(ctx, getList) {
     const list = getList();
     if (!list.length) return;
     for (const a of actors) {
-      if (!a.alive) continue;
+      if (!a.alive || a.vehicle) continue;                 // seated crews (transporter benches sit inside the hull box) are no pushers
       const r = a.radius, ax = a.position.x, az = a.position.z, ay = a.position.y;
       sph[0] = ay + r; sph[1] = ay + a.height * 0.5; sph[2] = ay + a.height - r;
       let pushX = 0, pushZ = 0;

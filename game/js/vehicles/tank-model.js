@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { ModelBuilder, SOFT } from '../weapons/modelkit.js';
 import { materials } from './jeep-model.js';
 import { weatherPaint } from './paint.js';
-import { TRACK, buildTrack, trackMaterials } from './tank-tracks.js';
+import { TRACK, buildTrack, trackMaterials, addTrackPlate } from './tank-tracks.js';
 
 export const TURRET_PIVOT = new THREE.Vector3(0, 0.55, 0.35);   // hull-local
 export const GUN_PIVOT = new THREE.Vector3(0, 0.34, -1.55);      // turret-local
@@ -62,6 +62,7 @@ export function buildTank(env, team, quality) {
   // team markings: hull front stripe + side panels
   hb.rbox(ts, 1.5, 0.02, 0.22, 0.005, 0, 0.5, -2.2, 0.0, 0, 0);
   for (const s of [-1, 1]) hb.rbox(ts, 0.02, 0.18, 1.5, 0.005, s * 2.03, 0.14, -0.4);
+  for (const s of [-1, 1]) addTrackPlate(hb, M, s);                                       // belt inner plates ride in the hull's dark mesh
   hb.build(hull);
   hull.children.forEach((m) => { m.frustumCulled = true; });
   root.add(hull);
@@ -140,6 +141,7 @@ export function buildTank(env, team, quality) {
   turret.add(gun);
   root.add(turret);
 
+  root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.frustumCulled = true; });   // barrel / hatch / driver parts cull on their own too
   if (!low) hull.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }), turret.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
   return { root, hull, turret, gun, barrel, muzzle, mg, hatch, driver, tracks, materials: M, team: ts, armor: A };
 }

@@ -73,6 +73,6 @@ export class VehicleBase {
     const ctx = this.ctx;
     if (this.collider) ctx.physics.remove(this.collider);
     ctx.scene.remove(this.model.root);
-    this.model.root.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.shared) o.geometry.dispose(); });
+    this.model.root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isMesh && o.geometry && !o.userData.shared) o.geometry.dispose(); });
   }
 }

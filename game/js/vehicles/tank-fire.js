@@ -31,7 +31,7 @@ export function createTankShells(ctx) {
       ctx.events.emit('shot', { shooter, weapon: 'tank', origin: _o.clone(), dir: _dir.clone() });
     },
     mg(v, shooter) {
-      v.mgCd = 60 / MG_RPM;
+      v.mgCd = 60 / MG_RPM / (v.fireRate || 1);               // fireRate < 1: big-battle balance (vehicles/balance.js)
       v.updateGunVectors();
       _o.copy(v._mgPos);
       _dir.copy(v.gunDir);

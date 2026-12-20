@@ -16,8 +16,11 @@ const _P = new THREE.Vector3();
 const _off = new THREE.Vector3();
 
 export class Jeep extends VehicleBase {
-  constructor(ctx, team, x, z, yaw, id) {
-    super(ctx, team, x, z, yaw, id, MAX_HP, 'jeep');
+  /** spec (Transporter): { build(env, team, quality), hull, mounts, maxSpeed, maxHp }; without it the plain jeep. */
+  constructor(ctx, team, x, z, yaw, id, spec = null) {
+    super(ctx, team, x, z, yaw, id, spec ? spec.maxHp : MAX_HP, 'jeep');
+    this.spec = spec; this.hull = spec ? spec.hull : HULL; this.mounts = spec ? spec.mounts : MOUNTS; this.maxSpeed = spec ? spec.maxSpeed : MAX_SPEED;
+    const HULL_ = this.hull;
     this.burn = 0;
     this.input = { throttle: 0, steer: 0, hand: 0 };
     this.steer = 0; this.ramT = 0; this.ramSp = 0; this.ramHit = new Set(); this.crashCd = 0; this.skidCd = 0; this.dustT = 0; this.flipT = 0; this.ramT = 0;
@@ -25,7 +28,7 @@ export class Jeep extends VehicleBase {
     this.C = C;
     const y = ctx.physics.heightAt(x, z) + 0.7;
     const b = new C.Body({ mass: MASS, material: rb.materials.metal, allowSleep: false, linearDamping: 0.015, angularDamping: 0.45 });
-    b.addShape(new C.Box(new C.Vec3(HULL.hx, HULL.hy, HULL.hz)), new C.Vec3(0, HULL.oy, 0));
+    b.addShape(new C.Box(new C.Vec3(HULL_.hx, HULL_.hy, HULL_.hz)), new C.Vec3(0, HULL_.oy, 0));
     b.addShape(new C.Box(new C.Vec3(0.72, 0.4, 0.5)), new C.Vec3(0, 0.62, 0.75));       // roll-bar volume (rests on it when flipped)
     b.position.set(x, y, z);
     b.quaternion.setFromAxisAngle(new C.Vec3(0, 1, 0), yaw);
@@ -37,17 +40,20 @@ export class Jeep extends VehicleBase {
     this._cF = new C.Vec3(0, 0, -1); this._cU = new C.Vec3(0, 1, 0);
     this._fw = new THREE.Vector3(); this._upw = new THREE.Vector3(); this.lastHull = -9; this.hitAt = new Map();
     this._tmpV = new C.Vec3(); this._tmpW = new C.Vec3(); this._tmpF = new C.Vec3(); this._tmpR = new C.Vec3(); this._tmpQ = new C.Vec3();
-    this.w = MOUNTS.map(() => ({ s: REST * 0.5, grounded: false, vf: 0, vl: 0, spin: 0, nrm: new THREE.Vector3(0, 1, 0), pt: new THREE.Vector3() }));
+    this.w = this.mounts.map(() => ({ s: REST * 0.5, grounded: false, vf: 0, vl: 0, spin: 0, nrm: new THREE.Vector3(0, 1, 0), pt: new THREE.Vector3() }));
 
-    this.model = buildJeep(ctx.weapons.debug.vm.env, team, ctx.quality.key);
+    this.model = (spec ? spec.build : buildJeep)(ctx.weapons.debug.vm.env, team, ctx.quality.key);
     ctx.scene.add(this.model.root);
     // hull collider: bullets / walkers see the jeep; flagged so the rb mirror ignores it
-    this.collider = ctx.physics.addBox(x, y, z, HULL.hx, HULL.hy, HULL.hz, yaw, { vehicle: this, material: 'metal', rbBody: true });
+    this.collider = ctx.physics.addBox(x, y, z, HULL_.hx, HULL_.hy, HULL_.hz, yaw, { vehicle: this, material: 'metal', rbBody: true });
     this.pre = () => this.preStep(rb.world.dt || 1 / 60);
     rb.world.addEventListener('preStep', this.pre);
     b.addEventListener('collide', (e) => this.onCollide(e));
     this.sync(0);
   }
+
+  /** Occupants thrown out and killed by the wreck explosion (the transporter adds its riders). */
+  crewList() { return [this.driver]; }
 
   // ------------------------------------------------------------------ damage
   takeDamage(amount, attacker) {
@@ -68,7 +74,7 @@ export class Jeep extends VehicleBase {
     const p = this.body.position;
     this.burn = 0; this.wreck = true; this.deadT = 0;
     const pos = new THREE.Vector3(p.x, p.y + 0.3, p.z);
-    this.blast(pos, 6.5, 120, { structure: 260, crater: 0.35, impulse: 55, lift: 1.0, shake: 1 }, [this.driver]);
+    this.blast(pos, 6.5, 120, { structure: 260, crater: 0.35, impulse: 55, lift: 1.0, shake: 1 }, this.crewList());
     this.becomeWreck(false);
     const C = this.C, b = this.body;
     b.applyImpulse(new C.Vec3((Math.random() - 0.5) * 2000, MASS * 9, (Math.random() - 0.5) * 2000), new C.Vec3((Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.5));
@@ -94,7 +100,7 @@ export class Jeep extends VehicleBase {
         if (Math.random() < 0.3) fx.impact('metal', _P, _up.set(0, 1, 0), 0.1, false);
       } else if (this.wreck && this.deadT < 40 && Math.random() < 0.25) {
         _P.set(p.x, p.y + 0.5, p.z); fx.smoke(_P, 1.1, 3); if (Math.random() < 0.4) fx.flame(_P, 0.6);
-      } else if (!this.dead && this.hp < MAX_HP * 0.4 && Math.random() < 0.35) {
+      } else if (!this.dead && this.hp < this.maxHp * 0.4 && Math.random() < 0.35) {
         _P.set(p.x, p.y + 0.7, p.z).addScaledVector(this._fwdV, -1.1); fx.smoke(_P, 0.7, 2.5);
       }
       // wheel dust + skid
@@ -138,9 +144,9 @@ export class Jeep extends VehicleBase {
     this._fwdV = (this._fwdV || new THREE.Vector3()).set(0, 0, -1).applyQuaternion(_q);
     this._upV = (this._upV || new THREE.Vector3()).set(0, 1, 0).applyQuaternion(_q);
     this.yaw = Math.atan2(-this._fwdV.x, -this._fwdV.z);
-    this.rpm += ((Math.min(1, Math.abs(this.fwdSpeed) / MAX_SPEED) * 0.8 + Math.abs(this.input.throttle) * 0.2) - this.rpm) * Math.min(1, dt * 5);
+    this.rpm += ((Math.min(1, Math.abs(this.fwdSpeed) / this.maxSpeed) * 0.8 + Math.abs(this.input.throttle) * 0.2) - this.rpm) * Math.min(1, dt * 5);
     for (let i = 0; i < 4; i++) {
-      const w = this.w[i], wh = m.wheels[i], mt = MOUNTS[i];
+      const w = this.w[i], wh = m.wheels[i], mt = this.mounts[i];
       wh.position.set(mt[0], mt[1] - w.s, mt[2]);
       if (wh.userData.front) wh.rotation.y = -this.steer;
       w.spin += (w.grounded ? w.vf : this.fwdSpeed) / WHEEL_R * dt;
@@ -149,7 +155,7 @@ export class Jeep extends VehicleBase {
     poseDriver(this, dt);
     const c = this.collider;
     if (c && !this.wreck || (c && this.wreck && b.sleepState !== 2)) {
-      const off = _off.set(0, HULL.oy, 0).applyQuaternion(_q);
+      const off = _off.set(0, this.hull.oy, 0).applyQuaternion(_q);
       c.cx = b.position.x + off.x; c.cy = b.position.y + off.y; c.cz = b.position.z + off.z;
       c.yaw = this.yaw;
       this.ctx.physics.update(c);

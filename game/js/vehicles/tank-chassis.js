@@ -31,7 +31,7 @@ export function makeContacts() {
 }
 
 export function chassisStep(t, dt) {
-  if (t.wreck) return;
+  if (t.wreck || t.kin) return;                          // kin = far vehicle on the arcade model (phys-lod.js)
   const b = t.body, q = b.quaternion, ctx = t.ctx, phys = ctx.physics;
   const tmp = t._tmp;
   const f0 = q.vmult(t._cF, tmp.a); t._fw.set(f0.x, f0.y, f0.z);

@@ -4,6 +4,7 @@
 import { MAP } from '../../config.js';
 import { findRoute } from './route.js';
 import { botVehiclesEnabled } from '../../settings.js';
+import { passFree, reservedCount, reservePass } from './riders.js';
 
 const MIN_TRIP = { jeep: 50, tank: 40 };
 const WALK_TO = { jeep: 45, tank: 50 };
@@ -17,13 +18,6 @@ export function holder(v) {
   v.reserved = null;
   return null;
 }
-function passHolder(v) {
-  const b = v.reservedPass;
-  if (b && b.alive && (b.vehicle === v || (b.vehTask && b.vehTask.v === v))) return b;
-  v.reservedPass = null;
-  return null;
-}
-
 /** Is this bot free for vehicle duty right now? */
 function free(bot, S, now) {
   if (!bot.alive || bot.vehicle || bot.vehTask || bot.role === 'sniper' || bot.carrying || bot.vehCd > now) return false;
@@ -54,7 +48,7 @@ function candidate(S, v, kind, now, taken) {
 export function startTask(bot, v, role, gx, gz, now, route) {
   if (!botVehiclesEnabled()) return;                                              // option "Bots fahren Fahrzeuge" = Aus
   bot.vehTask = { v, role, gx, gz, t0: now, route: route || null };
-  if (role === 'driver') v.reserved = bot; else v.reservedPass = bot;
+  if (role === 'driver') v.reserved = bot; else reservePass(v, bot);
   bot.path = null; bot.hasGoal = false; bot.replan = true;
 }
 
@@ -79,12 +73,14 @@ export function assignCrews(ctx, S, list, now) {
       startTask(bot, v, 'driver', bot.gx, bot.gz, now, route);
       continue;
     }
-    // passenger for a jeep whose driver is about to leave / just left the parking spot
-    if (kind === 'jeep' && !passHolder(v) && !v.passenger && (driver.vehicle === v ? v.speed < 4 : true) && Math.random() < 0.6) {
+    // passengers for a jeep (one) or a troop transporter (up to six) whose driver is about to leave / just left the parking spot
+    if (kind === 'jeep' && (driver.vehicle === v ? v.speed < 4 : true)) {
       const g = driver.drive || driver.vehTask;
-      const gx = g.gx, gz = g.gz;
-      const pass = candidate(S, v, kind, now, driver);
-      if (pass && Math.hypot(pass.gx - gx, pass.gz - gz) < 45) startTask(pass, v, 'pass', gx, gz, now);
+      for (let k = 0; k < (v.transporter ? 2 : 1); k++) {
+        if (passFree(v) - reservedCount(v) <= 0 || Math.random() >= 0.6) break;
+        const pass = candidate(S, v, kind, now, driver);
+        if (pass && Math.hypot(pass.gx - g.gx, pass.gz - g.gz) < 45) startTask(pass, v, 'pass', g.gx, g.gz, now);
+      }
     }
   }
 }

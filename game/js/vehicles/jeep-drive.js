@@ -1,8 +1,8 @@
 // Jeep driving physics (mixed into Jeep, jeep.js): suspension + tyre forces before every rb step, collisions,
 // hull hits and ramming through destructible props.
 import * as THREE from 'three';
-import { MOUNTS, WHEEL_R } from './jeep-model.js';
-import { REST, MASS, SPRING, DAMP, MAX_SPEED, REV_SPEED, ENGINE, BRAKE, noVehicle } from './jeep-consts.js';
+import { WHEEL_R } from './jeep-model.js';
+import { REST, MASS, SPRING, DAMP, REV_SPEED, ENGINE, BRAKE, noVehicle } from './jeep-consts.js';
 
 const _o = new THREE.Vector3(), _up = new THREE.Vector3();
 const _P = new THREE.Vector3();
@@ -12,7 +12,7 @@ const _ql1 = [], _ql2 = [];
 export class JeepDrive {
   // ------------------------------------------------------------------ physics
   preStep(dt) {
-    if (this.wreck) return;
+    if (this.wreck || this.kin) return;                  // kin = far vehicle on the arcade model (phys-lod.js)
     const b = this.body, q = b.quaternion, C = this.C;
     const ctx = this.ctx, phys = ctx.physics;
     const f0 = q.vmult(this._cF, this._tmpV);
@@ -35,7 +35,7 @@ export class JeepDrive {
     let loadSum = 0;
 
     for (let i = 0; i < 4; i++) {
-      const m = MOUNTS[i], w = this.w[i], front = i < 2;
+      const m = this.mounts[i], w = this.w[i], front = i < 2;
       // mount point in world
       const lp = this._tmpR.set(m[0], m[1], m[2]);
       const rel = q.vmult(lp, this._tmpW);
@@ -76,7 +76,7 @@ export class JeepDrive {
       w.vf = vF; w.vl = vL; w.pt.set(cx, cy, cz);
       // longitudinal: engine / brake / rolling drag
       let Fx = 0;
-      if (thr > 0.05) Fx = (ENGINE / 4) * thr * Math.max(0, 1 - vF / MAX_SPEED);
+      if (thr > 0.05) Fx = (ENGINE / 4) * thr * Math.max(0, 1 - vF / this.maxSpeed);
       else if (thr < -0.05) Fx = -(ENGINE / 4) * (-thr) * Math.max(0, 1 + vF / REV_SPEED);
       if (brake > 0) Fx -= Math.sign(vF) * Math.min(Math.abs(vF) * 700, (BRAKE / 4) * brake);
       if (hand > 0.1) Fx -= Math.sign(vF) * Math.min(Math.abs(vF) * 700, (front ? BRAKE * 0.12 : BRAKE * 0.38) * hand);

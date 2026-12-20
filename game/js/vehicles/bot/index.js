@@ -15,6 +15,7 @@ import { botVehiclesEnabled } from '../../settings.js';
 import { assignHeli, newHeliDrive, heliPilotStep, heliGunnerStep, heliStats, groundNow } from '../heli/index.js';
 import { assignJet, newJetDrive, jetPilotStep, jetStats } from '../jet/index.js';
 import { scanStats } from './scan-cap.js';
+import { passFree, passHeld, releasePass, ejectPassengers } from './riders.js';
 
 const ASSIGN_EVERY = 1.0;
 const BOARD_R = 3.3;                       // m to the vehicle (minus its reach) at which a bot climbs in
@@ -30,7 +31,7 @@ export function createCrews(ctx, { list, eject, fire }) {
     const t = bot.vehTask;
     if (!t) return;
     if (t.v.reserved === bot) t.v.reserved = null;
-    if (t.v.reservedPass === bot) t.v.reservedPass = null;
+    releasePass(t.v, bot);
     bot.vehTask = null; bot.vehCd = ctx.time + 10;
     bot.path = null; bot.hasGoal = false; bot.replan = true;
     stats.cancelled++;
@@ -42,9 +43,9 @@ export function createCrews(ctx, { list, eject, fire }) {
     unseatBot(bot);
     bot.vehTask = null; bot.drive = null; bot.gun = null; bot.vehCd = Math.max(bot.vehCd || 0, ctx.time + 20);
     if (v.reserved === bot) v.reserved = null;
-    if (v.reservedPass === bot) v.reservedPass = null;
+    releasePass(v, bot);
     if (ctx.audio && role === 'driver' && !v.isHeli && !v.isJet) ctx.audio.engineStop(v.isTank ? v.engineKey : 'jeep' + v.id);
-    if (role === 'driver' && v.passenger && !v.passenger.isPlayer) eject(v.passenger, true);
+    if (role === 'driver') ejectPassengers(v, eject);
   }
   ctx.events.on('vehicleExit', (e) => { if (e && e.actor && !e.actor.isPlayer && e.actor.vehRole) afterExit(e.actor, e.vehicle); });
 
@@ -66,8 +67,8 @@ export function createCrews(ctx, { list, eject, fire }) {
   // ------------------------------------------------------------------ walking to the vehicle
   function walkStep(bot, t, dt) {
     const v = t.v, s = bot.S, now = ctx.time;
-    const taken = t.role === 'driver' ? (v.driver && v.driver !== bot) : (!v.driver || v.passenger);
-    if (!bot.alive || v.dead || v.wreck || taken || now - t.t0 > (v.isJet ? 150 : 24) || holderOf(v, t.role) !== bot || (t.role === 'pass' && v.speed > 3)) { cancel(bot); return 0; }
+    const taken = t.role === 'driver' ? (v.driver && v.driver !== bot) : (!v.driver || passFree(v) <= 0);
+    if (!bot.alive || v.dead || v.wreck || taken || now - t.t0 > (v.isJet ? 150 : 24) || holderOf(v, t.role, bot) !== bot || (t.role === 'pass' && v.speed > 3)) { cancel(bot); return 0; }
     updatePerception(bot, dt, s);
     if (bot.target && bot.target.alive && now - bot.targetSeenT < 1.2) { cancel(bot); return 0; }     // contact: fight on foot
     bot.aimRaised = 0.3;
@@ -86,7 +87,7 @@ export function createCrews(ctx, { list, eject, fire }) {
     if (bot.pathFail) { cancel(bot); return 0; }
     return 2;
   }
-  const holderOf = (v, role) => (role === 'driver' ? holder(v) : v.reservedPass);
+  const holderOf = (v, role, bot) => (role === 'driver' ? holder(v) : passHeld(v, bot) ? bot : null);
 
   // ------------------------------------------------------------------ seated
   function seated(bot, dt) {

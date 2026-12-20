@@ -51,7 +51,7 @@ export function syncSeat(v, bot, role) {
   else if (v.isHeli) { v.local(role === 'driver' ? SEAT.pilot : SEAT.gunner, _h); bot.position.set(_h.x, _h.y - 0.35, _h.z); }
   else if (v.isTank) bot.position.set(b.x, b.y - 0.9, b.z);      // crew sits inside the hull (rifle fire cannot reach them)
   else {
-    const o = role === 'driver' ? DRIVER_OFF : PASS_OFF;
+    const o = v.seatOffset ? v.seatOffset(bot) : role === 'driver' ? DRIVER_OFF : PASS_OFF;     // transporter: six seats
     _q.set(q.x, q.y, q.z, q.w);
     _o.set(o[0], o[1], o[2]).applyQuaternion(_q);
     bot.position.set(b.x + _o.x, b.y + _o.y - 0.35, b.z + _o.z);

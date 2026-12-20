@@ -4,7 +4,7 @@
 // (placeJets, ein Jet je Rollbahn; Bot-Piloten E10). Alle Plätze sind feste Wiederkehrorte (das Fahrzeug kehrt nach der Zeit dort zurück).
 import { findPoolSpot } from './pool-spots.js';
 
-/** api = { spawnGround(kind, team, x, z, yaw, respawn, extra), spawnHeli(team, x, z, yaw, respawn) }. Gibt die Zahl der gesetzten Fahrzeuge je Art zurück. */
+/** api = { spawnGround(kind, team, x, z, yaw, respawn, transporter, pool), spawnHeli(team, x, z, yaw, respawn, pool) }. Gibt die Zahl der gesetzten Fahrzeuge je Art zurück. */
 export function placePool(ctx, battle, api) {
   const { plan, respawn } = battle.pool, data = battle.data, out = { jeep: 0, transporter: 0, tank: 0, heli: 0 };
   for (const team of ['A', 'B']) {
@@ -13,9 +13,9 @@ export function placePool(ctx, battle, api) {
     for (const kind of order) {
       const s = findPoolSpot(ctx, team, kind === 'tank' ? 'tank' : 'jeep', taken, data.GROUND);
       taken.push([s.x, s.z]);
-      if (api.spawnGround(kind === 'tank' ? 'tank' : 'jeep', team, s.x, s.z, s.yaw, respawn[kind], kind === 'transporter')) out[kind]++;
+      if (api.spawnGround(kind === 'tank' ? 'tank' : 'jeep', team, s.x, s.z, s.yaw, respawn[kind], kind === 'transporter', true)) out[kind]++;
     }
-    (data.heliPads(team) || []).slice(0, plan.heli).forEach((p) => { if (api.spawnHeli(team, p.x, p.z, p.yaw, respawn.heli)) out.heli++; });
+    (data.heliPads(team) || []).slice(0, plan.heli).forEach((p) => { if (api.spawnHeli(team, p.x, p.z, p.yaw, respawn.heli, true)) out.heli++; });
   }
   return out;
 }

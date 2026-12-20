@@ -32,11 +32,17 @@ function trackBattle(g, S, i) {
       else if (!r.commanderAlive) B.deadCmd++;
       if (r.gap > B.gapMax) B.gapMax = r.gap;
     }
+    const ready = {}, full = { n: 0 }; let away = 0;   // E11: einsatzbereite Fahrzeuge je Art und Seite (Verlauf), Fahrzeuge mit voller Physik
     for (const v of g.vehicles.list) {
       const k = v.kind + (v.transporter ? '-T' : '') + v.team;
       B.all = B.all || {}; B.all[v.id] = k;
-      if (v.driver || v.passenger) B.used[v.id] = k;
-      if ((v.dead || v.wreck) && !B.seen.has(v)) { B.seen.add(v); B.dead[k] = (B.dead[k] || 0) + 1; }
+      if (v.driver || v.passenger || (v.cargo && v.cargo.some(Boolean))) B.used[v.id] = k;
+      if (!v.dead && !v.wreck && !v.driver && !v.passenger && !v.isJet && Math.hypot(v.body.position.x - v.spot.x, v.body.position.z - v.spot.z) > 25) away++;   // leer, weit vom Standplatz
+      if (!v.dead && !v.wreck) { ready[k] = (ready[k] || 0) + 1; if (!v.isJet && !v.isHeli && !v.kin && !v.frozen) full.n++; }
+      const sk = k + '@' + Math.round(v.spot.x / 8) + ',' + Math.round(v.spot.z / 8);   // Standplatz: genutzt mindestens einmal?
+      (B.spotsAll = B.spotsAll || {})[sk] = k;
+      if (v.driver || v.passenger || (v.cargo && v.cargo.some(Boolean))) (B.spotsUsed = B.spotsUsed || {})[sk] = k;
+      if ((v.dead || v.wreck) && !B.seen.has(v)) { B.seen.add(v); B.dead[k] = (B.dead[k] || 0) + 1; const a = v.lastAttacker, ak = a ? (a.vehicle ? a.vehicle.kind + (a.vehicle.transporter ? '-T' : '') : 'Fussvolk') : 'kein Angreifer'; (B.deadBy = B.deadBy || {})[k + ' <- ' + ak] = ((B.deadBy || {})[k + ' <- ' + ak] || 0) + 1; }
       if (v.isJet && (v.dead || v.wreck) && !(B.jetDead = B.jetDead || {})[v.id]) { const a = v.lastAttacker; B.jetDead[v.id] = `${v.team}: ${a ? (a.vehicle ? a.vehicle.kind : 'Fussvolk') + ' ' + a.team : 'Absturz/kein Angreifer'} agl ${v.agl | 0} v ${v.speed | 0} t ${Math.round(g.time)}s Zustand ${v.pilotState} ${v.crashKind || ''} ${v.crashWhat || ''} bei ${v.body.position.x | 0},${v.body.position.y | 0},${v.body.position.z | 0}`; }
       if (v.isJet) {   // E10: pro Jet Sekunden: mit Pilot am Boden fast stehend (ausser Parken/Rollen), in der Luft, ohne Pilot
         const J = (B.jets = B.jets || {})[v.id] = (B.jets || {})[v.id] || { team: v.team, still: 0, stillMax: 0, air: 0, idle: 0, seated: 0 };
@@ -45,7 +51,11 @@ function trackBattle(g, S, i) {
         if (!v.grounded) J.air++;
         if (v.driver && v.grounded && v.speed < 1.5 && st !== 'spin' && st !== 'turn') { J.still++; if (J.still > J.stillMax) J.stillMax = J.still; } else J.still = 0;
       }
+      if (v.driver && !v.isJet && !v.isHeli && v.speed < 0.8 && v.driver.drive && v.driver.drive.state === 'drive') { const m = (B.stillVeh = B.stillVeh || new Map()); const r = m.get(v) || { n: 0 }; r.n++; m.set(v, r); B.stillMax = Math.max(B.stillMax || 0, r.n); } else if (B.stillVeh) B.stillVeh.delete(v);
     }
+    B.fullMax = Math.max(B.fullMax || 0, full.n);
+    const tt = Math.round(g.time);
+    if (tt % 30 === 0 && B.lastTl !== tt) { B.lastTl = tt; (B.timeline = B.timeline || []).push({ t: tt, ...ready, full: full.n, away }); }   // alle 30 s
   }
 }
 
@@ -57,7 +67,7 @@ function simChunk([sec, focus, bb]) {
   const S = state.S || (state.S = { ai: [], sys: {}, kills: 0, near: 0, stuck: new Map(), simT: 0, maxStuck: 0, draw: [], bots: 0 });
   if (!state.hooked) {
     state.hooked = true;
-    g.events.on('kill', (e) => { S.kills++; const v = e && e.victim, p = g.player; if (v && p && Math.hypot(v.position.x - p.position.x, v.position.z - p.position.z) < 120) S.near++; });
+    g.events.on('kill', (e) => { S.kills++; const kv = e && e.killer && e.killer.vehicle, kk = kv ? kv.kind + (kv.transporter ? '-T' : '') : 'Fussvolk'; (S.killsBy = S.killsBy || {})[kk] = ((S.killsBy || {})[kk] || 0) + 1; const v = e && e.victim, p = g.player; if (v && p && Math.hypot(v.position.x - p.position.x, v.position.z - p.position.z) < 120) S.near++; });
   }
   const T = (k, t0) => { const t = performance.now(); S.sys[k] = (S.sys[k] || 0) + t - t0; return t; };
   if (!state.losWrapped) {   // E10: Sichtstrahlen (physics.lineOfSight) je Tick zaehlen (KI-Spitzen der Panzer-/Heli-Zielsuche)
@@ -137,7 +147,7 @@ try {
       layout: fl.layout, posts: fl.posts.map((p) => ({ id: p.id, name: p.name, owners: [...B.owners[p.id]].join(''), contestedS: Math.round((B.contested[p.id] || 0) / 30), now: p.owner || '-' })),
       flips: B.flips, trupps: fl.battle.roles.report().map((t) => `${t.team}${t.trupp} ${t.style} ${t.commander} (${t.alive}/${t.members}, ${t.feuerteams} FT, Luecke ${t.gap}s, Wechsel ${t.changes})`),
       roleSamples: B.roleSamples, samplesWithoutCommander: B.noCmd, samplesCommanderDead: B.deadCmd, longestNoCommanderS: B.gapMax,
-      vehicles: { seen: cnt(B.all || {}), used: cnt(B.used), destroyed: B.dead }, feldherr: ['A', 'B'].map((t) => fl.battle.feldherr(t).name),
+      vehicles: { seen: cnt(B.all || {}), used: cnt(B.used), destroyed: B.dead, destroyedBy: B.deadBy || {}, spotsUsed: Object.keys(B.spotsUsed || {}).length + '/' + Object.keys(B.spotsAll || {}).length, spotsUnused: Object.keys(B.spotsAll || {}).filter((k) => !(B.spotsUsed || {})[k]), fullPhysicsMax: B.fullMax, stillDriverMaxS: B.stillMax || 0, timeline: B.timeline || [], killsBy: window.__st.S.killsBy || {} }, feldherr: ['A', 'B'].map((t) => fl.battle.feldherr(t).name),
       jets: { stats: { ...G.vehicles.crews.jetStats }, scan: { ...G.vehicles.crews.scanStats }, deaths: Object.values(B.jetDead || {}), perJet: Object.values(B.jets || {}).map((j) => `${j.team}: Pilot ${j.seated}s, leer ${j.idle}s, Luft ${j.air}s, laengster Stillstand am Boden ${j.stillMax}s`) },
       spawns: [G.match.actors.length], timeLeft: Math.round(G.match.timeLeft), score: { ...G.match.score },
     };

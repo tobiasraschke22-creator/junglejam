@@ -447,3 +447,11 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Test: `tools/battle-test.mjs`, `tools/bigbattle.mjs --battle [--endcheck]`.
 - `ai/instancing.js`: Nahdetail-Obergrenze gilt (bei aktiver KI-Stufe) auch für Gefallene.
 - Bebauung und Ereignisse (Bauplan 19 E6b): `maps/havelheide/settlements.js` (`AREAS` = Kreise der Siedlungen/Orte/Windräder/Strommasten, `PYLONS`, `settlementAt/inSettlement(x, z, margin)`; Teil a hält diese Flächen frei), `buildings.js` (`BUILDINGS` = Props für `layout.js`: 6 Dörfer à ≤ 6 Häuser/Scheunen + Kirchen, Gutshof, Bahnhof, Kasernenruine, Flugfeld-Bauten; Platzprüfung `hv-place.js fits`, Orte `hv-villages.js`/`hv-places.js`) und `hv-*.js` (Kirchen, Brücken, Gleis als ein Band, Bahnhof-Bahnsteig, Kontrolltürme/Vorfelder, Strommasten, Windpark, Förderbrücke, Schleuse; alle aus `extras.js`, je Bauwerk eigener `ExtraKit`). Ereignisse: `levolution/events/havelheide.js` (4 Momente: Förderbrücke, Schleusentor + Überflutung des Kanals, Windrad, Straßenbrücke; Gruppen `conveyor-fall`, `lock-gates`, `windrad-fall`, `bridge-fall`; Test `levoEvent.trigger('conveyor'|'lock'|'wind'|'bridge'|'all')`).
+
+## Fahrzeug-Balance Großschlacht (Bauplan 19 E11, `vehicles/`)
+- `transporter.js` (`Transporter extends Jeep`, `transporter-model.js`): Fahrer + `passenger` + `cargo[4]`; `setPassenger` füllt zuerst vorn, dann die Bank; `seatOffset(actor)` / `exitSidesFor` / `crewList()`. `bot/riders.js` verwaltet Mitfahrer-Reservierungen (`passFree`, `reservePass`, `ejectPassengers`).
+- `pool-return.js` (`ctx.vehicles.poolRet`: `stats`, `pending`, `update`, `repick`): ruft verlassene/versunkene Fahrzeuge zurück, Werte in `balance.js ABANDON`; Wartezeit = halbe `battle.pool.respawn`.
+- `balance.js`: `BALANCE` je Pool-Art (`hp`, `fire`) wirkt nur über `spawn(sp.pool)`, andere Karten unverändert.
+- `phys-lod.js` (`ctx.vehicles.physLod`): nur Großschlacht; Fahrzeuge > 250 m (Hysterese 30 m) laufen als `v.kin` (Körper STATIC, Arcade-Fahrt), höchstens 8 volle Körper; Testhaken `v.kinForce`. Menschlich besetzte Fahrzeuge bleiben immer voll.
+- Modelle: Jeep-Räder = eine Geometrie mit Vertexfarben, Panzer-Laufrollen als `InstancedMesh`; Mesh-Zahl Jeep 11, Panzer 16, Transporter 11.
+- `rb/actors.js` überspringt sitzende Besatzungen (`actor.vehicle`). Test: `game/tools/vehicle-test.mjs`.

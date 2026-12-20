@@ -79,41 +79,42 @@ function wheelGeometry(M) {
   return wheelGeo;
 }
 
+/** Inner plate of one track (hull side: hides the inside of the belt). Added to the HULL builder, so it costs no draw call of its own. */
+export function addTrackPlate(hullBuilder, M, side) {
+  const { zc, R, yc } = TRACK;
+  hullBuilder.profile(M.dark, loop(R - 0.04, zc, yc).map((p) => [p.z, p.y]), 0.5, 0.01, side * TRACK.x, 0, 0);
+}
+
 /**
- * Returns { group, tex, wheels[], sprocket, spin(dist) }. side = -1 (left) / +1 (right).
- * low = fewer wheels (cheaper).
+ * Returns { group, tex, wheels, spin(dist) }. side = -1 (left) / +1 (right). low = fewer wheels (cheaper).
+ * Road wheels + idler + sprocket are ONE InstancedMesh (1 draw call per track instead of 5-7); `wheels` = instance count only.
  */
 export function buildTrack(M, trackMat, side, low) {
   const group = new THREE.Group();
   const { zc, R, yc, w } = TRACK;
-  const pts = loop(R, zc, yc);
-  const belt = new THREE.Mesh(beltGeometry(pts, w), trackMat.mat);
+  const belt = new THREE.Mesh(beltGeometry(loop(R, zc, yc), w), trackMat.mat);
   group.add(belt);
-  // inner plate (hull-side): hides the inside of the belt, carries the wheels visually
-  const pb = new ModelBuilder();
-  const inner = loop(R - 0.04, zc, yc).map((p) => [p.z, p.y]);
-  pb.profile(M.dark, inner, 0.5, 0.01, 0, 0, 0);
-  pb.build(group);
-  const wheels = [];
-  const geo = wheelGeometry(M);
-  const zs = low ? [-2.2, 0, 2.2] : WHEEL_ZS;
-  for (const z of zs) {
-    const m = new THREE.Mesh(geo, M.dark); m.userData.shared = true;
-    m.position.set(side * (w / 2 + 0.07), yc + 0.02, z);
-    group.add(m); wheels.push(m);
-  }
-  for (const z of [-zc, zc]) {            // idler + drive sprocket (smaller)
-    const m = new THREE.Mesh(geo, M.dark); m.userData.shared = true;
-    m.position.set(side * (w / 2 + 0.07), yc + 0.02, z); m.scale.setScalar(0.9);
-    group.add(m); wheels.push(m);
-  }
-  group.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });
+  const x = side * (w / 2 + 0.07), y = yc + 0.02;
+  const spots = [...(low ? [-2.2, 0, 2.2] : WHEEL_ZS).map((z) => [z, 1]), [-zc, 0.9], [zc, 0.9]];   // [z, scale]: road wheels, then idler + sprocket
+  const inst = new THREE.InstancedMesh(wheelGeometry(M), M.dark, spots.length);
+  inst.userData.shared = true;
+  inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  inst.frustumCulled = false;                                                     // tiny and always next to the belt
+  const ang = new Float32Array(spots.length), pos = new THREE.Vector3(), sc = new THREE.Vector3(), qq = new THREE.Quaternion(), mm = new THREE.Matrix4(), ax = new THREE.Vector3(1, 0, 0);
+  const place = () => {
+    for (let i = 0; i < spots.length; i++) inst.setMatrixAt(i, mm.compose(pos.set(x, y, spots[i][0]), qq.setFromAxisAngle(ax, ang[i]), sc.setScalar(spots[i][1])));
+    inst.instanceMatrix.needsUpdate = true;
+  };
+  place();
+  group.add(inst);
+  group.traverse((o) => { if (o.isMesh) o.frustumCulled = o !== inst; });
   return {
-    group, tex: trackMat.tex, wheels,
+    group, tex: trackMat.tex, wheels: spots,
     /** advance the belt and wheels by `dist` metres of ground travel (+ = forward). */
     spin(dist) {
       trackMat.tex.offset.x = (trackMat.tex.offset.x - dist / TRACK.link) % 1;
-      for (const m of wheels) m.rotation.x -= dist / (WHEEL_R * m.scale.x);
+      for (let i = 0; i < spots.length; i++) ang[i] -= dist / (WHEEL_R * spots[i][1]);
+      if (group.parent && group.parent.visible !== false) place();
     },
   };
 }
