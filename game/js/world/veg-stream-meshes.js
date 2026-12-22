@@ -2,6 +2,8 @@
 // crossed-card impostors with a painted silhouette for the far band (one mesh per silhouette group 'conifer' / 'broad'). One draw call each.
 import * as THREE from 'three';
 import { coniferGeometry, pineGeometry, birchGeometry, oakGeometry, shrubGeometry, reedGeometry, reedTexture, broadTexture } from './veg-kinds.js';
+import { CARD_TREES, atlas, cardMaterial } from './veg-trees.js';
+import { bakeFar } from './veg-far-bake.js';
 import { heatherGeometry, heatherTexture, tuftGeometry, tuftTexture } from './veg-cover-kinds.js';
 
 export const TREE_H = 14, TREE_R = 3.3;   // unit tree of the E4 default kind: height and crown radius (m)
@@ -55,9 +57,23 @@ function prepare(m, cap) {
   return m;
 }
 
-/** kinds = [{ geo, far: 'conifer' | 'broad' | null, capNear }, ...]; returns { nears: [InstancedMesh per kind], fars: { group: InstancedMesh } }. */
-export function createKindMeshes(low, kinds, capFar) {
-  const nears = kinds.map((k) => {
+/**
+ * kinds = [{ geo, far, capNear, capClose }, ...]; far = silhouette group 'conifer' / 'broad', 'bake' (picture of the card tree itself) or null.
+ * Returns { nears: [InstancedMesh per kind], closes: [detailed InstancedMesh with shadows | null per kind], fars: { group: InstancedMesh } }.
+ */
+export function createKindMeshes(ctx, kinds, capFar) {
+  const low = ctx.quality.key === 'low', closes = kinds.map(() => null), maps = {};
+  const nears = kinds.map((k, i) => {
+    const card = CARD_TREES[k.geo];
+    if (card) {
+      const map = (maps[card.look] ??= atlas(card.look, low)), mat = cardMaterial(map, { clock: low ? null : ctx.canopyClock });
+      const m = prepare(new THREE.InstancedMesh(card.geo(1), mat, k.capNear), k.capNear), c = prepare(new THREE.InstancedMesh(card.geo(0), mat, k.capClose), k.capClose);
+      m.name = 'veg-near-' + k.geo; c.name = 'veg-close-' + k.geo;
+      c.castShadow = c.receiveShadow = !!ctx.quality.shadows;
+      closes[i] = c;
+      if (k.far === 'bake') { k.baked = bakeFar(ctx.renderer, c.geometry, map); k.unitR = k.baked.unitR; k.unitH = k.baked.unitH; k.far = k.geo; }
+      return m;
+    }
     const mat = CARD_TEX[k.geo] ? new THREE.MeshLambertMaterial({ map: CARD_TEX[k.geo](), alphaTest: 0.4, side: k.cover ? THREE.FrontSide : THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true });
     const m = prepare(new THREE.InstancedMesh(NEAR[k.geo](low), mat, k.capNear), k.capNear);
     m.name = 'veg-near-' + k.geo;
@@ -66,9 +82,11 @@ export function createKindMeshes(low, kinds, capFar) {
   const fars = {};
   for (const k of kinds) {
     if (!k.far || fars[k.far]) continue;
-    const tex = k.far === 'broad' ? broadTexture() : silhouetteTexture();
-    fars[k.far] = prepare(new THREE.InstancedMesh(farTreeGeometry(), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide }), capFar), capFar);
+    const tex = k.baked ? k.baked.tex : k.far === 'broad' ? broadTexture() : silhouetteTexture();
+    const mat = k.baked ? cardMaterial(tex, { alphaTest: 0.42 }) : new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
+    if (k.baked) { mat.vertexColors = false; mat.color.setScalar(0.8); }
+    fars[k.far] = prepare(new THREE.InstancedMesh(farTreeGeometry(), mat, capFar), capFar);
     fars[k.far].name = 'veg-far-' + k.far;
   }
-  return { nears, fars };
+  return { nears, closes, fars };
 }

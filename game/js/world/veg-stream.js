@@ -9,7 +9,7 @@ import { createKindMeshes, TREE_H, TREE_R } from './veg-stream-meshes.js';
 import { generateTile, generateCover, STRIDE } from './veg-stream-gen.js';
 import { isHigh, isUltra } from './qtier.js';
 
-const MOVE = 20, PERIOD = 0.2;
+const MOVE = 12, PERIOD = 0.2;
 const shade = (r) => 0.8 + 0.4 * r;
 const lerp3 = (a, b, t, k, o) => { for (let i = 0; i < 3; i++) o[i] = k * (a[i] + (b[i] - a[i]) * t); };
 
@@ -29,10 +29,10 @@ export function createVegStream(ctx, cfgIn) {
   const cfg = cfgIn.kinds ? cfgIn : { ...cfgIn, kinds: defaultKinds(cfgIn) };
   const q = ctx.quality, lvl = isUltra(q) ? 3 : isHigh(q) ? 2 : q.key === 'medium' ? 1 : 0;
   const nearR = cfg.nearR[lvl], farR = cfg.farR[lvl];
-  const kinds = cfg.kinds.map((k) => ({ ...k, capNear: k.capNear[lvl] }));
-  const { nears, fars } = createKindMeshes(q.key === 'low', kinds, cfg.capFar[lvl]);
+  const kinds = cfg.kinds.map((k) => ({ ...k, capNear: k.capNear[lvl], capClose: k.capClose?.[lvl] || 0 }));
+  const { nears, closes, fars } = createKindMeshes(ctx, kinds, cfg.capFar[lvl]);
   const group = new THREE.Group();
-  group.name = 'vegetation'; group.add(...nears, ...Object.values(fars));
+  group.name = 'vegetation'; group.add(...nears, ...closes.filter(Boolean), ...Object.values(fars));
   ctx.scene.add(group);
   const cam = ctx.camera.position, heightAt = (x, z) => ctx.physics.heightAt(x, z);
   const tiles = new Map();                      // "tx,tz" -> Float32Array
@@ -42,7 +42,7 @@ export function createVegStream(ctx, cfgIn) {
   let dirty = true, t = 0, boost = 24;           // boost: first frames may use a big budget (loading screen)
   const R = Math.ceil((farR + cfg.tile) / cfg.tile);
   const nn = new Int32Array(kinds.length), col = [0, 0, 0], farCount = {};
-  const near2 = kinds.map((k) => (nearR * k.nearMul) ** 2);
+  const near2 = kinds.map((k) => (nearR * k.nearMul) ** 2), close2 = (cfg.closeR?.[lvl] || 0) ** 2, nc = new Int32Array(kinds.length);
 
   function wanted() {                            // missing tiles within farR, nearest first
     const cx = Math.floor(cam.x / cfg.tile), cz = Math.floor(cam.z / cfg.tile), list = [];
@@ -76,7 +76,7 @@ export function createVegStream(ctx, cfgIn) {
   function compose() {
     stats.composes++;
     const f2 = farR * farR, mid2 = (farR * 0.45) ** 2, out2 = (farR * 0.75) ** 2;
-    nn.fill(0); for (const g in fars) farCount[g] = 0;
+    nn.fill(0); nc.fill(0); for (const g in fars) farCount[g] = 0;
     for (const data of allData()) {
       for (let o = 0; o < data.length; o += STRIDE) {
         const dx = data[o] - cam.x, dz = data[o + 2] - cam.z, d2 = dx * dx + dz * dz;
@@ -84,7 +84,9 @@ export function createVegStream(ctx, cfgIn) {
         const ki = data[o + 6], kd = kinds[ki], s = data[o + 3], yaw = data[o + 4], c = Math.cos(yaw), sn = Math.sin(yaw), rank = data[o + 5];
         lerp3(kd.tintA, kd.tintB, data[o + 7], shade((yaw * 7.3) % 1), col);
         let arr, n, m, w, h;
-        if (d2 < near2[ki]) {
+        if (d2 < close2 && closes[ki] && nc[ki] < kd.capClose) {
+          arr = closes[ki]; n = nc[ki]++; w = h = s;
+        } else if (d2 < near2[ki] && (nn[ki] < kd.capNear || !kd.far)) {
           if (kd.cover) { const f = d2 / near2[ki]; if (rank >= (f < 0.25 ? 4 : f < 0.5 ? 3 : f < 0.75 ? 2 : 1)) continue; }   // ground cover thins out towards its radius (no hard cap edge)
           if (nn[ki] >= kd.capNear) continue;
           arr = nears[ki]; n = nn[ki]++; w = h = s;
@@ -107,7 +109,7 @@ export function createVegStream(ctx, cfgIn) {
       mesh.count = n; mesh.visible = n > 0;
       for (const a of [mesh.instanceMatrix, mesh.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
     };
-    nears.forEach((mesh, i) => { set(mesh, nn[i]); sumN += nn[i]; });
+    nears.forEach((mesh, i) => { set(mesh, nn[i]); sumN += nn[i]; if (closes[i]) { set(closes[i], nc[i]); sumN += nc[i]; } });
     for (const g in fars) { set(fars[g], farCount[g]); sumF += farCount[g]; }
     stats.near = sumN; stats.far = sumF;
     last.set(cam.x, cam.z); dirty = false;

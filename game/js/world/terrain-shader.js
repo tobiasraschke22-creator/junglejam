@@ -81,7 +81,12 @@ ${gt?`
 { // map ground colour (world/ground-tint.js): forest floor, heath, fields; only over the grass / soil share, detail from the grass layer
  vec4 gt=texture2D(uGroundTint,vWPos.xz/uGroundSize+.5);
  float gw=(bw4.x+bw4.y)/tot;
- albedo=mix(albedo,gt.rgb*(.62+.5*macro)*(.78+.44*cg.a),clamp(gt.a*gw*1.15,0.,1.));
+${hi?` // relief of grass / leaf litter (brightness only) keeps the map colour; patches of brown litter and bare crumbly soil break up large flat areas
+ const vec3 LUM=vec3(.25,.65,.1);
+ float litter=smoothstep(.36,.62,texture2D(tMacro,vWPos.xz*.047+.17).r+.35*(cs.a-.5));
+ float rel=mix(clamp(dot(cg.rgb/uGrassTint,LUM)/.115,.35,1.9),clamp(dot(cs.rgb,LUM)/.05,.4,2.),.25+.6*litter);
+ vec3 lt=gt.rgb*mix(vec3(1.),vec3(1.12,.86,.72),litter*.55)*(.45+.55*rel);
+ albedo=mix(albedo,lt*(.62+.5*macro),clamp(gt.a*gw*1.15,0.,1.));`:` albedo=mix(albedo,gt.rgb*(.62+.5*macro)*(.78+.44*cg.a),clamp(gt.a*gw*1.15,0.,1.));`}
 }
 `:''}
 ${MAP_VARIANT.startsWith('kiefernbruch') ? `

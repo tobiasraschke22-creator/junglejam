@@ -22,7 +22,7 @@ export const HAVELHEIDE = {
     surface: havelSurface, noVeg: havelNoVeg, groundTint: GROUND_TINT,
     vegetation: () => import('./veg.js'),
     extras: () => import('./extras.js'),
-    grassTint: [1.7, 0.95, 0.8], rockTint: [1.18, 1.09, 1],
+    grassTint: [1.7, 0.95, 0.8], grassCards: true, rockTint: [1.18, 1.09, 1],
   },
   WALKWAYS: [],
 };
