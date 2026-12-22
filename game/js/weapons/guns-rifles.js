@@ -44,7 +44,7 @@ export const buildBurst = (M) => gun(M, {
 });
 
 /** "Kurzschaft": bullpup, magazine behind the grip, smooth sand shell, short reflex sight. */
-export const buildBullpup = (M) => gun(M, {
+export const buildBullpup = (M) => ({ magRear: true, ...gun(M, {
   z0: -0.2, z1: 0.12, w: 0.044, fur: 'tan', body: 'dark', well: false, mag: (m) => m.mag(M, M.metal, 0.162, -0.03, 0.13, 0.052, 0.026, 0.022), guard: ['ribbed', -0.36], barrel: -0.58, muzzle: 'flash', sight: 0.105, optic: ['reflex', -0.05], lz: -0.27, lw: 0.026, port: -0.09,
   rearDeco: (r, z) => {
     r.solid(M.tan, [[z - 0.02, 0.056], [z + 0.16, 0.054], [z + 0.176, 0.044], [z + 0.182, -0.062], [z + 0.17, -0.072], [z + 0.085, -0.074], [z + 0.075, -0.04], [z + 0.0, -0.036], [z - 0.02, -0.016]], 0.05, 0.011, { seg: 3, crease: 1 });
@@ -52,7 +52,7 @@ export const buildBullpup = (M) => gun(M, {
     for (const s of [-1, 1]) { r.box(M.rubber, 0.001, 0.022, 0.07, s * 0.0252, 0.018, z + 0.05); for (let i = 0; i < 4; i++) r.box(M.rubber, 0.0008, 0.03, 0.004, s * 0.0252, -0.02, z + 0.12 + i * 0.011, 0.2); }
     r.solid(M.rubber, [[z + 0.18, 0.05], [z + 0.194, 0.046], [z + 0.198, -0.064], [z + 0.183, -0.07]], 0.05, 0.006);
   },
-});
+}) });
 
 /** "Nadel": round tube SMG with a long suppressor, rod stock and a straight stick magazine. */
 export const buildNeedle = (M) => gun(M, {
