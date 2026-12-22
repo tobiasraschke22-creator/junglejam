@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { part, loft, jointCuff, box, cyl, cap, ell, tube, merge, PART as K } from './body-prim.js';
 
 // One neutral palette for both teams; accent parts (accent: true) take the team colour per instance.
-export const PAL = { camo: 0x727a5a, pants: 0x626a4b, vest: 0x3a414b, accent: 0xffffff, helmet: 0x4d5640, band: 0xffffff };
+export const PAL = { camo: 0xb2b68e, pants: 0xa3a87f, vest: 0x4a4f48, accent: 0xffffff, helmet: 0x4d5640, band: 0xffffff };
 const SKIN = 0xc79a78, BOOT = 0x1d1b19, GLOVE = 0x23211f, METAL = 0x2a2c2f, METAL2 = 0x3a3d41, SCOPE = 0x181a1c, HAIR = 0x2b2119, WRAP = 0x3c4136;
 
 export function buildTorso(p) {
@@ -16,7 +16,7 @@ export function buildTorso(p) {
   L.push(part(tube(.264,.25,.19,.05,12), METAL2, { pos: [0, 0.31, -0.155], kind: K.VEST }));                          // chest plate
   L.push(part(tube(0.46, 0.46, 0.05, 0.30, 12), p.accent, { pos: [0, 0.41, 0.005], accent: true }));               // team band
   for (const sx of [-1, 1]) {
-    L.push(part(ell(0.11, 0.07, 0.16, 6, 4), p.accent, { pos: [sx * 0.21, 0.5, 0], accent: true }));               // shoulder patch
+    L.push(part(ell(0.085, 0.045, 0.12, 8, 4), p.accent, { pos: [sx * 0.215, 0.505, 0], accent: true }));               // shoulder patch
     L.push(part(box(0.09, 0.11, 0.05), METAL, { pos: [sx * 0.11, 0.14, -0.155], kind: K.VEST }));                  // mag pouches
   }
   L.push(part(box(0.09, 0.09, 0.05), METAL, { pos: [0, 0.14, -0.155], kind: K.VEST }));

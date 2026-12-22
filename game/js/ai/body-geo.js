@@ -9,29 +9,36 @@ import { buildRifle, buildSniper, buildPistol, buildRpg } from './body-weapons.j
 export { DIM } from './body-prim.js';
 export { RPG_MUZZLE_Z, WEAPON_MUZZLE_Z, WEAPON_GRIP } from './body-weapons.js';
 
+/** Flecktarn: small spots in loose clusters over a light base (the vertex colour gives the cloth tone). Tiles in both directions. */
 export function makeCamoTexture() {
-  const S = 128;
+  const S = 512;
   const cv = document.createElement('canvas');
   cv.width = cv.height = S;
   const c = cv.getContext('2d');
-  c.fillStyle = '#e6e2d0';
+  c.fillStyle = '#d3cfb4';
   c.fillRect(0, 0, S, S);
-  const tones = ['#b9b496', '#8d9070', '#6e7a58', '#a69a76', '#d4d0b8', '#5d6648'];
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 70; i++) {
-    c.fillStyle = tones[(rnd() * tones.length) | 0];
-    c.beginPath();
-    const x = rnd() * S, y = rnd() * S, r = 5 + rnd() * 14;
-    c.ellipse(x, y, r, r * (0.4 + rnd() * 0.5), rnd() * Math.PI, 0, Math.PI * 2);
-    c.fill();
+  const spot = (x, y, r) => {
+    const a = rnd() * Math.PI, k = 0.55 + rnd() * 0.45;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      if (x + ox < -r || x + ox > S + r || y + oy < -r || y + oy > S + r) continue;
+      c.beginPath(); c.ellipse(x + ox, y + oy, r, r * k, a, 0, Math.PI * 2); c.fill();
+    }
+  };
+  for (const [tone, clusters, r0, r1] of [['#aaa884', 70, 9, 22], ['#8b8f66', 74, 7, 17], ['#97805c', 46, 6, 14], ['#5f6b47', 58, 5, 13], ['#444a38', 44, 4, 9]]) {
+    c.fillStyle = tone;
+    for (let i = 0; i < clusters; i++) {
+      const x = rnd() * S, y = rnd() * S, n = 4 + rnd() * 6;
+      for (let k = 0; k < n; k++) spot(x + (rnd() - 0.5) * 62, y + (rnd() - 0.5) * 50, r0 + rnd() * (r1 - r0));
+    }
   }
-  c.fillStyle = '#ffffff';
-  c.fillRect(0, 0, 14, 14);   // plain area used by non-camo parts
+  c.fillStyle = '#e6e2d0';
+  c.fillRect(0, S - 48, 48, 48);   // plain area used by non-camo parts: WHITE_UV (body-prim.js) = bottom left, the canvas is flipped
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -80,6 +87,8 @@ export function getTemplates() {
   const p = PAL;
   const arm = buildArm(p);
   const leg = buildLeg(p);
+  // loose cut of trousers and sleeves (the limbs looked like sticks); joints keep their place
+  for (const [g, k] of [[arm.upper, 1.1], [arm.fore, 1.08], [leg.thigh, 1.15], [leg.shin, 1.14]]) { g.scale(k, 1, k * 0.99); }
   cache = {
     pelvis: buildPelvis(p), torso: buildTorso(p), upper: arm.upper, fore: arm.fore, thigh: leg.thigh, shin: leg.shin, boot:leg.boot,
     rifle: buildRifle(), sniper: buildSniper(), pistol: buildPistol(), rpg: buildRpg(), far: buildFar(p),

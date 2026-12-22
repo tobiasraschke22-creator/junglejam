@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Pose constants shared with body.js (metres).
 export const DIM = {
   hipsY: 0.94, thigh: 0.46, shin: 0.40, foot: 0.08,
-  hipX: 0.10, spineY: 0.10,
+  hipX: 0.108, spineY: 0.10,
   shoulderX: 0.255, shoulderY: 0.45, upperArm: 0.28, foreArm: 0.30,
 };
 

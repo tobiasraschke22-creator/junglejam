@@ -77,6 +77,7 @@ export function createKindMeshes(ctx, kinds, capFar) {
     const mat = CARD_TEX[k.geo] ? new THREE.MeshLambertMaterial({ map: CARD_TEX[k.geo](), alphaTest: 0.4, side: k.cover ? THREE.FrontSide : THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true });
     const m = prepare(new THREE.InstancedMesh(NEAR[k.geo](low), mat, k.capNear), k.capNear);
     m.name = 'veg-near-' + k.geo;
+    if (CARD_TEX[k.geo]) m.receiveShadow = !!ctx.quality.shadows;   // tufts in the shade must not glow
     return m;
   });
   const fars = {};

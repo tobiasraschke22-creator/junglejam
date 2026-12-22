@@ -41,21 +41,22 @@ export function poseLegs(b, bot, c, moving) {
   const ascent=clamp(bot.velocity.y/5,-1,1);
   const landing=b.landDip*(1-air);
   const aimStance = b.aim * (1 - moving) * (1 - c * 0.5);
+  const stand = (1 - moving) * (1 - c) * (1 - air);   // standing: feet apart, one leg a little in front, toes out
   let drop = 0;
   for (let i = 0; i < 2; i++) {
     const ph = b.phase + i * Math.PI;
     const s = Math.sin(ph), lift = sstep(Math.max(0,-Math.cos(ph+0.38)));
     const sgn = i === 0 ? -1 : 1;
-    let ax = (s + Math.sin(2*ph)*0.08) * k * b.fwdS + landing*0.16 + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance;
+    let ax = (s + Math.sin(2*ph)*0.08) * k * b.fwdS + landing*0.16 + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance - sgn * 0.07 * stand;
     let ay = -(lift * k * (1.5 + 0.6 * sp) * Math.max(Math.abs(b.fwdS), 0.3)) - c * 2.0 - 0.04 - 0.05 * aimStance - b.landDip * 0.35;
-    const az = sgn * 0.04 + s * k * 0.7 * b.sideS + b.leanV * 0.1 + sgn * aimStance * 0.03;
+    const az = sgn * 0.04 + s * k * 0.7 * b.sideS + b.leanV * 0.1 + sgn * aimStance * 0.03 + sgn * 0.085 * stand;
     ax = lerp(ax, .25 + .22*sgn + .21*ascent + c*.46, air);
     ay = lerp(ay, -.76-.2*sgn-.22*ascent, air);
     b.thigh[i].rotation.set(ax, 0, az);
     b.shin[i].rotation.set(ay, 0, 0);
     // Keep the planted sole level. Flex the toe only during swing and flight.
     const toe=lerp(lift*(.18*s-.17-.09*sp)*gait*(1-.55*c),-.29,air);
-    b.ankle[i].rotation.set(clamp(toe-ax-ay,-.82,1.05),sgn*.065,-az*.65);
+    b.ankle[i].rotation.set(clamp(toe-ax-ay,-.82,1.05),-sgn*.18*stand+sgn*.065*(1-stand),-az*(.65+.35*stand));
     const dz = DIM.thigh*Math.cos(ax)+DIM.shin*Math.cos(ax+ay)+.076;
     if (dz > drop) drop = dz;
   }

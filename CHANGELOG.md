@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.10.3
+- Havelheide: richtige Bäume (Kiefer, Birke, Eiche, junge Fichte) und Büsche mit Rinde, Ästen und Blättern statt grüner Klötze; nahe Bäume werfen Schatten, ferne Bäume sind ein Foto desselben Baums. Dichtes Gras in der Farbe des Bodens, Boden mit Laub und Struktur. Gleiche Zeichenlast wie 1.10.2 (Dreiecke 1 bis 8 % weniger, höchstens 11 Zeichenaufrufe mehr).
+- Soldaten auf allen Karten: feines Flecktarn, kräftigere Figur, natürlicher Stand, kleinere Teamfarben.
+- Lichtstrahlen werden direkt vor der Kamera ausgeblendet (kein harter Schnitt an nahen Stämmen).
+
 ## 1.10.2
 - Leistungstest im Hauptmenü: feste 90-Sekunden-Schlacht auf Havelheide (80 gegen 80, sechs Stellen), danach ein kurzer Bericht zum Teilen, Kopieren oder Abfotografieren mit Vergleich zum vorigen Test. Spielstand und Einstellungen bleiben unberührt. Test `game/tools/bench-test.mjs`.
 - Lichtstrahlen beginnen am Boden, folgen der Neigung und blenden weich ein (vorher harte helle Kante quer über den Boden).

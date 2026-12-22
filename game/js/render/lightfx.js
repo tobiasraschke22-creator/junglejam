@@ -6,7 +6,7 @@ import { MAP_ID } from '../world/layout.js';
 const SHAFT_V = /* glsl */`
 attribute vec2 aCorner; attribute vec4 aInst; attribute vec3 aGround; // ground height + slope (dh/dx, dh/dz) below the shaft
 uniform vec3 uCam; uniform vec3 uSunDir; uniform float uR, uTime;
-varying vec2 vUv; varying float vI, vH;
+varying vec2 vUv; varying float vI, vH, vNear;
 #include <fog_pars_vertex>
 void main() {
   vec2 o = aInst.xy * uR;
@@ -24,16 +24,18 @@ void main() {
   float tw = 0.6 + 0.4 * sin(uTime * 0.35 + aInst.w * 6.283);
   vI = tw * (1.0 - smoothstep(uR * 0.28, uR * 0.48, dist)) * smoothstep(3.0, 9.0, dist);
   vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+  vNear = -mvPosition.z;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const SHAFT_F = /* glsl */`
-uniform vec3 uColor; uniform float uTime, uShim; varying vec2 vUv; varying float vI, vH;
+uniform vec3 uColor; uniform float uTime, uShim; varying vec2 vUv; varying float vI, vH, vNear;
 #include <fog_pars_fragment>
 void main() {
   float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
   across = smoothstep(0.0, 1.0, across); across *= across;
   float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+  along *= smoothstep(2.0, 13.0, vNear);   // nothing right in front of the eyes: a near trunk would cut the card with a hard line
   along *= smoothstep(0.0, 3.0, vH);   // soft foot: the additive card must never be cut hard by the ground
   float gaps = 0.78 + 0.22*sin(vUv.x*31.0+sin(uTime*0.31)+vI*6.0);
   float drift=.83+.17*sin(vUv.x*17.+uTime*.43+vUv.y*1.7);
