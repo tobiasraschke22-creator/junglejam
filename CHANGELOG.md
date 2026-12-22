@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.10.1
+- Schatten auf Anhöhen: Der Schattenbereich folgt jetzt der Bodenhöhe unter dem Spieler (vorher fest auf Höhe 0, auf Havelheide fehlten Schatten ab etwa 58 m). Betrifft Havelheide, Frontlinie Nord und Gebirge. Neuer Test `game/tools/shadow-height.mjs`.
+
 ## In Entwicklung · Reforged
 - Preview 38 (926ac78) für Browser, Windows und Android veröffentlicht. Startparameter haben je Feld Vorrang vor gespeicherten Werten. Unvollständige Einstellungen lassen die gültige Auswahl stehen. Windows prüft vor dem Upload eine laufende 5-gegen-5-Runde in Kiefernbruch.
 - Kiefernbruch in Preview 37 und 38 aus zwei Blickwinkeln nach RPG-Beschuss geprüft. Haus und Dach verschwinden, der Durchgang bleibt beim Wiederbeitritt offen.

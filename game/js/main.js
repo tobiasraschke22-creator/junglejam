@@ -142,6 +142,7 @@ async function start(settings) {
   const grid = buildHeightGrid();
   const physics = new Physics(grid);
   const r = createRenderer($('app'), quality);
+  r.groundAt = (x, z) => physics.heightAt(x, z);
 
   ctx = {
     settings, quality, events, grid, physics,

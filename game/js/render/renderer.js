@@ -40,14 +40,19 @@ export function createRenderer(container, quality) {
   const api = {
     renderer, scene, camera, sun, hemi, shadowHalf: S,
     composer: null,            // optional EffectComposer set by render/postfx.js
-    /** Keep the shadow frustum centred on the player. */
+    groundAt: null,            // (x, z) => ground height, set by main.js
+    shadowY: 0,
+    /** Keep the shadow frustum centred on the ground below the player (ground, not player height: a jet still sees shadows below). */
     followShadow(pos) {
       const off = api.sunOffset || (api.sunOffset = sun.position.clone().sub(sun.target.position));
       // snap to texel grid to reduce shimmering
       const texel = (S * 2) / quality.shadowMapSize;
       const x = Math.round(pos.x / texel) * texel, z = Math.round(pos.z / texel) * texel;
-      sun.target.position.set(x, 0, z);
-      sun.position.set(x + off.x, off.y, z + off.z);
+      // height in 4-m steps with hysteresis: no shimmer while walking, ground within 4 m of zero keeps the old frustum
+      const g = api.groundAt ? api.groundAt(pos.x, pos.z) : 0;
+      if (Number.isFinite(g) && Math.abs(g - api.shadowY) > 4) api.shadowY = Math.round(g / 4) * 4;
+      sun.target.position.set(x, api.shadowY, z);
+      sun.position.set(x + off.x, api.shadowY + off.y, z + off.z);
     },
     resize() {
       const w = window.innerWidth, h = window.innerHeight;
