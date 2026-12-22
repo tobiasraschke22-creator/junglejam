@@ -8,7 +8,7 @@ import { flashVariants } from './flash-variants.js';
 import { buildRifle, buildSniper, buildPistol, buildGrenade } from './models.js';
 import { rightGripHand } from './hands.js';
 import { buildKnifeRig } from './models-knife.js';
-import { buildSmg, buildCarbine } from './models-class.js';
+import { buildSmg, buildCarbine } from './guns-class.js';
 import { buildRpg } from './models-rpg.js';
 import { newAnim, reset, rifleReload, sniperReload, pistolReload, rpgReload, inspectAnim } from './reloadanim.js';
 import { animateParts, animateHands } from './viewmodel-parts.js';
@@ -226,7 +226,7 @@ export function createViewmodel(ctx, att) {
       // base pose: hip -> ads
       const hx = cfg.hip[0] * xMul;
       let x = hx + (cfg.ads[0] - hx) * aim;
-      let y = cfg.hip[1] + (cfg.ads[1] - cfg.hip[1]) * aim;
+      let y = cfg.hip[1] + (cfg.ads[1] - attachView.lift - cfg.hip[1]) * aim;
       let z = cfg.hip[2] + (cfg.ads[2] - cfg.hip[2]) * aim;
       let rx = 0, ry = cfg.ry * (1 - aim), rz = 0;
 

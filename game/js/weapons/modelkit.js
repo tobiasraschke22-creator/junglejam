@@ -85,8 +85,11 @@ export class ModelBuilder {
     return this._add(this.crease ? toCreasedNormals(g, this.crease) : g, mat, x, y, z, 0, 0, 0);
   }
 
-  /** Surface of revolution around the Z axis. pts = [[radius, z], ...] (z grows toward the shooter). */
+  /** Surface of revolution around the Z axis. pts = [[radius, z], ...]; either direction works (a profile that runs toward -Z is reversed, otherwise it would be inside out). */
   lathe(mat, pts, seg = 16, x = 0, y = 0, z = 0, sx = 1, sy = 1) {
+    let run = 0;
+    for (let i = 1; i < pts.length; i++) run += (pts[i][0] ** 2 + pts[i - 1][0] ** 2) * (pts[i][1] - pts[i - 1][1]);
+    if (run < 0) pts = pts.slice().reverse();
     const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg);
     g.rotateX(Math.PI / 2);
     return this._add(g, mat, x, y, z, 0, 0, 0, sx, sy, 1);

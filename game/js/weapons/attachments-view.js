@@ -2,11 +2,11 @@
 // quick magazine. Meshes are built once per weapon + option and re-parented; apply() swaps them when the weapon or the choice changes.
 import * as THREE from 'three';
 import { ANCHORS } from './attachments-anchors.js';
-import { redDot, scopeTube, opticRing, suppressor, brake, speedTab, pouch, gripPad, SUPPRESSOR_LEN, BRAKE_LEN } from './attachments-parts.js';
+import { sightHeight, redDot, scopeTube, opticRing, suppressor, brake, speedTab, pouch, gripPad, SUPPRESSOR_LEN, BRAKE_LEN } from './attachments-parts.js';
 
 export function createAttachView(M) {
   const cache = new Map();
-  let active = [], magRef = null;
+  let active = [], magRef = null, optic = null, lift = 0;
 
   const memo = (key, make) => { let g = cache.get(key); if (!g) { g = make(); cache.set(key, g); } return g; };
   const put = (obj, parent) => { parent.add(obj); active.push([obj, parent]); };
@@ -16,6 +16,8 @@ export function createAttachView(M) {
     active = [];
     if (magRef) magRef.scale.set(1, 1, 1);
     magRef = null;
+    if (optic) optic.visible = true;
+    optic = null; lift = 0;
   }
 
   function magBounds(mag) {
@@ -47,6 +49,7 @@ export function createAttachView(M) {
           return o;
         });
         put(g, cur.root);
+        if (!off) { lift = ry + sightHeight(choice.sight, lineY - ry) - lineY; if (cur.optic) { optic = cur.optic; optic.visible = false; } }   // replaces the built-in sights
       }
     }
     let shift = 0;
@@ -68,5 +71,5 @@ export function createAttachView(M) {
     return shift;
   }
 
-  return { apply, clear };
+  return { apply, clear, /** Mounted sight line above (+) / below the built-in one (m), for the aim pose. */ get lift() { return lift; } };
 }

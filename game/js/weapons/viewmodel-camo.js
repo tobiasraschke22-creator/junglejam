@@ -3,7 +3,7 @@
 import { camoFor, cosmeticsVersion } from '../career/cosmetics.js';
 import { camoTexture } from './camo-tex.js';
 
-const BODY = ['metal', 'dark', 'polymer'];
+const BODY = ['metal', 'dark', 'polymer', 'tan'];
 
 export function createCamo(M) {
   const orig = {};

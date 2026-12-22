@@ -119,7 +119,7 @@ try {
       if (!R.active) return null;
       const bot = G.ai.bots.find((b) => b.team === p.team && b.alive && !b.vehicle && b.id !== p.id && Math.hypot(b.position.x - p.position.x, b.position.z - p.position.z) > 5);
       if (!bot) return { none: true };
-      bot.health = 40 + i * 5; p.health = 77;
+      bot.health = 40 + i * 5; p.health = 77; bot.protectTimer = 99999; p.protectTimer = 99999;
       R.sel.set([bot]);
       return { id: bot.id, hp: bot.health, weapon: bot.weapon, mag: bot.mags[bot.weapon], bx: bot.position.x, by: bot.position.y, bz: bot.position.z, px: p.position.x, pz: p.position.z };
     }, i);
