@@ -19,6 +19,7 @@ const fresh = () => ({
 });
 
 export function createCareer(ctx) {
+  if (ctx.settings.bench) return { update() {}, finish: () => null, match: fresh };   // performance test: no experience, no statistics
   const ev = ctx.events;
   let M = fresh();
   const stage = {};

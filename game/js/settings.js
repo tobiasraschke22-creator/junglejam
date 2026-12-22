@@ -2,6 +2,8 @@
 // (ctx.settings, saved in localStorage STORAGE_KEY). Tunable game numbers live in config.js.
 // Old saves stay valid: every field that is missing in a save falls back to DEFAULTS.
 
+/** Shown in the menu and in the performance report; must match desktop/package.json (checked by game/tools/bench-test.mjs). */
+export const VERSION = '1.10.2';
 /** localStorage: all saved settings (main menu + options screen + key bindings), merged on every write. */
 export const STORAGE_KEY = 'js-settings';
 /** localStorage: class chosen last (assault / medic / engineer / recon). */

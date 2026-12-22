@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10.2
+- Leistungstest im Hauptmenü: feste 90-Sekunden-Schlacht auf Havelheide (80 gegen 80, sechs Stellen), danach ein kurzer Bericht zum Teilen, Kopieren oder Abfotografieren mit Vergleich zum vorigen Test. Spielstand und Einstellungen bleiben unberührt. Test `game/tools/bench-test.mjs`.
+- Lichtstrahlen beginnen am Boden, folgen der Neigung und blenden weich ein (vorher harte helle Kante quer über den Boden).
+
 ## 1.10.1
 - Schatten auf Anhöhen: Der Schattenbereich folgt jetzt der Bodenhöhe unter dem Spieler (vorher fest auf Höhe 0, auf Havelheide fehlten Schatten ab etwa 58 m). Betrifft Havelheide, Frontlinie Nord und Gebirge. Neuer Test `game/tools/shadow-height.mjs`.
 

@@ -2,6 +2,7 @@ import {approach} from './app/land.js';
 import {summary as teamSummary} from './ai/companions.js';
 import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
+import { benchmark } from './app/benchmark.js';
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
 import { BOT_NAMES } from './config.js';
@@ -61,7 +62,7 @@ flow.onEnter('playing', (from) => {
   if (from !== 'paused') return;
   ctx.paused = false;
   $('pause').classList.add('hidden');
-  ctx.input.setActive(true);
+  ctx.input.setActive(!ctx.bench);
   ctx.events.emit('resume', {});
 });
 
@@ -69,6 +70,7 @@ $('btn-play').addEventListener('click', () => start(readSettings()));
 session.onStart = (s) => start(s);   // Mehrspieler: ui/net-lobby.js startet die Runde mit den Einstellungen des Gastgebers
 const story = campaign(start, readSettings);
 const ops = operations(start,readSettings);
+const bench = benchmark(start, readSettings);   // Leistungstest (Hauptmenü)
 
 // Let the browser handle Escape and keep online sessions live when switching tabs.
 document.addEventListener('visibilitychange', () => {
@@ -115,13 +117,13 @@ try {
   if (sessionStorage.getItem(AUTOSTART_KEY) === '1') autostart = true;
   sessionStorage.removeItem(AUTOSTART_KEY);
 } catch (e) { /* storage unavailable */ }
-if (!ops.resume() && !story.resume() && autostart) start(readSettings());
+if (!bench.resume() && !ops.resume() && !story.resume() && autostart) start(readSettings());
 
 // ------------------------------------------------------------------ start
 async function start(settings) {
   if (!flow.go('loading', 'start')) return;
   // merge: fields this version does not know stay in the save; Mehrspieler: Einstellungen des Gastgebers nicht in den eigenen Speicher
-  if (!session.room && settings.chapter == null && settings.operation == null) writeStored(settings);
+  if (!session.room && settings.chapter == null && settings.operation == null && !settings.bench) writeStored(settings);
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
   const quality = pickQuality(settings.quality, settings.gfx, bigBattle(settings));
@@ -184,15 +186,16 @@ async function start(settings) {
   ctx.devConsole = createDevConsole(ctx);   // Entwickler-Konsole (Taste ^)
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
 
-  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); if(!session.room)teamSummary(ctx,e.winner); story.finish(ctx,e); ctx.operation?.finish(); });
+  events.on('matchEnd', (e) => { flow.go('roundEnd', 'matchEnd'); showEnd(ctx, e); if(!session.room&&!settings.bench)teamSummary(ctx,e.winner); story.finish(ctx,e); ctx.operation?.finish(); });
 
   // class choice before the first spawn (test mode picks ?cls= / the saved class without asking)
   $('loading').classList.add('hidden');
   flow.go('intro', 'loaded');
-  await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
-  await ctx.classes.chooseFirst(TEST);
-  if (!session.room) ctx.operation=ops.attach(ctx);
+  if (!settings.bench) await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
+  await ctx.classes.chooseFirst(TEST || !!settings.bench);
+  if (!session.room && !settings.bench) ctx.operation=ops.attach(ctx);
   ctx.match.start();
+  if (settings.bench) { ctx.bench = bench.attach(ctx); $('menu').classList.add('hidden'); await ctx.bench.prepare(); }
   if (session.room) {        // Mehrspieler: Synchronisation einhängen (Host = Autorität)
     try { (await import('./net/sync/index.js')).attachSync(ctx, session.room); } catch (e) { console.error(e); showError(e.message); }
   }
@@ -202,7 +205,7 @@ async function start(settings) {
   $('menu').classList.add('hidden');
   $('loading').classList.add('hidden');
   ctx.hud.show();
-  ctx.input.setActive(true);
+  ctx.input.setActive(!settings.bench);
 
   // Mouse look: pause when the lock is lost; a click on the game grabs the mouse again
   // (also covers slow loads where the first lock request failed).
@@ -213,7 +216,7 @@ async function start(settings) {
     wasLocked = locked;
   });
   ctx.renderer.domElement.addEventListener('click', () => {
-    if (!ctx.input.tablet() && !ctx.input.desktop.locked && !ctx.paused && flow.is('playing')) ctx.input.desktop.lock();
+    if (!ctx.input.tablet() && !ctx.input.desktop.locked && !ctx.paused && !ctx.bench && flow.is('playing')) ctx.input.desktop.lock();
   });
 
   const clock = new THREE.Clock();
@@ -232,6 +235,7 @@ async function start(settings) {
 function tick(dt) {
   const c = ctx, pm = c.perfmon;
   pm.begin(dt);
+  c.bench?.frame(dt);
   if (c.input.state.pause && flow.is('playing')) { c.input.endFrame(); if (!c.paused) pause(); }
   // Bound catch-up work and consume single-frame inputs only once.
   const steps = Math.max(1, Math.ceil(dt / 0.05));

@@ -4,21 +4,22 @@ import * as THREE from 'three';
 import { MAP_ID } from '../world/layout.js';
 
 const SHAFT_V = /* glsl */`
-attribute vec2 aCorner; attribute vec4 aInst;
+attribute vec2 aCorner; attribute vec4 aInst; attribute vec3 aGround; // ground height + slope (dh/dx, dh/dz) below the shaft
 uniform vec3 uCam; uniform vec3 uSunDir; uniform float uR, uTime;
-varying vec2 vUv; varying float vI;
+varying vec2 vUv; varying float vI, vH;
 #include <fog_pars_vertex>
 void main() {
   vec2 o = aInst.xy * uR;
   vec2 b = floor((uCam.xz - o) / uR + 0.5) * uR + o;
   float dist = length(b - uCam.xz);
   float len = 30.0;
-  vec3 base = vec3(b.x, uCam.y - 7.0, b.y);
+  vec3 base = vec3(b.x, aGround.x - 1.5, b.y);
   vec3 center = base + uSunDir * len * 0.5;
   vec3 v = normalize(uCam - center);
   vec3 right = normalize(cross(uSunDir, v));
   float w = aInst.z * (1.24 - 0.55*aCorner.y);
   vec3 wp = base + uSunDir * len * aCorner.y + right * w * aCorner.x;
+  vH = wp.y - aGround.x - dot(aGround.yz, wp.xz - b);   // height above the ground plane
   vUv = vec2(aCorner.x * 0.5 + 0.5, aCorner.y);
   float tw = 0.6 + 0.4 * sin(uTime * 0.35 + aInst.w * 6.283);
   vI = tw * (1.0 - smoothstep(uR * 0.28, uR * 0.48, dist)) * smoothstep(3.0, 9.0, dist);
@@ -27,12 +28,13 @@ void main() {
   #include <fog_vertex>
 }`;
 const SHAFT_F = /* glsl */`
-uniform vec3 uColor; uniform float uTime, uShim; varying vec2 vUv; varying float vI;
+uniform vec3 uColor; uniform float uTime, uShim; varying vec2 vUv; varying float vI, vH;
 #include <fog_pars_fragment>
 void main() {
   float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
   across = smoothstep(0.0, 1.0, across); across *= across;
   float along = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+  along *= smoothstep(0.0, 3.0, vH);   // soft foot: the additive card must never be cut hard by the ground
   float gaps = 0.78 + 0.22*sin(vUv.x*31.0+sin(uTime*0.31)+vI*6.0);
   float drift=.83+.17*sin(vUv.x*17.+uTime*.43+vUv.y*1.7);
   float a = across * along * vI * 0.41 * gaps * drift;
@@ -69,6 +71,23 @@ export function createLightFx(ctx, sunDir, uTime) {
   group.name = 'lightfx';
   const R = 64;
   const parts = [];
+  let ground = null, shafts = null;
+
+  /** Ground below every shaft: read when a shaft wraps to a new place, plus one shaft per frame in turn (craters). */
+  function followGround(cam) {
+    const { inst, N, key } = shafts, H = (x, z) => ctx.physics.heightAt(x, z), D = 3;
+    shafts.next = (shafts.next + 1) % N;
+    let dirty = false;
+    for (let i = 0; i < N; i++) {
+      const ox = inst[i * 4] * R, oz = inst[i * 4 + 1] * R, kx = Math.floor((cam.x - ox) / R + 0.5), kz = Math.floor((cam.z - oz) / R + 0.5), k = kx + '/' + kz;
+      if (key[i] === k && i !== shafts.next) continue;
+      key[i] = k;
+      const x = kx * R + ox, z = kz * R + oz;
+      ground.setXYZ(i, H(x, z), (H(x + D, z) - H(x - D, z)) / (2 * D), (H(x, z + D) - H(x, z - D)) / (2 * D));
+      dirty = true;
+    }
+    if (dirty) ground.needsUpdate = true;
+  }
 
   // --- sun shafts
   {
@@ -82,6 +101,8 @@ export function createLightFx(ctx, sunDir, uTime) {
     const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < N; i++) { inst[i * 4] = rnd(); inst[i * 4 + 1] = rnd(); inst[i * 4 + 2] = 2.2 + rnd() * 3.2; inst[i * 4 + 3] = rnd(); }
     g.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst, 4));
+    g.setAttribute('aGround', ground = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    shafts = { inst, N, key: new Array(N).fill(''), next: 0 };
     g.instanceCount = N;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     const mat = new THREE.ShaderMaterial({
@@ -120,6 +141,7 @@ export function createLightFx(ctx, sunDir, uTime) {
 
   return {
     update() {
+      if (group.visible) followGround(ctx.camera.position);
       for (const m of parts) {
         m.uniforms.uCam.value.copy(ctx.camera.position);
         if(m.uniforms.uSunDir)m.uniforms.uSunDir.value.copy(sunDir);

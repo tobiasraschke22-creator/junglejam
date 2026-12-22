@@ -69,6 +69,8 @@ export function createPerfmon(ctx) {
 
   const api = {
     spikes, show: false,
+    prev: null, frames: 0, systems: SYS,   // last finished frame { ms, s[] per system } for the performance test
+    scene: () => (ctx.render?.composer && ctx.render.sceneStats ? ctx.render.sceneStats : ctx.renderer.info.render),
     /** Count a self-repair / anomaly (e.g. 'Panzer befreit') for the report; `what` = reason. */
     note(name, what) {
       const n = notes.get(name) || { n: 0, t: 0, what: '' };
@@ -84,6 +86,7 @@ export function createPerfmon(ctx) {
       if (last && !ctx.paused && now - last < 1000) {
         const ms = now - last;
         const prev = cur; prev.ms = ms;
+        api.prev = prev; api.frames++;
         head = (head + 1) % N; if (count < N) count++;
         cur = ring[head];
         sumMs += ms; frames++; if (ms > maxMs) maxMs = ms;
