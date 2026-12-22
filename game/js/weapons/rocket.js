@@ -1,7 +1,7 @@
 // Rocket projectiles: visible round with smoke trail, slight gravity, explodes on impact.
 import * as THREE from 'three';
 import { WEAPONS } from '../config.js';
-import { buildRocket } from './models-rpg.js';
+import { buildRocket } from './guns-launch.js';
 import { createFlares } from './flares.js';
 import { isAir } from './air-targets.js';
 

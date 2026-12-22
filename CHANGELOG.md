@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.10.4
+- Alle Waffen neu gebaut (Gewehre, Flinten, Werfer, Faustwaffen, Messer, Handgranate, Feldmörser): gefaste Kanten, Schienen, Magazine, Holz und Kunststoff, richtige Visiere, neue Hände. Visier und Zielpunkt liegen genau auf einer Linie.
+- Aufsätze neu gebaut (Rotpunkt, Zielfernrohr, Schalldämpfer, Mündungsbremse) und an jeder Waffe neu angesetzt; beim Zielen ragt kein Schaft mehr ins Bild.
+- Alle Gadgets neu gebaut (Wachturm, Drohne, Melder, Funkbake, Sprengpaket, Stolperdraht, Wurfkörper, Schutzfeld), weiterhin ein Zeichenaufruf je Gerät. Die Waffen der Soldaten haben die gleiche Form wie die eigenen.
+
 ## 1.10.3
 - Havelheide: richtige Bäume (Kiefer, Birke, Eiche, junge Fichte) und Büsche mit Rinde, Ästen und Blättern statt grüner Klötze; nahe Bäume werfen Schatten, ferne Bäume sind ein Foto desselben Baums. Dichtes Gras in der Farbe des Bodens, Boden mit Laub und Struktur. Gleiche Zeichenlast wie 1.10.2 (Dreiecke 1 bis 8 % weniger, höchstens 11 Zeichenaufrufe mehr).
 - Soldaten auf allen Karten: feines Flecktarn, kräftigere Figur, natürlicher Stand, kleinere Teamfarben.

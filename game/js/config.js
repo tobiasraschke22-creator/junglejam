@@ -211,6 +211,6 @@ export const BOT_NAMES = [
   'Mamba', 'Gecko', 'Tukan', 'Leguan', 'Bison', 'Rabe', 'Hai', 'Panther',
 ];
 
-// Bot bodies (ai/body.js) still borrow the rifle model for these; first person has own models (weapons/models-class.js).
+// Bot bodies (ai/body.js) still borrow the rifle model for these; first person has own models (weapons/guns-class.js, viewmodel-arsenal.js).
 export const WEAPON_MODEL = { smg: 'rifle', carbine: 'rifle' };
 for (const id in WEAPONS) if (WEAPONS[id].model) WEAPON_MODEL[id] = WEAPONS[id].model;

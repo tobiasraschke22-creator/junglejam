@@ -5,6 +5,7 @@ import { sstep } from './reloadanim.js';
 /** Magazine / charge / hands / slide / bolt of the current model `cur` from the animation state A. */
 export function animateParts(cur, models, A, s, aim, dt, G) {
   if (cur.mag) { cur.mag.position.set(A.magX, A.magY, A.magZ); cur.mag.visible = A.magVis && (!(cur === models.pistol || cur.pistolLike) || s.reloadP >= 0); cur.mag.rotation.set(A.magRx, 0, A.magRz); }
+  if (cur.rear) cur.rear.visible = aim < 0.8;      // stock: hidden while aiming, the camera would cut it open
   if (cur.warhead) cur.warhead.visible = s.loaded !== false;
   if (cur.charge) cur.charge.position.z = cur.charge.userData.rest.z + A.chargeZ;
   const pAds = cur === models.pistol || cur.pistolLike ? aim : 0;      // keep the hands out of the sight picture

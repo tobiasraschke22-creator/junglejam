@@ -63,7 +63,7 @@ export function brake(M) {
 export function speedTab(M, box) {
   const g = new THREE.Group(), b = new ModelBuilder();
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-  b.rbox(M.dot, s.x * 0.8, 0.012, s.z * 0.5, 0.002, c.x, box.min.y - 0.004, c.z);
+  b.rbox(M.red, s.x * 0.8, 0.012, s.z * 0.5, 0.002, c.x, box.min.y - 0.004, c.z);
   b.rbox(M.brass, s.x * 0.5, 0.02, 0.008, 0.002, c.x, box.min.y - 0.012, c.z + s.z * 0.2);
   return b.build(g);
 }
@@ -73,7 +73,7 @@ export function pouch(M, fast) {
   const g = new THREE.Group(), b = new ModelBuilder();
   if (fast) {
     b.rbox(M.dark, 0.014, 0.036, 0.07, 0.003, 0, 0, 0);
-    b.rbox(M.dot, 0.016, 0.008, 0.03, 0.002, 0, -0.02, 0);
+    b.rbox(M.red, 0.016, 0.008, 0.03, 0.002, 0, -0.02, 0);
   } else {
     b.rbox(M.olive, 0.018, 0.044, 0.1, 0.004, 0, 0, 0);
     for (let i = 0; i < 4; i++) b.cylY(M.brass, 0.005, 0.005, 0.016, 0.0, 0.028, -0.036 + i * 0.024, 8);
@@ -85,6 +85,6 @@ export function pouch(M, fast) {
 export function gripPad(M, fast) {
   const g = new THREE.Group(), b = new ModelBuilder();
   b.rbox(M.dark, 0.036, fast ? 0.012 : 0.034, 0.058, 0.004, 0, fast ? -0.139 : -0.148, 0.085, 0.2);
-  if (fast) b.rbox(M.dot, 0.02, 0.01, 0.03, 0.002, 0, -0.15, 0.088, 0.2);
+  if (fast) b.rbox(M.red, 0.02, 0.01, 0.03, 0.002, 0, -0.15, 0.088, 0.2);
   return b.build(g);
 }
