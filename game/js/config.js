@@ -163,7 +163,7 @@ export const WEAPONS = {
   },
 };
 
-// Klassen-Erweiterung (CLAUDE.md 17, E4): 13 more weapons from classes/gadgets/weapons-data.js. `meta` (class, loadout slot, level, modes)
+// Klassen-Erweiterung (docs/archiv 17, E4): 13 more weapons from classes/gadgets/weapons-data.js. `meta` (class, loadout slot, level, modes)
 // is kept apart in WEAPON_META (weapons/unlocks.js); an existing id is never replaced.
 export const WEAPON_META = {};
 for (const id in WEAPONS_NEW) {

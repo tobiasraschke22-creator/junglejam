@@ -1,4 +1,4 @@
-// Gadget registry (CLAUDE.md 17, E2): list, lookup by class and id, unlock gate and the per-gadget use(ctx, actor).
+// Gadget registry (docs/archiv 17, E2): list, lookup by class and id, unlock gate and the per-gadget use(ctx, actor).
 // Data (name, class, level, cooldown, effect numbers) comes from data.js. The effects themselves arrive in E3 through
 // registerUse(id, fn); until then every gadget has a placeholder that does nothing (cooldown and HUD still run).
 import { GADGETS, GADGETS_BY_CLASS } from './data.js';

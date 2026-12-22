@@ -1,5 +1,5 @@
 // bigtest forest (Bauplan 19 E4, streamed by world/veg-stream.js): conifer stands in patches, none on roads, pads, in the river valley, on
-// steep ground or on the high ridges. Index of the radius lists = Niedrig, Mittel, Hoch, Ultra (budget table in CLAUDE.md 19.4).
+// steep ground or on the high ridges. Index of the radius lists = Niedrig, Mittel, Hoch, Ultra (budget table in ARCHITECTURE.md, Leistungsgrenzen).
 import { fbm2, smoothstep } from '../../core/noise.js';
 import { ROADS } from './plan.js';
 import { pathDistIn } from '../paths.js';

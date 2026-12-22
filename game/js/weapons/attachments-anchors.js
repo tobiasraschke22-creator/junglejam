@@ -16,7 +16,7 @@ export const ANCHORS = {
   glauncher:   { rail: [0.071, 0.0], side: [-0.042, 0.02, 0.05] },
   atl:         { rail: [0.132, -0.06], side: [-0.08, 0.06, 0.02] },
   thrown:    {},
-  // class expansion (CLAUDE.md 17 E4), anchors follow guns-rifles.js / guns-close.js / guns-launch.js / guns-side.js
+  // class expansion (docs/archiv 17 E4), anchors follow guns-rifles.js / guns-close.js / guns-launch.js / guns-side.js
   burst:       { rail: [0.072, -0.02] },
   bullpup:     { rail: [0.066, -0.05] },
   breacher:    { rail: [0.068, -0.05], side: [-0.032, 0.03, 0.02] },

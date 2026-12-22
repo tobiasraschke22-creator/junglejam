@@ -1,4 +1,4 @@
-// Shared parts of the gadget effects (CLAUDE.md 17, E3): throw arc, shootable gadget bodies, limits, status effects (stun, boost).
+// Shared parts of the gadget effects (docs/archiv 17, E3): throw arc, shootable gadget bodies, limits, status effects (stun, boost).
 // Damage to actors only through ctx.match.applyDamage (the gadget files); this file only damages gadget bodies.
 import * as THREE from 'three';
 import { WEAPONS, MAP } from '../../config.js';

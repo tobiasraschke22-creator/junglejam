@@ -1,4 +1,4 @@
-// Gadget system of the player (CLAUDE.md 17, E2): trigger (key H / touch tap), switch (key J / long press), cooldown, HUD, level gate.
+// Gadget system of the player (docs/archiv 17, E2): trigger (key H / touch tap), switch (key J / long press), cooldown, HUD, level gate.
 // Created by classes/index.js (K = its internals) and reachable as ctx.classes.gadgets. The effects come in E3 (registry.registerUse).
 import { createCooldowns } from './cooldown.js';
 import { createGadgetView } from './view.js';

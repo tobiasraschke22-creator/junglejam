@@ -6,7 +6,7 @@ import { level, loadoutChoice } from '../progress.js';
 
 /** Level needed per weapon (missing = 1). */
 export const WEAPON_LEVEL = { lmg: 3, shotgun: 2, dmr: 3, pdw: 2, ltr: 6, glauncher: 4, atl: 5, thrown: 2 };
-for (const id in WEAPON_META) WEAPON_LEVEL[id] = WEAPON_META[id].level;   // class expansion (CLAUDE.md 17.1, weapons-data.js)
+for (const id in WEAPON_META) WEAPON_LEVEL[id] = WEAPON_META[id].level;   // class expansion (docs/archiv 17.1, weapons-data.js)
 /** Level needed per attachment option (missing = 1). */
 export const ATTACHMENT_LEVEL = { red: 1, big: 2, scope: 3, suppressor: 4, fast: 5, brake: 6 };
 

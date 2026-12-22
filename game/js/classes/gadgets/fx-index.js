@@ -1,4 +1,4 @@
-// Entry of all gadget effects (CLAUDE.md 17, E3): importing the fx-<id>.js files registers them (registerUse); installFx wires the shared
+// Entry of all gadget effects (docs/archiv 17, E3): importing the fx-<id>.js files registers them (registerUse); installFx wires the shared
 // events once and returns what other systems need: update, smokeBlocks (ai/perception.js), beaconSpawn (core/match.js), drawMinimap (classes/ui.js).
 import './fx-smoke.js'; import './fx-flash.js'; import './fx-sprintshot.js';
 import './fx-healcloud.js'; import './fx-shield.js'; import './fx-defib.js';

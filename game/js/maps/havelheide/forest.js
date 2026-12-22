@@ -1,4 +1,4 @@
-// Havelheide forest hook (streamed by world/veg-stream.js, budget table in CLAUDE.md 19.4): five plant kinds, decided by nature.js pick().
+// Havelheide forest hook (streamed by world/veg-stream.js, budget table in ARCHITECTURE.md, Leistungsgrenzen): five plant kinds, decided by nature.js pick().
 // 0 Kiefer (dark pine forest), 1 Birke, 2 Eiche/Erle/Linde, 3 Strauch (Heidekraut, Wacholder, Unterholz, Hecken), 4 Schilf (Ufer).
 // Index of the level lists = Niedrig, Mittel, Hoch, Ultra. Cell 7 m (candidate spacing; nature.js scales the tree chance to keep the density).
 import { pick, pickCover } from './nature.js';

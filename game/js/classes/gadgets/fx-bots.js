@@ -1,4 +1,4 @@
-// Simple bot rules for gadgets (CLAUDE.md 17, E3). Everything else: bots do not use gadgets.
+// Simple bot rules for gadgets (docs/archiv 17, E3). Everything else: bots do not use gadgets.
 //  - assault bot, hit within the last second, health < 75 %, enemy known 6-40 m away: throws smoke (lands ~9 m ahead, blocks sight)
 //  - medic bot: two or more team mates (itself included) within 6 m below 60 % health: throws a heal cloud at its feet
 // Checked twice a second per bot; the normal cooldown (gadgets/index.js tryUse) limits the rate. Pure rule file, no ai/ changes.

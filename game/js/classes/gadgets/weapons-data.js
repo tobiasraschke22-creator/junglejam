@@ -1,4 +1,4 @@
-// Klassen-Erweiterung (CLAUDE.md Abschnitt 17.1), E1: festgeschriebene Werte der 13 neuen Waffen. Nur Daten, keine Logik.
+// Klassen-Erweiterung (docs/archiv Abschnitt 17.1), E1: festgeschriebene Werte der 13 neuen Waffen. Nur Daten, keine Logik.
 // Felder wie in config.js WEAPONS (E4 uebernimmt sie dort, `meta` wird abgetrennt). Die ersten Zeilen je Waffe sind Kernwerte,
 // Sonderfelder sind unten je Waffe benannt. `meta.level` = Freischaltstufe 1-8 (progress.js), `meta.eff` = effektive Reichweite (Plan),
 // `meta.loadoutSlot` = 0 Hauptwaffe / 1 Zweitwaffe in weapons/unlocks.js CHOICES. Regel: falloffStart ~ 0,6 x eff, range ~ 1,8 x eff.

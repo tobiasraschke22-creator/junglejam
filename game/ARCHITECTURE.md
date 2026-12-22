@@ -1,4 +1,6 @@
-# Jungle Strike – Architektur & Schnittstellen (für alle Helfer verbindlich)
+# Jungle Strike – Architektur & Schnittstellen (verbindlich)
+
+„Bauplan“, „Ausbaustufe“ und Kürzel wie „E4“ verweisen auf alte Pläne in `docs/archiv/`; zum Arbeiten nicht nötig.
 
 Browser-Egoshooter, reines ES-Modul-JavaScript + Three.js r170 (lokal unter `vendor/three`, Import-Map: `three`, `three/addons/...`). Kein Build-Schritt. Kein externes Netz zur Laufzeit (keine CDNs, keine Bilddateien von außen) – Texturen prozedural (Canvas/Shader), Sounds per WebAudio.
 
@@ -86,11 +88,17 @@ Spiellogik (`core`, `ai`, `classes`, `player`, `match`/Schaden, Physik) importie
 - `ai/brain.js` + `brain-cover.js` + `brain-aim.js`; `ai/bot.js` + `bot-move.js`.
 - `world/temple.js` + `temple-kit.js` + `ruins.js`; `world/texgen.js` + `texgen-kit.js`; `world/leafatlas.js` + `leaf-draw.js`; `world/plants.js` + `plants-rock.js`.
 
-## Dateibesitz (wer was ändern darf)
-- Kern (nur Hauptsitzung): `js/main.js`, `js/app/*`, `js/config.js`, `js/settings.js`, `js/maps/*`, `js/core/*`, `js/player/*`, `js/world/layout.js`, `js/world/terrain-height.js`, `js/input/state.js`, `js/input/desktop.js`, `js/input/index.js`, `index.html`, `css/style.css`.
-- Braucht ein Helfer eine Änderung im Kern, meldet er sie am Ende genau (Datei, was, warum) statt sie selbst zu machen. Ausnahme: neue Werte in `config.js` darf jeder **anhängen**.
-- `js/rb/` gehört dem Zerstörungs-Helfer. `js/vehicles/` gehört dem Waffen-Helfer.
-- Jeder Helfer arbeitet nur in seinem Ordner. Neue Dateien dort sind erwünscht (max. 250 Zeilen je Datei).
+## Leistungsgrenzen (Havelheide, 160 Akteure, gemessen mit `game/tools/bigbattle.mjs`)
+| Stufe | Zeichenaufrufe | Dreiecke | Sichtweite Detail / Fernwald / Gelände | Nahdetail-Bots | Ziel |
+|---|---|---|---|---|---|
+| Niedrig / Tablet „balanced“ | ≤ 230 | ≤ 400k | 150 m / 700 m / Kartenrand | 12 | Tab S7+ ≥ 40 FPS, MX150 ≥ 45 FPS |
+| Mittel | ≤ 290 | ≤ 650k | 220 m / 900 m / Kartenrand | 18 | MX150 ≥ 40 FPS |
+| Hoch | ≤ 380 | ≤ 1,1 Mio. | 300 m / 1200 m / Kartenrand | 24 | starke GPU ≥ 60 FPS |
+| Ultra | ≤ 450 | ≤ 1,6 Mio. | 360 m / 1500 m / Kartenrand | 24 | starke GPU ≥ 60 FPS |
+- KI bei 160 Bots (alle Stufen gleich): Mittel ≤ 5 ms je 1/30-s-Tick, Spitze ≤ 9 ms (Vergleich heute: 64 Bots 3,3–4,9 ms auf frontline-nord). Wegsuche ≤ 1,5 ms je Bild über die Warteschlange.
+- Physik: aktive Starrkörper ≤ 150, Fahrzeuge mit voller Physik ≤ 8. Speicher: Navigation ≤ 64 MB, Höhenfeld ≤ 12 MB, JS-Heap nach 10 min ≤ 700 MB. Kartenaufbau bis spielbar ≤ 20 s im Headless-Test. Kein Bild über 50 ms durch Nachladen von Kacheln (FPS-Tracker `ui/perfmon.js`).
+- RTS-Ansicht und Jet-Flug (bis 250 m/s) dürfen die Zeilenwerte ihrer Stufe nicht überschreiten.
+- Headless-Messung läuft auf SwiftShader: Zeichenaufrufe, Dreiecke, KI-ms und Speicher sind belastbar, FPS nicht. Die FPS-Ziele gelten erst nach Messung auf echter Hardware (nie durch Simulation abhaken).
 
 ## Klassen (`js/classes/`)
 `createClasses(ctx)` → `ctx.classes` (wird in `main.js` vor `weapons`/`ai` erzeugt, `update(dt)` läuft nach `weapons.update`). Klassen: `assault` (Sturm), `medic`, `engineer`, `recon` – Daten in `defs.js`. Spieler wählt vor dem ersten Spawn (`chooseFirst`, Test: `?cls=medic`) und in der Todes-Leiste (Tasten 1-4 / Klick); gilt ab dem nächsten Spawn. Bots wählen bei jedem Spawn (`ai/index.js onBotSpawn → classes.assignBot`: `bot.classId/primary/weapon/role/rpgRole`).

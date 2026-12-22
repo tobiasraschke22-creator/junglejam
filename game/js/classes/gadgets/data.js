@@ -1,4 +1,4 @@
-// Klassen-Erweiterung (CLAUDE.md Abschnitt 17.2), E1: festgeschriebene Werte der 12 Gadgets. Nur Daten, keine Logik.
+// Klassen-Erweiterung (docs/archiv Abschnitt 17.2), E1: festgeschriebene Werte der 12 Gadgets. Nur Daten, keine Logik.
 // Zeiten in Sekunden, Strecken in Metern. `cooldown` zaehlt ab Einsatz, `level` = Freischaltstufe 1-8 (progress.js; Stufe 1 = frei).
 // Standard ohne Wahl = erstes freigeschaltetes Gadget der Klasse (Pionier hat erst ab Stufe 2 eines, wie im Plan). Alle Gadgets sind vorerst netLocked (Plan 17.3 Netz).
 // Die 13 Waffen stehen in weapons-data.js und werden hier mit durchgereicht, damit E2-E5 eine einzige Quelle importieren.

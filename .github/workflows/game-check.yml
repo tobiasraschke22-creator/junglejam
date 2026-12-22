@@ -2,7 +2,7 @@ name: Jungle Strike game check
 on:
   push:
     branches: [codex/junglejam-stability]
-    paths-ignore: ['desktop/tools/match.cjs','.github/workflows/windows-match.yml','ROADMAP.md','CHANGELOG.md']
+    paths-ignore: ['desktop/tools/match.cjs','.github/workflows/windows-match.yml','docs/**','CLAUDE.md','CHANGELOG.md']
   workflow_dispatch:
     inputs:
       filter:

@@ -21,7 +21,7 @@ export const ARSENAL_SET = {
   glauncher: { hip: [0.25, -0.27, -0.72], ads: [0, -0.0985, -0.5], ry: 0.06, kz: 1.2, kr: 1.8, bobAds: 0.2, fk: 1.0 },
   atl:       { hip: [0.24, -0.25, -0.72], ads: [0, -0.172, -0.54], ry: 0.05, kz: 1.8, kr: 2.4, bobAds: 0.2, fk: 2.2 },
   thrown:    { hip: [0.18, -0.2, -0.55], ads: [0, -0.12, -0.5], ry: 0.05, kz: 0.5, kr: 1.2, bobAds: 0.3, fk: 0 },
-  // class expansion (CLAUDE.md 17 E4)
+  // class expansion (docs/archiv 17 E4)
   burst:        { hip: [0.26, -0.3, -0.77], ads: [0, -0.103, -0.5], ry: 0.07, kz: 0.45, kr: 1.0, bobAds: 0.25, fk: 1.0 },
   bullpup:      { hip: [0.25, -0.29, -0.7], ads: [0, -0.105, -0.5], ry: 0.07, kz: 0.4, kr: 0.9, bobAds: 0.25, fk: 0.9 },
   breacher:     { hip: [0.26, -0.3, -0.74], ads: [0, -0.09, -0.5], ry: 0.07, kz: 1.3, kr: 2.2, bobAds: 0.25, fk: 1.5 },
