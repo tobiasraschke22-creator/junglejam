@@ -2,6 +2,8 @@
 
 Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selbst. Läuft auf **Windows-PC** (schwache Grafikkarte MX150) und **Android-Tablet** (Galaxy Tab S7+, Tastatur/Maus und Touch). Keine Handyversion.
 
+**Vor der Arbeit auf den Zweig `codex/junglejam-stability` wechseln.** `main` ist ein alter Spielstand (1.0.18).
+
 ## Mit dem Auftraggeber
 - Schreibt nur vom Smartphone, kann nicht programmieren. Antworten auf Deutsch, 1 bis 3 einfache Sätze. Kein Code, keine Pfade, keine Befehle, keine Fehlermeldungen.
 - Technik selbst entscheiden. Nur fragen, wenn das Ziel unklar ist: höchstens 3 kurze Fragen mit Auswahl A/B/C, dann auf die Antwort warten. Klare Aufträge sofort ausführen.
@@ -12,8 +14,8 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 ## Feste Regeln
 - Eine Änderung nach der anderen, jede testen. Was funktioniert, bleibt, wie es ist.
 - **Spielstände (`localStorage`, vor allem `js-settings`) gehen nie verloren.** Neue Felder bekommen Standardwerte, nichts umbenennen.
-- Arbeitszweig ist `codex/junglejam-stability`. `main` nur nach ausdrücklicher Freigabe ändern.
-- Der Android-Schlüssel bleibt derselbe (sonst ist eine Neuinstallation nötig und der Spielstand weg). Schlüssel und Passwörter nie zeigen.
+- `main` nur nach ausdrücklicher Freigabe ändern.
+- Der Android-Schlüssel bleibt derselbe (sonst ist eine Neuinstallation nötig und der Spielstand weg). Schlüssel und Passwörter nie zeigen. Sicherung: Ordner `sicherung/android-schluessel` im privaten Repository `nfe-scan`.
 - Reines HTML, CSS und JavaScript, alles im Code erzeugt, keine fremden Dateien. Neue Dateien höchstens 250 Zeilen, toten Code entfernen.
 - Jede Karte ist zerstörbar: Gebäude, Bäume, Deckung, danach stimmen auch Bot-Wege und Sicht. Keine weiteren Explosivfässer.
 - Zeichenlast darf nicht steigen, „Niedrig“ bleibt billig. Grenzwerte: `game/ARCHITECTURE.md`, „Leistungsgrenzen“.
@@ -34,10 +36,11 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 2. Commit, Push, dann `desktop.yml` und `android.yml` starten (`gh api -X POST repos/tobiasraschke22-creator/junglejam/actions/workflows/<datei>/dispatches -f ref=codex/junglejam-stability`). Zwischenstände mit `[skip ci]`.
 3. Warten, bis alles grün ist, dann die Dateien in den Releases `desktop-latest` und `android-latest` prüfen und die Links schicken.
 
+Jede Version bleibt zusätzlich in eigenen Releases liegen (`windows-<nummer>`, `android-<nummer>`, ältere als `preview-…`); diese nie löschen. Zurück zu einer alten Version: deren Links schicken.
+
 ## Stand
 Version 1.10.4 (2026-12-22): Schatten, Leistungstest, neue Havelheide-Natur und neue Waffenmodelle fertig.
 
 Offen:
 - Bildrate, Touch und Ton auf den echten Geräten prüfen (nur der Auftraggeber kann das).
-- Sicherheit: ältere Versionen aufbewahren, Code-Ablage privat stellen, Schlüssel sichern (braucht sein Ja).
 - Neue Karten und Waffen erst, wenn die Vorzeige-Gegend auf Havelheide gefällt. Online-Mehrspieler ist zurückgestellt, bleibt aber lauffähig.

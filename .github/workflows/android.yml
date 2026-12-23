@@ -45,14 +45,17 @@ jobs:
           "$bt/apksigner" verify --print-certs "$out" | head -5
           echo "file=android/$out" >> "$GITHUB_OUTPUT"
 
-      # Optional copy: the release below is the real delivery.
-      - name: Upload workflow artifact
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: JungleStrike-Android
-          path: ${{ steps.apk.outputs.file }}
-          if-no-files-found: error
+      # Every version keeps its own release (android-<version>); it is never overwritten or deleted, so an older version can always be installed again.
+      - name: Keep this version
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.apk.outputs.file }}
+        run: |
+          tag="android-${{ steps.ver.outputs.version }}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$tag exists, kept as it is"; exit 0; fi
+          gh release create "$tag" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Jungle Strike ${{ steps.ver.outputs.version }} (Android, aufbewahrt)" --notes "Aufbewahrte Version."
 
       # Move the rolling release tag to this commit: delete the old release (and its tag), then publish again.
       - name: Remove previous android-latest release

@@ -43,16 +43,15 @@ jobs:
         shell: bash
         run: ls -la dist
 
-      # Optional copy: the release below is the real delivery, so a full artifact quota must not block it.
-      - name: Upload workflow artifact
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: JungleStrike-Windows
-          path: |
-            desktop/dist/JungleStrike-Setup-*.exe
-            desktop/dist/JungleStrike-Portable-*.exe
-          if-no-files-found: error
+      # Every version keeps its own release (windows-<version>); it is never overwritten or deleted, so an older version can always be installed again.
+      - name: Keep this version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="windows-$(node -p "require('./package.json').version")"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$tag exists, kept as it is"; exit 0; fi
+          gh release create "$tag" dist/JungleStrike-Setup-*.exe dist/JungleStrike-Portable-*.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Jungle Strike $(node -p "require('./package.json').version") (Windows, aufbewahrt)" --notes "Aufbewahrte Version."
 
       # Move the rolling release tag to this commit: delete the old release (and its tag), then publish again.
       - name: Remove previous desktop-latest release
