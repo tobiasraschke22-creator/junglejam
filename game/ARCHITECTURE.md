@@ -507,7 +507,7 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 
 ## Übungsgelände, Überleben, Höhepunkte (1.17.0)
 - `maps/uebung/` (Daten in `layout.js`, feste Hindernisse in `extras.js`, `FORCE: { mode: 'sandbox' }`) und `gameplay/range.js` (Ziele über `collider.data.onBullet`, Parcours). Bestzeit: localStorage `js-uebung`. Test: `tools/range-test.mjs`.
-- `core/survival.js` (`match.survival`, Regeln und Wiederkommen, ersetzt den Wiedereinstieg in `Match.update`), `gameplay/waves.js` (Ansagen, Nachschub), Bot-Ziele in `ai/goals.js survivalGoal`. Ereignisse `wave`, `waveDone`. Bestwert: localStorage `js-ueberleben`. Im Netzspiel gesperrt (`ui/net-lobby.js`). Test: `tools/survival-test.mjs`.
+- `core/survival.js` (`match.survival`, Regeln und Wiederkommen, ersetzt den Wiedereinstieg in `Match.update`), `gameplay/waves.js` (Ansagen, Nachschub), Bot-Ziele in `ai/goals.js survivalGoal`. Ereignisse `wave`, `waveDone`. Bestwert: localStorage `js-ueberleben`. Im Netzspiel gesperrt (`ui/net-lobby.js`). Test: `tools/survival-test.mjs`. Reste: `SURVIVAL.rest/showAfter/endAfter`, Test der Sonderfälle: `tools/survival-rest-test.mjs`.
 - `gameplay/highlights.js` schreibt 8 s mit 30 Bildern je Sekunde in einen festen Ring (Kamera, Kämpfer, Fahrzeuge, dazu Schüsse, Explosionen, Abschüsse) und behält 3 Ausschnitte. `app/replay.js` spielt sie nach der Runde mit denselben Figuren ab (`main.js tick`). Test: `tools/replay-test.mjs`.
 
 ## Zusammenspiel, Etappen, Fahrzeugschäden (1.16.0)

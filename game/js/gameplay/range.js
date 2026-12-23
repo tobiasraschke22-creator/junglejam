@@ -91,7 +91,7 @@ export function createRange(ctx, ui, play) {
     run.t += dt;
     ui.top(fmt(run.t));
     if (inside && run.next < c.checks.length && z > c.checks[run.next]) run.next++;
-    if (!p.alive || x > c.w + 2 || z < c.start - 2 || run.t > 180) { run.on = false; ui.top(''); ui.toast('PARCOURS ABGEBROCHEN', '#ff6a5a'); return; }
+    if (!p.alive || x > c.w + 2 || z < c.start - 2 || run.t > 180 || (z >= c.end && run.next < c.checks.length)) { run.on = false; ui.top(''); ui.toast('PARCOURS ABGEBROCHEN', '#ff6a5a'); return; }
     if (z < c.end) return;
     run.on = false; ui.top('');
     const rec = !run.best || run.t < run.best;

@@ -22,8 +22,9 @@ export function createHighlights(ctx) {
   /** Fester Platz je Fahrzeug, damit ein Wiederkehrer nicht mit dem alten verwechselt wird. */
   const slots = [];
   function slotOf(v) {
-    let i = slots.indexOf(v);
-    if (i < 0) { i = slots.findIndex((s) => !s || !ctx.vehicles.list.includes(s)); if (i < 0) i = slots.length; if (i >= H.vehSlots) return -1; slots[i] = v; }
+    let i = slots.findIndex((s) => s.v === v);
+    if (i < 0) { i = slots.findIndex((s) => time - s.t > SECONDS + 1); if (i < 0) i = slots.length; if (i >= H.vehSlots) return -1; slots[i] = { v, t: time }; }   // frei erst, wenn das alte Fahrzeug aus dem Ring verschwunden ist
+    slots[i].t = time;
     return i;
   }
 
@@ -79,7 +80,7 @@ export function createHighlights(ctx) {
     if (n < RATE) return;
     const old = H.clips.length >= KEEP ? H.clips.pop().data : null, data = old && old.length >= n * size ? old : new Float32Array(FRAMES * size);
     for (let i = 0; i < n; i++) { const o = ((start + n0 + i) % FRAMES) * size; data.set(ring.subarray(o, o + size), i * size); }
-    H.clips.push({ score, label: label(c.kills), data, n, t0: data[0], t1: data[(n - 1) * size], last: c.last, log: log.filter((e) => e.t >= data[0]), slots: slots.slice() });
+    H.clips.push({ score, label: label(c.kills), data, n, t0: data[0], t1: data[(n - 1) * size], last: c.last, log: log.filter((e) => e.t >= data[0]), slots: slots.map((s) => s.v) });
     H.clips.sort((a, b) => b.score - a.score);
   }
   ctx.events.on('matchEnd', () => { if (chain && ring) { write(); finish(); } });

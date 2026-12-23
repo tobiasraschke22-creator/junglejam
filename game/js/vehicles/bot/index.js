@@ -144,7 +144,7 @@ export function createCrews(ctx, { list, eject, fire }) {
       }
       routeQ.update();
       assignT -= dt;
-      if (assignT <= 0) { assignT = ASSIGN_EVERY; assignCrews(ctx, s, list, ctx.time, routeQ); for (const v of list) { if (v.isHeli) assignHeli(ctx, s, v, ctx.time, startTask); else if (v.isJet) assignJet(ctx, s, v, ctx.time, startTask); } }
+      if (assignT <= 0) { assignT = ASSIGN_EVERY; assignCrews(ctx, s, list, ctx.time, routeQ); if (!ctx.match.survival) for (const v of list) { if (v.isHeli) assignHeli(ctx, s, v, ctx.time, startTask); else if (v.isJet) assignJet(ctx, s, v, ctx.time, startTask); } }
     },
     /** Give a bot a trip by hand (tests): bot walks to the vehicle and drives to (gx, gz). */
     command(bot, v, gx, gz) {

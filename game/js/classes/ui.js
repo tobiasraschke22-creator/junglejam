@@ -131,7 +131,7 @@ export function createClassUI(K) {
       const dead = !pl.alive && !ctx.match.over && !hidden;
       death.classList.toggle('on', dead);
       document.body.classList.toggle('cls-dead', dead);
-      if (dead) now.classList.toggle('on', pl.respawnTimer > 1.5);
+      if (dead) now.classList.toggle('on', pl.respawnTimer > 1.5 && !ctx.match.survival);
       // chip
       const ab = K.abilityInfo();
       const cls = CLASSES[pl.classId || K.pending];

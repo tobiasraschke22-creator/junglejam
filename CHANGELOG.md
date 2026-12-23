@@ -2,7 +2,7 @@
 
 ## 1.17.0
 - Neue Karte „Übungsgelände“ ohne Gegner: Schießbahn mit Zielen auf 10 bis 100 Meter (zwei fahren hin und her) und Trefferauswertung, Parcours mit Bestzeit, Trümmerhof zum Sprengen, eigene und gegnerische Fahrzeuge.
-- Neuer Modus „Überleben“: du und bis zu drei Kameraden gegen zwölf Wellen. Nach jeder Welle volle Munition und volles Leben, Gefallene kommen mit der nächsten Welle zurück. Die beste Welle bleibt gespeichert. Nur im Einzelspiel.
+- Neuer Modus „Überleben“: du und bis zu drei Kameraden gegen zwölf Wellen. Nach jeder Welle volle Munition und volles Leben, Gefallene kommen mit der nächsten Welle zurück. Die beste Welle bleibt gespeichert. Die letzten drei Gegner erscheinen nach 20 Sekunden auf der Minikarte, nach zweieinhalb Minuten geht es auch mit ihnen weiter; Gegner fliegen hier nicht. Nur im Einzelspiel.
 - Höhepunkte: Nach der Runde zeigt das Schlussbild auf Knopfdruck deine bis zu drei besten Momente mit Zeitlupe beim letzten Abschuss. Die Karte steht dabei so da wie am Rundenende. Nicht im Mehrspieler.
 
 ## 1.16.0
