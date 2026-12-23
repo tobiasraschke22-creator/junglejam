@@ -5,6 +5,9 @@ import {profileKey} from '../render/tablet-profile.js';
 import { opts, saveOptions, notifyOptions } from './options-store.js';
 import { el, segField } from './options-ui.js';
 import { presetValues, normalizeGfx, RES } from '../render/custom-quality.js';
+import { tunedChoice } from '../render/quality.js';
+import { PROFILES } from '../render/tune-core.js';
+import { choiceLine } from '../app/tune-view.js';
 import { detectStartPreset } from '../render/hwdetect.js';
 
 const PRESETS = [['auto', 'Auto'], ['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch'], ['ultra', 'Ultra'], ['custom', 'Eigene']];
@@ -12,6 +15,7 @@ const HINTS = {
   auto: 'Der Computer wählt die Stufe selbst und regelt bei Rucklern nach.',
   low: 'Feste Stufe, wird nicht angepasst.', medium: 'Feste Stufe, wird nicht angepasst.', high: 'Feste Stufe, wird nicht angepasst.',
   ultra: 'Für starke Grafikkarten: weichste Schatten, Umgebungsverdeckung, 4-fache Kantenglättung, größte Sichtweite. Fest, keine Anpassung.',
+  tuned: 'Auf dieses Gerät abgestimmt. Regelt die Auflösung in kleinen Schritten nach.',
   custom: 'Deine eigenen Werte. Fest, keine Anpassung.',
 };
 
@@ -23,6 +27,7 @@ function detectedKey() { // start preset of the "Auto" setting (throw-away GL co
 
 /** Values the five controls show: the custom values, or the values of the chosen preset. */
 function shown() {
+  if (opts.quality === 'tuned') { const c = tunedChoice(opts.tune, opts.tuneProfile); return c ? { ...presetValues(c.tier), shadows: c.shadows, post: c.post } : presetValues(detectedKey()); }
   return opts.quality === 'custom' ? normalizeGfx(opts.gfx) : presetValues(opts.quality === 'auto' ? detectedKey() : opts.quality);
 }
 
@@ -44,6 +49,17 @@ export function buildGraphics(root, { inGame, redraw }) {
       redraw();
     }));
     root.appendChild(el('p','opt-note','Ab der nächsten Runde. Die erreichbaren FPS hängen von Karte und Gerät ab.'));
+  }
+  root.appendChild(el('h3', 'opt-h', 'Auf dein Gerät abgestimmt'));
+  if (opts.tune) {
+    root.appendChild(segField('Ziel', Object.entries(PROFILES).map(([k, p]) => [k, `${p.name} · ${p.target}`]), opts.quality === 'tuned' ? opts.tuneProfile : null, (k) => { opts.tuneProfile = k; opts.quality = 'tuned'; commit(); }));
+    root.appendChild(el('p', 'opt-note', opts.quality === 'tuned' ? choiceLine(opts.tune, opts.tuneProfile) : `Gemessen am ${opts.tune.date}. Zum Einschalten ein Ziel wählen.`));
+  } else root.appendChild(el('p', 'opt-note', 'Einmal messen, dann stellt sich die Grafik passend ein: mehr Bildrate, ausgewogen oder schönere Grafik.'));
+  if (!inGame) {
+    const b = el('button', '', opts.tune ? 'NEU EINMESSEN' : 'GRAFIK EINMESSEN · 3 MINUTEN');
+    b.type = 'button'; b.id = 'opt-tune';
+    b.addEventListener('click', () => { document.getElementById('opt-back').click(); document.getElementById('btn-tune').click(); });
+    root.appendChild(b);
   }
   root.appendChild(el('h3', 'opt-h', 'Einzeln einstellen'));
   const grid = el('div', 'opt-grid');

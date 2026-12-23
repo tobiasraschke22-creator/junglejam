@@ -3,7 +3,7 @@
 //   main.js: benchmark(start, readSettings) legt den Knopf an; attach(ctx) vor dem Spielstart; ctx.bench.frame() einmal je Bild.
 import * as THREE from 'three';
 import { TEST, params } from '../settings.js';
-import { simulate } from './test-hooks.js';
+import { createStage, guardKeys } from './benchmark-stage.js';
 import { evaluate, loadHistory, reportText, saveResult } from './benchmark-report.js';
 import { showResult } from './benchmark-view.js';
 import { createSampler, device, newSeg } from './benchmark-sample.js';
@@ -20,20 +20,13 @@ export const POINTS = [
   { name: 'Basis', x: -1150, z: -30, up: 1.7, yaw: -Math.PI / 2, pitch: 0, go: 1.5 },
   { name: 'Flug über die Front', x: 30, z: 150, up: 100, yaw: 0, pitch: -0.25, go: 30 },
 ];
-const CROWD = 48;
 
 export const benchSettings = (s) => ({ ...s, map: 'havelheide', mode: 'frontlinie', teamSize: 80, difficulty: 'medium', weather: 'clear', timeOfDay: 'day', realism: 'off', bench: true });
 
 export function benchmark(start, read) {
   const run = () => start(benchSettings(read()));
   let live = null;   // laufender Test
-  // Keine Taste erreicht das Spiel (Gadget-Wahl würde speichern, Karte und Draufsicht verfälschen die Messung). Esc = abbrechen, in der Pause normal.
-  // Schon beim Laden der Seite angemeldet: vor allen Tasten-Lauschern des Spiels, auch denen mit capture (ui/rts).
-  window.addEventListener('keydown', (e) => {
-    if (!live || live.done || live.paused || /^F\d/.test(e.code)) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    if (e.code === 'Escape') leave(false);
-  }, true);
+  guardKeys(() => live, () => leave(false));
   document.getElementById('btn-bench')?.addEventListener('click', run);
   return {
     /** "Nochmal": nach dem Neuladen gleich wieder starten. */
@@ -53,50 +46,15 @@ function leave(again) {
 }
 
 function createRun(ctx) {
-  const pl = ctx.player, segs = POINTS.map((p) => newSeg(p.name)), sampler = createSampler(ctx), at = new THREE.Vector3();
+  const segs = POINTS.map((p) => newSeg(p.name)), sampler = createSampler(ctx), at = new THREE.Vector3();
   let i = -1, t = 0, last = 0, boomT = 0, booms = 0, done = false;
 
-  const bar = document.createElement('div');
-  bar.id = 'bench-bar';
-  bar.innerHTML = '<span></span><button type="button">ABBRECHEN</button>';
-  const shield = document.createElement('div');   // fängt Klicks und Berührungen ab, solange die Messung läuft
-  shield.id = 'bench-shield';
-  document.body.append(shield, bar);
-  const say = (s) => { bar.firstChild.textContent = s; };
-  bar.lastChild.onclick = () => leave(false);
-
-  // Der Spieler wird zur Kamera: unverwundbar, ohne Eingaben, auf der festen Fahrt.
-  pl.protectTimer = 1e9;
-  pl.update = (dt) => {
-    const p = POINTS[Math.max(0, i)], fwd = p.go * t, yaw = p.yaw + 0.35 * Math.sin(t * 0.55);
-    const x = p.x - Math.sin(p.yaw) * fwd, z = p.z - Math.cos(p.yaw) * fwd, g = ctx.physics.heightAt(x, z);
-    pl.protectTimer = 1e9; pl.velocity.set(0, 0, 0); pl.yaw = yaw; pl.pitch = p.pitch;
-    pl.position.set(x, g + p.up - 1.7, z);
-    ctx.camera.position.set(x, g + p.up, z);
-    ctx.camera.rotation.set(p.pitch, yaw, 0, 'YXZ');
-    ctx.camera.updateMatrixWorld(true);
-  };
-
-  /** Gleiche Szene bei jedem Test: 24 Soldaten je Seite vor der Kamera, eigene nah, Gegner dahinter. */
-  function crowd(p) {
-    const size = { A: 0, B: 0 };
-    for (const b of ctx.ai.bots) {
-      if (!b.alive || b.vehicle || size[b.team] >= CROWD / 2) continue;
-      const k = size[b.team]++;
-      for (let tr = 0; tr < 6; tr++) {
-        const a = p.yaw + ((((k + tr * 7) * 0.618034) % 1) - 0.5) * 2, d = (b.team === pl.team ? 14 : 85) + (((k + tr * 5) * 0.41) % 1) * (b.team === pl.team ? 50 : 80);
-        const x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d, y = ctx.physics.heightAt(x, z);
-        if (y < 0.3 && tr < 5) continue;   // nicht ins Wasser
-        b.position.set(x, y + 0.05, z); b.velocity.set(0, 0, 0); b.path = null; b.protectTimer = 1;
-        break;
-      }
-    }
-  }
+  const stage = createStage(ctx, () => ({ p: POINTS[Math.max(0, i)], t }), () => leave(false)), { say } = stage;
 
   function next() {
     i++; t = 0; boomT = SETTLE; booms = 0;
     if (i >= POINTS.length) return finish();
-    crowd(POINTS[i]);
+    stage.crowd(POINTS[i]);
   }
 
   function explosions(dt) {
@@ -111,7 +69,7 @@ function createRun(ctx) {
   function finish() {
     done = true;
     ctx.paused = true;
-    bar.remove(); shield.remove();
+    stage.remove();
     const prev = loadHistory().at(-1), e = evaluate(segs, { ...device(ctx), sys: sampler.sys() });
     saveResult(e);
     ctx.bench.result = e;
@@ -123,19 +81,11 @@ function createRun(ctx) {
     get done() { return done; },
     get paused() { return ctx.paused; },
     get point() { return i; },
-    /** Vor dem Start: 20 s Zeitraffer, damit Fahrzeuge und Truppen unterwegs sind. */
-    async prepare(seconds = 20) {
-      const limit = performance.now() + 25000;
-      for (let s = 0; s < seconds && performance.now() < limit; s += 0.5) {
-        say(`LEISTUNGSTEST · Schlacht wird vorbereitet … ${Math.round(s / seconds * 100)} %`);
-        await new Promise((r) => setTimeout(r, 0));
-        simulate(ctx, 0.5);
-      }
-    },
+    prepare: () => stage.prepare('LEISTUNGSTEST'),
     /** Einmal je Bild am Anfang von tick(), nach perfmon.begin(). dt = Spielzeit dieses Bildes. */
     frame(dt) {
       if (done) return;
-      shield.hidden = ctx.paused;
+      stage.shield.hidden = ctx.paused;
       if (ctx.paused) { last = 0; return; }
       const now = performance.now(), ms = last ? now - last : 0;
       last = now;

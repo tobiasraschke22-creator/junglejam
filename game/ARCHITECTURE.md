@@ -477,6 +477,12 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Teilen: `AndroidBridge.share(text)`, sonst `navigator.share`, immer Kopieren. `VERSION` in `settings.js` muss zu `desktop/package.json` passen (prüft `tools/bench-test.mjs`).
 - Aufzeichnung beim Spielen: `app/benchmark-play.js` (`ctx.playRec`, Knopf `#btn-record` im Pausemenü, nicht im Leistungstest). Messung je Bild gemeinsam in `app/benchmark-sample.js`, Text `playText` in `benchmark-report.js`, Ergebnisbild `benchmark-view.js showResult`. Test: `tools/record-test.mjs`.
 
+## Grafik einmessen (`app/tune-run.js`, `app/tune-view.js`, `render/tune-core.js`)
+- Ablauf: je Detailstufe (Tablet: Niedrig, Mittel; PC: auch Hoch) einmal Havelheide laden (`settings.bench`, `quality: 'probe'`), an zwei Stellen Spielberechnung messen, Bild einfrieren, Bauteile einzeln über `ctx.perf.probe()` umschalten und mit `readPixels` auf die Grafikkarte warten. Zwischen den Stufen lädt die Seite neu (`sessionStorage js-tune-run`).
+- Gespeichert in `js-settings`: `tune` (Messwerte), `tuneProfile` (`fps`, `balanced`, `gfx`), `quality: 'tuned'`. Ungültige oder fehlende Werte: Auto.
+- `solve()` wählt daraus für das Ziel die schönste Einstellung, die in die Bildzeit passt. Danach regelt `createGovernor` (`render/quality.js`) in 5-%-Schritten der Auflösung, erst zuletzt mit den Stufen 3 bis 6. `ctx.perf.step` = Schritt, `ctx.perf.level` = Sparstufe 0 bis 6.
+- Bühne (Kamerafahrt, Truppen, Eingabesperre) gemeinsam mit dem Leistungstest: `app/benchmark-stage.js`. Test: `tools/tune-test.mjs`.
+
 ## Kartenbäume (`world/veg-trees.js`, `world/veg-far-bake.js`)
 - Pflanzenarten `pine-card / birch-card / oak-card / spruce-card / bush-card` in der `kinds`-Liste eines Streaming-Waldes (`maps/havelheide/forest.js`). Je Art ein Atlas (Rinde + zwei Zweigbilder), drei Stufen: nah (`closeR`, `capClose`, wirft Schatten), mittel (`nearR`, `capNear`), fern (`far: 'bake'` = beim Laden fotografiertes Nahmodell). Ist eine Obergrenze voll, wird die nächste Stufe gezeichnet.
 - `FEATURES.grassCards: true` schaltet das nahe Gras (`vegmat.js makeGrass`) auf Büschel-Karten um; mit `groundTint` nimmt es die Bodenfarbe an.

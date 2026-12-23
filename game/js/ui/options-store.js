@@ -5,6 +5,7 @@
 import { defaultBindings, normalizeBindings } from '../input/bindings.js';
 import { PARAM, DEFAULTS, setBotVehicles, setAttachmentChoice } from '../settings.js';
 import { normalizeGfx, presetValues } from '../render/custom-quality.js';
+import { PROFILES, validTune } from '../render/tune-core.js';
 import { setLevels, setVoiceEnabled } from '../audio/levels.js';
 import { setBaseFov } from '../weapons/player-consts.js';
 import { setMouseInvertY } from '../input/mouse-prefs.js';
@@ -13,11 +14,12 @@ const KEY = 'js-settings';
 const params = new URLSearchParams(location.search);
 const WEATHER = ['random', 'clear', 'rain'];
 const TIMES = ['day', 'dusk', 'night', 'cycle'];
-const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom'];
+const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom', 'tuned'];
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
   gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, fov: 75, invertY: false, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {}, voice: true,
+  tune: null, tuneProfile: 'balanced',   // Einmessen (app/tune-run.js): Messwerte dieses Geräts und gewähltes Ziel
 };
 const listeners = new Set();
 /** Called after every change made in the options screen (main.js uses it to update a running game). */
@@ -59,6 +61,8 @@ export function loadOptions() {
   opts.sensitivity = s >= 0.3 && s <= 2.5 ? s : 1;
   opts.quality = oneOf(from('quality', 'q'), QUALITIES, 'auto');
   opts.gfx = normalizeGfx(saved.gfx);
+  opts.tune = validTune(saved.tune);
+  opts.tuneProfile = oneOf(saved.tuneProfile, Object.keys(PROFILES), 'balanced');
   const num = (v, lo, hi, def) => (typeof v === 'number' && v >= lo && v <= hi ? v : def);   // old saves: defaults
   opts.volMaster = num(saved.volMaster, 0, 1, 1); opts.volSfx = num(saved.volSfx, 0, 1, 1); opts.volAmb = num(saved.volAmb, 0, 1, 1);
   opts.volMusic = num(saved.volMusic, 0, 1, 0.5);   // music: applied at game start (main.js), old saves: 0.5
@@ -80,7 +84,7 @@ export function loadOptions() {
 export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
-    quality: opts.quality, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, invertY: opts.invertY, botVehicles: opts.botVehicles, attachments: opts.attachments, voice: opts.voice,
+    quality: opts.quality, tuneProfile: opts.tuneProfile, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, invertY: opts.invertY, botVehicles: opts.botVehicles, attachments: opts.attachments, voice: opts.voice,
   });
   setBotVehicles(opts.botVehicles);
   setVoiceEnabled(opts.voice);

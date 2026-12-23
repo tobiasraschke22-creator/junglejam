@@ -3,6 +3,7 @@ import {summary as teamSummary} from './ai/companions.js';
 import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
 import { benchmark } from './app/benchmark.js';
+import { createTuner } from './app/tune-run.js';
 import { createPlayRecorder } from './app/benchmark-play.js';
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
@@ -72,6 +73,7 @@ session.onStart = (s) => start(s);   // Mehrspieler: ui/net-lobby.js startet die
 const story = campaign(start, readSettings);
 const ops = operations(start,readSettings);
 const bench = benchmark(start, readSettings);   // Leistungstest (Hauptmenü)
+const tuner = createTuner(start, readSettings);   // Grafik einmessen (Hauptmenü, Optionen)
 
 // Let the browser handle Escape and keep online sessions live when switching tabs.
 document.addEventListener('visibilitychange', () => {
@@ -118,7 +120,7 @@ try {
   if (sessionStorage.getItem(AUTOSTART_KEY) === '1') autostart = true;
   sessionStorage.removeItem(AUTOSTART_KEY);
 } catch (e) { /* storage unavailable */ }
-if (!bench.resume() && !ops.resume() && !story.resume() && autostart) start(readSettings());
+if (!bench.resume() && !tuner.resume() && !ops.resume() && !story.resume() && autostart) start(readSettings());
 
 // ------------------------------------------------------------------ start
 async function start(settings) {
@@ -127,7 +129,7 @@ async function start(settings) {
   if (!session.room && settings.chapter == null && settings.operation == null && !settings.bench) writeStored(settings);
   await new Promise((r) => setTimeout(r, 30)); // let the loading text paint
 
-  const quality = pickQuality(settings.quality, settings.gfx, bigBattle(settings));
+  const quality = pickQuality(settings.quality, settings.gfx, bigBattle(settings), settings.probeTier || opts.tune, opts.tuneProfile);
   const events = new Events();
   flow.attach(events);
   // map choice: swap the layout data before the height grid and the world are built
@@ -196,7 +198,7 @@ async function start(settings) {
   await ctx.classes.chooseFirst(TEST || !!settings.bench);
   if (!session.room && !settings.bench) ctx.operation=ops.attach(ctx);
   ctx.match.start();
-  if (settings.bench) { ctx.bench = bench.attach(ctx); $('menu').classList.add('hidden'); await ctx.bench.prepare(); }
+  if (settings.bench) { ctx.bench = (settings.probeTier ? tuner : bench).attach(ctx); $('menu').classList.add('hidden'); await ctx.bench.prepare(); }
   if (session.room) {        // Mehrspieler: Synchronisation einhängen (Host = Autorität)
     try { (await import('./net/sync/index.js')).attachSync(ctx, session.room); } catch (e) { console.error(e); showError(e.message); }
   }

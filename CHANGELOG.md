@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.13.0
+- Neu im Hauptmenü und unter Optionen, Grafik: „Grafik einmessen“. Misst rund 3 Minuten, was Auflösung, Schatten, Gras, Effekte und Sichtweite auf diesem Gerät kosten, speichert die Werte und bietet drei Ziele an: Bildrate (60), Ausgewogen (45), Grafik (30). Im Spiel wird die Auflösung danach in 5-%-Schritten nachgeregelt.
+- Spielstände und bisherige Grafikstufen bleiben, wie sie sind. Ohne Messung gilt weiter die gewählte Stufe.
+
 ## 1.12.1
 - Pausemenü: „1 Minute aufzeichnen“ misst 60 Sekunden echtes Spiel auf jeder Karte und zeigt danach einen Bericht (Bildrate je 10 Sekunden, stärkste Ruckler mit Zeitpunkt, Ort, Verursacher und Ereignis) zum Teilen oder Kopieren. In der Pause steht die Uhr, bei Rundenende wird mit dem ausgewertet, was da ist. Es wird nichts gespeichert.
 

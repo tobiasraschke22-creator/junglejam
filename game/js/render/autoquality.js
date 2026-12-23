@@ -4,6 +4,7 @@
 //   2. 2 s average < 32 FPS -> one level down at once; 32..38 FPS for 6 s in a row -> one level down.
 //   3. one level up only after 15 s with an average > 55 FPS (never in the first 10 s). If a step up is followed by a
 //      step down within 45 s, the wait for the next step up doubles (15 -> 30 -> 60 -> 120 s): no oscillation.
+import { describe } from './tune-core.js';
 export const AUTO = {
   warm: 1.5, bench: 3, benchFps: 35, noRaise: 10,
   downFps: 32, softFps: 38, softHold: 6, upFps: 55, upDip: 48, upHold: 15, upMax: 120, flapWindow: 45,
@@ -20,7 +21,7 @@ export function createAutoQuality(ctx, setLevel) {
   function clear() { bins.length = 0; binT = binN = softT = upT = upN = 0; }
 
   function step(dir, why) {
-    const from = perf.level, to = from - dir; // dir -1 = quality down = level up
+    const from = perf.step, to = from - dir; // dir -1 = quality down = level up
     hold = T.hold; clear();
     if (to < 0 || to > perf.max) return;
     if (dir > 0) lastUp = t;
@@ -43,7 +44,7 @@ export function createAutoQuality(ctx, setLevel) {
     if (upT >= info.upNeed) {
       const mean = upN / upT;
       upT = upN = 0;
-      if (mean > T.upFps && t >= T.noRaise && perf.level > 0) step(1, 'über '+T.upFps+' FPS');
+      if (mean > T.upFps && t >= T.noRaise && perf.step > 0) step(1, 'über '+T.upFps+' FPS');
     }
   }
 
@@ -84,8 +85,9 @@ export function describeQuality(ctx) {
   if (!q.auto) return [`Grafik: ${q.custom ? `Eigene (Basis ${q.key}, Schatten ${q.shadows ? 'an' : 'aus'}, Sicht ${q.viewDist} m, Pflanzen ${q.vegetation}, Nachbearbeitung ${q.postfx ? 'an' : 'aus'})` : 'manuell ' + nm} (fest, keine Anpassung) | Pixelratio ${pr}`];
   const d = q.detect, a = p?.auto;
   const L = [
+    ...(q.tuned ? [`Grafik: ${q.label} | ${describe(q.tuned)}`] : []),
     `Grafik: Auto | Start-Preset ${d.key}${d.forced ? ' (erzwungen)' : ''} | GPU-Klasse ${d.tier} | RAM ${d.hw.mem ?? '?'} GB | Grenzen: ${d.why.join(', ') || '-'}`,
-    `Auto-Stufe ${p?.level ?? '?'}/${p?.max ?? '?'} | Skala ${Math.round((q.govScale ?? 1) * 100)}% (Pixelratio ${pr}) | Benchmark ${a?.bench != null ? a.bench.toFixed(1) + ' FPS' : 'laeuft'} | FPS(2s) ${Math.round(p?.fps ?? 0)} | Warten bis Hochschalten ${a?.upNeed ?? '?'}s`,
+    `Auto-Stufe ${p?.step ?? '?'}/${p?.max ?? '?'} | Skala ${Math.round((q.govScale ?? 1) * 100)}% (Pixelratio ${pr}) | Benchmark ${a?.bench != null ? a.bench.toFixed(1) + ' FPS' : 'laeuft'} | FPS(2s) ${Math.round(p?.fps ?? 0)} | Warten bis Hochschalten ${a?.upNeed ?? '?'}s`,
   ];
   if (a?.steps.length) L.push('Auto-Schritte: ' + a.steps.join('; '));
   return L;
