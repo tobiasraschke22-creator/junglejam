@@ -195,7 +195,7 @@ export function createGrenades(ctx, fx, materials) {
   // a hit on the player jerks the view away from the shooter for a moment (camera only, the aim point stays)
   const punch = { x: 0, z: 0 };
   ctx.events.on('damage', ({ target, attacker, amount }) => {
-    if (!target || !target.isPlayer || !(amount > 0)) return;
+    if (!target || !target.isPlayer || target.vehicle || !(amount > 2)) return;   // Feuer schadet in kleinen Schritten je Bild: kein Ruck
     const k = Math.min(1, 0.25 + amount / 50), a = attacker && attacker !== target && attacker.position;
     let side = Math.random() < 0.5 ? -1 : 1, front = 1;
     if (a) {

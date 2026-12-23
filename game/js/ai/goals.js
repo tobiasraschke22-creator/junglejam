@@ -27,11 +27,19 @@ function dryGoal(x, z, S) {
   return false;
 }
 
+/** Brücke oder Steg über dem Wasser an dieser Stelle (in _free, mit Höhe). */
+function deckGoal(x, z, S) {
+  for (let up = 1.5; up < 9; up += 2.5) if (S.nav.nearestFree(x, z, _free, 2, MAP.waterLevel + up, true)) return true;
+  return false;
+}
+
 export function setGoal(bot, x, z, mode, S, y) {
   if (S.nav.built) {
     if (y !== undefined && S.nav.nearestFree(x, z, _free, 6, y, true)) { x = _free.x; z = _free.z; y = _free.y; }
     else { y = undefined; if (S.nav.nearestFree(x, z, _free, 6)) { x = _free.x; z = _free.z; } }
-    if (y === undefined && S.ctx.physics.heightAt(x, z) < MAP.waterLevel - 1.2 && dryGoal(x, z, S)) { x = _free.x; z = _free.z; }
+    if (y === undefined && S.ctx.physics.heightAt(x, z) < MAP.waterLevel - 1.2) {
+      if (deckGoal(x, z, S)) { x = _free.x; z = _free.z; y = _free.y; } else if (dryGoal(x, z, S)) { x = _free.x; z = _free.z; }
+    }
   }
   bot.gx = x; bot.gz = z; bot.gy = y; bot.goalActive = true; bot.goalMode = mode; bot.stuckCount = 0;
 }

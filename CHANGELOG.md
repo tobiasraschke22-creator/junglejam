@@ -5,7 +5,7 @@
 - Soldaten neu modelliert: geformte Gesichter, Helm mit Riemen, Weste, Rucksack, Hände mit Fingern, richtige Zielhaltung. Beim Umfallen knicken erst die Knie ein, dann kippt der Körper beschleunigt um.
 - Fahrzeuge neu gebaut: Jeep, Transporter, Panzer, Hubschrauber und Jet mit Tarnanstrich, Lampen, Cockpits und sichtbarer Besatzung. Weniger Zeichenaufrufe als vorher, etwas mehr Dreiecke.
 - Explosionen schleudern Erde und Steine hoch, Staub breitet sich am Boden aus, der Rauch ist dunkler. Neuer Explosionsklang mit Nachhall und Trümmern, dumpfer Schlag bei Treffern, Blickruck in Richtung des Treffers.
-- KI: Karten-Kacheln an den Startplätzen werden vor dem Start fertig gebaut (Bilder mit über 9 ms KI-Zeit in den ersten 40 s der Großschlacht: 78 auf 24, Spitze 21 auf 16 ms). Bots meiden tiefes Wasser, wählen keine Ziele darin und pendeln nicht mehr zwischen zwei Zielen (blieben dadurch bis 30 s im Fluss oder Kanal hängen).
+- KI: Karten-Kacheln an den Startplätzen werden vor dem Start fertig gebaut (Bilder mit über 9 ms KI-Zeit in den ersten 40 s der Großschlacht: 78 auf 24, Spitze 21 auf 16 ms). Bots meiden tiefes Wasser, wählen keine Ziele darin und pendeln nicht mehr zwischen zwei Zielen (sie blieben dadurch bis 30 s im Fluss oder Kanal hängen).
 
 ## 1.10.4
 - Alle Waffen neu gebaut (Gewehre, Flinten, Werfer, Faustwaffen, Messer, Handgranate, Feldmörser): gefaste Kanten, Schienen, Magazine, Holz und Kunststoff, richtige Visiere, neue Hände. Visier und Zielpunkt liegen genau auf einer Linie.

@@ -194,8 +194,8 @@ function combat(bot, e, dt, S) {
   if (sp) { mx = mx * 0.35 + sp.x; mz = mz * 0.35 + sp.z; }
   const ml = Math.hypot(mx, mz);
   const settle = !sp && D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
-  const px = bot.position.x, pz = bot.position.z, deep = MAP.waterLevel - 1.2, ph = S.ctx.physics;      // im Gefecht nicht rückwärts in Kanal oder Fluss laufen
-  if (ml > 0.05 && ph.heightAt(px + mx / ml * 1.6, pz + mz / ml * 1.6) < deep && bot.position.y > deep) { bot.strafeDir = -bot.strafeDir; bot.wantCrouch = bot.combatCrouch; }
+  const px = bot.position.x, pz = bot.position.z, deep = MAP.waterLevel - 1.2, ph = S.ctx.physics;      // im Gefecht nicht rückwärts in Kanal oder Fluss laufen (auf Brücken gilt das nicht)
+  if (ml > 0.05 && ph.heightAt(px + mx / ml * 1.6, pz + mz / ml * 1.6) < deep && bot.position.y > deep && bot.position.y - ph.heightAt(px, pz) < 0.6) { bot.strafeDir = -bot.strafeDir; bot.wantCrouch = bot.combatCrouch; }
   else if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? (P.rush >= 1.3 ? SPRINT * 0.92 : WALK * (0.6 + 0.4 * P.rush)) : WALK * (0.5 + 0.5 * D.strafe));
   else if (!settle) bot.wantCrouch = bot.combatCrouch;
 }
