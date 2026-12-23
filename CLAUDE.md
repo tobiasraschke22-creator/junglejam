@@ -42,5 +42,6 @@ Jede Version bleibt zusätzlich in eigenen Releases liegen (`windows-<nummer>`, 
 Version 1.10.4 (2026-12-22): Schatten, Leistungstest, neue Havelheide-Natur und neue Waffenmodelle fertig.
 
 Offen:
+- `junglejam` ist noch öffentlich; privat stellen kann nur der Auftraggeber selbst (Einstellungen auf GitHub). Danach brauchen die Links eine GitHub-Anmeldung, und Builds zählen gegen die Freiminuten (eine Version samt Prüfungen ca. 60).
 - Bildrate, Touch und Ton auf den echten Geräten prüfen (nur der Auftraggeber kann das).
 - Neue Karten und Waffen erst, wenn die Vorzeige-Gegend auf Havelheide gefällt. Online-Mehrspieler ist zurückgestellt, bleibt aber lauffähig.
