@@ -40,7 +40,7 @@ export function findCover(bot, enemy, S, radius = 14) {
       if (!nav.nearestFree(x, z, _tmp, 1)) continue;
       x = _tmp.x; z = _tmp.z;
       const dBot = Math.hypot(x - px, z - pz);
-      if (dBot > radius + 2) continue;
+      if (dBot > radius + 2 || S.team.taken(bot, x, z)) continue;
       const gy = ph.heightAt(x, z);
       _a.set(ex, ey, ez);
       _b.set(x, gy + EYE_CROUCH, z);

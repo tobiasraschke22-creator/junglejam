@@ -33,6 +33,7 @@ export function freeCover(bot, thr, S) {
   for (let i = 0; i < CANDS; i++) {
     if (!candidate(S, px, pz, base, i, COVER_R, px, pz)) continue;
     const x = _n.x, z = _n.z, gy = _n.y;
+    if (S.team.taken(bot, x, z)) continue;
     _b.set(x, gy + EYE_CROUCH, z);
     if (ph.lineOfSight(_a, _b)) continue;                     // still visible while crouched: no cover
     _b.set(x, gy + EYE_STAND, z);
@@ -54,6 +55,7 @@ export function freeAttack(bot, lk, S) {
   _a.set(lk.x, ph.heightAt(lk.x, lk.z) + 1.1, lk.z);
   const base = Math.atan2(px - lk.x, pz - lk.z);
   const side = bot.flanker || bot.aggr > 0.6 ? 0.9 : 0.2;
+  const want = S.team.side(bot);                              // Zusammenspiel: feste Seite, während ein anderer niederhält
   let best = null, bestScore = -Infinity;
   for (let i = 0; i < CANDS; i++) {
     if (!candidate(S, lk.x, lk.z, base, i, ATTACK_R, px, pz)) continue;
@@ -61,7 +63,7 @@ export function freeAttack(bot, lk, S) {
     _b.set(x, _n.y + EYE_STAND, z);
     if (!ph.lineOfSight(_b, _a)) continue;                    // must see the spot we attack
     const dLk = Math.hypot(x - lk.x, z - lk.z), dBot = Math.hypot(x - px, z - pz);
-    let score = -Math.abs(dLk - 16) * 0.25 - dBot * 0.12 + ((i & 3) === 0 || (i & 3) === 3 ? side : 0);
+    let score = -Math.abs(dLk - 16) * 0.25 - dBot * 0.12 + ((i & 3) === 0 || (i & 3) === 3 ? side : 0) + want * OFF[i & 3] * 3;
     if (mem) score -= mem.danger(bot.team, x, z) * 2;
     if (score > bestScore) { bestScore = score; best = { x, z }; }
   }

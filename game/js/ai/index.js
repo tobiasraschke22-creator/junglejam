@@ -1,6 +1,7 @@
 import { identity } from './companions.js';
 import { assignPersona } from './personality.js';
 // Bots: creation, shared AI state (navigation, team contact info), event wiring, per-frame update.
+import { createTeamplay } from './teamplay.js';
 import { createUnstick } from './unstick.js';
 import { DIFFICULTY, TEAMS, BOT_NAMES } from '../config.js';
 import { WAYPOINTS, FEATURES } from '../world/layout.js';
@@ -90,7 +91,7 @@ export function createAI(ctx) {
       bot.position.set(_n.x, _n.y + 0.05, _n.z);         // spawned inside a prop footprint (tower legs...)
     }
     if (S.objective) S.objective.onSpawn(bot);
-    clearRecall(bot); bot.fp = null;                   // short memory starts empty on every life
+    clearRecall(bot); bot.fp = null; bot.job = null; bot.pinnedUntil = 0;                   // short memory starts empty on every life
   };
 
   S.onStuck = (bot) => {
@@ -122,6 +123,7 @@ export function createAI(ctx) {
   S.orders = createOrders(S);                 // team commands from the player (Angriff / Deckung / Sammeln)
   S.unstick = createUnstick(S);               // 20 s Stillstand ohne Absicht -> nächster freier Nav-Punkt (unstick.js)
   S.posts = createPosts(S);                   // Ausbaustufe 8 E5: upper-floor fighting posts (floors.js)
+  S.team = createTeamplay(S);                 // Niederhalten, Flankieren, Deckung aufteilen (teamplay.js)
   S.lod = createLod(S);                       // Bauplan 19 E2: KI-/Darstellungs-Stufen + Raster, nur bei vielen Bots aktiv (lod.js)
   if (nav.attach) nav.attach(S);              // TiledNav: wählt Kacheln nach Bots und Stufen
 

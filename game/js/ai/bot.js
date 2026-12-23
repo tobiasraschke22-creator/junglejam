@@ -52,7 +52,7 @@ export class Bot extends Actor {
     this.wantFire = false; this.aimRaised = 0.3; this.reloadFrac = 0;
     this.lookX = 0; this.lookZ = 0; this.lookY = 0; this.hasLook = false;
     // brain memory
-    this.target = null; this.targetSeenT = -99; this.huntUntil = 0; this.fireAfter = 0;
+    this.target = null; this.targetSeenT = -99; this.huntUntil = 0; this.job = null; this.pinnedUntil = 0; this.callT = 0; this.fireAfter = 0;
     this.lastKnown = new THREE.Vector3(); this.lastKnownT = -99;
     this.spot = new Map();
     this.scanT = Math.random() * 0.2;

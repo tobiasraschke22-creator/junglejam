@@ -33,6 +33,7 @@ export function coverStep(bot, e, seen, dt, S) {
     lookAtPoint(bot, e.position.x, e.position.y + 1.2, e.position.z);
     if (bot.reloadT <= 0 && bot.mags[bot.weapon] < WEAPONS[bot.weapon].mag * 0.8) bot.startReload();
     bot.waitT -= dt;
+    if (now < bot.pinnedUntil && bot.csT < 5) bot.waitT = Math.max(bot.waitT, 0.25);   // unter Beschuss: Kopf unten lassen
     if (bot.waitT <= 0 && bot.reloadT <= 0) {
       bot.cs = 3; bot.csT = 0; bot.peekT = 1.0 + Math.random() * 1.4; bot.noSeeT = 0;
     }
@@ -96,6 +97,7 @@ export function hunt(bot, dt, S) {
     bot.holdCrouch = false;
     return;
   }
+  if (S.team.step(bot, dt)) return;                                  // Niederhalten, während andere von der Seite kommen
   if (S.memory && ey === undefined && huntFree(bot, S)) return;      // E3/E4: first to a free attack point near the last known spot
   const speed = D.reaction < 0.4 ? SPRINT * 0.8 : WALK;
   navTo(bot, lk.x, lk.z, speed, S, 5, false, ey);

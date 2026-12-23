@@ -168,6 +168,7 @@ function combat(bot, e, dt, S) {
       bot.coverCd = now + 2.5;
     }
   }
+  S.team.call(bot, e, dist);
   if (S.posts && S.posts.holding(bot, e)) return;                  // at an upper-floor post: keep it, shoot from the window
   // enemy on a roof / temple top: some bots climb toward him (path via stairs) while shooting what they can see
   const ey = elevatedY(S, e.position.x, e.position.y, e.position.z);
