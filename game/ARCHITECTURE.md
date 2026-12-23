@@ -505,6 +505,12 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Liegen steckt nur in der Höhe (`Actor.lying`, `height < 0.85`), dadurch gilt es ohne Zusatzfeld auch im Netz. Spieler: `player.proneOn`; Bots: `ai/prone.js` setzt `wantProne`; Haltung `ai/body-prone.js`; Trefferkörper liegend in `core/physics-ray.js` (Kopf + drei Kugeln nach hinten). Test: `tools/prone-test.mjs`.
 - `weapons/recoil.js`: Muster je Waffe (`sideAt`), Bildneigung und Sichtfeld-Ruck; nur eigene Waffe.
 
+## Winter, Boote, Kapitelziele, Stadtfarben (1.18.0)
+- `maps/havelheide-winter/index.js` übernimmt HAVELHEIDE und setzt nur `FEATURES.snow` und `tod`; Änderungen an Havelheide gelten dort automatisch. `world/snow-cover.js` legt Schnee im Shader auf alles, was nach oben zeigt (`installSnow` vor dem ersten Material), `noSnow(mat)` nimmt Waffen, Figuren und Fahrzeuge aus. Keine zusätzlichen Zeichenaufrufe.
+- `vehicles/boat.js` (`Boat` erbt von `Jeep`, `isBoat`, Auftrieb an vier Punkten), `boat-model.js`, Liegeplätze in `battle-data BOATS`. Bots lassen Boote stehen (`bot/assign.js`). Test `tools/boat-test.mjs [--map havelheide-winter]`.
+- `app/campaign-goals.js`: Nebenziele der Kapitel (`capture`, `boat`, `vehicles`, `kills`), eigener Eintrag localStorage `js-campaign-goals`. Test `tools/campaign-goal-test.mjs`.
+- Stadtfarben: `TONES` in `destruct/b-or-house.js`, `SHUTTER` in `b-or-face.js`, `PAINT` in `maps/urban-industrie/plan.js`, Bodenton `CITY.groundTint` (wirkt in `world/city-terrain.js`). Autodetails in `b-city-car.js` nur ab Mittel.
+
 ## Übungsgelände, Überleben, Höhepunkte (1.17.0)
 - `maps/uebung/` (Daten in `layout.js`, feste Hindernisse in `extras.js`, `FORCE: { mode: 'sandbox' }`) und `gameplay/range.js` (Ziele über `collider.data.onBullet`, Parcours). Bestzeit: localStorage `js-uebung`. Test: `tools/range-test.mjs`.
 - `core/survival.js` (`match.survival`, Regeln und Wiederkommen, ersetzt den Wiedereinstieg in `Match.update`), `gameplay/waves.js` (Ansagen, Nachschub), Bot-Ziele in `ai/goals.js survivalGoal`. Ereignisse `wave`, `waveDone`. Bestwert: localStorage `js-ueberleben`. Im Netzspiel gesperrt (`ui/net-lobby.js`). Test: `tools/survival-test.mjs`. Reste: `SURVIVAL.rest/showAfter/endAfter`, Test der Sonderfälle: `tools/survival-rest-test.mjs`.

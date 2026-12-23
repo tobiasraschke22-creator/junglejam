@@ -27,7 +27,7 @@ Nicht im Auftrag: Touch-Steuerung (Verbesserung 2).
 - [x] Idee 8 Höhepunkte nach der Runde
 
 ## Paket E (1.18.0)
-- [ ] Verb. 7 Altstadt, Neonviertel, Industriestadt auffrischen
-- [ ] Idee 10 Winter auf Havelheide
-- [ ] Idee 6 Boote
-- [ ] Idee 9 Kampagne auf Havelheide
+- [x] Verb. 7 Altstadt, Neonviertel, Industriestadt auffrischen
+- [x] Idee 10 Winter auf Havelheide
+- [x] Idee 6 Boote
+- [x] Idee 9 Kampagne auf Havelheide
