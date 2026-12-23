@@ -49,7 +49,7 @@ export function createTakeover(ctx) {
         ctx.events.emit('spawn', { actor: p });
       }
       p.position.set(x, y, z); p.velocity.set(0, 0, 0); p.yaw = yaw; p.pitch = 0;
-      p.health = hp; p.alive = true; p.crouching = false; p.height = PLAYER.height; p.onGround = true;
+      p.health = hp; p.alive = true; p.crouching = false; p.proneOn = false; p.height = PLAYER.height; p.onGround = true;
       p.leanOffset.x = 0; p.leanOffset.z = 0; p.lean = 0; p.leanRoll = 0; p.protectTimer = Math.max(p.protectTimer || 0, 1.5);
       const W = ctx.weapons;                         // Waffe + Magazin des Bots (nur wenn die Ego-Ansicht das Modell kennt)
       if (W && W.debug && WEAPONS[weapon] && W.debug.vm.models[weapon]) {

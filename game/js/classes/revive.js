@@ -29,7 +29,7 @@ export function createRevive(K) {
     bot.mesh.visible = true;
     bot.position.set(d.x, d.y + 0.05, d.z);
     bot.velocity.set(0, 0, 0);
-    bot.height = PLAYER.height; bot.crouching = false;
+    bot.height = PLAYER.height; bot.crouching = false; bot.proneOn = false;
     bot.target = null; bot.huntUntil = 0; bot.cs = 0; bot.retreatUntil = 0; bot.relocate = false;
     bot.path = null; bot.hasGoal = false; bot.goalActive = false; bot.needPlan = true; bot.replan = false;
     bot.reloadT = 0; bot.fireCd = 0.6; bot.switchT = 0; bot.throwT = -1; bot.pendingThrow = null; bot.burstLeft = 0;

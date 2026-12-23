@@ -52,7 +52,7 @@ export function pad(ctx, s, refresh) {
     sync();
   }
   function sync() {
-    s.moveX = sx; s.moveY = sy; s.sprint = sy > .92;
+    s.moveX = sx; s.moveY = sy; s.sprint = sy > .92 && !ctx.player?.proneOn;   // Kriechen mit vollem Stick bleibt Kriechen
     for (const k of ['fire','aim','crouch','jumpHeld']) s[k] = !!controls.get(k)?.classList.contains('down');
   }
   bind(stick, steer, steer, () => { sx = sy = 0; stick.firstChild.style.transform = ''; sync(); });

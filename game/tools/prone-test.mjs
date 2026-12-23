@@ -24,6 +24,7 @@ try {
       run(1.2, { prone: true }); run(1.2, { moveY: 1, sprint: true }); out.sprint = p.height;
       run(1.2, { prone: true }); run(1.2, { crouch: true }); out.crouch = p.height; run(1);
       run(1.2, { prone: true }); run(1.2, { prone: true }); out.toggle = p.height;
+      run(0.4, { crouch: true }); { const k = 40; for (let i = 0; i < k; i++) { Object.assign(I, { crouch: true, prone: i === 0, jump: false, sprint: false, moveY: 0 }); p.update(0.033, c); } } out.fromCrouch = p.height; run(0.5); run(1.2, { prone: true }); if (p.proneOn) run(1.2, { prone: true });
       // Trefferkörper: liegende Figur, Blick entlang -z, Beine liegen in +z
       const b = c.ai.bots.find((x) => x.alive); b.position.set(p.position.x, p.position.y + 60, p.position.z); b.yaw = 0; b.leanOffset.x = b.leanOffset.z = 0;
       const ray = (x, y, z) => { const q = c.physics.raycast(new V(b.position.x + x - 6, b.position.y + y, b.position.z + z), new V(1, 0, 0), 12, { terrain: false, colliders: false }); return q && q.actor === b ? q.part : null; };
@@ -35,6 +36,7 @@ try {
     ok('Hinlegen', r.lie[1] && Math.abs(r.lie[0] - 0.6) < 0.01 && r.lie[2] < 0.6, JSON.stringify(r.lie));
     ok('Kriechen langsam', r.crawl > 0.5 && r.crawl < 1.3, r.crawl.toFixed(2) + ' m/s');
     ok('Springen, Sprinten, Taste: aufstehen', r.jump[0] === 1.8 && r.sprint === 1.8 && r.toggle === 1.8 && !r.jump[1], JSON.stringify([r.jump, r.sprint, r.toggle]));
+    ok('Hinlegen bei gehaltener Ducken-Taste', r.fromCrouch < 0.65, String(r.fromCrouch));
     ok('Ducken aus dem Liegen', r.crouch === 1.15, String(r.crouch));
     ok('Treffer liegend: Kopf, Beine, darüber und davor nichts', r.hitLie.join() === 'head,body,,', JSON.stringify(r.hitLie));
     ok('Treffer stehend unverändert', r.hitStand.join() === 'head,body,', JSON.stringify(r.hitStand));

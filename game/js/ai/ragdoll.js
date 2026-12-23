@@ -92,7 +92,7 @@ export function createRagdolls(S) {
 
     /** Called from Bot.die. Returns true when a physical ragdoll took over. */
     start(bot, info) {
-      if (!usable()) return false;
+      if (!usable() || bot.lying) return false;              // liegt schon: Körperhaltung bleibt (body.js), kein Aufspringen
       const rb = ctx.rb, world = rb.world;
       while (active.length >= cap) freeze(active[0]);
       const yaw = bot.yaw, c = Math.cos(yaw), s = Math.sin(yaw);

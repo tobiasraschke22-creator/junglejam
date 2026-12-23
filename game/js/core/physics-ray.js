@@ -21,7 +21,7 @@ export class PhysicsRay {
     if (useA) {
       for (const a of this.actors) {
         if (!a.alive || a === opts.ignore) continue;
-        const r = rayActor(ox, oy, oz, dx, dy, dz, a, best);
+        const r = rayActor(this, ox, oy, oz, dx, dy, dz, a, best);
         if (r) { best = r.t; hit = r; }
       }
     }
@@ -169,7 +169,7 @@ export function actorHeadCenter(a, out = new THREE.Vector3()) {
   return out.set(a.position.x + (l ? l.x : 0), a.position.y + a.height - HEAD_R - 0.02, a.position.z + (l ? l.z : 0));
 }
 
-function rayActor(ox, oy, oz, dx, dy, dz, a, maxT) {
+function rayActor(ph, ox, oy, oz, dx, dy, dz, a, maxT) {
   const p = a.position;
   // quick reject: distance from ray to actor centre
   const cx = p.x - ox, cy = p.y + a.height * 0.5 - oy, cz = p.z - oz;
@@ -193,7 +193,7 @@ function rayActor(ox, oy, oz, dx, dy, dz, a, maxT) {
   if (a.lying) {   // liegend: Rumpf und Beine hinter dem Kopf, drei Kugeln am Boden
     const sy = Math.sin(a.yaw), cy2 = Math.cos(a.yaw);
     for (let i = 0; i < 3; i++) {
-      const s = 0.4 + i * 0.45, x = ox - p.x - sy * s, y = oy - p.y - 0.22, z = oz - p.z - cy2 * s;
+      const s = 0.4 + i * 0.45, x = ox - p.x - sy * s, g = ph.heightAt(p.x + sy * s, p.z + cy2 * s) - p.y, y = oy - p.y - 0.22 - (Math.abs(g) < 1 ? g : 0), z = oz - p.z - cy2 * s;
       const q = x * dx + y * dy + z * dz, e = q * q - (x * x + y * y + z * z - 0.27 * 0.27);
       if (e < 0) continue;
       const t = -q - Math.sqrt(e);

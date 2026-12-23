@@ -125,7 +125,8 @@ export function createPlayerUpdate(W) {
     lock.update(dt, pl, w, aimEase);
     const fov = aimFovAt(w.aimFov, aimEase);
     const punch = W.recoil.step(dt, document.documentElement.classList.contains('steady-view'));
-    if (Math.abs(fov - st.fov) > 0.02 || punch.fov !== st.punch) { st.fov = fov; st.punch = punch.fov; cam.fov = st.fov + punch.fov; cam.updateProjectionMatrix(); }
+    st.fov = fov;
+    if (Math.abs(fov + punch.fov - cam.fov) > 0.004) { cam.fov = fov + punch.fov; cam.updateProjectionMatrix(); }
     pl.lookScale = lookScaleFor(st.fov);   // player.js scales mouse look with it next frame
     const scoped = !!w.scope && st.aimT > 0.93;
     mortar.player(dt, W, w, inp);   // field mortar: place / target / fire / chase camera (mortar.js); only acts while it is the current weapon

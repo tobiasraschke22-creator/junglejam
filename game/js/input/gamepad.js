@@ -25,7 +25,7 @@ export function stick(p, i) {
 }
 
 export function createGamepad(ctx, state, desktop) {
-  const prev = [], since = [], aim = createPadAim(ctx);
+  const prev = [], since = [], fired = [], aim = createPadAim(ctx);
   let active = false, fresh = true, crouch = false, sprint = false, moved = false, using = false, ramp = 0;
   const hold = desktop.padHeld;
 
@@ -68,11 +68,11 @@ export function createGamepad(ctx, state, desktop) {
       for (let i = 0; i < 16; i++) {
         is[i] = pressed(p, i);
         if (fresh) { prev[i] = is[i]; since[i] = is[i] ? 1e9 : 0; }   // schon im Menü gedrückt: zählt erst beim nächsten Mal
-        else if (is[i] && !prev[i]) since[i] = now;
+        else if (is[i] && !prev[i]) { since[i] = now; fired[i] = false; }
       }
       const L = stick(p, 0), R = stick(p, 2);
       const down = (i) => is[i] && !prev[i], up = (i) => !is[i] && prev[i] && since[i] < 1e8;
-      const long = (i) => is[i] && since[i] < 1e8 && now - since[i] >= HOLD && now - dt - since[i] < HOLD;
+      const long = (i) => is[i] && !fired[i] && since[i] < 1e8 && now - since[i] >= HOLD && (fired[i] = true);
       if (!active && (L[2] || R[2] || is.some((v, i) => v && !prev[i]))) active = true;
       fresh = false;
       if (active) {
@@ -82,7 +82,7 @@ export function createGamepad(ctx, state, desktop) {
         if (down(BTN.L3)) sprint = true;
         if (L[1] > -0.3 || veh) sprint = false;
         if (sprint || down(BTN.A)) crouch = false;
-        if (!veh && up(BTN.B) && now - since[BTN.B] < HOLD) { if (pl.proneOn) state.prone = true; else crouch = !crouch; }
+        if (!veh && up(BTN.B) && !fired[BTN.B]) { if (pl.proneOn) state.prone = true; else crouch = !crouch; }
         if (!veh && long(BTN.B)) { state.prone = true; crouch = false; }
         if (veh ? down(BTN.X) : long(BTN.X)) { state.use = true; using = true; }
         if (!is[BTN.X]) using = false;
@@ -92,7 +92,7 @@ export function createGamepad(ctx, state, desktop) {
         if (diff) desktop.refresh();
         // --- einmal
         if (down(BTN.A)) state.jump = true;
-        if (!veh && up(BTN.X) && now - since[BTN.X] < HOLD) state.reload = true;
+        if (!veh && up(BTN.X) && !fired[BTN.X]) state.reload = true;
         if (down(BTN.Y)) { if (veh && !jet) key('seat'); else state.nextWeapon = true; }
         if (down(BTN.LB)) state.grenade = true;
         if (down(BTN.RB)) state.gadget = true;

@@ -3,13 +3,16 @@
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
 
-const EYE = PLAYER.proneHeight - PLAYER.eyeOffset, CHECK = 0.6, KEEP = 2.5;
+const EYE = PLAYER.proneHeight - PLAYER.eyeOffset, CHECK = 0.6, KEEP = 2.5, LEGS = { terrain: false, actors: false };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 function wants(bot, e, seen, S) {
   const p = bot.position, ph = S.ctx.physics, sniper = bot.role === 'sniper';
   if (!sniper && (bot.id * 7) % 10 < 4) return false;                              // nicht jeder legt sich hin
   if (Math.abs(p.y - ph.heightAt(p.x, p.z)) > 0.3) return false;
+  const sy = Math.sin(bot.yaw), cy = Math.cos(bot.yaw);                             // Platz für die Beine: ebener Boden, keine Wand dahinter
+  if (Math.abs(ph.heightAt(p.x + sy * 1.3, p.z + cy * 1.3) - p.y) > 0.35) return false;
+  if (ph.raycast(_a.set(p.x, p.y + 0.3, p.z), _b.set(sy, 0, cy), 1.5, LEGS)) return false;
   _a.set(p.x, p.y + EYE, p.z);
   if (e && seen) {
     if (bot.cs !== 0 || Math.hypot(e.position.x - p.x, e.position.z - p.z) < (sniper ? 25 : 34)) return false;

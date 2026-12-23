@@ -74,7 +74,8 @@ export class Player extends Actor {
     // --- crouch / prone (stand up only if there is room)
     if (input.prone) this.proneOn = !this.proneOn && this.onGround;
     const upJump = this.proneOn && input.jump;                  // Springen aus dem Liegen: nur aufstehen
-    if (this.proneOn && (upJump || input.crouch || (input.sprint && input.moveY > 0.3) || this.inWater || this.carrying)) this.proneOn = false;
+    if (this.proneOn && (upJump || (input.crouch && !this._crouchWas) || (input.sprint && !this._sprintWas) || this.inWater || this.carrying)) this.proneOn = false;
+    this._crouchWas = input.crouch; this._sprintWas = input.sprint;   // nur ein neuer Druck steht auf, Gehaltenes nicht
     const wantCrouch = input.crouch, rise = this.lying ? 2.4 : 6;
     const targetH = this.proneOn ? PLAYER.proneHeight : wantCrouch ? PLAYER.crouchHeight : PLAYER.height;
     if (targetH > this.height) {
@@ -89,7 +90,7 @@ export class Player extends Actor {
     // --- movement
     const mx = input.moveX, my = input.moveY;
     const mlen = Math.min(1, Math.hypot(mx, my));
-    this.sprinting = input.sprint && my > 0.3 && !this.crouching && !input.aim && !this.carrying;
+    this.sprinting = input.sprint && my > 0.3 && !this.crouching && !this.proneOn && !input.aim && !this.carrying;
     if (real) {
       if (this.staminaLock && this.stamina > 0.25) this.staminaLock = false;
       if (this.staminaLock) this.sprinting = false;

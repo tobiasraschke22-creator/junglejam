@@ -207,6 +207,7 @@ export class Bot extends Actor {
       if (this.stunUntil > S.ctx.time) { this.wantSpeed = 0; this.wantFire = false; this.hasLook = false; }   // Blendknall (classes/gadgets/fx-flash.js)
       else S.think(this, dt);
     }
+    else this.wantProne = this.wantCrouch = false;                  // unterwegs zum Fahrzeug: aufstehen
     this.turn(dt);
     this.moveStep(dt);
     const bd = S.lod ? S.lod.bodyDt(this, dt) : dt;           // Bauplan 19 E2: Körperanimation nach Kameraabstand

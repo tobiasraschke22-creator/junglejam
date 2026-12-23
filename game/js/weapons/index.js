@@ -49,7 +49,7 @@ export function createWeapons(ctx) {
     id: 'rifle', cd: 0, prevFire: false, queuedT: 0, emptyClicked: false, autoReload: 0,
     reloading: false, rt: 0, rdur: 2, reloadEmpty: true, inspectT: -1,
     swPhase: 0, sw: 0, swTo: 'rifle', lower: 0,
-    aimT: 0, scopeA: 0, spread: 0.02, heat: 0, punch: 0, sinceShot: 9,
+    aimT: 0, scopeA: 0, spread: 0.02, heat: 0, sinceShot: 9,
     pending: 0, debt: 0, throwT: -1, throwDone: false, meleeT: -1, meleeDone: false, meleeCd: 0, meleeReq: false,
     burstLeft: 0, sprintT: 0, useT: -1, useP: -1, prevUse: false, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
   };
