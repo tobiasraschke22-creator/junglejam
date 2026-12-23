@@ -1,3 +1,4 @@
+import { attachGoal, goalText, stars } from './campaign-goals.js';
 const KEY = 'js-campaign-v1';
 const NEXT = 'js-next-chapter';
 export const chapters = [
@@ -7,6 +8,12 @@ export const chapters = [
   ['Schichtwechsel','Industriestadt','urban-industrie','capture','dusk','rain',5],
   ['Erster Schnee','Berlin Winter','berlin-winter','conquest','day','clear',8],
   ['Letzte Nacht','Neonviertel','urban-neon','tdm','night','rain',8],
+  // Operation Havelheide: Großschlachten mit Auftrag und Nebenziel (campaign-goals.js)
+  ['Brückenkopf','Havelheide','havelheide','frontlinie','day','clear',32,{brief:'Operation Havelheide beginnt. Setzt euch in der Heide fest.',goal:{kind:'capture',n:1}}],
+  ['Über das Wasser','Havelheide','havelheide','frontlinie','dusk','clear',32,{brief:'Schleuse und Bahnhof liegen am Fluss. Am Eulenwehrsee warten Boote.',goal:{kind:'boat',n:400}}],
+  ['Stahl in der Heide','Havelheide','havelheide','frontlinie','day','rain',48,{brief:'Der Gegner schickt Panzer. Nehmt Raketen und Minen mit.',goal:{kind:'vehicles',n:2}}],
+  ['Nachtfrost','Havelheide im Winter','havelheide-winter','frontlinie','night','clear',32,{brief:'Der erste Frost. Schlagt zu, solange es dunkel ist.',goal:{kind:'kills',n:10}}],
+  ['Entscheidung im Schnee','Havelheide im Winter','havelheide-winter','frontlinie','day','clear',48,{brief:'Die letzte Großschlacht. Wer die Heide hält, gewinnt.',goal:{kind:'capture',n:3}}],
 ];
 const modes = {tdm:'Gefecht', conquest:'Eroberung', capture:'Gefangennahme', frontlinie:'Frontlinie'};
 export function mission(s,i) {
@@ -34,10 +41,11 @@ export function campaign(start, read) {
     dlg.querySelector('[aria-current="step"]')?.focus();
   };
   const run=i=>start(mission(read(),i));
-  chapters.forEach(([title,area,,mode,,,size],i)=>{
+  const got=stars();
+  chapters.forEach(([title,area,,mode,,,size,op],i)=>{
     const b=document.createElement('button');
     b.disabled=i>done;
-    b.innerHTML='<b>'+(i<done?'✓ ':'')+(i+1)+' · '+title+'</b><small>'+area+' · '+modes[mode]+' · '+size+' gegen '+size+'</small>';
+    b.innerHTML='<b>'+(i<done?'✓ ':'')+(i+1)+' · '+title+'</b><small>'+area+' · '+modes[mode]+' · '+size+' gegen '+size+(op?'<br>'+op.brief+'<br>'+(got.includes(i)?'★':'☆')+' Nebenziel: '+goalText(op.goal):'')+'</small>';
     if(i===done) {
       b.setAttribute('aria-current','step');
       b.querySelector('b').prepend(done ? 'Weiter · ' : 'Start · ');
@@ -54,6 +62,11 @@ export function campaign(start, read) {
         if (v !== null && /^[0-9]+$/.test(v) && Number(v)<n && Number(v)<=done) { run(Number(v)); return true; }
       } catch {}
       return false;
+    },
+    /** Nebenziel des laufenden Kapitels anhängen (oder nichts). */
+    goal(ctx){
+      const op=chapters[ctx.settings.chapter]?.[7];
+      return op?attachGoal(ctx,ctx.settings.chapter,op.goal):null;
     },
     finish(ctx,e){
       const i=ctx.settings.chapter;

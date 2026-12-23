@@ -204,7 +204,7 @@ async function start(settings) {
   flow.go('intro', 'loaded');
   if (!settings.bench) await showIntro(settings);              // Frontlinie / Sandkasten: short explanation, skippable
   await ctx.classes.chooseFirst(TEST || !!settings.bench);
-  if (!session.room && !settings.bench) ctx.operation=ops.attach(ctx);
+  if (!session.room && !settings.bench) { ctx.operation=ops.attach(ctx); ctx.chapterGoal=story.goal(ctx); }
   ctx.match.start();
   if (settings.bench) { ctx.bench = (settings.probeTier ? tuner : bench).attach(ctx); $('menu').classList.add('hidden'); await ctx.bench.prepare(); }
   if (session.room) {        // Mehrspieler: Synchronisation einhängen (Host = Autorität)
@@ -273,6 +273,7 @@ function simulateStep(c, dt, pm) {
     c.weapons.update(dt); pm.t();
     c.classes.update(dt);
     c.gameplay.update(dt);
+    c.chapterGoal?.update(dt);
     c.destruct.update(dt); pm.t();
     c.rb.update(dt); pm.t();
     c.vehicles.update(dt); pm.t();
