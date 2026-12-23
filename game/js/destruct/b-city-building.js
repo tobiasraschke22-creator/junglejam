@@ -27,7 +27,7 @@ export function buildApartment(S, p, rnd) {
   const brick = p.brick || BRICK[Math.floor(rnd() * BRICK.length)], plasterShop = !plat && rnd() < 0.3;      // some shop floors are plastered, not brick
   // Independent tint by address: the same building keeps its colour across restarts.
   const warmth = Math.sin(p.x*1.72 + p.z*0.48);
-  const paint = p.pal ? pal : pal.map((channel,i)=>channel * (1 + [0.24,0.035,-0.21][i]*warmth));
+  const paint = p.pal ? pal : pal.map((channel,i)=>(plat ? channel : channel * 1.35 - 0.27) * (1 + [0.13,0.03,-0.12][i]*warmth));
   const R2 = mulberry32(Math.round(p.x * 131 + p.z * 17) | 0), litP = LIT[S.ctx.settings?.timeOfDay] || 0;
 
   // ---- local -> world axis mapping (rot is a multiple of 90 deg) for snapping to odd world coordinates
@@ -47,7 +47,7 @@ export function buildApartment(S, p, rnd) {
     facadePool: (k) => (plat ? 'cpanel' : k === 0 && !plasterShop ? 'cbrick' : 'cplaster'),
     facadeTint: (k) => {
       if (!plat && k === 0 && !plasterShop) return brick;
-      const scale = k === 0 ? 0.68 : k === 1 ? 0.84 : k === n-1 ? 1.15 : 1;
+      const scale = k === 0 ? 0.92 : 1.08;
       return paint.map(value=>value*scale);
     },
     litWindow: () => (litP && R2() < litP ? LIT_TINT(R2) : null),

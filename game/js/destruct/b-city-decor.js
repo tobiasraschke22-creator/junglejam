@@ -19,7 +19,7 @@ const q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ax = new THREE.Ve
 /** Decor helper for one apartment block. B = building context (b-city-building.js). */
 export function createDecor(B, seed) {
   const { S, obj, plat } = B, R = mulberry32(seed | 0), { TO } = K;
-  const tod = S.ctx.settings?.timeOfDay, low = S.ctx.quality?.key === 'low', slim = low && CITY.slim;   // low: only the large-scale decor (shutters, balconies, signs ...)
+  const tod = S.ctx.settings?.timeOfDay, low = S.ctx.quality?.key === 'low', rich = !low && S.ctx.quality?.key !== 'medium', slim = low && CITY.slim;   // low: only the large-scale decor (shutters, balconies, signs ...)
   // One colour scheme per address. Keep the gameplay random stream unchanged.
   const enamel = [[0.08,0.34,0.38],[0.69,0.27,0.12],[0.23,0.31,0.49],[0.65,0.45,0.16]][Math.abs(seed)%4];
   const stone = plat ? [0.85,0.88,0.92] : [1.05,0.91,0.72];
@@ -38,13 +38,25 @@ export function createDecor(B, seed) {
   const extra = createDecorExtra(B, put, seed);                  // per-map extras (flower boxes, damage, snow ledges), null on plain Berlin
   const jit = (c, v = 0.08) => { const k = 1 + (R() - 0.5) * v * 2; return [c[0] * k, c[1] * k, c[2] * k]; };
 
+  // Stucco bands (Medium and up): one strip per pier (reaching to the middle of the openings beside it), falls with it. The belt covers the bare slab edge between the storeys.
+  const coat = plat ? [0.8, 0.82, 0.83] : [1.12, 1.06, 0.95], base = plat ? [1.0, 1.02, 1.05] : [1.2, 1.13, 1.02], PUT = plat ? 'cpanel' : 'cplaster', PM = plat ? 'concrete' : 'plaster';
+  function bands(o, k, a, b, grp) {
+    if (low || !o.nrm) return;
+    const front = o.id === 'F' || o.id === 'B', top = k === B.n - 1, out = top ? 0.2 : 0.07;
+    const at = (e, s) => (Math.abs(e - (s < 0 ? o.from : o.to)) < 0.01 ? e + (front ? s * out : 0) : o.ops.find((q) => Math.abs(q.c - s * q.ow / 2 - e) < 0.01)?.c ?? e);
+    const a1 = at(a, -1), b1 = at(b, 1), c = (a1 + b1) / 2, w = b1 - a1;
+    put(o, grp, PUT, PM, c, B.L(k + 1) - K.T / 2, w, K.T + (top ? 0.16 : 0.08), out, TO / 2 + out / 2, coat);
+    if (k === 0) put(o, grp, 'cpanel', 'concrete', (a + b) / 2, B.L(0) + 0.24, b - a, 0.5, 0.05, TO / 2 + 0.025, base);
+    else if (rich && !plat && front) for (const e of [[a, o.from, 1], [b, o.to, -1]]) if (Math.abs(e[0] - e[1]) < 0.01 && b - a > 0.6) put(o, grp, PUT, PM, e[0] + e[2] * 0.22, B.L(k) + K.HW / 2, 0.44, K.HW, 0.05, TO / 2 + 0.025, coat);
+  }
+
   return {
     window(o, k, a, b, sill, top, grp) {
       if (slim) return;
       if (extra) extra.window(o, k, a, b, sill, top, grp);
       const w = b - a, c = (a + b) / 2, hg = top - sill, y0 = B.L(k), ym = y0 + sill + hg / 2, r = R();
       // Recessed windows read at street level. Attach trim to the existing wall group.
-      if (!low && o.nrm && (o.id === 'F' || o.id === 'B')) {
+      if (!low && o.nrm && (rich || o.id === 'F' || o.id === 'B')) {
         const trim = plat ? [0.65,0.71,0.76] : [0.96,0.86,0.69];
         put(o,grp,'cmetal','metal',c,y0+sill-0.065,w+0.28,0.13,0.29,TO/2+0.10,trim);
         if (!plat || k===1) {
@@ -67,11 +79,6 @@ export function createDecor(B, seed) {
         for (const s of [-1, 1]) put(o, grp, 'wood', 'wood', c + s * (w / 2 + 0.28), ym, 0.5, hg + 0.1, 0.05, TO / 2 + 0.03, col);
       }
       const street = o.id==='F' || o.id==='B';
-      // Each ornament belongs to its wall section and has no collision.
-      if (!low && street && o.nrm && k===B.n-1) {
-        put(o,grp,'cpanel','concrete',c,B.L(B.n)+0.04,w+1.12,0.23,0.45,TO/2+0.15,stone);
-        put(o,grp,'cmetal','metal',c,B.L(B.n)-0.16,w+0.84,0.12,0.22,TO/2+0.08,enamel);
-      }
       const skip = k < 1 || R() > (low ? 0.14 : 0.2);
       const stack = !low && street && o.nrm && Math.abs(c) < B.w*0.30 && c*(seed%2===0?1:-1)>=0;
       if (stack) {
@@ -128,6 +135,7 @@ export function createDecor(B, seed) {
     },
     pier(o, a, b, grp, k) {                                       // poster / tag / ivy on ground-floor wall pieces
       if (extra) extra.pier(o, a, b, grp, k);
+      bands(o, k, a, b, grp);
       const len = b - a, c = (a + b) / 2, y0 = B.L(k), r = R();
       // Painted stairwell bay on the blank rear wall, attached floor by floor.
       const rear = o.id==='B', edge = -B.w/2 + TO;

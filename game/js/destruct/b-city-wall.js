@@ -36,7 +36,7 @@ export function makeRunner(B) {
       const th = glass ? 0.05 : o.th;
       const yawG = glass && o.nrm ? Math.atan2(o.nrm[0], o.nrm[1]) : 0;                  // pane +z = facade normal (lit-window shader)
       const size = glass ? [len, hgt, th] : o.axis === 'x' ? [len, hgt, th] : [th, hgt, len];
-      const gt = glass ? (B.litWindow?.() || tint(rnd, [0.9, 1, 1], 0.12)) : tint(rnd, base, 0.1);
+      const gt = glass ? (B.litWindow?.() || tint(rnd, [0.9, 1, 1], 0.12)) : tint(rnd, base, fa ? 0.035 : 0.1);   // facade pieces nearly one coat of paint
       const part = S.part(obj, { pool: poolN, at, size, hp: hpN, mat: matN, tint: gt, rot: glass ? [0, yawG, 0] : undefined, frag: glass ? 2 : matN === 'plaster' ? 1 : 2, kind });
       part.rect = rectOf(a, b);
       part.lvl = k;

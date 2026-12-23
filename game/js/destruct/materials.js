@@ -29,6 +29,9 @@ export const BOX_UV = `
   #endif
 }`;
 
+/** Same without the turn along the longer side: masonry courses always run level. */
+export const WALL_UV = BOX_UV.replace('if (jsSz.y > jsSz.x * 1.05) jsUv = jsUv.yx;', '');
+
 const CYL_UV = `
 #include <uv_vertex>
 {
@@ -54,7 +57,7 @@ const BARK_UV = `
 }`;
 
 export function patch(mat, chunk, tile) {
-  mat.customProgramCacheKey = () => 'js-uv-' + (chunk === BOX_UV ? 'box' : chunk === BARK_UV ? 'bark' : 'cyl') + tile;
+  mat.customProgramCacheKey = () => 'js-uv-' + (chunk === BOX_UV ? 'box' : chunk === WALL_UV ? 'wall' : chunk === BARK_UV ? 'bark' : 'cyl') + tile;
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute float jsSeed;\n#define JS_TILE ${tile.toFixed(3)}`)

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Pool } from './pool.js';
 import * as G from './geoms.js';
 import { MATS, REGION_POOLS, REGION_N } from './core.js';
-import { patch, BOX_UV } from './materials.js';
+import { patch, WALL_UV } from './materials.js';
 import { lumaRough } from './rough.js';
 import { addWear } from './mat-wear.js';
 import { chamferBox } from './mat-bevel.js';
@@ -30,9 +30,9 @@ export function createCity(ctx, m) {
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, ...o });
   const plasterT = plasterTex(aniso), brickT = brickTex(aniso), panelT = panelTex(aniso);
   const mats = {
-    cplaster: patch(std({ map: plasterT, ...(bump ? { bumpMap: plasterT, bumpScale: 1.0 } : {}) }), BOX_UV, 0.5),
-    cbrick: patch(std({ map: brickT, roughness: 0.95, ...(bump ? { bumpMap: brickT, bumpScale: 2.2 } : {}) }), BOX_UV, 0.5),
-    cpanel: patch(std({ map: panelT, roughness: 0.96, ...(bump ? { bumpMap: panelT, bumpScale: 1.0 } : {}) }), BOX_UV, 0.4),
+    cplaster: patch(std({ map: plasterT, ...(bump ? { bumpMap: plasterT, bumpScale: 1.0 } : {}) }), WALL_UV, 0.5),
+    cbrick: patch(std({ map: brickT, roughness: 0.95, ...(bump ? { bumpMap: brickT, bumpScale: 2.2 } : {}) }), WALL_UV, 0.5),
+    cpanel: patch(std({ map: panelT, roughness: 0.96, ...(bump ? { bumpMap: panelT, bumpScale: 1.0 } : {}) }), WALL_UV, 0.4),
     cglass: new THREE.MeshStandardMaterial({ color: 0x9db8c4, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.38, depthWrite: false }),
     cmetal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.55 }),
     cleaf: crownMaterial(aniso),

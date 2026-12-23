@@ -21,17 +21,16 @@ export function buildCityTiles(size, aniso) {
   const asphalt = tile(size, (u, v, o) => {
     const n = fbm(u, v, 6, 6, 4, 3), f = fbm(u, v, 64, 64, 2, 8), sp = hash2(Math.floor(u * size), Math.floor(v * size), 4);
     const patch = fbm(u, v, 3, 3, 3, 61), tyre = Math.max(0, fbm(u, v, 2, 14, 3, 67) - 0.56);        // repair patches, tyre polish
-    let t = 0.3 + (n - 0.5) * 0.18 + (f - 0.5) * 0.14;
+    let t = 0.36 + (n - 0.5) * 0.14 + (f - 0.5) * 0.14;
     if (sp > 0.955) t += 0.2 * (sp - 0.955) * 22;                                                       // pale aggregate
     else if (sp < 0.05) t -= 0.07;                                                                      // dark tar pits
-    if (patch > 0.62) t *= 0.78;                                                                        // darker patches
+    if (patch > 0.62) t *= 0.88;                                                                        // darker patches
     t -= tyre * 0.19;
     // Worn joint and tar seams in the periodic asphalt tile.
     const joint = Math.abs(patch - 0.62);
-    if (joint < 0.012) t *= 0.64 + 0.36 * joint/0.012;
-    if (Math.abs(n - 0.48) < 0.008 && patch < 0.44) t *= 0.66;
+    if (joint < 0.008) t *= 0.8 + 0.2 * joint / 0.008;
     const crack = Math.abs(fbm(u, v, 5, 5, 3, 51) - 0.5);
-    if (crack < 0.011) t *= 0.5;
+    if (crack < 0.005 && patch > 0.5) t *= 0.66;
     t = clamp01(t) * 255; o[0] = t * 0.97; o[1] = t * 0.99; o[2] = t * 1.02;
   }, aniso);
   const cobble = tile(size, (u, v, o) => {

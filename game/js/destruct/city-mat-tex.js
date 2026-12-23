@@ -22,13 +22,13 @@ export function plasterTex(a) {
   return tex(256, 256, (u, v, o) => {
     const n = fbm(u, v, 8, 8, 4, 3), f = fbm(u, v, 64, 64, 2, 9), s = fbm(u, v, 3, 3, 3, 21), g = fbm(u, v, 128, 128, 1, 61);
     const drip = Math.max(0, fbm(u, v, 20, 2, 3, 33) - 0.58) * 0.5;
-    const cr = Math.abs(fbm(u, v, 4, 4, 3, 71) - 0.5), cr2 = Math.abs(fbm(u, v, 7, 5, 3, 83) - 0.5);
-    const crack = cr < 0.007 || cr2 < 0.005 ? 0.74 : cr < 0.014 ? 0.92 : 1;
-    let t = clamp01(0.77 + (n - 0.5) * 0.1 + (f - 0.5) * 0.18 + (g - 0.5) * 0.12 - Math.max(0, s - 0.62) * 0.45 - drip) * crack;
+    const cr2 = Math.abs(fbm(u, v, 7, 5, 3, 83) - 0.5);
+    const crack = cr2 < 0.004 ? 0.82 : cr2 < 0.009 ? 0.94 : 1;
+    let t = clamp01(0.86 + (n - 0.5) * 0.1 + (f - 0.5) * 0.18 + (g - 0.5) * 0.12 - Math.max(0, s - 0.66) * 0.25 - drip * 0.6) * crack;
     let r = 236 * t, gg = 233 * t, b = 226 * t;
     const chip = fbm(u, v, 5, 5, 4, 101) + (g - 0.5) * 0.18;           // flaked-off paint
-    if (chip > 0.7) {
-      const k = clamp01((chip - 0.7) * 9), under = 0.52 + f * 0.3;     // reddish-grey old render beneath
+    if (chip > 0.77) {
+      const k = clamp01((chip - 0.77) * 9) * 0.6, under = 0.85 + f * 0.3;     // reddish-grey old render beneath
       r = mix(r, 168 * under, k); gg = mix(gg, 140 * under, k); b = mix(b, 120 * under, k);
     } else if (chip < 0.2 && fbm(u, v, 3, 3, 2, 113) > 0.55) {        // patched repair: smoother, slightly lighter
       r = r * 1.05 + 4; gg = gg * 1.05 + 4; b = b * 1.04 + 3;
@@ -40,16 +40,16 @@ export function plasterTex(a) {
 /** Brick running bond with per-brick hue, soot, efflorescence, a few spalled bricks. */
 export function brickTex(a) {
   return tex(256, 256, (u, v, o) => {
-    const row = Math.floor(v * 16), off = row % 2 ? 0.5 : 0;
-    const bu = (u * 8 + off) % 1, bv = (v * 16) % 1;
+    const row = Math.floor(v * 24), off = row % 2 ? 0.5 : 0;
+    const bu = (u * 8 + off) % 1, bv = (v * 24) % 1;
     const id = hash2(Math.floor(u * 8 + off), row, 5), id2 = hash2(Math.floor(u * 8 + off), row, 8);
     const n = fbm(u, v, 32, 32, 2, 13), big = fbm(u, v, 4, 4, 3, 17);
-    const mortar = bu < 0.07 || bv < 0.12;
+    const mortar = bu < 0.07 || bv < 0.16;
     if (mortar) { const k = 138 + n * 44 - (bv < 0.05 ? 18 : 0); o[0] = k; o[1] = k * 0.97; o[2] = k * 0.92; return; }
-    const edge = Math.min(bu - 0.07, 0.99 - bu, (bv - 0.12) * 0.5, 0.99 - bv);
+    const edge = Math.min(bu - 0.07, 0.99 - bu, (bv - 0.16) * 0.5, 0.99 - bv);
     const k = (0.7 + id * 0.3 + (n - 0.5) * 0.3 - Math.max(0, 0.04 - edge) * 3) * (0.9 + big * 0.2);
     const warm = 0.9 + id2 * 0.2;
-    o[0] = 148 * k * warm; o[1] = 78 * k; o[2] = (58 + (id2 - 0.5) * 16) * k;
+    o[0] = 168 * k * warm; o[1] = 98 * k; o[2] = (76 + (id2 - 0.5) * 16) * k;
     if (id > 0.96) { o[0] *= 0.62; o[1] *= 0.7; o[2] *= 0.75; }                  // dark clinker brick
     else if (id2 > 0.95) { o[0] = o[0] * 0.55 + 90; o[1] = o[1] * 0.55 + 70; o[2] = o[2] * 0.55 + 60; }   // spalled / pale
     const soot = Math.max(0, fbm(u, v, 3, 3, 3, 41) - 0.6) * 1.1;
