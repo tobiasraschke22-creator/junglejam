@@ -46,6 +46,7 @@ export function createActions(W) {
     } else {
       ballistics.fireBullet(pl, _origin, _dir, st.id, muzzleW);
     }
+    if (a.mag > 0 && a.mag <= Math.min(5, w.mag * 0.25) && ctx.audio) ctx.audio.play('mag_low', null, { pitch: 1.35 - a.mag * 0.06 });   // Magazin fast leer
     ctx.events.emit('weaponFired', { weapon: st.id });
 
     vm.shot();

@@ -9,6 +9,8 @@ import { getAC, prime, wake, hold, dropClosed } from './context.js';
 import { createMusic } from './music.js';
 import { createReverb } from './reverb.js';
 import { createRadio } from './radio.js';
+import { createSpace, travel } from './space.js';
+import { stepSound } from './steps.js';
 import { MAP_VARIANT } from '../maps/active.js';
 import { VoiceManager, categoryOf, PRI_W, CAPS, TOTAL_CAP } from './voices.js';
 
@@ -19,9 +21,10 @@ export function createAudio(ctx, acOverride) {
   let musicVol = 0.5;           // user volume of the music bus (0..1), kept across context restarts
   let mgr = null;               // voice budget (caps, stealing), built together with the engine
   const recipes = new Map();    // name -> normalised recipe (builders stay random per call)
+  const space = createSpace(ctx);
   const skipFar = {};           // name -> last far start time (de-duplicates distant gunfire)
   const last = {};              // name -> last start time (rate limiting)
-  const MIN_GAP = { impact_dirt: 0.03, impact_wood: 0.03, impact_stone: 0.03, impact_metal: 0.03, impact_flesh: 0.03, footstep: 0.05, whiz: 0.08, debris_impact_light: 0.04, debris_impact_heavy: 0.06, fire_crackle: 0.3 };
+  const MIN_GAP = { impact_dirt: 0.03, impact_wood: 0.03, impact_stone: 0.03, impact_metal: 0.03, impact_flesh: 0.03, footstep: 0.05, footstep_stone: 0.05, footstep_wood: 0.05, footstep_metal: 0.05, whiz: 0.08, debris_impact_light: 0.04, debris_impact_heavy: 0.06, fire_crackle: 0.3 };
 
   function ensure() {
     if (engine) return engine;
@@ -82,7 +85,7 @@ export function createAudio(ctx, acOverride) {
 
       // distance model
       let gain = (recipe.vol == null ? 1 : recipe.vol) * (opts && opts.volume != null ? opts.volume : 1);
-      let dist = 0, pan = 0, atten = 1;
+      let dist = 0, pan = 0, atten = 1, clear = 1;
       const cam = ctx.camera;
       if (position && cam) {
         const dx = position.x - cam.position.x, dy = position.y - cam.position.y, dz = position.z - cam.position.z;
@@ -96,6 +99,8 @@ export function createAudio(ctx, acOverride) {
         const rx = Math.cos(yaw), rz = -Math.sin(yaw);
         const hl = Math.hypot(dx, dz);
         if (hl > 0.001) pan = ((dx * rx + dz * rz) / hl) * Math.min(1, hl / 3) * 0.9;
+        clear = space.block(name, position, dist, now);       // Wand dazwischen: leiser und dumpfer
+        gain *= clear;
         // distant duplicates inside one audio block are inaudible as separate sounds
         if (dist > 40 && skipFar[name] !== undefined && now - skipFar[name] < 0.04) { mgr.dropped++; return; }
         if (dist > 40) skipFar[name] = now;
@@ -113,10 +118,10 @@ export function createAudio(ctx, acOverride) {
       const out = pool.gain();
       out.gain.value = Math.min(gain, 12);
       let tail = out, lp = null, pn = null;
-      if (position && recipe.lp && dist > 18) {
+      if (position && recipe.lp && (dist > 18 || clear < 1)) {
         lp = pool.filter();
         lp.type = 'lowpass';
-        lp.frequency.value = Math.max(700, Math.min(16000, 16000 / (1 + dist / 28)));
+        lp.frequency.value = Math.max(700, Math.min(16000, 16000 / (1 + dist / 28)) * (clear < 1 ? clear * clear * 0.6 : 1));
         lp.Q.value = 0.5;
         tail.connect(lp);
         tail = lp;
@@ -128,9 +133,7 @@ export function createAudio(ctx, acOverride) {
       }
       tail.connect(e.sfx);
 
-      // explosions arrive a little later when far away
-      let t0 = t;
-      if (name === 'explosion' && dist > 40) t0 += Math.min(0.4, dist / 600);
+      const t0 = t + travel(cat, dist);      // Schall braucht Zeit
 
       const v = { cat, score, out, lp, pan: pn, layers: [], live: 0, end: t0, killAt: 0, freed: false };
       const end = e.layers(recipe.layers, t0, out, {
@@ -149,7 +152,7 @@ export function createAudio(ctx, acOverride) {
   const ev = ctx.events;
   ev.on('footstep', ({ actor, water, sprint }) => {
     if (!actor) return;
-    const name = water ? 'footstep_water' : 'footstep';
+    const name = stepSound(ctx, actor, water);
     if (actor.isPlayer) play(name, null, { volume: sprint ? 0.9 : 0.65 });
     else play(name, actor.position, { volume: 0.8 });
   });
@@ -201,6 +204,7 @@ export function createAudio(ctx, acOverride) {
         }
         if (!engine || engine.ac.state !== 'running') { wake(false); return; }
         mgr.sweep(engine.ac.currentTime);
+        space.frame(engine.ac.currentTime);
         startLoops();
         if (!ambient) startAmbient();
         if (ambient) ambient.update(dt, mgr.busy);

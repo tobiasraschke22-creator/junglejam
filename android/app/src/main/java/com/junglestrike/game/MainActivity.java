@@ -115,6 +115,10 @@ public final class MainActivity extends Activity {
         if (e.getKeyCode() == KeyEvent.KEYCODE_ESCAPE && e.getAction() == KeyEvent.ACTION_DOWN) {
             lastEscape = SystemClock.uptimeMillis();
         }
+        if (KeyEvent.isGamepadButton(e.getKeyCode())) {   // Gamepad: B darf nicht zusätzlich als Zurück-Taste zählen
+            super.dispatchKeyEvent(e);
+            return true;
+        }
         return super.dispatchKeyEvent(e);
     }
 

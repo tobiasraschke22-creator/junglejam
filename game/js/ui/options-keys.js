@@ -2,6 +2,7 @@
 // Esc cancels. Bindings are stored in localStorage 'js-settings' (field `keys`), the running game reads them live.
 import { opts, saveOptions, notifyOptions } from './options-store.js';
 import { el } from './options-ui.js';
+import { buildPad } from './options-pad.js';
 import { ACTIONS, SECTIONS, defaultBindings, assignBinding, codeLabel, mouseCode } from '../input/bindings.js';
 
 let cap = null;      // { action, btn, stop } while waiting for a key
@@ -92,4 +93,5 @@ export function buildKeys(root, { redraw }) {
   });
   foot.appendChild(reset);
   root.appendChild(foot);
+  buildPad(root, redraw);
 }

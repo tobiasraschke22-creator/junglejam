@@ -7,8 +7,9 @@ const MOUSE_SCALE = 0.0022;
 
 export function attachDesktop(state, canvas, getSensitivity, getBindings) {
   const keys = new Set();   // held codes: KeyboardEvent.code and 'Mouse0'.. (mouse buttons only while the pointer is locked)
+  const padHeld = new Set();   // gehaltene Aktionen des Gamepads (gamepad.js)
   const bind = () => getBindings() || {};
-  const down = (a) => { const k = bind()[a]; return (!!k && keys.has(k)) || (ALT[a] || []).some((c) => keys.has(c)); };
+  const down = (a) => { const k = bind()[a]; return padHeld.has(a) || (!!k && keys.has(k)) || (ALT[a] || []).some((c) => keys.has(c)); };
 
   const update = () => {
     state.moveY = (down('forward') ? 1 : 0) - (down('back') ? 1 : 0);
@@ -93,5 +94,6 @@ export function attachDesktop(state, canvas, getSensitivity, getBindings) {
     get locked() { return document.pointerLockElement === canvas; },
     /** Recompute held actions after the bindings changed (options menu while paused). */
     refresh: update,
+    padHeld,
   };
 }

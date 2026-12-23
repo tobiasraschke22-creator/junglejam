@@ -20,13 +20,14 @@ const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom', 'tuned'];
 /** Einfache Auswahlfelder: Name -> [Standard, erlaubte Werte]. Alte Spielstände ohne das Feld bekommen den Standard. */
 const CHOICES = {
   killCam: [true, [true, false]],
+  padAssist: [true, [true, false]], padRumble: [true, [true, false]],
   textSize: ['normal', Object.keys(TEXT_SIZES)],
   teamColors: ['standard', Object.keys(TEAM_COLORS)],
 };
 
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
-  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, fov: 75, invertY: false, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {}, voice: true,
+  gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, padSens: 1, fov: 75, invertY: false, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {}, voice: true,
   tune: null, tuneProfile: 'balanced',   // Einmessen (app/tune-run.js): Messwerte dieses Geräts und gewähltes Ziel
 };
 const listeners = new Set();
@@ -76,6 +77,7 @@ export function loadOptions() {
   opts.volMaster = num(saved.volMaster, 0, 1, 1); opts.volSfx = num(saved.volSfx, 0, 1, 1); opts.volAmb = num(saved.volAmb, 0, 1, 1);
   opts.volMusic = num(saved.volMusic, 0, 1, 0.5);   // music: applied at game start (main.js), old saves: 0.5
   opts.fov = num(saved.fov, 70, 110, 75);
+  opts.padSens = num(saved.padSens, 0.4, 2.2, 1);
   opts.invertY = saved.invertY === true;   // old saves: off
   for (const [k, [def, list]] of Object.entries(CHOICES)) opts[k] = oneOf(saved[k], list, def);
   applyLiveOptions();
@@ -94,7 +96,7 @@ export function loadOptions() {
 export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
-    quality: opts.quality, tuneProfile: opts.tuneProfile, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, invertY: opts.invertY, botVehicles: opts.botVehicles, attachments: opts.attachments, voice: opts.voice,
+    quality: opts.quality, tuneProfile: opts.tuneProfile, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, padSens: opts.padSens, fov: opts.fov, invertY: opts.invertY, botVehicles: opts.botVehicles, attachments: opts.attachments, voice: opts.voice,
     ...Object.fromEntries(Object.keys(CHOICES).map((k) => [k, opts[k]])),
   });
   setBotVehicles(opts.botVehicles);

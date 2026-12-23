@@ -31,6 +31,10 @@
 .keybtn.wait { border-color: var(--warm); color: #ffd08a; background: rgba(90, 50, 10, 0.7); animation: keywait 0.9s ease-in-out infinite; }
 @keyframes keywait { 50% { box-shadow: 0 0 0 2px rgba(255, 157, 46, 0.45); } }
 .keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.pad-list { margin-top: 10px; }
+.pad-list .kl { flex: 0 0 150px; }
+.pad-does { flex: 2; color: var(--muted); font-size: 13px; }
+.pad-focus { outline: 3px solid #ffb02e !important; outline-offset: 2px; }
 .keys-foot .opt-note { flex: 1; }
 .keys-foot .reset { flex: 0 0 auto; font-size: 13px; padding: 7px 14px; }
 

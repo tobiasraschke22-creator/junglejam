@@ -14,9 +14,9 @@ const catCache = new Map();
 export function categoryOf(name) {
   let c = catCache.get(name);
   if (c) return c;
-  if (SHOTS.has(name)) c = 'shots';
+  if (SHOTS.has(name) || name.startsWith('gun_')) c = 'shots';
   else if (BANGS.has(name) || name.startsWith('levo_')) c = 'explosions';
-  else if (STEPS.has(name)) c = 'steps';
+  else if (STEPS.has(name) || name.startsWith('footstep_')) c = 'steps';
   else if (VOICES.has(name)) c = 'voices';
   else if (name.startsWith('impact_') || name.startsWith('debris') || name.endsWith('_hit') || name.endsWith('_break') || name.startsWith('grenade_') || name === 'fire_crackle' || name === 'gas_hiss') c = 'impacts';
   else c = 'misc';

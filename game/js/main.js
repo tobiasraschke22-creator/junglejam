@@ -28,6 +28,7 @@ import { createClasses } from './classes/index.js';
 import { createGameplay } from './gameplay/index.js';
 import { createCareer } from './career/index.js';
 import { createInput } from './input/index.js';
+import './ui/pad-menu.js';
 import { createHUD } from './ui/hud.js';
 import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
@@ -244,6 +245,7 @@ function tick(dt) {
   pm.begin(dt);
   c.bench?.frame(dt);
   c.playRec?.frame();
+  c.input.gamepad.frame(dt, flow.is('playing') && !c.paused && !c.match.over && !c.bench);
   if (c.input.state.pause && flow.is('playing')) { c.input.endFrame(); if (!c.paused) pause(); }
   // Bound catch-up work and consume single-frame inputs only once.
   const steps = Math.max(1, Math.ceil(dt / 0.05));

@@ -10,6 +10,7 @@
 // max (inaudible beyond), lp (distance low-pass), pri (voice-stealing priority).
 import { GUN, LOUD, MID, NEAR, UI } from './recipe-kit.js';
 import { RECIPES_WORLD } from './recipes-world.js';
+import { RECIPES_GUNS } from './recipes-guns.js';
 import { BUILDERS } from './builders.js';
 
 export { BUILDERS };
@@ -165,6 +166,7 @@ export const RECIPES = {
     { n: 'b', ft: 'lp', f: 160, f2: 45, a: 0.3, d: 2.2, v: 0.5, at: 0.3 },
   ] },
 
+  ...RECIPES_GUNS,    // Arsenal-Waffen, Untergründe (recipes-guns.js)
   ...RECIPES_WORLD,   // impacts, feedback, movement, destruction (recipes-world.js)
 };
 RECIPES.heli_cannon = { ...RECIPES.tank_mg, vol: 1.0, ref: 18, max: 380 };   // helicopter guns share the tank MG sound (Ausbaustufe 12)
@@ -172,6 +174,7 @@ RECIPES.heli_mg = { ...RECIPES.tank_mg, vol: 0.8, ref: 14 };
 
 // Loudness calibration (measured offline: peak after master/compressor -> target peak).
 const NORM = {
+  gun_lmg: 2, gun_shotgun: 1.9, gun_dmr: 2, gun_pdw: 2, gun_heavy: 1.8, mag_low: 3, footstep_stone: 3.6, footstep_wood: 1.6, footstep_metal: 2,
   rifle: 2.1, sniper: 2.1, pistol: 1.9, whiz: 3.4, explosion: 1.7, reload: 1.7, empty: 6.5, switch: 2.7,
   grenade_throw: 1.8, grenade_bounce: 3.8, impact_dirt: 4.7, impact_wood: 2.3, impact_stone: 1.7, impact_metal: 2,
   impact_flesh: 4.8, hitmarker: 3, headshot: 2.4, kill: 1.2, hurt: 7.5, death: 2.9, footstep: 3.7, footstep_water: 3.4,

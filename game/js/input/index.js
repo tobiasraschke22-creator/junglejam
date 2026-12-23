@@ -4,6 +4,7 @@ import { pad, tablet } from './tablet.js';
 import { createInputState, endFrame } from './state.js';
 import { attachDesktop } from './desktop.js';
 import { attachTouch } from './touch.js';
+import { createGamepad } from './gamepad.js';
 import { normalizeBindings } from './bindings.js';
 
 export function createInput(ctx) {
@@ -12,6 +13,7 @@ export function createInput(ctx) {
   const bindings = () => ctx.settings.keys;
   const desktop = attachDesktop(state, ctx.renderer.domElement, () => ctx.settings.sensitivity, bindings);
   const activate = pad(ctx, state, desktop.refresh);
+  const gamepad = createGamepad(ctx, state, desktop);
   attachTouch(state, () => {
     if (tablet()) state.useHeld = state.useTouch;
     else desktop.refresh();
@@ -21,6 +23,7 @@ export function createInput(ctx) {
     state,
     desktop,
     tablet,
+    gamepad,
     /** Is this KeyboardEvent the key bound to `action`? (for the few systems that listen to keydown themselves) */
     keyIs(e, action) { const k = bindings()[action]; return !!k && e.code === k; },
     /** Grab the mouse when a match is running, release it otherwise. */
