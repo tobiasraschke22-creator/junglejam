@@ -170,6 +170,8 @@ export function createAI(ctx) {
       return bots;
     },
 
+    /** Nur die Darstellung an die Kamera anpassen (Fotomodus, Zeit steht). */
+    refresh() { S.botRender.update(); },
     update(dt) {
       S.time = ctx.time;
       if (!nav.built) {

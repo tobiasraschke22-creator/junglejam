@@ -4,6 +4,7 @@ import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
 import { benchmark } from './app/benchmark.js';
 import { createTuner } from './app/tune-run.js';
+import { createPhoto } from './app/photo.js';
 import { createPlayRecorder } from './app/benchmark-play.js';
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
@@ -210,6 +211,7 @@ async function start(settings) {
   $('loading').classList.add('hidden');
   ctx.hud.show();
   ctx.input.setActive(!settings.bench);
+  if (!settings.bench) ctx.photo = createPhoto(ctx);   // Pausemenü: Fotomodus
   if (!settings.bench) ctx.playRec = createPlayRecorder(ctx, { pause, resume });   // Pausemenü: 1 Minute aufzeichnen
 
   // Mouse look: pause when the lock is lost; a click on the game grabs the mouse again
@@ -250,7 +252,7 @@ function tick(dt) {
     simulateStep(c, dt / steps, pm);
     if (i + 1 < steps) c.input.endFrame();
   }
-  c.hud.update(dt);
+  if (c.photo?.active) c.photo.frame(dt); else c.hud.update(dt);
   pm.t();
   c.render.render();
   pm.t();

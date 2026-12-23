@@ -141,3 +141,17 @@ textarea:focus, input[type=text]:focus { border-color: var(--warm); }
 .bench-verdict { font-size: 26px; font-weight: 700; margin: 6px 0; }
 .bench-verdict.gut { color: #8fe07a; } .bench-verdict.mittel { color: #ffd36b; } .bench-verdict.schlecht { color: #ff8a6b; }
 .bench-big { font-size: 18px; margin: 4px 0 10px; }
+
+/* Fotomodus */
+#photo { position: fixed; inset: 0; z-index: 56; }
+#photo .ph-area { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+#photo .ph-area:active { cursor: grabbing; }
+#photo .ph-bar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 8px; background: rgba(8, 14, 9, 0.78); white-space: nowrap; font-size: 14px; max-width: 96vw; box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
+#photo .ph-bar button, #photo .ph-bar select { width: auto; margin: 0; padding: 10px 16px; font-size: 14px; }
+#photo .ph-bar select { flex: none; width: 150px; }
+#photo .ph-bar input { width: 110px; vertical-align: middle; }
+#photo .ph-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); margin: 0; text-align: center; font-size: 13px; color: #e6eee0; text-shadow: 0 1px 3px #000; pointer-events: none; }
+#photo .ph-pad { display: none; position: absolute; left: 18px; bottom: 120px; grid-template-columns: repeat(2, 56px); gap: 8px; }
+#photo .ph-pad button { height: 56px; padding: 0; font-size: 20px; touch-action: none; }
+@media (any-pointer: coarse) { #photo .ph-pad { display: grid; } }
+body.photo-on > *:not(#photo):not(script):not(:has(canvas)):not(canvas) { visibility: hidden !important; }

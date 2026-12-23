@@ -73,6 +73,13 @@ if (!gotLock) {
     protocol.handle('app', serve);
     // fullscreen + pointer lock + audio need no prompts
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(['fullscreen', 'pointerLock', 'media'].includes(permission)));
+    // Bilder des Fotomodus ohne Nachfrage nach Bilder/Jungle Strike
+    session.defaultSession.on('will-download', (e, item) => {
+      const name = path.basename(item.getFilename());
+      if (!/^JungleStrike-[\d-]+\.jpg$/.test(name)) return;
+      const dir = path.join(app.getPath('pictures'), 'Jungle Strike');
+      try { fs.mkdirSync(dir, { recursive: true }); item.setSavePath(path.join(dir, name)); } catch { /* dann fragt Windows nach dem Ort */ }
+    });
     createWindow();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
