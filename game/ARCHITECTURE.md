@@ -505,6 +505,11 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Liegen steckt nur in der Höhe (`Actor.lying`, `height < 0.85`), dadurch gilt es ohne Zusatzfeld auch im Netz. Spieler: `player.proneOn`; Bots: `ai/prone.js` setzt `wantProne`; Haltung `ai/body-prone.js`; Trefferkörper liegend in `core/physics-ray.js` (Kopf + drei Kugeln nach hinten). Test: `tools/prone-test.mjs`.
 - `weapons/recoil.js`: Muster je Waffe (`sideAt`), Bildneigung und Sichtfeld-Ruck; nur eigene Waffe.
 
+## Koralleninsel, offenes Meer, Stahlbauteile (1.19.0)
+- `maps/insel/`: `terrain.js` (eigene Höhenfunktion, `shore(x,z)` = Abstand zur Uferlinie, Riff überall gleich flach zum Waten), `layout.js` (spiegelgleich an z = 0, nur Dorf / Hafen verschieden), `extras.js` (Leuchtfeuer nachts), `detail.js`. Test `tools/insel-test.mjs --part wege|boote|bots`.
+- `FEATURES.sea = { deep, shallow, shore }`: Meer bis zum Horizont (`world/sea.js`, ein Zeichenaufruf). Tiefe steckt in einer Textur, `world/water.js` liest sie mit `SEA`. `RIVER.halfWidth` = Kartengröße, damit Wellenringe und Unterwassersicht überall gelten. `FEATURES.boats = { A: [{ x, z, yaw }], B }` legt Boote auf normale Karten, `terrainStepLow` gröberes Geländenetz auf Niedrig, `surface().bare` = keine Halme.
+- `FEATURES.steel`: Vorrat `steel` (`destruct/steel.js`) für `frachter` (`b-freighter.js`), `cargo` und `coastgun` (`b-coast.js`). Der Leuchtturm ist ein `silo` mit `look: 'leuchtturm'`, das Ereignis `levolution/events/insel.js` nutzt den Silo-Ablauf.
+
 ## Winter, Boote, Kapitelziele, Stadtfarben (1.18.0)
 - `maps/havelheide-winter/index.js` übernimmt HAVELHEIDE und setzt nur `FEATURES.snow` und `tod`; Änderungen an Havelheide gelten dort automatisch. `world/snow-cover.js` legt Schnee im Shader auf alles, was nach oben zeigt (`installSnow` vor dem ersten Material), `noSnow(mat)` nimmt Waffen, Figuren und Fahrzeuge aus. Keine zusätzlichen Zeichenaufrufe.
 - `vehicles/boat.js` (`Boat` erbt von `Jeep`, `isBoat`, Auftrieb an vier Punkten), `boat-model.js`, Liegeplätze in `battle-data BOATS`. Bots lassen Boote stehen (`bot/assign.js`). Test `tools/boat-test.mjs [--map havelheide-winter]`.

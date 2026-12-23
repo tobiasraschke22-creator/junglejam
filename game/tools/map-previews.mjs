@@ -7,7 +7,7 @@ import { cli, openGame, GAME_ROOT } from './lib.mjs';
 /** [x, z, Höhe über Boden, Blick auf x, z, Höhe über Boden dort, Tageszeit]; ohne Eintrag: vom Startplatz auf die Mitte. */
 const VIEWS = {
   jungle: [12, -58, 9, 0, 0, 8],
-  'jungle-falls': [], 'jungle-village': [], 'jungle-swamp': [], 'jungle-caves': [], quick: [], uebung: [-1, -54, 6, -2, 0, 1],
+  'jungle-falls': [], 'jungle-village': [], 'jungle-swamp': [], 'jungle-caves': [], insel: [-52, -74, 17, 0, 0, 2], quick: [], uebung: [-1, -54, 6, -2, 0, 1],
   eisenwald: [8, -36, 7, 0, 30, 9],
   kiefernbruch: [0, -44, 6, 0, 10, 3], 'kiefernbruch-herbst': [-6, 40, 7, 0, 0, 3],
   gebirge: [-76, -156, 20, 40, -60, 4],

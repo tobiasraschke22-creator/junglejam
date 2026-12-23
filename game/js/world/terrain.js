@@ -47,7 +47,7 @@ export function classify(x, z, h, ny, rd, pd) {
   // normalise main layers
   const k = 1 - Math.min(1, rock + mud);
   const gs = grass + soil || 1;
-  return { g: (grass / gs) * k, s: (soil / gs) * k, m: mud * (1 - rock), r: rock, d: clamp(dirt * (1 - mud), 0, 1) };
+  return { g: (grass / gs) * k, s: (soil / gs) * k, m: mud * (1 - rock), r: rock, d: clamp(dirt * (1 - mud), 0, 1), bare: sf?.bare || 0 };   // bare: Strand, keine Grashalme
 }
 
 /** Baked occlusion hint, -1 (crest) .. +1 (crevice): the ground is lower than its surroundings at 3 m and 9 m. */
@@ -62,7 +62,7 @@ export function buildTerrain(ctx) {
   const aniso = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), isUltra(q) ? 16 : isHigh(q) ? 8 : q.key === 'medium' ? 4 : 2);
   const T = buildGroundTextures(q.key === 'low' ? 256 : 512, aniso);
   const g = ctx.grid, half = g.half, n = g.n, gs = g.step || 1;   // gs: height grid spacing (1 m; 2 m on 3-km maps)
-  const step0 = Math.max(gs, FEATURES.terrainStep || 1, isHigh(q) ? 1 : 2); // 2 m mesh on phones (physics height differs by a few cm); map hook terrainStep: coarser mesh on 3-km maps
+  const step0 = Math.max(gs, FEATURES.terrainStep || 1, isHigh(q) ? 1 : q.key === 'low' && FEATURES.terrainStepLow || 2); // 2 m mesh on phones (physics height differs by a few cm); map hook terrainStep: coarser mesh on 3-km maps
   const lodCfg = FEATURES.terrainLod && q.key !== 'low' && !/[?&]terrainlod=0\b/.test(location.search) ? FEATURES.terrainLod : null;   // map hook: distance levels (world/terrain-lod.js)
   const FV = FEATURES.farView || null;   // map hook (3-km maps, world/far-terrain.js): fixed chunk grid + skirts + coarse far mesh
   const chunkM = FV ? FV.chunk : q.key === 'low' ? 240 : lodCfg && isHigh(q) ? lodCfg.chunkHigh : 120;
@@ -87,7 +87,7 @@ export function buildTerrain(ctx) {
       splat[o] = c.g; splat[o + 1] = c.s; splat[o + 2] = c.m; splat[o + 3] = c.r; dirtG[iz * n + ix] = c.d;
       const m = Math.max(0, c.g * (1 - c.d * 1.2)) * (h > MAP.waterLevel + 0.35 ? 1 : 0) * smoothstep(0.84, 0.93, normal.y);
       mask[(iz * n + ix) * 2] = h;
-      mask[(iz * n + ix) * 2 + 1] = Math.min(1, m * 1.2 + (c.s * 0.25) * (1 - c.d));
+      mask[(iz * n + ix) * 2 + 1] = Math.min(1, m * 1.2 + (c.s * 0.25) * (1 - c.d)) * (1 - c.bare);
     }
   }
 

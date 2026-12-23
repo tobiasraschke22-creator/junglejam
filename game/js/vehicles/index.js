@@ -179,7 +179,7 @@ export function createVehicles(ctx) {
 
   /** Boote liegen an den Ufern der Karte (battle-data.js BOATS) und kehren immer an ihren Liegeplatz zurück. */
   function spawnBoat(team, at, respawn) {
-    const sp = { team, ...berth(ctx, at), boat: true, respawn, pool: 'boat' };
+    const sp = { team, ...(at.yaw === undefined ? berth(ctx, at) : at), boat: true, respawn, pool: 'boat' };
     spots.push(sp); list.push(spawn(sp));
   }
 
@@ -187,7 +187,8 @@ export function createVehicles(ctx) {
   const seats = createSeatSwap(ctx, kinds);                    // F5..F8 / N: change seats (swap with bots)
   const poolRet = bigBattle ? createPoolReturn(ctx, { list, spots, spawn, battle: bigBattle }) : null;   // abandoned / sunk vehicles come back (pool-return.js)
   if (bigBattle) ctx.poolPlaced = placePool(ctx, bigBattle, { spawnGround, spawnHeli, spawnBoat });   // Großschlacht: 4 Jeeps, 2 Transporter, 3 Panzer, 2 Helis je Seite (nach Teamgröße)
-  else placeHelis(ctx, spawnHeli);                             // map pads / Frontlinie: one helicopter per team
+  else for (const team of teams) for (const at of FEATURES.boats?.[team] || []) spawnBoat(team, at, RESPAWN);   // Inselkarte: Boote je Seite
+  if (!bigBattle) placeHelis(ctx, spawnHeli);                             // map pads / Frontlinie: one helicopter per team
   placeJets(ctx, spawnJet);                                    // runways of the map (AIRFIELDS): one jet per team
   const warn = createWarn(ctx);                                // lock / missile warning of the player's aircraft
 

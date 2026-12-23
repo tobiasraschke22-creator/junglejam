@@ -12,6 +12,7 @@ const FOG = {                       // k: extra ground density, H: falloff heigh
   'urban-industrie': { k: 0.5, H: 18, glow: 0.0 },        // grey drizzle mist over the ruins
   'urban-neon': { k: 0.55, H: 14, glow: 0.0 },            // rain haze hugging the street canyons
   'urban-altstadt': { k: 0.38, H: 18, glow: 0.38 },        // dust haze between the walls, strong sun glow
+  insel: { k: 0.10, H: 14, glow: 0.35 },
   gebirge: { k: 0.42, H: 70, glow: 0.28 },
   'frontline-nord': { k: 0.30, H: 40, glow: 0.26 },
   'jungle-swamp': { k: 0.52, H: 10, glow: 0.30 },

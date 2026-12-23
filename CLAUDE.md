@@ -39,7 +39,7 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 Jede Version bleibt zusätzlich in eigenen Releases liegen (`windows-<nummer>`, `android-<nummer>`, ältere als `preview-…`); diese nie löschen. Zurück zu einer alten Version: deren Links schicken.
 
 ## Stand
-Version 1.18.0 (2026-12-23): Winter, Boote und Kampagne auf Havelheide, drei Städte aufgefrischt; davor Übungsgelände, Überlebensmodus, Höhepunkte nach der Runde; davor Bots arbeiten zusammen, Zerstörung in Etappen, sichtbare Fahrzeugschäden, weniger Ruckler; davor Hinlegen, neues Waffengefühl, Raumklang, Gamepad; davor Todeskamera, Fotomodus, Lesbarkeit, neues Hauptmenü mit Kartenbildern; davor Grafik einmessen mit drei Zielen (Bildrate, Ausgewogen, Grafik), Aufzeichnung beim Spielen im Pausemenü, neue Arme in Tarnuniform, Berliner Fassaden und Straßen aufgefrischt, junge Fichten und Büsche im Kiefernwald.
+Version 1.19.0 (2026-12-23): neue Karte Koralleninsel; davor Winter, Boote und Kampagne auf Havelheide, drei Städte aufgefrischt; davor Übungsgelände, Überlebensmodus, Höhepunkte nach der Runde; davor Bots arbeiten zusammen, Zerstörung in Etappen, sichtbare Fahrzeugschäden, weniger Ruckler; davor Hinlegen, neues Waffengefühl, Raumklang, Gamepad; davor Todeskamera, Fotomodus, Lesbarkeit, neues Hauptmenü mit Kartenbildern; davor Grafik einmessen mit drei Zielen (Bildrate, Ausgewogen, Grafik), Aufzeichnung beim Spielen im Pausemenü, neue Arme in Tarnuniform, Berliner Fassaden und Straßen aufgefrischt, junge Fichten und Büsche im Kiefernwald.
 
 Offen:
 - `junglejam` bleibt vorerst öffentlich (Entscheidung vom 2026-12-23): Die Freiminuten für private Builds sind aufgebraucht, öffentlich ist das Bauen kostenlos. Nicht auf privat drängen.

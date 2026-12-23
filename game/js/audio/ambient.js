@@ -188,7 +188,7 @@ export function createAmbient(e, ctx) {
       if (riverT <= 0 && ctx.player) {
         riverT = 0.25;
         const p = ctx.player.position;
-        const d = works?Math.hypot(p.x-34,Math.max(0,Math.abs(p.z)-31))*2:mark?Math.hypot(p.x-34,p.z-18)*2:Math.abs(p.x - riverX(p.z));
+        const d = FEATURES.sea?Math.max(0,FEATURES.sea.shore(p.x,p.z)):works?Math.hypot(p.x-34,Math.max(0,Math.abs(p.z)-31))*2:mark?Math.hypot(p.x-34,p.z-18)*2:Math.abs(p.x - riverX(p.z));
         const level = Math.max(0, Math.min(1, 1 - (d - 3) / 50));
         riverGain.gain.setTargetAtTime(level * level * 0.5, ac.currentTime, 0.3);
       }

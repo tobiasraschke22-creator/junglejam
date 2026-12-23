@@ -12,6 +12,7 @@ const LOADERS = {
   eisenwald: async () => (await import('./eisenwald/index.js')).EISENWALD,
   kiefernbruch: async () => (await import('./kiefernbruch/index.js')).KIEFERNBRUCH,
   quick: async () => (await import('./quick/index.js')).QUICK,
+  insel: async () => (await import('./insel/index.js')).INSEL,
   uebung: async () => (await import('./uebung/index.js')).UEBUNG,   // Übungsgelände: immer Sandkasten
   gebirge: async () => (await import('./gebirge/index.js')).GEBIRGE,
   'frontline-nord': async () => (await import('./frontline-nord/index.js')).FRONTLINE_NORD,   // only via ?map= (not in the menu list yet)

@@ -6,7 +6,7 @@ import { BASES, SPAWNS, FLAGS, MAP_VARIANT } from '../world/layout.js';
 import { codeLabel } from '../input/bindings.js';
 
 // Large maps get an extra crate at every flag / strongpoint (usable by both teams).
-const FLAG_MAPS = new Set(['gebirge', 'frontline-nord', 'berlin']);
+const FLAG_MAPS = new Set(['gebirge', 'insel', 'frontline-nord', 'berlin']);
 export const CRATE = { uses: 3, reach: 2.8, hx: 0.55, hy: 0.3, hz: 0.32 };
 const _hits = [];
 

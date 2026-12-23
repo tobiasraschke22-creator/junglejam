@@ -5,17 +5,19 @@
 import * as THREE from 'three';
 import { groundRange, tint } from './util.js';
 
-const R = 2.3, N = 12, LV = 5, LH = 2.3, H = LV * LH, RISE = 1.7;
+const N = 12, LH = 2.3, RISE = 1.7;
+const WHITE = [1.75, 1.72, 1.62], RED = [1.35, 0.3, 0.22];
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 
 export function buildSilo(S, p, rnd) {
+  const lamp = p.look === 'leuchtturm', R = lamp ? 2.1 : 2.3, LV = lamp ? 7 : 5, H = LV * LH;      // Leuchtturm: schlanker, höher, rot-weiß geringelt
   const g = groundRange(S.physics, p.x, p.z, R + 0.5, R + 0.5, 0);
   const obj = S.obj('silo', p, g.min - 0.1);
   const col = (b = [1.05, 1.04, 1.0]) => tint(rnd, b, 0.07);
   const upper = { members: [], dead: [], kick: null, onBody: null };
   const ring = (lv, i) => {
     const a = ((i + (lv % 2) * 0.5) / N) * Math.PI * 2;
-    return S.part(obj, { pool: 'stone', at: [Math.cos(a) * R, lv * LH + LH / 2, Math.sin(a) * R], size: [(2 * Math.PI * R / N) * 0.995, LH, 0.34], rot: [0, Math.PI / 2 - a, 0], hp: lv ? 1400 : 1000, mat: 'concrete', tint: col(), frag: 2, kind: lv ? 'ring' : 'base' });
+    return S.part(obj, { pool: 'stone', at: [Math.cos(a) * R, lv * LH + LH / 2, Math.sin(a) * R], size: [(2 * Math.PI * R / N) * 0.995, LH, 0.34], rot: [0, Math.PI / 2 - a, 0], hp: lv ? 1400 : 1000, mat: 'concrete', tint: lamp ? col(lv % 2 ? RED : WHITE) : col(), frag: 2, kind: lv ? 'ring' : 'base' });
   };
 
   const base = [];
@@ -31,7 +33,7 @@ export function buildSilo(S, p, rnd) {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const q = new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 2 - a).multiply(new THREE.Quaternion().setFromAxisAngle(X, phi));
-    addUp(S.part(obj, { pool: 'stone', at: [Math.cos(a) * R * 0.5, H + RISE / 2, Math.sin(a) * R * 0.5], size: [2 * Math.PI * R / 8 * 0.62, 0.14, slope * 1.04], q, hp: 500, mat: 'concrete', tint: col([0.85, 0.88, 0.9]), frag: 1, kind: 'roof' }));
+    addUp(S.part(obj, { pool: 'stone', at: [Math.cos(a) * R * 0.5, H + RISE / 2, Math.sin(a) * R * 0.5], size: [2 * Math.PI * R / 8 * 0.62, 0.14, slope * 1.04], q, hp: 500, mat: 'concrete', tint: col(lamp ? RED : [0.85, 0.88, 0.9]), frag: 1, kind: 'roof' }));
   }
   addUp(S.part(obj, { pool: 'stone', at: [0, (LH + H) / 2, 0], size: [2 * R * 0.9, H - LH - 0.2, 2 * R * 0.9], hp: 1e9, mat: 'leaf', tint: col(), frag: 0, kind: 'core', hide: true }), true);
   S.cell(obj, up.filter((q) => q.kind !== 'core'), { material: 'concrete', cyl: { x: p.x, z: p.z, y0: obj.y + LH, y1: obj.y + H, r: R + 0.1 } });

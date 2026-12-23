@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MAP } from '../config.js';
 import { RIVER, riverX, FEATURES } from './layout.js';
 import { buildWaterChunks } from './water-chunks.js';
+import { seaGeometry, seaDepthMap } from './sea.js';
 import { buildWaterNormals } from './texgen.js';
 import { FX, RIPPLES } from '../render/fxuniforms.js';
 
@@ -36,6 +37,12 @@ uniform vec2 uPondCentre;
 uniform float uTime;
 uniform vec3 uSun, uSunCol, uDeep, uShallow, uHorizon, uZenith;
 varying vec3 vWorld; varying float vDepth; varying vec2 vSlope;
+#ifdef SEA
+uniform sampler2D tSea; uniform vec2 uSeaSize;   // painted depth of the open sea (world/sea.js); beyond the map edge it drops off
+float seaDepth; vec2 seaSlope;
+#define vDepth seaDepth
+#define vSlope seaSlope
+#endif
 #include <fog_pars_fragment>
 #ifdef RIPPLES
 uniform vec4 uRip[${RIPPLES}]; uniform float uRipT;
@@ -62,6 +69,11 @@ vec3 skyCol(vec3 d) {
   return c;
 }
 void main() {
+#ifdef SEA
+  seaDepth = texture2D(tSea, vWorld.xz / uSeaSize.x + 0.5).r + smoothstep(uSeaSize.y - 24.0, uSeaSize.y, max(abs(vWorld.x), abs(vWorld.z))) * 4.0;
+  float s1 = vWorld.z * 0.9 - uTime * 1.7 + vWorld.x * 0.5, s2 = vWorld.z * 0.55 + vWorld.x * 1.3 - uTime * 2.3;
+  seaSlope = 0.045 * vec2(0.25 * cos(s1) + 0.455 * cos(s2), 0.45 * cos(s1) + 0.19 * cos(s2)) * smoothstep(0.1, 1.2, seaDepth);
+#endif
   vec3 V = normalize(cameraPosition - vWorld);
   vec2 p = vWorld.xz;
 #ifdef RICH
@@ -150,6 +162,9 @@ void main() {
   foam += smoothstep(0.62, 0.9, n3.x * 0.5 + n1.y * 0.5 + 0.5) * 0.12 * (1.0 - depthT);
   col = mix(col, vec3(0.88, 0.93, 0.9), clamp(foam, 0.0, 0.85));
   float alpha = mix(0.50, 0.93, depthT);
+#ifdef SEA
+  alpha = mix(alpha, 1.0, smoothstep(2.0, 4.0, vDepth));
+#endif
   alpha = max(alpha, fres);
   alpha = max(alpha * smoothstep(0.0, 0.10, vDepth), clamp(foam, 0.0, 0.8) * smoothstep(0.0, 0.03, vDepth + 0.04));
   gl_FragColor = vec4(col, alpha);
@@ -192,18 +207,19 @@ export function buildWater(ctx, sky, uTime) {
   const half = MAP.size / 2;
   const W = RIVER.halfWidth + RIVER.bankWidth + 0.8;
   const stepZ = q.key === 'low' ? 3 : 2, stepX = q.key === 'low' ? 1.2 : 0.8;
-  const geo = FEATURES.farView ? null : stripGeometry(ctx, half, W, stepX, stepZ);   // 3-km maps: chunked strip, world/water-chunks.js
+  const sea = FEATURES.sea;
+  const geo = FEATURES.farView ? null : sea ? seaGeometry(ctx, half) : stripGeometry(ctx, half, W, stepX, stepZ);   // 3-km maps: chunked strip, world/water-chunks.js
 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       tN: { value: normals }, uTime,
       uSun: { value: sky.sunDir }, uSunCol: { value: new THREE.Color(1.0, 0.86, 0.62) },
-      uDeep: { value: new THREE.Color(FEATURES.snow ? 0x101c24 : ctx.settings.map.startsWith('kiefernbruch')?0x193a32:0x0b3434) }, uShallow: { value: new THREE.Color(FEATURES.snow ? 0x4c5c64 : 0x457764) },
+      uDeep: { value: new THREE.Color(sea ? sea.deep : FEATURES.snow ? 0x101c24 : ctx.settings.map.startsWith('kiefernbruch')?0x193a32:0x0b3434) }, uShallow: { value: new THREE.Color(sea ? sea.shallow : FEATURES.snow ? 0x4c5c64 : 0x457764) },
       uHorizon: { value: sky.horizon }, uZenith: { value: sky.zenith },
     }]),
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-    defines: q.key === 'low' ? {} : { WAVES: 1, RIPPLES: 1, RICH: 1 },
+    defines: { ...(q.key === 'low' ? {} : { RIPPLES: 1, RICH: 1, ...(sea ? {} : { WAVES: 1 }) }), ...(sea ? { SEA: 1 } : {}) },
   });
   // merge() clones values: re-link the shared ones
   mat.uniforms.uTime = uTime;
@@ -212,6 +228,7 @@ export function buildWater(ctx, sky, uTime) {
   mat.uniforms.uHorizon = { value: sky.horizon };
   mat.uniforms.uZenith = { value: sky.zenith };
   mat.uniforms.uRip = FX.rip; mat.uniforms.uRipT = FX.ripT;
+  if (sea) { const k = { night: 0.16, dusk: 0.6 }[ctx.settings.timeOfDay] || 1; for (const u of ['uDeep', 'uShallow']) mat.uniforms[u].value.multiplyScalar(k); mat.uniforms.tSea = { value: seaDepthMap(ctx, sea) }; mat.uniforms.uSeaSize = { value: new THREE.Vector2(MAP.size, half) }; }
   if (!geo) return buildWaterChunks(ctx, mat, W, stepX, stepZ);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 5;

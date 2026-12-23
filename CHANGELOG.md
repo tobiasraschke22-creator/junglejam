@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.19.0
+- Neue Karte „Koralleninsel“: Tropeninsel rund um eine Lagune, offenes Meer bis zum Horizont. In der Mitte liegt ein auseinandergebrochener Frachter, Laderaum und Deck sind begehbar. Dazu Fischerdorf, Hafen mit Containern, Küstenbatterie auf dem Berg und ein Leuchtturm, der nach gut drei Minuten einstürzt und nachts leuchtet.
+- Jede Seite hat dort zwei Boote. Das Wasser ist flach genug zum Waten, die Bots gehen über Dämme und Sandbänke und fahren selbst keine Boote.
+- Spielbar in allen Modi, Frontlinie bis 16 gegen 16. Schiff, Container, Geschütze und Leuchtturm sind zerstörbar.
+
 ## 1.18.0
 - Neue Karte „Havelheide im Winter“: die große Schlacht-Karte verschneit, mit Schneefall (ab „Mittel“), dunklem Wasser und schneebedeckten Dächern, Bäumen und Wiesen. Wege und Krater scheinen durch.
 - Schlauchboote auf Eulenwehrsee und Erlenbruchsee (beide Havelheide-Karten): fahren, Bug-Maschinengewehr, sinken nach Zerstörung und kommen wieder. Bots benutzen sie nicht.

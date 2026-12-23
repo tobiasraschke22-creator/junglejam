@@ -149,7 +149,7 @@ export function buildVegetation(ctx, terrain, material, barkMat, keepOut, detail
     if (hNear(treeH, x, z, 2.5)) return;
     addRock(x, z, 0.7 + Math.pow(rng(), 2.2) * 1.8, 0.6);
   });
-  for (let i = 0; i < 46; i++) { // river boulders
+  for (let i = 0; i < (FEATURES.sea ? 0 : 46); i++) { // river boulders
     const z = (rng() - 0.5) * (MAP.size - 20), x = (RIVER.baseX + RIVER.amp * Math.sin(z / RIVER.period)) + (rng() - 0.5) * 17;
     if (!clear(x, z, { pd: 3.4, base: 16, temple: 22, ruins: 8, prop: 3.6, ny: 0.5, water: -3, solid: 2.5 })) continue;
     addRock(x, z, 0.5 + rng() * 1.1, 0.25);

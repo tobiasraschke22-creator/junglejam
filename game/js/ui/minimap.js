@@ -1,6 +1,6 @@
 // Minimap: rotating circular view (player arrow always points up), drawn at ~15 fps.
 import { TEAMS, MAP } from '../config.js';
-import { BASES, TEMPLE, WEST_RUINS, RIVER, riverX, LANES } from '../world/layout.js';
+import { BASES, TEMPLE, WEST_RUINS, RIVER, riverX, LANES, FEATURES, MAP_HEIGHT } from '../world/layout.js';
 
 const PX_PER_M = 2;           // resolution of the pre-rendered map
 const VIEW_RADIUS_M = 95;     // metres from centre to the rim
@@ -24,6 +24,14 @@ function renderStatic() {
   const b = MAP.border * PX_PER_M;
   g.strokeRect(b, b, size - 2 * b, size - 2 * b);
 
+  // Inselkarte: Meer, flaches Wasser und Strand nach der Geländehöhe statt eines Flusses
+  if (FEATURES.sea) for (let z = -half; z < half; z += 2) for (let x = -half; x < half; x += 2) {
+    const h = MAP_HEIGHT(x + 1, z + 1) - MAP.waterLevel;
+    if (h > 2) continue;
+    g.fillStyle = h > 0 ? '#c9b27a' : h > -0.9 ? '#4fb3b0' : '#2a7096';
+    g.fillRect(X(x), Z(z), 2 * PX_PER_M, 2 * PX_PER_M);
+  }
+
   // river
   g.strokeStyle = '#3b7fb0';
   g.lineWidth = RIVER.halfWidth * 2 * PX_PER_M;
@@ -33,7 +41,7 @@ function renderStatic() {
     const x = riverX(z);
     if (z === -half) g.moveTo(X(x), Z(z)); else g.lineTo(X(x), Z(z));
   }
-  g.stroke();
+  if (!FEATURES.sea) g.stroke();
 
   // lanes
   g.strokeStyle = 'rgba(214,190,130,0.45)';

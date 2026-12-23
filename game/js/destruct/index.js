@@ -28,7 +28,10 @@ import { buildWaterTower } from './b-wtower.js';
 import { buildSilo } from './b-silo.js';
 import { buildTree } from './b-tree.js';
 import { buildTower } from './b-tower.js';
-import { MAP_ID } from '../world/layout.js';
+import { MAP_ID, FEATURES } from '../world/layout.js';
+import { addSteel } from './steel.js';
+import { buildFreighter } from './b-freighter.js';
+import { buildCargo, buildCoastGun } from './b-coast.js';
 import { buildDam } from './b-dam.js';
 import { damConfig } from '../levolution/dam/config.js';
 import { createCity } from './city-mat.js';
@@ -62,6 +65,7 @@ export function createDestruct(ctx) {
     pools[`tank@${r}`] = new Pool(`tank@${r}`, G.tankGeometry(low ? 10 : 14), m.tank, 14);
   }
   if (MAP_ID === 'berlin') Object.assign(pools, createCity(ctx, m).pools);   // city pools (Berlin map only)
+  if (FEATURES.steel) addSteel(ctx, m, pools);   // Frachter, Container, Küstengeschütz (Koralleninsel)
   const fx = createFx(ctx);
   const debris = createRigid(ctx, pools, fx);
   const S = createCore(ctx, pools, fx, debris);
@@ -96,6 +100,9 @@ export function createDestruct(ctx) {
             case 'gastank': buildGasTank(S, p, rnd); break;
             case 'watertower': buildWaterTower(S, p, rnd); break;
             case 'silo': buildSilo(S, p, rnd); break;
+            case 'frachter': buildFreighter(S, p, rnd); break;
+            case 'cargo': buildCargo(S, p, rnd); break;
+            case 'coastgun': buildCoastGun(S, p, rnd); break;
             case 'apt': buildApartment(S, p, rnd); break;
             default: if (!buildOriental(S, p, rnd) && !buildCityProp(S, p, rnd)) console.warn('[destruct] unknown prop type', p.type);
           }

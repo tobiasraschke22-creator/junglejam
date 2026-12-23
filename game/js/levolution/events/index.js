@@ -9,6 +9,7 @@ const LOADERS = {
   'jungle-village': () => import('./jungle-village.js'),
   'jungle-swamp': () => import('./jungle-swamp.js'),
   'jungle-caves': () => import('./jungle-caves.js'),
+  insel: () => import('./insel.js'),
   quick: () => import('./quick.js'),
   'berlin-hof': () => import('./berlin-hof.js'),
   'berlin-park': () => import('./berlin-park.js'),

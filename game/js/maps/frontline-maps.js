@@ -10,6 +10,7 @@ export const FRONTLINE_MAPS = {
   kiefernbruch:{maxTeam:16}, 'kiefernbruch-herbst':{maxTeam:16},
   gebirge: { maxTeam: 32 },
   berlin: { maxTeam: 16 },
+  insel: { maxTeam: 16 },
 };
 export const FRONTLINE_DEFAULT_MAP = 'frontline-nord';
 /** Karten, die nur im Modus Frontlinie in der Kartenliste stehen. */
