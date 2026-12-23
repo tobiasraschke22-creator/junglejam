@@ -2,7 +2,7 @@
 
 ## 1.12.0
 - Arme in der Ich-Ansicht: Tarnuniform mit Falten, Ellbogen, Manschette und Uhr statt glatter Röhren. Der Messerarm kommt jetzt von unten ins Bild.
-- Berlin samt Varianten: sauberer Putz ohne dunkle Flecken, kräftigere Hausfarben, ab Mittel umlaufende Gesimse und Sockel (ab Hoch auch Eckstreifen), feinere und überall liegende Ziegel, ruhigerer Asphalt. Gleich viele Zeichenaufrufe, auf Mittel und Hoch rund 6 % mehr Dreiecke, auf Niedrig unverändert.
+- Berlin samt Varianten: sauberer Putz ohne dunkle Flecken, kräftigere Hausfarben, ab Mittel umlaufende Gesimse und Sockel (ab Hoch auch Eckstreifen), feinere und überall liegende Ziegel, ruhigerer Asphalt. Gleich viele Zeichenaufrufe, auf Mittel rund 6 %, ab Hoch rund 10 % mehr Dreiecke, auf Niedrig unverändert.
 - Leisten, Plakate und Efeu fallen mit dem Wandstück, an dem sie hängen (`part.trim`, `destruct/core.js`), statt in der Luft zu bleiben.
 - Kiefernbruch und Eisenwald: junge Fichten und Büsche statt gekreuzter Papptannen, Glühwürmchen nur noch in Bodennähe.
 
