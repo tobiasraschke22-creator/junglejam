@@ -199,6 +199,7 @@ export class Player extends Actor {
   updateDeathCam(dt, ctx) {
     this.deathTime += dt;
     const cam = ctx.camera;
+    if (ctx.gameplay && ctx.gameplay.killcam.drive(this, dt)) return;     // look over the killer's shoulder
     if (ctx.gameplay && ctx.gameplay.spectator.drive(this, dt)) return;   // after the death cam: watch a living teammate
     // camera sinks to the ground and tilts, then looks at the killer
     const t = Math.min(1, this.deathTime * 1.5);

@@ -172,6 +172,9 @@
 .h-death.on { display: flex; }
 .d-title { font-size: 34px; font-weight: 900; letter-spacing: 6px; color: #ff5a4a; }
 .d-by { font-size: 17px; }
+.d-how { font-size: 15px; opacity: 0.95; }
+.d-mark { display: none; position: absolute; left: -16px; top: -34px; width: 32px; text-align: center; font-size: 12px; font-weight: 900; color: #ff8a7a; border-bottom: 2px solid #ff5a4a; }
+.h-death.cam { justify-content: flex-start; padding-top: calc(var(--st) + 120px); background: linear-gradient(rgba(0, 0, 0, 0.45), transparent 42%); }
 .d-count { margin-top: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.85; }
 
 /* vehicle panel + enter hint */

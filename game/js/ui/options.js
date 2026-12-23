@@ -22,6 +22,7 @@ function buildGame(root) {
   grid.appendChild(segField('Sprachausgabe', [[true, 'An'], [false, 'Aus']], opts.voice, (v) => { opts.voice = v; commit(); }));
   grid.appendChild(segField('Y-Achse umkehren', [[false, 'Aus'], [true, 'An']], opts.invertY, (v) => { opts.invertY = v; commit(); }));
   grid.appendChild(segField('Bots fahren Fahrzeuge', [[true, 'An'], [false, 'Aus']], opts.botVehicles, (v) => { opts.botVehicles = v; commit(); }));
+  grid.appendChild(segField('Todeskamera', [[true, 'An'], [false, 'Aus']], opts.killCam, (v) => { opts.killCam = v; commit(); }));
   root.appendChild(grid);
   const f = el('label', 'field sens');
   const val = el('span', 'sens-val', opts.sensitivity.toFixed(1));

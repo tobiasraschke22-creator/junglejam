@@ -1,6 +1,7 @@
 // HUD: scores/timer, health, weapon/ammo, crosshair, death screen. Effects in hud-fx.js, map in minimap.js.
 import { TEAMS, WEAPONS } from '../config.js';
 import { codeLabel } from '../input/bindings.js';
+import { createDeathCard } from './death-card.js';
 import { createFx } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 import { createConquestHud } from './hud-conquest.js';
@@ -48,7 +49,9 @@ const HTML = `
 <div class="h-death">
   <div class="d-title">ELIMINIERT</div>
   <div class="d-by"></div>
+  <div class="d-how"></div>
   <div class="d-count"></div>
+  <div class="d-mark">DU</div>
 </div>`;
 
 /** Label of the key that enters / leaves vehicles (second use key without Realismus, as before: E). */
@@ -78,7 +81,6 @@ export function createHUD(ctx) {
     reload: q('.w-reload'), rBar: q('.w-reload i'), gren: q('.w-gren'),
     cross: q('.h-cross'), stam: q('.h-stam'), stamI: q('.h-stam i'), protect: q('.h-protect'),
     unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vRelBar: q('.v-rel'), vRel: q('.v-rel i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'), flags: q('.h-flags'), cap: q('.h-cap'), capT: q('.cap-t'), capBar: q('.cap-bar i'), toast2: q('.h-toast2'),
-    death: q('.h-death'), dBy: q('.d-by'), dCount: q('.d-count'),
   };
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = Number.isFinite(ctx.match.scoreLimit) ? '/ ' + ctx.match.scoreLimit : ''; });
   E.nameA.textContent = TEAMS.A.name.toUpperCase();
@@ -99,6 +101,7 @@ export function createHUD(ctx) {
   if (ctx.match.frontline) ctx.cmdMap = createCmdMap(ctx);   // Kommandokarte, Taste M (cmd-map.js)
   if (ctx.match.frontline) ctx.rts = createRts(ctx);   // RTS-Draufsicht / Kommandantenmodus, Taste Tab (ui/rts/, Bauplan 19 E12)
 
+  const deathCard = createDeathCard(ctx, root.querySelector('.h-death'));
   const fx = createFx(ctx, root);
   const map = createMinimap(ctx, q('.h-map'));
 
@@ -210,22 +213,7 @@ export function createHUD(ctx) {
     }
 
     // death screen / spawn protection
-    const dead = !p.alive && !m.over;
-    flag(E.death, 'on', dead);
-    if (dead) {
-      const by = p.lastAttacker;
-      if (by && by !== p) {
-        if (cache.get(E.dBy) !== by.name + by.team) {
-          cache.set(E.dBy, by.name + by.team);
-          E.dBy.textContent = 'von ';
-          const b = document.createElement('b');
-          b.textContent = by.name;
-          b.style.color = TEAMS[by.team]?.css || '#fff';
-          E.dBy.appendChild(b);
-        }
-      } else text(E.dBy, 'Unfall');
-      text(E.dCount, 'Neuer Einsatz in ' + Math.max(1, Math.ceil(p.respawnTimer)));
-    }
+    deathCard(p, m.over);
     flag(E.protect, 'on', p.alive && p.protectTimer > 0 && !m.over);
 
     fx.update(dt);

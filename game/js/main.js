@@ -159,6 +159,7 @@ async function start(settings) {
   ctx.match = new Match(ctx);
   ctx.input = createInput(ctx);
   ctx.input.state.realism = settings.realism === 'tactical';
+  ctx.opts = opts;                        // gespeicherte Optionen, gelten sofort
   onOptionsChange(() => { ctx.settings.sensitivity = opts.sensitivity; ctx.input.desktop.refresh(); ctx.audio?.setMusicVolume(opts.volMusic); });   // options screen in the pause menu
   ctx.audio = createAudio(ctx);
   ctx.audio.setMusicVolume(opts.volMusic);   // saved music volume (default 0.5)

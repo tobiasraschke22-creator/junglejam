@@ -7,6 +7,7 @@ import { createCharges } from './charges.js';
 import { createSupply } from './supply.js';
 import { createCommands } from './commands.js';
 import { createSpectator } from './spectator.js';
+import { createKillcam } from './killcam.js';
 import { createCapture } from './capture.js';
 
 export function createGameplay(ctx) {
@@ -18,6 +19,7 @@ export function createGameplay(ctx) {
   G.supply = createSupply(ctx, ui, play, G.charges);
   G.commands = createCommands(ctx, ui, play);
   G.spectator = createSpectator(ctx, ui);
+  G.killcam = createKillcam(ctx);
   G.capture = ctx.settings.mode === 'capture' ? createCapture(ctx, ui, play) : null;
 
   ctx.events.on('matchEnd', () => ui.clear());

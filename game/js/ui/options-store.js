@@ -16,6 +16,11 @@ const WEATHER = ['random', 'clear', 'rain'];
 const TIMES = ['day', 'dusk', 'night', 'cycle'];
 const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom', 'tuned'];
 
+/** Einfache Auswahlfelder: Name -> [Standard, erlaubte Werte]. Alte Spielstände ohne das Feld bekommen den Standard. */
+const CHOICES = {
+  killCam: [true, [true, false]],
+};
+
 export const opts = {
   weather: 'random', timeOfDay: 'day', sensitivity: 1, quality: 'auto',
   gfx: { ...presetValues('medium') }, volMaster: 1, volSfx: 1, volAmb: 1, volMusic: 0.5, fov: 75, invertY: false, keys: defaultBindings(), botVehicles: DEFAULTS.botVehicles, attachments: {}, voice: true,
@@ -75,6 +80,7 @@ export function loadOptions() {
   setBotVehicles(opts.botVehicles);
   opts.voice = typeof saved.voice === 'boolean' ? saved.voice : true;   // old saves: on
   setVoiceEnabled(opts.voice);
+  for (const [k, [def, list]] of Object.entries(CHOICES)) opts[k] = oneOf(saved[k], list, def);
   // weapon attachments: kept as saved (cleaned only when used, so locked / unknown entries never vanish); old saves: none
   opts.attachments = saved.attachments && typeof saved.attachments === 'object' && !Array.isArray(saved.attachments) ? saved.attachments : {};
   setAttachmentChoice(opts.attachments);
@@ -85,6 +91,7 @@ export function saveOptions() {
   writeStored({
     weather: opts.weather === 'random' ? undefined : opts.weather, timeOfDay: opts.timeOfDay, sensitivity: opts.sensitivity,
     quality: opts.quality, tuneProfile: opts.tuneProfile, gfx: opts.gfx, keys: opts.keys, volMaster: opts.volMaster, volSfx: opts.volSfx, volAmb: opts.volAmb, volMusic: opts.volMusic, fov: opts.fov, invertY: opts.invertY, botVehicles: opts.botVehicles, attachments: opts.attachments, voice: opts.voice,
+    ...Object.fromEntries(Object.keys(CHOICES).map((k) => [k, opts[k]])),
   });
   setBotVehicles(opts.botVehicles);
   setVoiceEnabled(opts.voice);
