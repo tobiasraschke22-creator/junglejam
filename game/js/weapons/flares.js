@@ -16,7 +16,10 @@ export function createFlares(ctx, fx) {
   }
   const attr = new THREE.BufferAttribute(new Float32Array(MAX * 3).fill(-9999), 3);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', attr);
-  const mat = new THREE.PointsMaterial({ color: 0xfff0b8, size: 2.6, sizeAttenuation: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const N = 32, px = new Uint8Array(N * N * 4);                                                  // runder Lichtpunkt statt Quadrat
+  for (let i = 0; i < N * N; i++) { const r = Math.hypot(i % N - 15.5, (i / N | 0) - 15.5) / 15.5, a = Math.max(0, 1 - r); px.fill(255, i * 4, i * 4 + 3); px[i * 4 + 3] = 255 * Math.min(1, a * a * 2.2); }
+  const map = new THREE.DataTexture(px, N, N); map.needsUpdate = true;
+  const mat = new THREE.PointsMaterial({ map, color: 0xfff0b8, size: 5, sizeAttenuation: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 3;
   ctx.scene.add(pts);
