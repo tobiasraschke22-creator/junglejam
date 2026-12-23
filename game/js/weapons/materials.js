@@ -1,11 +1,12 @@
 // Shared PBR materials for the first-person weapon models.
 import * as THREE from 'three';
 import { sleeveTexture } from './sleeve.js';
+import { noSnow } from '../world/snow-cover.js';
 import { wear } from './materials-wear.js';
 import { woodTexture, metalDetail, polymerDetail, tacGloveTexture } from './textures.js';
 
 export function makeMaterials(env, rich = false) {
-  const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.0, ...o });
+  const std = (o) => noSnow(new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.0, ...o }));
   const wood = woodTexture(), glove = tacGloveTexture();
   const [metalMap, metalBump] = metalDetail();
   const [polyMap, polyBump] = polymerDetail();

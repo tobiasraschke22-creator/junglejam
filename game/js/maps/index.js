@@ -17,6 +17,7 @@ const LOADERS = {
   'frontline-nord': async () => (await import('./frontline-nord/index.js')).FRONTLINE_NORD,   // only via ?map= (not in the menu list yet)
   bigtest: async () => (await import('./bigtest/index.js')).BIGTEST,   // Testkarte 3 km (Bauplan 19 E3), only via ?test=1&bigtest=1&map=bigtest
   havelheide: async () => (await import('./havelheide/index.js')).HAVELHEIDE,   // Großschlacht-Karte 3 km (Bauplan 19 E5), Frontlinie
+  'havelheide-winter': async () => (await import('./havelheide-winter/index.js')).HAVELHEIDE_WINTER,
   berlin: async () => (await import('./berlin/layout.js')).BERLIN,
   'berlin-hof': async () => (await import('./berlin-hof/layout.js')).BERLIN_HOF,
   'berlin-park': async () => (await import('./berlin-park/layout.js')).BERLIN_PARK,

@@ -34,6 +34,7 @@ import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
 import { createDevConsole } from './ui/devconsole.js';
 import { createReplay } from './app/replay.js';
+import { installSnow } from './world/snow-cover.js';
 import { SURVIVAL } from './core/survival.js';
 import { showIntro } from './ui/intro.js';
 import { createAudio } from './audio/index.js';
@@ -148,6 +149,7 @@ async function start(settings) {
   }
   applyMap(mapDef);
   if (mapDef?.FORCE) settings = { ...settings, ...mapDef.FORCE };   // map-fixed weather / time of day (Neonviertel: night + rain); the saved menu settings stay untouched
+  installSnow(FEATURES.snow);                                     // Winterkarten: vor dem ersten Material
   const grid = buildHeightGrid();
   const physics = new Physics(grid);
   const r = createRenderer($('app'), quality);

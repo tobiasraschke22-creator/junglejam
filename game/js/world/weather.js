@@ -2,6 +2,7 @@
 // Rain = camera-wrapped streaks (1 draw call), overcast sky + heavier fog, wet ground/vegetation, river drops,
 // lightning flashes with delayed thunder, and rare bolts that strike (and fell) a tall tree.
 import * as THREE from 'three';
+import { FEATURES } from './layout.js';
 
 const STREAK_V = /* glsl */`
 attribute vec2 aCorner; attribute vec4 aInst;
@@ -36,7 +37,7 @@ const BOLT_F = /* glsl */`uniform float uI; varying float vT; void main() { gl_F
 export function createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials, lightfxGroup }) {
   const q = ctx.quality;
   const forced = ctx.settings?.weather ?? globalThis.__weather; // __weather: test hook
-  const kind = forced === 'rain' || forced === 'clear' ? forced : (Math.random() < 0.4 ? 'rain' : 'clear');
+  const kind = FEATURES.snow ? 'clear' : forced === 'rain' || forced === 'clear' ? forced : (Math.random() < 0.4 ? 'rain' : 'clear');
   const rain = kind === 'rain';
   const out = { kind, update() {} };
   if (!rain) return out;

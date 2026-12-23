@@ -22,6 +22,7 @@ import { createTreeFx } from './treefx.js';
 import { createWaterFx } from './waterfx.js';
 import { createTileCuller } from './cull.js';
 import { buildFlags } from './flags.js';
+import { createSnow } from './city-snow.js';
 import { createWeather } from './weather.js';
 import { MAP_ID, FEATURES } from './layout.js';
 import { buildCityWorld } from './city-world.js';
@@ -83,10 +84,11 @@ export async function buildWorld(ctx) {
     ctx.forestGround=terrain.dataTex;
     ctx.forestFall=(tree,from)=>treeFx.hit(tree,tree.hp,from);
   }
+  const snowFx = FEATURES.snow ? createSnow(ctx) : null;                 // Winterkarten: Schneefall statt Regen
   const weather = createWeather(ctx, { atmo, terrain, waterFx, treeFx, materials: [vegMat, barkMat, stoneMat, woodMat], lightfxGroup: ctx.scene.getObjectByName('lightfx') });
   const dustFx = createDustFx(ctx, ctx.render.sun.color);
   const veil = createDustVeil(ctx, { color: [150, 128, 100], bright: atmo.bright });   // dust after close blasts (medium / high)
-  const ambient = createAmbientFx(ctx, atmo, weather.kind);
+  const ambient = createAmbientFx(ctx, atmo, FEATURES.snow ? 'rain' : weather.kind);
   const culler = createTileCuller(ctx, veg.group);
   const governor = createGovernor(ctx, { atmo, grass, vegGroup: veg.group, weather, dust: dustFx });
   const foliageBetween = createFoliageQuery(veg.blobs, (x, z) => ctx.physics.heightAt(x, z));
@@ -131,6 +133,7 @@ export async function buildWorld(ctx) {
       waterFx.update(dt);
       dustFx.update(dt);
       weather.update(dt);
+      snowFx?.update(dt);
       terrain.uniforms.uRainRate.value=weather.intensity||0;
       governor.update(dt);
       culler.update(dt);

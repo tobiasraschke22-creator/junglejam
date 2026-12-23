@@ -1,5 +1,6 @@
 // Procedural military jeep: olive body, open cab, windshield frame, roll bar, spare wheel, team stripe.
 // Forward is -Z, origin = hull centre (see jeep.js). Wheels are separate groups (steer + spin).
+import { noSnow } from '../world/snow-cover.js';
 import { TEAMS } from '../config.js';
 import * as THREE from 'three';
 import { VehicleBuilder, arch } from './vehicle-kit.js';
@@ -16,7 +17,7 @@ export const MOUNTS = [   // wheel mount points (hull-local), front pair first
 let shared = null;
 export function materials(env, quality = 'low') {
   if (shared) return shared;
-  const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
+  const std = (o) => noSnow(new THREE.MeshStandardMaterial({ envMap: env, ...o }));
   const camo = camoTexture('#565d3c', ['#3d4730', '#6d6848', '#2f3527']);
   shared = {
     paint: std({ color: 0xffffff, map: camo, metalness: 0.15, roughness: 0.72, envMapIntensity: 0.6 }),        // hull, camouflage

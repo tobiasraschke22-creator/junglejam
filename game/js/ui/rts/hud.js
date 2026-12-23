@@ -46,7 +46,7 @@ export function createRtsHud(ctx, st, A, orders, sel) {
   const msg = $('.rts-msg');
   let msgT = 0;
 
-  $('.t-map').textContent = ctx.settings.map === 'havelheide' ? 'HAVELHEIDE' : String(ctx.settings.map || '').toUpperCase();
+  $('.t-map').textContent = String(ctx.settings.map).startsWith('havelheide') ? 'HAVELHEIDE' : String(ctx.settings.map || '').toUpperCase();
   const viewBtn = $('.rb-view'), takeBtn = $('.rb-take');
   viewBtn.addEventListener('click', () => A.close());
   takeBtn.addEventListener('click', () => A.takeSelected());

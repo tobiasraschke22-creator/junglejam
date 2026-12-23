@@ -156,7 +156,8 @@ float wet = clamp(W.z + shore * 0.8, 0.0, 1.0);
 float roughnessFactor = mix(0.97, 0.42, clamp(wet * 0.85 + uWet * 0.55, 0.0, 1.0));
 roughnessFactor = mix(roughnessFactor, 0.06, pud);
 `)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      .replace('#include <normal_fragment_maps>', `#define SNOW_KEEP ((1.0 - 0.42 * clamp(bd / tot * 1.4, 0.0, 1.0)) * (1.0 - 0.9 * clamp(vScorch * 1.2, 0.0, 1.0)))
+#include <normal_fragment_maps>
 {
   float fade = 1.0 - smoothstep(18.0, 70.0, length(vViewPosition));
   normal = bumpN(-vViewPosition, normal, clamp(vec2(dFdx(gH), dFdy(gH)), vec2(-0.08), vec2(0.08)) * (7.0 * fade * (1.-.85*pud)));

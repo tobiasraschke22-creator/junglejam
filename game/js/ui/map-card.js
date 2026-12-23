@@ -6,7 +6,7 @@ const INFO = {
   eisenwald: 'Alte Maschinenfabrik, Gleise und Wohnblöcke.', 'kiefernbruch-herbst': 'Verlassenes Dorf im Herbstlaub.', kiefernbruch: 'Verlassenes Dorf im Kiefernwald.',
   gebirge: 'Tal mit Staudamm, der brechen kann.', berlin: 'Plattenbauten rund um den Fernsehturm.', 'berlin-hof': 'Hinterhöfe, kurze Wege, viele Fenster.', 'berlin-park': 'Weite Wiese mit Bäumen und Teich.',
   'berlin-site': 'Rohbauten, Kräne und Erdhügel.', 'berlin-winter': 'Berlin im Schnee.', 'berlin-spree': 'Uferstraßen und Brücken.', 'urban-altstadt': 'Lehmhäuser, Dächer und enge Gassen.',
-  'urban-industrie': 'Hallen, Rohre und Regen.', 'urban-neon': 'Leuchtreklame bei Nacht und Regen.', 'frontline-nord': 'Felder und Höfe, breite Front.', havelheide: '3 mal 3 km, bis 80 gegen 80, Panzer und Flugzeuge.',
+  'urban-industrie': 'Hallen, Rohre und Regen.', 'urban-neon': 'Leuchtreklame bei Nacht und Regen.', 'havelheide-winter': 'Die Großschlacht im Schnee.', 'frontline-nord': 'Felder und Höfe, breite Front.', havelheide: '3 mal 3 km, bis 80 gegen 80, Panzer und Flugzeuge.',
 };
 
 function init() {

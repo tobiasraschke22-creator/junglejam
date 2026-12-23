@@ -1,5 +1,6 @@
 // Procedural soldier geometry: one merged, vertex-coloured mesh per rigid body part, shared by all bots of a team.
 // Primitives: body-prim.js, body parts: body-parts.js, weapons: body-weapons.js, per-bot variation shader: body-vary.js.
+import { noSnow } from '../world/snow-cover.js';
 import * as THREE from 'three';
 import { patchFabric } from './body-fabric.js';
 import { VARY_DECL, varyColorGlsl, VARY_FRAG_DECL, VARY_EMISSIVE } from './body-vary.js';
@@ -55,7 +56,7 @@ mat3 headRot(vec3 l) {
 }`;
 
 export function makeBotMaterial(rich = false) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) });
+  const m = noSnow(new THREE.MeshStandardMaterial({ vertexColors: true, map: makeCamoTexture(), roughness: 0.85, metalness: 0.04, emissive: new THREE.Color(0x232a1e) }));
   // team colour: vertices with aMask = 1 take the per-instance aAccent colour; body-vary.js adds per-bot variants + hit flash
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader

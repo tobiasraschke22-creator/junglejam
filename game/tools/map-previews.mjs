@@ -13,13 +13,13 @@ const VIEWS = {
   gebirge: [-76, -156, 20, 40, -60, 4],
   berlin: [-14, -100, 5, 10, -40, 9], 'berlin-hof': [], 'berlin-park': [], 'berlin-site': [], 'berlin-winter': [-14, -100, 5, 10, -40, 9], 'berlin-spree': [],
   'urban-altstadt': [], 'urban-industrie': [], 'urban-neon': [-4, -62, 5, 14, 0, 7],
-  'frontline-nord': [], havelheide: [-478, -180, 13, -482, -250, 5],
+  'frontline-nord': [], havelheide: [-478, -180, 13, -482, -250, 5], 'havelheide-winter': [-478, -160, 14, -482, -250, 5],
 };
 const { opt } = cli();
 const ids = (opt('maps', '') || Object.keys(VIEWS).join()).split(','), out = opt('out', path.join(GAME_ROOT, 'img/maps')), W = 640, H = 360;
 fs.mkdirSync(out, { recursive: true });
 for (const id of ids) {
-  const v = VIEWS[id] || [], fl = /^(havelheide|frontline-nord)$/.test(id);
+  const v = VIEWS[id] || [], fl = /^(havelheide.*|frontline-nord)$/.test(id);
   const g = await openGame({ query: `map=${id}&m=${fl ? 'frontlinie' : 'tdm'}&t=${fl ? 8 : 3}&d=easy&q=high&w=clear&tod=${v[6] || 'day'}&real=off`, viewport: { width: W, height: H } });
   try {
     await g.waitStart(150000);

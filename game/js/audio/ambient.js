@@ -1,5 +1,5 @@
 // Quiet jungle bed: insects, wind, river (near the river only) and random birds.
-import { riverX } from '../world/layout.js';
+import { riverX, FEATURES } from '../world/layout.js';
 import { MAP_VARIANT } from '../maps/active.js';
 import { createTownAmbient } from './ambient-town.js';
 
@@ -52,7 +52,7 @@ export function createAmbient(e, ctx) {
       o.connect(gain);gain.connect(source);o.start(t);o.stop(t+1.7);
     }
   }
-  if(!mark){
+  if (FEATURES.snow) { /* Winter: keine Insekten */ } else if(!mark){
   insect(5200, 7, 0.05, 41, 0.035, 0.11);
   insect(3600, 6, 0.04, 29, 0.025, 0.07);
   insect(7600, 8, 0.025, 53, 0.02, 0.17);
@@ -102,6 +102,7 @@ export function createAmbient(e, ctx) {
 
   // --- birds
   const chirp = () => {
+    if (FEATURES.snow && Math.random() < 0.8) return;                       // Winter: nur selten ein Vogel
     try { chirpNow(); } catch (err) { /* context closed or suspended: skip this bird */ }
   };
   const chirpNow = () => {
