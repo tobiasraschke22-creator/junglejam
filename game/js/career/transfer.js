@@ -1,4 +1,4 @@
-import { chapters } from '../app/campaign.js';
+import { chapters, progress, progressEntries } from '../app/campaign.js';
 import { GOALS_KEY, stars } from '../app/campaign-goals.js';
 import {landscape} from '../app/land.js';
 import {normalizeProfile} from './profile.js';
@@ -19,11 +19,11 @@ function clean(map, check) {
 }
 const count = x => Number.isSafeInteger(x) && x >= 0;
 const token = x => typeof x === 'string' && /^[a-zA-Z0-9_.: -]{1,64}$/.test(x);
-const keys=['js-campaign-v1','js-brotherhood-v1','js-squad-v1'];
+const keys=['js-brotherhood-v1','js-squad-v1'];
 function extras(data){
  if(!Object.hasOwn(data,'journey'))return {};
- const {chapter,ops,squad,goals}=data.journey;
- if(!count(chapter)||chapter>chapters.length||(goals!==undefined&&!(Array.isArray(goals)&&goals.length<=chapters.length&&goals.every(count)))||!count(ops.done)||ops.done>3||!count(ops.mark)||ops.mark>3||typeof ops.east!=='boolean')throw Error();
+ const {chapter,full=chapter,ops,squad,goals}=data.journey;                    // chapter: höchstens 6 für ältere Fassungen, full: ganzer Stand
+ if(!count(chapter)||!count(full)||Math.max(chapter,full)>chapters.length||(goals!==undefined&&!(Array.isArray(goals)&&goals.length<=chapters.length&&goals.every(count)))||!count(ops.done)||ops.done>3||!count(ops.mark)||ops.mark>3||typeof ops.east!=='boolean')throw Error();
  const history={};
  for(const [id,v] of Object.entries(clean(squad,v=>v&&count(v.rounds)&&count(v.wins)&&v.wins<=v.rounds&&count(v.visits)))){
   if(!/^[AB][0-9]{1,2}$/.test(id))throw Error();
@@ -32,7 +32,7 @@ function extras(data){
  const cos=data.cosmetics||{};
  const style=x=>x===''||token(x)?x:'';
  return {profile:normalizeProfile(data.profile),cosmetics:{camo:style(cos.camo),title:style(cos.title),frame:style(cos.frame),camoW:clean(cos.camoW||{},token)},
-  journey:{chapter,goals,ops:{land:landscape(ops.land),done:ops.done,mark:ops.mark,east:ops.east,xp:clean(ops.xp,count)},squad:history}};
+  journey:{chapter:Math.max(chapter,full),goals,ops:{land:landscape(ops.land),done:ops.done,mark:ops.mark,east:ops.east,xp:clean(ops.xp,count)},squad:history}};
 }
 export function unpack(code) {
   if (!code.startsWith(prefix) || code.length > 65536) throw Error();
@@ -49,10 +49,10 @@ export function unpack(code) {
 export function pack() {
   today();flush();flushCareer();
   const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
-  const ops=JSON.parse(localStorage.getItem(keys[1])||'{}');
-  const journey={chapter:Number(localStorage.getItem(keys[0])||0),goals:stars(),
+  const ops=JSON.parse(localStorage.getItem(keys[0])||'{}');
+  const journey={chapter:Number(progressEntries(progress())[0][1]),full:progress(),goals:stars(),
    ops:{land:landscape(ops.land),done:ops.done??0,mark:ops.mark??0,xp:ops.xp||{},east:!!ops.east},
-   squad:JSON.parse(localStorage.getItem(keys[2])||'{}')};
+   squad:JSON.parse(localStorage.getItem(keys[1])||'{}')};
   const data = {progress:{v:2,kills:kills(),xp:xp()},career:career(),journey,profile:normalizeProfile(raw.profile),cosmetics:raw.cosmetics};
   const code = prefix + btoa(JSON.stringify(data));
   unpack(code);
@@ -64,7 +64,7 @@ export function restore(code){
  const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error();
  const writes=[[STORAGE_KEY,JSON.stringify({...raw,...pending})]];
- if(journey)writes.push([keys[0],String(journey.chapter)],[keys[1],JSON.stringify(journey.ops)],[keys[2],JSON.stringify(journey.squad)]);
+ if(journey)writes.push(...progressEntries(journey.chapter),[keys[0],JSON.stringify(journey.ops)],[keys[1],JSON.stringify(journey.squad)]);
  if(journey?.goals)writes.push([GOALS_KEY,JSON.stringify(journey.goals)]);
  const rollback=writes.map(([key])=>[key,localStorage.getItem(key)]);
  localStorage.setItem(backup,previous);

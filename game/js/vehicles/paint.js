@@ -2,6 +2,7 @@
 // weathering shader computed from the LOCAL position of the part (so it rides along with the vehicle, unlike world dirt):
 // mud splashed up the lower body, dust on upward faces, chipped paint with bare metal, patchy gloss. Material only, no logic.
 import * as THREE from 'three';
+import { noSnow } from '../world/snow-cover.js';
 
 const VARY = 'varying vec3 jvL; varying float jvUp;';
 const FUNCS = `${VARY}
@@ -18,7 +19,7 @@ function toPhysical(m, coat, rough) {
   const p = new THREE.MeshPhysicalMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(p, m);
   p.clearcoat = coat; p.clearcoatRoughness = rough;
-  return p;
+  return noSnow(p);                                              // Three.js verwirft die Ausnahme beim Kopieren
 }
 
 /** Add the weathering shader to a vehicle paint material (call once per material). `dirt` 0..1 scales mud + dust. */

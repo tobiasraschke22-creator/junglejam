@@ -1,6 +1,7 @@
 // Einschläge im Fahrzeuglack: bis zu sechs Treffer je Netz (Ort im Netz, Stärke) schwärzen das Blech, in der Mitte blankes Metall.
 // Die Materialien sind für alle Fahrzeuge gemeinsam; ein getroffenes Fahrzeug bekommt eigene Kopien (gleiches Programm, gleich viele Zeichenaufrufe).
 import * as THREE from 'three';
+import { noSnow } from '../world/snow-cover.js';
 
 export const MAX_HITS = 6;
 const NONE = Array.from({ length: MAX_HITS }, () => new THREE.Vector4());
@@ -41,7 +42,7 @@ export function hitPaint(mat) { return patch(mat, { prev: mat.onBeforeCompile, k
 
 /** Eigene Kopie des Lacks für ein getroffenes Netz. */
 export function ownPaint(o) {
-  const src = o.material, base = src.userData.hit, m = src.clone(), h = uniforms();
+  const src = o.material, base = src.userData.hit, m = noSnow(src.clone()), h = uniforms();
   h.hits.value = Array.from({ length: MAX_HITS }, () => new THREE.Vector4());
   o.material = patch(m, base, h);
   o.userData.hits = h;

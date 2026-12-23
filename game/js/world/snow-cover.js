@@ -24,7 +24,7 @@ export function installSnow(amount) {
 `;
 }
 
-/** Material ohne Schnee; ohne Winterkarte unverändert. */
+/** Material ohne Schnee; ohne Winterkarte unverändert. Nach clone()/copy() erneut aufrufen, Three.js setzt `defines` dabei zurück. */
 export function noSnow(m) {
   if (on) (m.defines ||= {}).NO_SNOW = 1;
   return m;

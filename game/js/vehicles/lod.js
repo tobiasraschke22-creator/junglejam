@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { TEAMS } from '../config.js';
 import { isHigh, isUltra } from '../world/qtier.js';
+import { noSnow } from '../world/snow-cover.js';
 
 const DETAIL = [110, 160, 230, 300], HYST = 30, CAP = 24;
 const _team = new THREE.Color(), WRECK = new THREE.Color(0x2a2623);
@@ -32,7 +33,7 @@ function shapeGeometry(boxes) {
 
 export function createVehicleLod(ctx) {
   const q = ctx.quality, lvl = isUltra(q) ? 3 : isHigh(q) ? 2 : q.key === 'medium' ? 1 : 0, R = DETAIL[lvl];
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const mat = noSnow(new THREE.MeshLambertMaterial({ color: 0xffffff }));
   const meshes = {};
   const group = new THREE.Group();
   group.name = 'vehicle-far';

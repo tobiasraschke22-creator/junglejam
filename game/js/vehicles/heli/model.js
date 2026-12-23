@@ -6,6 +6,7 @@ import { VehicleBuilder } from '../vehicle-kit.js';
 import { crewFigure } from '../crew.js';
 import { materials } from '../jeep-model.js';
 import { SEAT, DOOR } from './consts.js';
+import { noSnow } from '../../world/snow-cover.js';
 
 export const ROTOR_POS = new THREE.Vector3(0, 1.95, 0.6);
 export const ROTOR_R = 4.3;
@@ -16,7 +17,7 @@ export function buildHeli(env, team, quality) {
   const M = materials(env, quality), low = quality === 'low', ts = M.team[team];
   const root = new THREE.Group(), hb = new VehicleBuilder(low), fb = new VehicleBuilder(low);
   // own, lighter glass (the shared one would be a haze over the whole view); heli.js hides it in the cockpit view
-  const glass = M.glass.clone(); glass.opacity = 0.24; glass.envMapIntensity = 0.5; glass.depthWrite = false;
+  const glass = noSnow(M.glass.clone()); glass.opacity = 0.24; glass.envMapIntensity = 0.5; glass.depthWrite = false;
 
   // ---------------------------------------------------------------- fuselage: rounded tub, side walls, roof with twin engines, tail
   hb.loft(M.paint, [[-3.05, -0.3, -0.1, 0.12, 2.5], [-2.85, -0.46, 0.03, 0.42, 2.8], [-2.4, -0.57, 0.12, 0.7, 3.2], [-1.6, -0.62, 0.14, 0.86, 4], [1.6, -0.62, 0.14, 0.88, 4], [2.5, -0.42, 0.3, 0.7, 3.4], [3.2, 0.1, 0.62, 0.42, 2.6]]);

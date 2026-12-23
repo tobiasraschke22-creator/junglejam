@@ -1,5 +1,7 @@
 import { attachGoal, goalText, stars } from './campaign-goals.js';
 const KEY = 'js-campaign-v1';
+// Bis 1.17 gab es 6 Kapitel; ältere Fassungen verwerfen größere Werte. Der alte Eintrag bleibt daher bei höchstens 6, der ganze Stand liegt daneben.
+const FULL = 'js-campaign-full', OLD_MAX = 6;
 const NEXT = 'js-next-chapter';
 export const chapters = [
   ['Regenzeit','Dschungel','jungle','tdm','day','rain',5],
@@ -16,6 +18,11 @@ export const chapters = [
   ['Entscheidung im Schnee','Havelheide im Winter','havelheide-winter','frontlinie','day','clear',48,{brief:'Die letzte Großschlacht. Wer die Heide hält, gewinnt.',goal:{kind:'capture',n:3}}],
 ];
 const modes = {tdm:'Gefecht', conquest:'Eroberung', capture:'Gefangennahme', frontlinie:'Frontlinie'};
+const valid = (v) => Number.isInteger(v) && v >= 0 && v <= chapters.length ? v : 0;
+/** Anzahl geschaffter Kapitel: der höhere der beiden Einträge. */
+export const progress = () => Math.max(...[KEY, FULL].map((k) => valid(Number(localStorage.getItem(k)))));
+/** Zu schreibende Einträge [Schlüssel, Wert] für `n` geschaffte Kapitel. */
+export const progressEntries = (n) => [[KEY, String(Math.min(n, OLD_MAX))], [FULL, String(n)]];
 export function mission(s,i) {
   const [, ,map,mode,timeOfDay,weather,teamSize] = chapters[i];
   return {...s,map,mode,timeOfDay,weather,teamSize,chapter:i};
@@ -23,10 +30,7 @@ export function mission(s,i) {
 export function campaign(start, read) {
   const n = chapters.length;
   let done = 0;
-  try {
-    const v = Number(localStorage.getItem(KEY));
-    if (Number.isInteger(v) && v >= 0 && v <= n) done = v;
-  } catch {}
+  try { done = progress(); } catch {}
   const launch = document.createElement('button');
   launch.id='campaign-open';
   launch.textContent='Kampagne '+done+'/'+n;
@@ -80,7 +84,7 @@ export function campaign(start, read) {
       b.before(msg);
       if (won && i>=done) {
         done=i+1;
-        try { localStorage.setItem(KEY,String(done)); }
+        try { for (const [k, v] of progressEntries(done)) localStorage.setItem(k, v); }
         catch { msg.textContent+=' · Speichern fehlgeschlagen'; next=i; b.textContent='Kapitel wiederholen'; }
       }
     },

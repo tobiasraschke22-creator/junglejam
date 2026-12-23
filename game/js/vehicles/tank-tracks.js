@@ -2,6 +2,7 @@
 // spinning road wheels. Track-local coordinates: -Z is forward, origin = track centre.
 import * as THREE from 'three';
 import { VehicleBuilder } from './vehicle-kit.js';
+import { noSnow } from '../world/snow-cover.js';
 
 export const TRACK = { x: 1.5, w: 0.7, zc: 2.9, R: 0.5, yc: -0.325, link: 0.36 };
 export const WHEEL_ZS = [-2.0, -1.0, 0, 1.0, 2.0];
@@ -59,7 +60,7 @@ export function trackMaterials(M, env) {
   const mk = () => {
     const t = new THREE.CanvasTexture(treadCanvasOnce());
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-    return { tex: t, mat: new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0.4, envMap: env, envMapIntensity: 0.3, side: THREE.DoubleSide }) };
+    return { tex: t, mat: noSnow(new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0.4, envMap: env, envMapIntensity: 0.3, side: THREE.DoubleSide })) };
   };
   void M;
   return [mk(), mk()];

@@ -1,10 +1,11 @@
 # Änderungen
 
 ## 1.18.0
-- Neue Karte „Havelheide im Winter“: die große Schlacht-Karte verschneit, mit Schneefall, dunklem Wasser und schneebedeckten Dächern, Bäumen und Wiesen. Wege und Krater scheinen durch.
+- Neue Karte „Havelheide im Winter“: die große Schlacht-Karte verschneit, mit Schneefall (ab „Mittel“), dunklem Wasser und schneebedeckten Dächern, Bäumen und Wiesen. Wege und Krater scheinen durch.
 - Schlauchboote auf Eulenwehrsee und Erlenbruchsee (beide Havelheide-Karten): fahren, Bug-Maschinengewehr, sinken nach Zerstörung und kommen wieder. Bots benutzen sie nicht.
 - Kampagne: fünf neue Kapitel auf Havelheide, jedes mit einem Nebenziel.
 - Altstadt, Industriestadt und Neonviertel aufgefrischt: verschiedene Hausfarben, bunte Fensterläden, wärmeres Licht und dunklerer Boden in der Industriestadt, weniger grelles Licht im Neonviertel. Geparkte Autos haben auf allen Stadtkarten Dach, Säulen, Stoßstangen und Scheinwerfer (ab „Mittel“).
+- Behoben: Wer selbst am Steuer saß, konnte durch Schüsse nicht sterben.
 
 ## 1.17.0
 - Neue Karte „Übungsgelände“ ohne Gegner: Schießbahn mit Zielen auf 10 bis 100 Meter (zwei fahren hin und her) und Trefferauswertung, Parcours mit Bestzeit, Trümmerhof zum Sprengen, eigene und gegnerische Fahrzeuge.

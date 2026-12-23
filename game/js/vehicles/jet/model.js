@@ -6,13 +6,14 @@ import { VehicleBuilder } from '../vehicle-kit.js';
 import { crewFigure } from '../crew.js';
 import { materials } from '../jeep-model.js';
 import { SEAT, PYLONS } from './consts.js';
+import { noSnow } from '../../world/snow-cover.js';
 
 /** Returns { root, body, glass, burner, gear, missiles[4], driver, materials, team }. */
 export function buildJet(env, team, quality) {
   const M = materials(env, quality), low = quality === 'low', ts = M.team[team];
   const root = new THREE.Group(), body = new THREE.Group(), hb = new VehicleBuilder(low);
   root.add(body);
-  const glass = M.glass.clone(); glass.opacity = 0.3; glass.color.set(0x6b7a5a); glass.depthWrite = false;
+  const glass = noSnow(M.glass.clone()); glass.opacity = 0.3; glass.color.set(0x6b7a5a); glass.depthWrite = false;
 
   // ---------------------------------------------------------------- fuselage: radome, forebody with a flat cockpit sill, box body, spine
   hb.loft(M.dark, [[-8.45, -0.12, -0.08, 0.02], [-8.0, -0.28, 0.08, 0.17], [-7.2, -0.44, 0.26, 0.36]], { caps: false });

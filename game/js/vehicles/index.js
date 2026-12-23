@@ -143,7 +143,7 @@ export function createVehicles(ctx) {
   });
   // driving is a bit protective: 30 % of damage is given back
   ctx.events.on('damage', ({ target, amount }) => {
-    if (target && target.vehicle && target.alive && amount > 0 && target.isPlayer) target.health = Math.min(target.maxHealth, target.health + amount * 0.3);
+    if (target && target.vehicle && target.health > 0 && amount > 0 && target.isPlayer) target.health = Math.min(target.maxHealth, target.health + amount * 0.3);
   });
 
   const crews = createCrews(ctx, { list, eject, fire: tankDrive.fire });

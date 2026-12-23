@@ -508,7 +508,7 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 ## Winter, Boote, Kapitelziele, Stadtfarben (1.18.0)
 - `maps/havelheide-winter/index.js` übernimmt HAVELHEIDE und setzt nur `FEATURES.snow` und `tod`; Änderungen an Havelheide gelten dort automatisch. `world/snow-cover.js` legt Schnee im Shader auf alles, was nach oben zeigt (`installSnow` vor dem ersten Material), `noSnow(mat)` nimmt Waffen, Figuren und Fahrzeuge aus. Keine zusätzlichen Zeichenaufrufe.
 - `vehicles/boat.js` (`Boat` erbt von `Jeep`, `isBoat`, Auftrieb an vier Punkten), `boat-model.js`, Liegeplätze in `battle-data BOATS`. Bots lassen Boote stehen (`bot/assign.js`). Test `tools/boat-test.mjs [--map havelheide-winter]`.
-- `app/campaign-goals.js`: Nebenziele der Kapitel (`capture`, `boat`, `vehicles`, `kills`), eigener Eintrag localStorage `js-campaign-goals`. Test `tools/campaign-goal-test.mjs`.
+- `app/campaign-goals.js`: Nebenziele der Kapitel (`capture`, `boat`, `vehicles`, `kills`), eigener Eintrag localStorage `js-campaign-goals`. Kapitelstand: `js-campaign-full`; `js-campaign-v1` bleibt bei höchstens 6, sonst verwerfen ihn Fassungen bis 1.17 (`progressEntries` in `campaign.js`, Feld `full` im Übertragungscode). Test `tools/campaign-goal-test.mjs`.
 - Stadtfarben: `TONES` in `destruct/b-or-house.js`, `SHUTTER` in `b-or-face.js`, `PAINT` in `maps/urban-industrie/plan.js`, Bodenton `CITY.groundTint` (wirkt in `world/city-terrain.js`). Autodetails in `b-city-car.js` nur ab Mittel.
 
 ## Übungsgelände, Überleben, Höhepunkte (1.17.0)

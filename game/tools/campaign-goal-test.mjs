@@ -11,7 +11,7 @@ try {
   const codes = await p.evaluate(async () => {
     const T = await import('/js/career/transfer.js'), c = T.pack(), pre = c.slice(0, c.length - btoa(atobSafe(c)).length);
     function atobSafe(s) { for (let i = 0; i < 12; i++) { try { const j = atob(s.slice(i)); JSON.parse(j); return j; } catch { /* Vorspann länger */ } } return ''; }
-    const d = JSON.parse(atob(c.slice(pre.length))); delete d.journey.goals; d.journey.chapter = 3;
+    const d = JSON.parse(atob(c.slice(pre.length))); delete d.journey.goals; delete d.journey.full; d.journey.chapter = 3;
     const old = T.unpack(pre + btoa(JSON.stringify(d))); d.journey.chapter = 99;
     let threw = false; try { T.unpack(pre + btoa(JSON.stringify(d))); } catch { threw = true; }
     return { chapter: T.unpack(c).journey.chapter, old: old.journey.chapter, threw };
@@ -44,7 +44,7 @@ try {
   if (opt('shot', '')) await p.screenshot({ path: opt('shot', '') });
   await p.evaluate(() => { const c = window.__game; c.paused = false; c.match.score[c.player.team] = 5000; c.match.end(); });
   await p.waitForSelector('#btn-again', { state: 'visible' });
-  check('Sieg öffnet das nächste Kapitel', await p.evaluate(() => localStorage.getItem('js-campaign-v1')) === String(nr + 1), await p.textContent('#btn-again'));
+  check('Sieg öffnet das nächste Kapitel', await p.evaluate(() => localStorage.getItem('js-campaign-full') + '/' + localStorage.getItem('js-campaign-v1')) === `${nr + 1}/${Math.min(6, nr + 1)}`, await p.textContent('#btn-again'));
 } catch (e) { bad++; console.log('FEHLER', e.message.slice(0, 500)); }
 if (g.errors.length) { bad++; console.log(g.errors.slice(0, 4).join('\n').slice(0, 1200)); }
 await g.close();
