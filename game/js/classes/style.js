@@ -58,7 +58,7 @@ export const CSS = `
 @keyframes clsToast { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 #cls-marks { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
 .cm { position: absolute; left: 0; top: 0; display: none; }
-.cm.spot { width: 15px; height: 15px; margin: -8px 0 0 -8px; background: var(--foe, #ff3b2f); border: 2px solid #fff; transform-origin: center; box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); }
+.cm.spot { width: 15px; height: 15px; margin: -8px 0 0 -8px; background: #ff3b2f; border: 2px solid #fff; transform-origin: center; box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); }
 .cm.down { width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: rgba(20, 90, 44, 0.75); border: 2px solid #7be39b; color: #fff;
   font: 900 18px/24px system-ui, sans-serif; text-align: center; }
 .cm.down::before { content: '+'; }

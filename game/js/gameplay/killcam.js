@@ -9,23 +9,21 @@ const BACK = { heli: 15, jet: 20, tank: 10 };
 export function createKillcam(ctx) {
   const K = { active: false, info: null };
   const dead = new THREE.Vector3();
-  let killer = null, given = 0, skipped = false, prevFire = true, fresh = true, lastTaken = null;
+  const given = new Map();                          // Gegner -> Schaden, den du ihm in diesem Leben gemacht hast
+  let killer = null, skipped = false, prevFire = true, fresh = true;
 
   ctx.events.on('damage', ({ target, attacker, amount }) => {
-    const p = ctx.player;
-    if (!p || !attacker || attacker === target) return;
-    if (target === p) { if (attacker !== lastTaken) { lastTaken = attacker; given = 0; } }
-    else if (attacker === p && target === lastTaken) given += amount;
+    if (attacker && attacker === ctx.player && attacker !== target) given.set(target, (given.get(target) || 0) + amount);
   });
   ctx.events.on('kill', ({ killer: k, victim, weapon, headshot }) => {
-    if (victim !== ctx.player) return;
+    if (victim !== ctx.player) { given.delete(victim); return; }
     killer = k && k !== victim ? k : null;
     dead.copy(victim.position); dead.y += 0.9;
     skipped = false; prevFire = true; fresh = true;
-    K.info = killer && { killer, weapon, headshot, dist: killer.position.distanceTo(victim.position), given: lastTaken === killer ? Math.round(given) : 0 };
+    K.info = killer && { killer, weapon, headshot, dist: killer.position.distanceTo(victim.position), given: Math.round(given.get(killer) || 0) };
   });
   const stop = () => { K.active = false; };
-  ctx.events.on('spawn', ({ actor }) => { if (actor === ctx.player) { stop(); K.info = null; killer = lastTaken = null; given = 0; } });
+  ctx.events.on('spawn', ({ actor }) => { if (actor === ctx.player) { stop(); K.info = null; killer = null; given.clear(); } });
 
   /** true = Kamera gesetzt. */
   K.drive = (pl, dt) => {

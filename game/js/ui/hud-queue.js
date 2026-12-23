@@ -58,12 +58,12 @@ export function createHudQueue() {
     const limit = window.innerHeight * MAX_FRAC;
     let y = anchorBottom() + 8 + 2;
     for (let k = 0; k < order.length; k++) {
-      const el = order[k], h = el.offsetHeight || 36;
+      const el = order[k], z = el.currentCSSZoom || 1, h = (el.offsetHeight || 36) * z;   // große Schrift: zoom vergrößert auch das eigene top
       const fits = k === 0 || y + h <= limit;
       hold(el, !fits);
       if (!fits) { y += 0; continue; }
       el.style.transition = 'top .18s ease-out';
-      el.style.setProperty('top', y + 'px', 'important');
+      el.style.setProperty('top', y / z + 'px', 'important');
       y += h + GAP;
     }
   }

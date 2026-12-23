@@ -5,6 +5,7 @@ import { registerUse } from './registry.js';
 import { addSystem, addTarget, removeTarget, enforce, groundAhead, play, toast } from './fx-common.js';
 import { sensor } from './fx-models.js';
 import { GADGETS } from './data.js';
+import { TEAMS } from '../../config.js';
 
 const list = [];
 const BLIP = 1.3;                                               // s a dot stays after the last detection
@@ -37,7 +38,7 @@ export function drawMotion(ctx, g, p, sc, rr) {
     g.beginPath(); g.arc(s.pos.x, s.pos.z, rr * 0.7, 0, 6.2832); g.fillStyle = '#4be07f'; g.fill();
     for (const b of s.blips) {
       if (t - b.t > BLIP) continue;
-      g.beginPath(); g.arc(b.x, b.z, rr * 1.0, 0, 6.2832); g.fillStyle = '#ff3b2f'; g.fill(); g.lineWidth = 1 / sc; g.strokeStyle = '#fff'; g.stroke();
+      g.beginPath(); g.arc(b.x, b.z, rr * 1.0, 0, 6.2832); g.fillStyle = TEAMS[p.team === 'A' ? 'B' : 'A'].css; g.fill(); g.lineWidth = 1 / sc; g.strokeStyle = '#fff'; g.stroke();
     }
   }
   g.restore();

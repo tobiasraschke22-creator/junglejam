@@ -21,5 +21,6 @@ const result=require('esbuild').buildSync({
 });
 const licenses=['three','cannon-es'].map(p=>read('vendor/'+p+'/LICENSE')).join('\n');
 const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
-html=html.replace('</body>',()=>'<script type="module">\n'+licenses.split('\n').map(line=>'// '+line).join('\n')+'\n'+script+'</script></body>');
+const pics=Object.fromEntries(fs.readdirSync(path.join(root,'img/maps')).map(f=>[f.slice(0,-4),'data:image/jpeg;base64,'+fs.readFileSync(path.join(root,'img/maps',f),'base64')]));
+html=html.replace('</body>',()=>'<script>window.JS_MAP_PICS='+JSON.stringify(pics)+'</script><script type="module">\n'+licenses.split('\n').map(line=>'// '+line).join('\n')+'\n'+script+'</script></body>');
 fs.writeFileSync(process.argv[2],html);

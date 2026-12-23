@@ -1,5 +1,5 @@
 // Test des Fotomodus: Pause, öffnen, fliegen, umsehen, Bild speichern (Browser und Tablet-Brücke), schließen, alles wie vorher.
-// Usage: NODE_PATH=$(npm root -g) node game/tools/photo-test.mjs [--android] [--map berlin] [--q low] [--shots ordner]
+// Usage: NODE_PATH=$(npm root -g) node game/tools/photo-test.mjs [--android] [--map berlin] [--m tdm] [--q low] [--shots ordner]
 import fs from 'node:fs';
 import { cli, openGame } from './lib.mjs';
 const { opt, flag } = cli(['android']);
@@ -7,20 +7,24 @@ const shots = opt('shots', null);
 let bad = 0;
 const ok = (n, v, i = '') => { if (!v) bad++; console.log(`${v ? 'OK  ' : 'FEHLER'} ${n}${i ? ' · ' + i : ''}`); };
 const init = flag('android') ? "window.AndroidBridge={lock(){},unlock(){},info(){return '{}'},share(){},savePhoto(n,d){window.__photo=[n,d.length];return true}}" : null;
-const g = await openGame({ query: `map=${opt('map', 'berlin')}&m=tdm&q=${opt('q', 'low')}&d=medium&t=5`, init, viewport: { width: 900, height: 540 } });
+const g = await openGame({ query: `map=${opt('map', 'berlin')}&m=${opt('m', 'tdm')}&q=${opt('q', 'low')}&d=medium&t=5`, init, viewport: { width: 900, height: 540 } });
 const { page } = g, shot = async (n) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: `${shots}/${n}.png` }); } };
 const state = () => page.evaluate(() => { const c = window.__game, p = c.camera.position; return { x: p.x, y: p.y, z: p.z, ry: c.camera.rotation.y, fov: c.camera.fov, time: c.time, hud: !document.getElementById('hud').classList.contains('hidden'), pr: c.renderer.getPixelRatio(), kids: document.querySelectorAll('#photo').length, bots: c.ai.bots.map((b) => b.position.x.toFixed(3)).join() }; });
 try {
   await g.waitStart();
+  const rts = await page.evaluate(() => { const r = window.__game.rts; r?.open(); return !!r?.active; });   // Frontlinie: aus der Draufsicht heraus
+  if (rts) await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__game.flow.go('paused', 'test'); });
-  const a = await state();
+  let a = await state();
   await page.evaluate(() => document.getElementById('btn-photo').click());
+  if (rts) a = { ...(await state()), kids: a.kids };
   await page.keyboard.down('KeyE'); await page.keyboard.down('KeyS'); await page.waitForTimeout(3000); await page.keyboard.up('KeyE'); await page.keyboard.up('KeyS');
   await page.mouse.move(450, 200); await page.mouse.down(); await page.mouse.move(520, 180, { steps: 3 }); await page.mouse.up();
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(700);
   await page.waitForFunction((ry) => window.__game.camera.rotation.y !== ry, a.ry, { timeout: 15000 }).catch(() => {});
   const b = await state();
+  if (rts) ok('Draufsicht geschlossen, Kamera beim Spieler', await page.evaluate(() => { const c = window.__game; return !c.rts.active && c.camera.position.distanceTo(c.player.position) < 60; }));
   ok('Kamera fliegt, dreht, zoomt', Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 0.5 && b.ry !== a.ry && b.fov !== a.fov, `${Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z).toFixed(1)} m`);
   ok('Zeit und Bots stehen, Anzeige weg', b.time === a.time && b.bots === a.bots && !b.hud);
   await shot('foto');

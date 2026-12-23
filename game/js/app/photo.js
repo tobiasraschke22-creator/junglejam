@@ -75,11 +75,16 @@ export function createPhoto(ctx) {
 
   function open() {
     if (el) return;
+    if (ctx.rts?.active) {                                                   // aus der Draufsicht: zurück zum eigenen Soldaten
+      ctx.rts.close(true);
+      ctx.player.eyePosition(cam.position); if (ctx.player.vehicle) cam.position.y += 3;
+      cam.rotation.set(0, ctx.player.yaw, 0, 'YXZ');
+    }
     const r = cam.rotation;
-    before = { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov, hud: !document.getElementById('hud').classList.contains('hidden') };
+    before = { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov, gun: ctx.weapons.debug.vm.hidden, hud: !document.getElementById('hud').classList.contains('hidden') };
     start.copy(cam.position); yaw = r.y; pitch = r.x; roll = 0; filter = '';
     ctx.weapons.debug.vm.setHidden(true);
-    for (const b of ctx.ai.bots) if (b.body?.tag) b.body.tag.visible = false;
+    for (const b of ctx.match.actors) if (b.body?.tag) b.body.tag.visible = false;
     ctx.hud.hide();
     document.body.classList.add('photo-on');                                 // übrige Anzeigen weg (css/polish.css)
     el = build();
@@ -94,12 +99,12 @@ export function createPhoto(ctx) {
     document.body.classList.remove('photo-on');
     cam.position.copy(before.pos); cam.quaternion.copy(before.quat); cam.fov = before.fov; cam.updateProjectionMatrix();
     if (before.hud) ctx.hud.show();
-    if (ctx.player.alive && !ctx.player.vehicle) ctx.weapons.debug.vm.setHidden(false);
+    ctx.weapons.debug.vm.setHidden(before.gun);
     refresh();
   }
   /** Sichtbarkeit von Wald, Gebäuden und Soldaten an die freie Kamera anpassen; die Zeit steht. */
   function refresh(dt = 1) {
-    if ((farT -= dt) <= 0) { farT = 0.3; ctx.world.farView?.refresh(); }
+    if ((farT -= dt) <= 0) { farT = 0.3; ctx.world.farView?.refresh(); ctx.world.culler?.refresh(); }
     cam.updateMatrixWorld(true);
     ctx.world.update(1e-5); ctx.destruct.refresh(); ctx.ai.refresh();
     ctx.render.followShadow(cam.position);

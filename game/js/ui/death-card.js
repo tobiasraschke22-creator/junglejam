@@ -14,7 +14,7 @@ export function createDeathCard(ctx, box) {
 
   return function update(p, over) {
     const dead = !p.alive && !over;
-    if (dead !== shown) { shown = dead; box.classList.toggle('on', dead); if (!dead) who = null; }
+    if (dead !== shown) { shown = dead; box.classList.toggle('on', dead); if (!dead) { who = null; last.delete(by); } }
     if (!dead) return;
     const cam = ctx.gameplay?.killcam, i = cam?.info, killer = i ? i.killer : p.lastAttacker && p.lastAttacker !== p ? p.lastAttacker : null;
     if (killer !== who || !last.has(by)) {

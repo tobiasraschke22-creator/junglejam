@@ -108,7 +108,7 @@ export async function buildWorld(ctx) {
       terrain: terrain.lod, forest: veg.stream || null, water: waterLod, get vehicles() { return vehLod; },
       refresh() { terrain.lod.refresh(); veg.stream?.refresh(); waterLod?.update(1); vehLod?.update(); },
     } : null,
-    cullStats: culler.stats,
+    cullStats: culler.stats, culler,
     /** 'clear' | 'rain' (random per match unless ctx.settings.weather forces it) */
     weather: weather.kind,
     ...(visualTest?{advanceSky:dt=>atmo.update(dt)}:{}),

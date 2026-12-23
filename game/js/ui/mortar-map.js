@@ -72,7 +72,7 @@ export function createMortarMap(ctx) {
     for (const a of ctx.match.actors) {                                        // eigene Leute + bekannte Gegner
       if (!a.alive || a === ctx.player) continue;
       if (a.team === me) dot(a.position.x, a.position.z, 3.2, TEAMS[me].css);
-      else if (a.spottedUntil > ctx.time && a.spottedBy === me) dot(a.position.x, a.position.z, 3.6, '#ff3b2f');
+      else if (a.spottedUntil > ctx.time && a.spottedBy === me) dot(a.position.x, a.position.z, 3.6, TEAMS[a.team].css);
     }
     const pl = ctx.player;
     if (pl && pl.alive) {                                                      // Spieler: Pfeil in Blickrichtung

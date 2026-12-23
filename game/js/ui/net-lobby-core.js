@@ -2,7 +2,7 @@
 // Laeuft ueber den Raum (net/transport.js). Nachrichten haben das Praefix 'lb.', die Spiel-Synchronisation 's.' (net/sync).
 export const LB = { hello: 'lb.hello', state: 'lb.state', start: 'lb.start' };
 export const isLobbyMsg = (m) => !!m && typeof m === 'object' && typeof m.t === 'string' && m.t.startsWith('lb.');
-export const TEAM_NAMES = { A: 'Jaguare (blau)', B: 'Kobras (rot)' };
+export const TEAM_NAMES = { A: 'Jaguare', B: 'Kobras' };
 export const START_FIELDS = ['difficulty', 'teamSize', 'mode', 'map', 'realism', 'weather', 'timeOfDay'];
 
 /** Teams wie net/sync/host.js teamForNew (Host = A, danach der kleinere Haufen, bei Gleichstand B). */

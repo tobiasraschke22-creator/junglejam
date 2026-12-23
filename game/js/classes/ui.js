@@ -1,6 +1,7 @@
 // Class UI: selection screen (start + death bar), HUD chip, hold prompt, toast, world markers, minimap marks.
 import * as THREE from 'three';
 import { CLASSES, CLASS_ORDER } from './defs.js';
+import { TEAMS } from '../config.js';
 import { CSS } from './style.js';
 import { createLoadoutPanel, LOADOUT_CSS } from './loadout-ui.js';
 
@@ -92,7 +93,7 @@ export function createClassUI(K) {
     used++;
     if (m._k !== kind) {
       m._k = kind;
-      m.className = 'cm ' + kind;
+      m.className = 'cm ' + kind; m.style.background = '';
       m.firstChild.textContent = '';
     }
     return m;
@@ -158,7 +159,7 @@ export function createClassUI(K) {
         for (const e of ctx.match.actors) {
           if (e.alive && e.team !== pl.team && e.spottedUntil > t && e.spottedBy === pl.team) {
             e.headCenter(_v);
-            place(mark('spot'), _v.x, _v.y + 0.55, _v.z, true);
+            const m = mark('spot'); m.style.background = TEAMS[e.team].css; place(m, _v.x, _v.y + 0.55, _v.z, true);
           }
         }
         if (pl.classId === 'medic') {
@@ -180,7 +181,7 @@ export function createClassUI(K) {
         const R = rr * 1.7;
         g.save(); g.translate(e.position.x, e.position.z); g.rotate(-p.yaw);
         g.beginPath(); g.moveTo(0, -R); g.lineTo(R, 0); g.lineTo(0, R); g.lineTo(-R, 0); g.closePath();
-        g.fillStyle = '#ff3b2f'; g.fill(); g.lineWidth = 1.4 / sc; g.strokeStyle = '#fff'; g.stroke();
+        g.fillStyle = TEAMS[e.team].css; g.fill(); g.lineWidth = 1.4 / sc; g.strokeStyle = '#fff'; g.stroke();
         g.restore();
       }
       if (p.classId === 'medic' && p.alive) {

@@ -78,7 +78,7 @@ export function createViewmodel(ctx, att) {
   scaleGroup.add(knifeRig);
 
   const A = newAnim();
-  const motionScale = document.documentElement.classList.contains('steady-view') ? 0.28 : 1;
+  let motionScale = 1;
   const st = {
     id: 'rifle', hidden: false, flashT: 0, t: 0,
     stride: 0, swayX: 0, swayY: 0, swayPX: 0, swayPY: 0,
@@ -122,6 +122,7 @@ export function createViewmodel(ctx, att) {
     models, materials: M, SET, env, muzzleObject: () => flashHome,
     setWeapon,
     get id() { return st.id; },
+    get hidden() { return !!st.hidden; },
     setHidden(h) {
       if (st.hidden === h) return;
       st.hidden = h;
@@ -165,6 +166,7 @@ export function createViewmodel(ctx, att) {
      */
     update(dt, s) {
       st.t += dt;
+      motionScale = document.documentElement.classList.contains('steady-view') ? 0.28 : 1;   // Option „Ruhigere Egoansicht“
       if (att && att.version !== st.attV) applyAttach();
       camo.apply(st.id, st.shade);
       const cfg = SET[st.id];

@@ -57,7 +57,7 @@ function renderStatic() {
   // bases
   for (const k of ['A', 'B']) {
     const col = TEAMS[k].css;
-    disc(BASES[k], k === 'A' ? 'rgba(74,163,255,0.35)' : 'rgba(255,90,74,0.35)', col);
+    disc(BASES[k], col + '59', col);
   }
   return c;
 }

@@ -20,7 +20,7 @@ function init() {
   const show = () => {
     if (sel.value === shown) return;
     shown = sel.value;
-    img.src = `img/maps/${shown}.jpg`;
+    img.src = window.JS_MAP_PICS?.[shown] || `img/maps/${shown}.jpg`;   // JS_MAP_PICS: nur in der Ein-Datei-Ausgabe (tools/browser-build.cjs)
     b.textContent = sel.selectedOptions[0]?.textContent || ''; text.textContent = INFO[shown] || '';
   };
   card.addEventListener('click', (e) => {

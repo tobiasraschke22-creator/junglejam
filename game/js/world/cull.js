@@ -53,6 +53,8 @@ export function createTileCuller(ctx, vegGroup) {
 
   return {
     stats,
+    /** Alle Kacheln sofort prüfen (Fotomodus: die Zeit steht). */
+    refresh() { for (let i = 0; i < tiles.length; i++) evaluate(i); },
     update(dt) {
       t += dt;
       if (t < 0.05) return;

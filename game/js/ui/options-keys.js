@@ -93,9 +93,3 @@ export function buildKeys(root, { redraw }) {
   foot.appendChild(reset);
   root.appendChild(foot);
 }
-
-/** One line for the main menu: the most important keys as currently bound. */
-export function controlsHint() {
-  const k = opts.keys, L = (a) => codeLabel(k[a]);
-  return `${L('forward')}${L('left')}${L('back')}${L('right')} laufen · ${L('fire')} Feuer · ${L('aim')} zielen · ${L('reload')} nachladen · ${L('jump')} springen · ${L('pause')} Pause. Alle Tasten unter Optionen.`;
-}

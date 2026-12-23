@@ -2,9 +2,9 @@ import { transfer } from '../career/transfer.js';
 // Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze / Ausrüstung / Karriere.
 // Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
 import { COMFORT } from '../core/readability.js';
-import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
+import { opts, saveOptions, notifyOptions } from './options-store.js';
 import { buildGraphics } from './options-graphics.js';
-import { buildKeys, cancelCapture, controlsHint } from './options-keys.js';
+import { buildKeys, cancelCapture } from './options-keys.js';
 import { loadLayoutLabels } from '../input/bindings.js';
 import { el, segField, sliderField } from './options-ui.js';
 import { buildAttach } from './options-attach.js';
@@ -99,10 +99,7 @@ function init() {
   $('btn-options')?.addEventListener('click', () => openOptions());
   $('btn-options-pause')?.addEventListener('click', () => openOptions({ game: true }));
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && isOpen()) { e.preventDefault(); closeOptions(); } });
-  const hint = () => { const h = $('controls-hint'); if (h) h.textContent = controlsHint(); };
-  onOptionsChange(hint);
-  loadLayoutLabels(() => { hint(); if (isOpen()) redraw(); });
-  hint();
+  loadLayoutLabels(() => { if (isOpen()) redraw(); });
 }
 init();
 
