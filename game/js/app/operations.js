@@ -52,9 +52,9 @@ export function operations(start,read){
  }
  describe();
  dialog.append(weather,stats,button('Zurück',()=>dialog.close()));
- const open=button('BROTHERHOOD · '+d.done+'/3',()=>{dialog.showModal();dialog.scrollTop=0});
+ const open=button('Brotherhood '+d.done+'/3',()=>{dialog.showModal();dialog.scrollTop=0});
  open.id='brother-open';document.getElementById('campaign-open').after(open);
- const mark=button('STILLE MARK · '+d.mark+'/3',()=>{dialog.showModal();dialog.querySelectorAll('h2')[1].scrollIntoView();});
+ const mark=button('Stille Mark '+d.mark+'/3',()=>{dialog.showModal();dialog.querySelectorAll('h2')[1].scrollIntoView();});
  mark.id='mark-open';open.after(mark);
  let next=null;
  return {

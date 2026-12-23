@@ -28,7 +28,7 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 ## Testen
 `export NODE_PATH=$(npm root -g)`, dann aus dem Hauptverzeichnis:
 - Schnelltest: `node game/tools/smoke.mjs --seconds 15 --query "map=berlin&m=tdm&q=low"` (muss 0 Fehler melden; `havelheide` und `frontline-nord` nur mit `m=frontlinie`).
-- Menü: `game/tools/menu-check.mjs`. Leistungstest: `bench-test.mjs`, Aufzeichnung beim Spielen: `record-test.mjs`, Grafik einmessen: `tune-test.mjs --part calc|run|use`. Kommandoansicht: `rts-test.mjs` (allein laufen lassen). Großschlacht: `bigbattle.mjs`. Weitere in `game/tools/`, Aufruf steht jeweils oben in der Datei.
+- Menü: `game/tools/menu-check.mjs`. Leistungstest: `bench-test.mjs`, Aufzeichnung beim Spielen: `record-test.mjs`, Grafik einmessen: `tune-test.mjs --part calc|run|use`, Todeskamera: `killcam-test.mjs`, Fotomodus: `photo-test.mjs`. Kommandoansicht: `rts-test.mjs` (allein laufen lassen). Großschlacht: `bigbattle.mjs`. Weitere in `game/tools/`, Aufruf steht jeweils oben in der Datei.
 - Höchstens 3 Browser gleichzeitig. Hier gibt es keine Grafikkarte: Zeichenaufrufe und Dreiecke zählen, Bildraten nicht. Echte Werte liefert nur der Leistungstest im Hauptmenü auf den Geräten.
 
 ## Neue Version
@@ -39,9 +39,10 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 Jede Version bleibt zusätzlich in eigenen Releases liegen (`windows-<nummer>`, `android-<nummer>`, ältere als `preview-…`); diese nie löschen. Zurück zu einer alten Version: deren Links schicken.
 
 ## Stand
-Version 1.13.0 (2026-12-23): Grafik einmessen mit drei Zielen (Bildrate, Ausgewogen, Grafik), Aufzeichnung beim Spielen im Pausemenü, neue Arme in Tarnuniform, Berliner Fassaden und Straßen aufgefrischt, junge Fichten und Büsche im Kiefernwald.
+Version 1.14.0 (2026-12-23): Todeskamera, Fotomodus, Lesbarkeit, neues Hauptmenü mit Kartenbildern; davor Grafik einmessen mit drei Zielen (Bildrate, Ausgewogen, Grafik), Aufzeichnung beim Spielen im Pausemenü, neue Arme in Tarnuniform, Berliner Fassaden und Straßen aufgefrischt, junge Fichten und Büsche im Kiefernwald.
 
 Offen:
+- Auftrag „10 Ideen und 9 Verbesserungen“: `docs/bauplan.md` von oben nach unten abarbeiten, erledigte Punkte abhaken.
 - `junglejam` bleibt vorerst öffentlich (Entscheidung vom 2026-12-23): Die Freiminuten für private Builds sind aufgebraucht, öffentlich ist das Bauen kostenlos. Nicht auf privat drängen.
 - Bildrate, Touch und Ton auf den echten Geräten prüfen (nur der Auftraggeber kann das).
 - Neue Karten und Waffen erst, wenn die Vorzeige-Gegend auf Havelheide gefällt. Online-Mehrspieler ist zurückgestellt, bleibt aber lauffähig.

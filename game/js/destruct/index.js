@@ -112,6 +112,8 @@ export function createDestruct(ctx) {
     damage(collider, amount, point, dir, attacker) { return S.damage(collider, amount, point, dir, attacker); },
     /** Explosion damage to structures (falls off with distance). */
     explode(position, radius, damage, attacker) { S.explode(position, radius, damage, attacker); },
+    /** Sichtbarkeit und Schatten sofort an die Kamera anpassen (Fotomodus: die Zeit steht). */
+    refresh() { shT = 0; this.update(0); },
     update(dt) {
       m.uTime.value += dt;
       shT -= dt;

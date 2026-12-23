@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.14.0
+- Todeskamera: nach dem Umfallen Blick über die Schulter des Schützen, dazu Waffe, Entfernung, Kopftreffer, sein Restleben und dein Schaden. Feuern überspringt, abschaltbar unter Optionen, Spiel.
+- Fotomodus im Pausemenü: Kamera frei fliegen, Zoom, Neigung, Farben, Bild speichern (Windows: Bilder/Jungle Strike, Tablet: Galerie).
+- Lesbarkeit (Optionen, Spiel): Schriftgröße in drei Stufen, vier Paare von Teamfarben.
+- Hauptmenü aufgeräumt, Vorschaubild und Kurztext je Karte (`img/maps`, erzeugt mit `tools/map-previews.mjs`). „Treffertext“ und „Ruhigere Egoansicht“ stehen jetzt unter Optionen, Spiel; gespeicherte Werte gelten weiter.
+
 ## 1.13.0
 - Neu im Hauptmenü und unter Optionen, Grafik: „Grafik einmessen“. Misst rund 3 Minuten, was Auflösung, Schatten, Gras, Effekte und Sichtweite auf diesem Gerät kosten, speichert die Werte und bietet drei Ziele an: Bildrate (60), Ausgewogen (45), Grafik (30). Im Spiel wird die Auflösung danach in 5-%-Schritten nachgeregelt.
 - Spielstände und bisherige Grafikstufen bleiben, wie sie sind. Ohne Messung gilt weiter die gewählte Stufe.

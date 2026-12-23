@@ -4,10 +4,10 @@ Reihenfolge von oben nach unten. Jeder Punkt einzeln: bauen, testen, Commit, hie
 Nicht im Auftrag: Touch-Steuerung (Verbesserung 2).
 
 ## Paket A (1.14.0)
-- [ ] Idee 1 Todeskamera: kurz zeigen, wer dich wie erwischt hat
-- [ ] Idee 2 Fotomodus: anhalten, freie Kamera, Bild speichern
-- [ ] Verb. 10 Lesbarkeit: größere Schrift, wählbare Teamfarben
-- [ ] Verb. 9 Menü: aufgeräumter, Vorschaubild je Karte
+- [x] Idee 1 Todeskamera: kurz zeigen, wer dich wie erwischt hat
+- [x] Idee 2 Fotomodus: anhalten, freie Kamera, Bild speichern
+- [x] Verb. 10 Lesbarkeit: größere Schrift, wählbare Teamfarben
+- [x] Verb. 9 Menü: aufgeräumter, Vorschaubild je Karte
 
 ## Paket B (1.15.0)
 - [ ] Idee 3 Hinlegen (Spieler und Bots)

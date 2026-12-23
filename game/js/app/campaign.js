@@ -22,8 +22,8 @@ export function campaign(start, read) {
   } catch {}
   const launch = document.createElement('button');
   launch.id='campaign-open';
-  launch.textContent='KAMPAGNE · '+done+'/'+n;
-  document.getElementById('btn-play').after(launch);
+  launch.textContent='Kampagne '+done+'/'+n;
+  document.getElementById('story-row').append(launch);
   const dlg=document.createElement('dialog');
   dlg.id='chapters';
   dlg.innerHTML='<form method="dialog"><button aria-label="Schließen">×</button></form><h2>Jungle Strike</h2><p>Ein Sieg öffnet das nächste Kapitel. Der Fortschritt bleibt auf diesem Gerät.</p>';

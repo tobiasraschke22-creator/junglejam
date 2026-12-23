@@ -35,16 +35,12 @@ textarea:focus, input[type=text]:focus { border-color: var(--warm); }
 .brand { padding-right: 8px; }
 .brand-tag { display: flex; align-items: center; gap: 10px; }
 .brand-tag::before { content: ""; width: 26px; height: 2px; background: var(--warm); }
-.menu-panel .sub { font-size: 15px; color: #c3d2bb; }
-.menu-panel .hint { color: #a3b79c; line-height: 1.7; }
 #btn-play { box-shadow: 0 4px 22px rgba(255, 140, 30, 0.4); }
 #btn-mp, #btn-tune, #btn-bench { background: rgba(30, 44, 26, 0.85); font-size: 15px; letter-spacing: 3px; padding: 11px; }
 #btn-mp:hover, #btn-tune:hover, #btn-bench:hover { border-color: var(--warm); }
 @media (min-width: 1500px) {
   .menu-panel { max-width: 1060px; padding: 36px 44px; gap: 48px; }
   .menu-panel h1 { font-size: 84px; }
-  .menu-panel .sub { font-size: 17px; }
-  .menu-panel .hint { font-size: 13px; }
   .brand-tag { font-size: 12px; }
   .field { font-size: 12px; }
   .seg button, .field select.pick { min-height: 46px; font-size: 15px; }
@@ -161,4 +157,20 @@ body.photo-on > *:not(#photo):not(script):not(:has(canvas)):not(canvas) { visibi
 .txt-big .h-protect, .txt-big .h-usehint, .txt-big .h-toast, .txt-big .h-toast2, .txt-big .h-incoming, .txt-big .h-death > div:not(.d-mark), .txt-big #radio-feed, .txt-big #cls-chip, .txt-big #gadget-chip, .txt-big #cls-prompt, .txt-big #cls-toast,
 .txt-big .seat-panel, .txt-big .cls-cards, .txt-big .cd-title, .txt-big .cd-note, .txt-big > div[style*="translateX(-50%)"], .txt-big > div[style*="bottom: 96px"] { zoom: var(--tz); }
 .txt-big .h-top, .txt-big .h-flags, .txt-big .h-cap, .txt-big .h-fcount, .txt-big .h-sab { zoom: min(var(--tz), 1.2); }   /* oben ist der Platz knapp */
-.txt-big .panel:not(.menu-panel):not(.opt-panel) > *, .txt-big .opt-body, .txt-big .menu-panel .hint, .txt-big .menu-panel .field { zoom: min(var(--tz), 1.2); }
+.txt-big .panel:not(.menu-panel):not(.opt-panel) > *, .txt-big .opt-body, .txt-big .menu-panel .field { zoom: min(var(--tz), 1.2); }
+
+/* Hauptmenü: Kartenbild, Einsätze */
+.map-card { position: relative; margin-top: 14px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(160deg, #1b3a24, #0a1510); border: 1px solid rgba(143, 230, 220, 0.25); }
+.map-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mc-t { position: absolute; inset: auto 0 0; padding: 26px 14px 10px; background: linear-gradient(transparent, rgba(4, 10, 7, 0.88)); pointer-events: none; }
+.mc-t b, .mc-t span { display: block; }
+.mc-t b { font-size: 18px; letter-spacing: 0.5px; }
+.mc-t span { font-size: 13px; color: #d5e2d2; margin-top: 2px; }
+.map-card button { position: absolute; z-index: 1; top: calc(50% - 38px); width: 44px; height: 52px; padding: 0 0 5px; font-size: 32px; line-height: 1; background: rgba(6, 14, 9, 0.55); border: 0; border-radius: 0 8px 8px 0; left: 0; }
+.map-card button[data-s="1"] { left: auto; right: 0; border-radius: 8px 0 0 8px; }
+#story-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#story-row button { padding: 8px 4px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.menu-panel .rank-chip { margin-top: 10px; }
+.menu-panel .bench-row { margin-top: 8px; }
+.menu-panel .bench-row button { margin-top: 0; padding: 8px; font-size: 13px; min-height: 38px; }
+.menu-panel .opts > .pair { align-items: end; }

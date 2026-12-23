@@ -494,3 +494,9 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Sturz ohne Ragdoll: `ai/body-anim.js poseDeath`.
 - Explosionsklang: Bauart `explosion` in `audio/builders.js` (Knall, Druck, Tiefton, Nachhall, zufällige Trümmer).
 - Großschlacht-Start: `ai/index.js warmStart()` bei `matchStart` (Kacheln fertig bauen über `TiledNav.prebuild`, Animation warmlaufen). Tiefes Wasser (über 1,2 m) kostet Bots 16-fach (`ai/nav-grid.js DEEP`), Ziele darin verlegt `ai/goals.js dryGoal`.
+
+## Todeskamera, Fotomodus, Lesbarkeit, Menübilder (1.14)
+- `gameplay/killcam.js` (`ctx.gameplay.killcam`): `drive()` aus `player.updateDeathCam` vor dem Zuschauerblick, Anzeige `ui/death-card.js`. `ctx.opts` = gespeicherte Optionen (`ui/options-store.js opts`), damit Spiellogik sie ohne UI-Import lesen kann.
+- `app/photo.js`, `app/photo-save.js` (`ctx.photo`): läuft nur in der Pause. `destruct.refresh()`, `ai.refresh()`, `world.farView.refresh()` passen nur die Sichtbarkeit an die Kamera an. Speichern: `JsBridge.savePhoto` (Android), `will-download` in `desktop/main.js`.
+- `core/readability.js`: überschreibt `TEAMS` (Farben) und setzt `--ta`, `--tb`, `--tz`. Neue Auswahlfelder der Optionen: Tabelle `CHOICES` in `ui/options-store.js`.
+- `ui/map-card.js` + `img/maps/<id>.jpg`: neue Karte = Eintrag in `INFO` und `tools/map-previews.mjs`.

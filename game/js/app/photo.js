@@ -10,7 +10,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function createPhoto(ctx) {
   const cam = ctx.camera, held = new Set(), move = new THREE.Vector3(), start = new THREE.Vector3(), canvas = ctx.renderer.domElement;
-  let el = null, before = null, yaw = 0, pitch = 0, roll = 0, filter = '';
+  let farT = 0, el = null, before = null, yaw = 0, pitch = 0, roll = 0, filter = '';
 
   const build = () => {
     const root = document.createElement('div');
@@ -98,9 +98,10 @@ export function createPhoto(ctx) {
     refresh();
   }
   /** Sichtbarkeit von Wald, Gebäuden und Soldaten an die freie Kamera anpassen; die Zeit steht. */
-  function refresh() {
+  function refresh(dt = 1) {
+    if ((farT -= dt) <= 0) { farT = 0.3; ctx.world.farView?.refresh(); }
     cam.updateMatrixWorld(true);
-    ctx.world.update(1e-5); ctx.destruct.update(1e-5); ctx.ai.refresh();
+    ctx.world.update(1e-5); ctx.destruct.refresh(); ctx.ai.refresh();
     ctx.render.followShadow(cam.position);
   }
 
@@ -115,7 +116,7 @@ export function createPhoto(ctx) {
       const s = SPEED * Math.min(dt, 0.1) * (held.has('ShiftLeft') || held.has('ShiftRight') ? 4 : 1);
       cam.rotation.set(pitch, yaw, roll, 'YXZ');
       if (move.lengthSq()) fly(move.x * s, move.y * s, move.z * s);
-      refresh();
+      refresh(dt);
     },
   };
 }

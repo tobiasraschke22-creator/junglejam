@@ -1,6 +1,7 @@
 import { transfer } from '../career/transfer.js';
 // Options screen (main menu and pause menu share it): tabs Grafik / Steuerung / Spiel / Aufsätze / Ausrüstung / Karriere.
 // Content: options-graphics.js, options-keys.js; state + saving: options-store.js. Esc or "Zurück" closes it.
+import { COMFORT } from '../core/readability.js';
 import { opts, saveOptions, notifyOptions, onOptionsChange } from './options-store.js';
 import { buildGraphics } from './options-graphics.js';
 import { buildKeys, cancelCapture, controlsHint } from './options-keys.js';
@@ -28,6 +29,7 @@ function buildGame(root) {
   const read = el('div', 'opt-grid');
   read.appendChild(segField('Schriftgröße', [['normal', 'Normal'], ['big', 'Groß'], ['huge', 'Sehr groß']], opts.textSize, (v) => { opts.textSize = v; commit(); }));
   read.appendChild(segField('Teamfarben (du / Gegner)', [['standard', 'Blau/Rot'], ['orange', 'Blau/Orange'], ['violet', 'Grün/Violett'], ['yellow', 'Türkis/Gelb']], opts.teamColors, (v) => { opts.teamColors = v; commit(); }));
+  for (const [id, name] of [['hit-text', 'Treffertext'], ['steady-view', 'Ruhigere Egoansicht']]) read.appendChild(segField(name, [[true, 'An'], [false, 'Aus']], document.documentElement.classList.contains(id), (v) => { COMFORT.set(id, v); redraw(); }));
   root.appendChild(read);
   if (inGame) root.appendChild(el('p', 'opt-note', 'Soldaten, Fahnen und Fahrzeuge bekommen neue Farben ab dem nächsten Spielstart.'));
   const f = el('label', 'field sens');

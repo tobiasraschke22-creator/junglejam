@@ -1,7 +1,6 @@
 /* Options screen (js/ui/options*.js) – same military jungle look as the main menu */
 #btn-options { font-size: 15px; letter-spacing: 3px; padding: 11px; background: rgba(30, 44, 26, 0.85); }
 #btn-options:hover, #btn-options-pause:hover { border-color: var(--warm); }
-.menu-panel .brand .hint { text-align: left; margin-top: 18px; max-width: 34ch; font-size: 12px; }
 
 #options { z-index: 70; background: radial-gradient(ellipse at 30% 40%, #14301a, #050c07); }
 .opt-panel { max-width: 1200px; max-height: 100%; gap: 12px; padding: 18px 24px; display: flex; flex-direction: column; }

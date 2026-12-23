@@ -11,6 +11,17 @@ export const TEAM_COLORS = {
   yellow: [[0x22b8c4, '#45e0ea'], [0xe8d21c, '#ffe84a']],
 };
 
+/** Zwei ältere Schalter mit eigenem Speicherplatz (js-hit-text, js-steady-view): bleiben dort, Klasse am html-Element. */
+export const COMFORT = {
+  get(id) {
+    let v = null;
+    try { v = localStorage.getItem('js-' + id); } catch { /* ohne Speicher: Standard */ }
+    return v !== null ? v === '1' : id === 'hit-text' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  },
+  set(id, on) { try { localStorage.setItem('js-' + id, on ? '1' : '0'); } catch { /* gilt bis zum Neuladen */ } document.documentElement.classList.toggle(id, on); },
+};
+for (const id of ['hit-text', 'steady-view']) document.documentElement.classList.toggle(id, COMFORT.get(id));
+
 export function applyReadability({ textSize, teamColors }) {
   const [a, b] = TEAM_COLORS[teamColors] || TEAM_COLORS.standard, st = document.documentElement.style, z = TEXT_SIZES[textSize] || 1;
   [TEAMS.A.color, TEAMS.A.css] = a;
