@@ -45,15 +45,21 @@ try {
       const b = boats.find((v) => v.team === pl.team); pl.position.set(b.pos.x, b.pos.y, b.pos.z); run(dt, { use: true });
       out.inside = pl.vehicle === b; const x0 = b.pos.x, z0 = b.pos.z; run(3, { moveY: 1 }); out.dist = Math.round(Math.hypot(b.pos.x - x0, b.pos.z - z0)); out.up = +b._upV.y.toFixed(2);
       if (pl.vehicle) V.eject(pl, true);
+      const wreck = boats.find((v) => v !== b); wreck.takeDamage(9999, null); run(6); wreck.deadT = 100; run(1);
+      out.back = V.list.filter((v) => v.isBoat && !v.wreck).length;
       const alive = (t) => S.objs.filter((o) => o.type === t).flatMap((o) => o.parts).filter((p) => p.alive).length;
       out.ship0 = alive('frachter'); for (const x of [-20, -14, 8, 14]) for (const z of [-5, 5]) c.destruct.explode(pl.position.clone().set(x, 1.5, z), 6, 900, null);
       out.tower0 = alive('silo'); c.levoEvent.trigger(); run(14);
-      out.ship1 = alive('frachter'); out.tower1 = alive('silo'); out.event = c.levoEvent.phase; out.parts = S.objs.length;
+      out.ship1 = alive('frachter'); out.tower1 = alive('silo'); out.event = c.levoEvent.phase; 
+      const ship = S.objs.find((o) => o.type === 'frachter');                      // alle unteren Platten weg: nichts darf schweben
+      for (const p of ship.parts) if (p.alive && p.local.y < 1.1 && p.kind !== 'step') S.destroyPart(p, {});
+      run(8); out.floating = ship.parts.filter((p) => p.alive).length;
       return out;
     });
     console.log(JSON.stringify(r));
     check('4 Boote schwimmen', r.boats.length === 4 && r.boats.every((b) => +b.split(',')[4] > 0.97 && Math.abs(+b.split(',')[3]) < 0.4), r.boats.join(' | '));
     check('Boot fährt', r.inside && r.dist > 12 && r.up > 0.9, r.dist + ' m');
+    check('Boot kommt wieder', r.back === 4, String(r.back)); check('Ohne Unterbau stürzt alles ein', r.floating === 0, String(r.floating));
     check('Schiff ist zerstörbar', r.ship1 < r.ship0 - 15, `${r.ship0} > ${r.ship1}`);
     check('Leuchtturm stürzt ein', r.tower1 < r.tower0 / 2 && r.event === 'done', `${r.tower0} > ${r.tower1} ${r.event}`);
   } else {

@@ -233,6 +233,7 @@ export function buildWater(ctx, sky, uTime) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 5;
   mesh.name = 'water';
+  if (sea && ctx.settings.timeOfDay === 'cycle') mesh.onBeforeRender = () => { const k = 1 - 0.84 * (ctx.nightMix || 0); mat.uniforms.uDeep.value.set(sea.deep).multiplyScalar(k); mat.uniforms.uShallow.value.set(sea.shallow).multiplyScalar(k); };
   ctx.scene.add(mesh);
   return mesh;
 }

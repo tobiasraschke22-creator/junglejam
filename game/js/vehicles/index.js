@@ -215,7 +215,7 @@ export function createVehicles(ctx) {
         v.update(dt);
         if (v.wreck && v.deadT > (v.respawnTime || RESPAWN)) {
           const sp = spots[i];
-          if (sp.pool) poolRet.repick(sp, v);                // Großschlacht: free parking place near the base (3-km map)
+          if (sp.pool) poolRet?.repick(sp, v);               // Großschlacht: free parking place near the base (3-km map)
           else if (sp.tank && !spotUsable(ctx, sp)) {            // cratered since: park the new tank on fresh ground, never in a pit
             const others = spots.filter((o, k) => k !== i && o.team === sp.team).map((o) => [o.x, o.z]);
             Object.assign(sp, findTankSpot(ctx, sp.team, others));

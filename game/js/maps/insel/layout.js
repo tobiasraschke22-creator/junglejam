@@ -19,7 +19,7 @@ export const FRONTLINE = { posts: FLAGS.map(({ id, name, x, z }) => ({ id, name,
 
 const wp = (id, x, z, weight = 1) => ({ id, x, z, weight });
 export const WAYPOINTS = [
-  ...FLAGS.map((f) => wp('flag' + f.id, f.x, f.z, 3)), wp('batterie', BATTERY.x - 5, 0, 1.5), wp('leuchtturm', ISLET.x + 6, 0), wp('bug', -40, 0), wp('heck', 40, 0, 1.5), wp('oststrand', 78, 0, 1.5),
+  ...FLAGS.map((f) => wp('flag' + f.id, f.x, f.z, 3)), wp('batterie', BATTERY.x - 5, 0, 1.5), wp('leuchtturm', ISLET.x + 6, 0), wp('bug', -42, 3), wp('heck', 40, 0, 1.5), wp('oststrand', 78, 0, 1.5),
   ...[-1, 1].flatMap((s) => [wp('damm' + s, GAP_X, 60 * s, 1.5), wp('kamm' + s, 100, 60 * s, 1.5), wp('wald' + s, 62, 102 * s), wp('dorf' + s, -48, 112 * s), wp('strand' + s, 12, 76 * s)]),
 ];
 
