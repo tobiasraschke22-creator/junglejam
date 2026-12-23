@@ -40,12 +40,12 @@ export function createTeamplay(S) {
 
   /** Freier Mitstreiter ohne eigenen Gegner und ohne wichtige Aufgabe? */
   const idle = (b) => !b.target && b.role === 'rifle' && !b.vehTask && !b.carrying && b.cs === 0 && b.retreatUntil < S.time && b.health > 45
-    && !(b.goalMode === 'post' && b.goalActive) && !(S.objective && b.objRole !== 'roam' && S.objective.dist(b) > 30);
+    && !(b.goalMode === 'post' && b.goalActive) && !b.sabTask && !(S.objective && b.objRole !== 'roam') && !S.orders.activeFor(b);
 
   /** Freie Mitstreiter dazurufen: sie kennen jetzt den letzten Ort und kommen von der Seite. */
   function recruit(bot, e, lk, free, n) {
     for (const b of free.slice(0, Math.max(0, n))) {
-      b.target = e; b.lastKnown.copy(lk); b.lastKnownT = S.time; b.huntUntil = S.time + 9; b.holdT = 0;
+      b.target = e; b.targetSeenT = -99; b.called = true; b.lastKnown.copy(lk); b.lastKnownT = S.time; b.huntUntil = S.time + 9; b.holdT = 0;
       newJob(b); flank(b, bot, lk);
     }
   }

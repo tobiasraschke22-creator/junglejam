@@ -122,7 +122,7 @@ function scan(bot, step, S, L) {
   }
   if (L) { _fade.bot = bot; _fade.d = 0.5 * step; bot.spot.forEach(fadeSpot); }   // außer Reichweite: langsam vergessen
   if (best) {
-    if (bot.target !== best) acquire(bot, best, S);
+    if (bot.target !== best || bot.called) acquire(bot, best, S);   // gerufene Bots kennen den Gegner, reagieren beim ersten Blick aber wie alle anderen
     bot.targetSeenT = now;
     bot.lastKnown.copy(best.position);
     bot.lastKnownT = now;
@@ -133,7 +133,7 @@ function scan(bot, step, S, L) {
 function hunDur(D) { return D.reaction < 0.3 ? 9 : D.reaction < 0.4 ? 7 : D.reaction < 0.6 ? 4 : 2; }
 
 function acquire(bot, e, S) {
-  bot.target = e;
+  bot.target = e; bot.called = false;
   bot.fireAfter = S.time + bot.diff.reaction * bot.persona.react * (0.25 + Math.random() * 0.4);
   if (e.isPlayer) bot.fireAfter = Math.max(bot.fireAfter, S.time + (bot.diff.humanDelay ?? 0.3) + bot.diff.reaction * (0.5 + Math.random() * 0.3));   // fair reaction time vs the human (shrinks on hard / elite)
   bot.burstLeft = 0; bot.burstPause = 0;

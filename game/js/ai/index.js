@@ -85,7 +85,7 @@ export function createAI(ctx) {
     bot.lane = r < 0.4 ? 'center' : r < 0.7 ? 'west' : 'east';
     bot.flanker = bot.role === 'rifle' && S.diff.flank && Math.random() < (S.diff.flankChance ?? 0.35);
     bot.aggr = bot.profile ? bot.profile.initiative*.8+Math.random()*.2 : Math.random();
-    bot.lastWp = null;
+    bot.lastWp = null; bot.called = false;
     bot.spotIdx = Math.floor(Math.random() * 3);
     if (nav.built && nav.isBlockedAt(bot.position.x, bot.position.z) && nav.nearestFree(bot.position.x, bot.position.z, _n, 5)) {
       bot.position.set(_n.x, _n.y + 0.05, _n.z);         // spawned inside a prop footprint (tower legs...)
