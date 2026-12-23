@@ -14,7 +14,7 @@ import { LAUNDRY, FLAGPOLES } from './yard-data.js';
 
 const UP = [0, 1, 0];
 const FLOWER = [[2.3, 1.9, 0.5], [2.0, 2.0, 1.9], [1.7, 0.8, 2.1], [2.3, 0.7, 0.5], [0.9, 1.2, 2.4]];     // yellow, white, violet, red, blue
-const GREEN = [[0.55, 1.3, 0.9], [0.7, 1.15, 0.6], [0.5, 1.2, 0.75], [0.62, 1.4, 0.7]];
+const GREEN = [[0.85, 1.05, 0.9], [1.0, 1.0, 0.75], [0.8, 0.95, 0.85], [1.1, 1.12, 0.8]];
 const WASH = [[2.0, 1.95, 1.8], [0.5, 0.7, 1.5], [1.9, 1.4, 0.7], [1.6, 0.6, 0.5], [0.9, 1.6, 1.3]];
 const ANG = 0.38;                                                                                           // field grid rotation (surface.js)
 

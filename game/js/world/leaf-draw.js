@@ -1,4 +1,5 @@
-// Painters of the vegetation atlas cells (one canvas-2D function per cell, see leafatlas.js CELL).
+// Painters of the vegetation atlas cells (one canvas-2D function per cell, see leafatlas.js CELL). Leaf clumps and grass: leaf-clumps.js.
+import { CLUMPS } from './leaf-clumps.js';
 
 function leaf(c, x, y, len, wid, rot, fill, vein, veinW = 0.1) {
   c.save();
@@ -14,10 +15,11 @@ function leaf(c, x, y, len, wid, rot, fill, vein, veinW = 0.1) {
 }
 
 const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
-const GREENS_D = ['#244417', '#2c5219', '#33601f', '#3b6c23', '#2a4c1a'];
-const GREENS_L = ['#4b8128', '#5c9430', '#6aa337', '#548a2a', '#79ad3e'];
+const GREENS_D = ['#29401b', '#324d20', '#3b5a25', '#446629', '#2f471e'];
+const GREENS_L = ['#547630', '#658839', '#769844', '#5d7f34', '#89a850'];
 
 export const DRAW = {
+  ...CLUMPS,
   bark(c, S, rng) {
     c.fillStyle = '#6b5b4b'; c.fillRect(0, 0, S, S);
     const wob = (x, y, k, a, ph) => x + Math.sin((y / S) * Math.PI * 2 * k + ph) * a * S;
@@ -48,26 +50,6 @@ export const DRAW = {
     }
   },
 
-  fern(c, S, rng) {
-    const pt = (t) => [S * (0.5 + 0.05 * Math.sin(t * 2.4)), S * (1 - t * 0.97)];
-    c.strokeStyle = '#4c7a2a'; c.lineWidth = S * 0.018; c.beginPath();
-    for (let i = 0; i <= 20; i++) { const [x, y] = pt(i / 20); i ? c.lineTo(x, y) : c.moveTo(x, y); }
-    c.stroke();
-    const N = 34;
-    for (let i = 0; i < N; i++) {
-      const t = 0.07 + 0.9 * (i / N);
-      const [x, y] = pt(t);
-      const L = S * 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.9)), 0.75) * (1 - 0.18 * t);
-      for (const side of [-1, 1]) {
-        const a = 1.12 - t * 0.28 + (rng() - 0.5) * 0.12;
-        const dx = side * Math.sin(a), dy = -Math.cos(a);
-        const col = t > 0.6 ? pick(rng, GREENS_L) : pick(rng, GREENS_D);
-        leaf(c, x + dx * L / 2, y + dy * L / 2, L, L * 0.17, Math.atan2(dy, dx), col, 'rgba(120,170,70,0.35)', 0.08);
-      }
-    }
-    leaf(c, ...pt(0.99), S * 0.1, S * 0.03, -Math.PI / 2, '#5c9430', null);
-  },
-
   palm(c, S, rng) {
     const pt = (t) => [S * (0.5 + 0.1 * Math.sin(t * 1.6)), S * (1 - t * 0.98)];
     c.strokeStyle = '#5d8a33'; c.lineWidth = S * 0.02; c.beginPath();
@@ -85,19 +67,6 @@ export const DRAW = {
         const col = pick(rng, rng() < 0.5 ? GREENS_D : GREENS_L);
         leaf(c, x + (dx / m) * L / 2, y + (dy / m) * L / 2, L, L * 0.06, Math.atan2(dy, dx), col, null);
       }
-    }
-  },
-
-  canopy(c, S, rng) {
-    c.strokeStyle = '#3a2d1c'; c.lineWidth = S * 0.012;
-    for (let i = 0; i < 7; i++) { const a = rng() * 6.28, l = S * (0.15 + rng() * 0.25); c.beginPath(); c.moveTo(S / 2, S / 2); c.lineTo(S / 2 + Math.cos(a) * l, S / 2 + Math.sin(a) * l); c.stroke(); }
-    for (let i = 0; i < 150; i++) {
-      const a = rng() * 6.28, r = Math.pow(rng(), 0.7) * S * 0.44;
-      const x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r * 0.92;
-      const len = S * (0.12 + rng() * 0.16);
-      const lightness = Math.cos(a - 4.2) * 0.5 + 0.5; // brighter on one side
-      const col = rng() < 0.25 + lightness * 0.35 ? pick(rng, GREENS_L) : pick(rng, GREENS_D);
-      leaf(c, x, y, len, len * 0.3, a + (rng() - 0.5) * 1.6, col, 'rgba(140,190,90,0.3)', 0.07);
     }
   },
 
@@ -125,16 +94,6 @@ export const DRAW = {
     c.globalCompositeOperation = 'source-over';
   },
 
-  bush(c, S, rng) {
-    for (let i = 0; i < 70; i++) {
-      const a = rng() * 6.28, r = Math.sqrt(rng()) * S * 0.38;
-      const x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r;
-      const len = S * (0.14 + rng() * 0.1);
-      const col = rng() < 0.35 ? pick(rng, GREENS_L) : pick(rng, GREENS_D);
-      leaf(c, x, y, len, len * 0.36, rng() * 6.28, col, 'rgba(150,200,100,0.3)', 0.08);
-    }
-  },
-
   liana(c, S, rng) {
     const sx = (y) => S * (0.5 + 0.09 * Math.sin((y / S) * Math.PI * 2));
     c.strokeStyle = '#3b2c1a'; c.lineWidth = S * 0.03; c.beginPath();
@@ -148,39 +107,6 @@ export const DRAW = {
       const x = sx(y) + side * len * 0.45;
       leaf(c, x, y, len, len * 0.42, side > 0 ? -0.5 + rng() * 0.5 : Math.PI + 0.5 - rng() * 0.5, pick(rng, rng() < 0.5 ? GREENS_D : GREENS_L), 'rgba(160,210,110,0.3)', 0.08);
     }
-  },
-
-  grass(c, S, rng) {
-    for (let i = 0; i < 26; i++) {
-      const x0 = S * (0.18 + rng() * 0.64), top = S * (0.08 + rng() * 0.5), lean = (rng() - 0.5) * S * 0.34, w = S * (0.02 + rng() * 0.02);
-      const g = c.createLinearGradient(0, S, 0, top);
-      g.addColorStop(0, '#2f5319'); g.addColorStop(1, rng() < 0.3 ? '#9bbd4a' : '#6f9a35');
-      c.fillStyle = g; c.beginPath();
-      c.moveTo(x0 - w, S);
-      c.quadraticCurveTo(x0 - w * 0.8 + lean * 0.2, (S + top) / 2, x0 + lean, top);
-      c.quadraticCurveTo(x0 + w * 0.8 + lean * 0.2, (S + top) / 2, x0 + w, S);
-      c.fill();
-    }
-  },
-
-  rock(c, S, rng) {
-    c.fillStyle = '#7b7569'; c.fillRect(0, 0, S, S);
-    for (let i = 0; i < 46; i++) {
-      c.fillStyle = rng() < 0.5 ? `rgba(40,38,34,${0.12 + rng() * 0.2})` : `rgba(190,182,164,${0.1 + rng() * 0.2})`;
-      c.beginPath();
-      const cx = rng() * S, cy = rng() * S;
-      for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.28 + rng(), r = S * (0.05 + rng() * 0.18); k ? c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : c.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-      c.fill();
-    }
-    c.strokeStyle = 'rgba(24,22,20,0.7)';
-    for (let i = 0; i < 12; i++) {
-      c.lineWidth = 0.5 + rng() * 1.5; c.beginPath();
-      let x = rng() * S, y = rng() * S; c.moveTo(x, y);
-      for (let k = 0; k < 6; k++) { x += (rng() - 0.5) * S * 0.2; y += (rng() - 0.5) * S * 0.2; c.lineTo(x, y); }
-      c.stroke();
-    }
-    for (let i = 0; i < 2600; i++) { c.fillStyle = rng() < 0.5 ? 'rgba(30,28,24,0.35)' : 'rgba(210,200,180,0.3)'; c.fillRect(rng() * S, rng() * S, 1.4, 1.4); }
-    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(85,115,52,0.3)'; c.beginPath(); c.ellipse(rng() * S, rng() * S * 0.6, S * (0.04 + rng() * 0.1), S * 0.05, 0, 0, 6.28); c.fill(); }
   },
 
   broad(c, S, rng) {

@@ -18,7 +18,7 @@ export const GEBIRGE = {
     surface: gebirgeSurface, noVeg: gebirgeNoVeg,
     vegetation: () => import('../../world/mountain-veg.js'),
     extras: () => import('./extras.js'),
-    grassTint: [2.7, 1.45, 1.5], rockTint: [1.9, 1.6, 1.25],                      // dry steppe: golden-olive instead of jungle green
+    grassTint: [1.35, 1.0, 1.1], rockTint: [1.9, 1.6, 1.25],                      // dry steppe: golden-olive instead of jungle green
     tod: { day: { horizon: 0xd2cdb9, zenith: 0x3b79c2, hemiSky: 0xbfd8f0, hemiGround: 0x7b6b4a, fog: 0.85, light: [1.0, 0.95, 0.82], sun: 3.3 } },
   },
   WALKWAYS: [],

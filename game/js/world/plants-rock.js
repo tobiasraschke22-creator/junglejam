@@ -34,10 +34,12 @@ export function rock(b, THREE, x, y, z, rng, size, mossy = 0.5) {
     let nz = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
     const il = 1 / Math.hypot(nx, ny, nz); nx *= il; ny *= il; nz *= il;
     const m = Math.max(0, ny - 0.35) * mossy;
-    const col = [0.9 - m * 0.35, 0.9 + m * 0.05, 0.85 - m * 0.4];
+    const col = [0.92 - m * 0.3, 0.92 - m * 0.04, 0.88 - m * 0.38];
     const ids = [A, B, C].map((q) => {
       const uu = (Math.abs(nx) > Math.abs(nz) ? q[2] : q[0]) * 0.22, vv = (Math.abs(ny) > 0.7 ? (Math.abs(nx) > Math.abs(nz) ? q[0] : q[2]) : q[1]) * 0.22;
-      return b.v(q[0], q[1], q[2], nx, ny, nz, u0 + (((uu % 1) + 1) % 1) * (u1 - u0), v0 + (((vv % 1) + 1) % 1) * (v1 - v0), col[0], col[1], col[2], 0);
+      const rx = (q[0] - x) / sx, ry = (q[1] - y - sy * 0.35) / sy, rz = (q[2] - z) / sz, rl = 2.2 / (Math.hypot(rx, ry, rz) || 1);   // soft edges: facet normal bent towards the round one
+      const mx = nx + rx * rl, my = ny + ry * rl, mz = nz + rz * rl, ml = 1 / (Math.hypot(mx, my, mz) || 1);
+      return b.v(q[0], q[1], q[2], mx * ml, my * ml, mz * ml, u0 + (((uu % 1) + 1) % 1) * (u1 - u0), v0 + (((vv % 1) + 1) % 1) * (v1 - v0), col[0], col[1], col[2], 0);
     });
     b.tri(ids[0], ids[1], ids[2]);
   }

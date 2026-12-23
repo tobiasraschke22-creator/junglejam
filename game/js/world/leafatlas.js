@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { DRAW } from './leaf-draw.js';
 import { mulberry32 } from '../core/noise.js';
 
-export const CELL = { bark: 0, fern: 1, palm: 2, canopy: 3, banana: 4, bush: 5, liana: 6, grass: 7, rock: 8, broad: 9, flower: 10 };
+export const CELL = { bark: 0, fern: 1, palm: 2, canopy: 3, banana: 4, bush: 5, liana: 6, grass: 7, rock: 8, broad: 9, flower: 10, spray: 11 };
 const BG = {
-  bark: '#5b4a39', fern: '#35601f', palm: '#34601f', canopy: '#26461a', banana: '#4d8328', bush: '#2f5a20',
-  liana: '#2b4a1c', grass: '#4c7326', rock: '#7a7468', broad: '#2f5f22', flower: '#35601f',
+  bark: '#5b4a39', fern: '#35601f', palm: '#34601f', canopy: '#3a5a24', banana: '#4d8328', bush: '#3a5a24',
+  liana: '#2b4a1c', grass: '#607c35', rock: '#7a7468', broad: '#2f5f22', flower: '#35601f', spray: '#6a8534',
 };
 
 /** UV rectangle of a cell (inset to avoid bleeding): returns [u0, v0, u1, v1], v up. */

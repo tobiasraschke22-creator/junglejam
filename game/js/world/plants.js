@@ -1,6 +1,7 @@
 // Procedural plant generators. Each writes geometry into a MeshBuilder (world space).
 // Leaves are alpha-tested cards textured from the leaf atlas; trunks use the bark cell.
 import { cellUV } from './leafatlas.js';
+import { crown } from './plants-crown.js';
 
 const UVC = {};
 const uvOf = (n) => (UVC[n] ??= cellUV(n));
@@ -42,11 +43,6 @@ export function card(b, name, cx, cy, cz, a, u, hw, hh, n, tint, sway, aoBottom 
       tint[0]*1.15,tint[1]*1.1,tint[2],sway*0.68);
     for(let i=0;i<4;i++) b.tri(ids[i],ids[(i+1)%4],tip);
   } else b.quad(ids[0], ids[1], ids[2], ids[3]);
-}
-
-function randUnit(rng) {
-  const z = rng() * 2 - 1, a = rng() * TAU, r = Math.sqrt(1 - z * z);
-  return [r * Math.cos(a), z, r * Math.sin(a)];
 }
 
 /** Trunk piece (bark builder: tiling bark texture, ~1.6 m per repeat). Returns the top centre. */
@@ -178,21 +174,8 @@ export function fern(b, x, y, z, rng, scale = 1, detail = 1) {
 }
 
 export function bush(b, x, y, z, rng, scale = 1) {
-  const n = 7 + Math.floor(rng() * 3);
-  const g = 0.75 + rng() * 0.35;
-  const cy = y + 0.75 * scale;
-  for (let i = 0; i < n; i++) {
-    const a = rng() * TAU, r = rng() * 0.55 * scale;
-    const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, py = y + (0.2 + rng() * 1.0) * scale;
-    const ax = randUnit(rng); const ay = randUnit(rng);
-    const dotp = ax[0] * ay[0] + ax[1] * ay[1] + ax[2] * ay[2];
-    const up = [ay[0] - ax[0] * dotp, ay[1] - ax[1] * dotp, ay[2] - ax[2] * dotp];
-    const ul = 1 / Math.hypot(...up); up[0] *= ul; up[1] *= ul; up[2] *= ul;
-    const n3 = [px - x, py - cy + 0.4, pz - z];
-    const nl = 1 / Math.hypot(...n3);
-    const s = (0.65 + rng() * 0.5) * scale;
-    card(b, 'bush', px, py, pz, ax, up, s, s, [n3[0] * nl, n3[1] * nl, n3[2] * nl], [g, g, g * 0.9], 0.12, 0.65);
-  }
+  const g = 0.8 + rng() * 0.35;
+  crown(b, 'bush', x, y + 0.55 * scale, z, 1.05 * scale, 0.95 * scale, rng, { n: 12, size: 0.72 * scale, tint: [g, g, g * 0.92], sway: 0.12, flat: 0.55, dark: 0.42 });
   return { r: 1.1 * scale, h: 1.5 * scale };
 }
 

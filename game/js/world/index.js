@@ -45,7 +45,7 @@ export async function buildWorld(ctx) {
   terrain.uniforms.uSkySheen={value:atmo.horizon};
   ctx.canopyClock=uTime;
   const water = FEATURES.water === false && !damConfig() ? null : buildWater(ctx, atmo, uTime);   // the dam flood shares the river material
-  const atlas = buildLeafAtlas(q.key === 'low' ? 512 : 1024, aniso);
+  const atlas = buildLeafAtlas(q.key === 'low' ? 512 : isHigh(q) ? 2048 : 1024, aniso);
   setVegSun(atmo.sunDir);
   const vegMat = makeVegMaterial(atlas, q, uTime);
   const barkTex = buildBarkTexture(q.key === 'low' ? 256 : 512, aniso);
