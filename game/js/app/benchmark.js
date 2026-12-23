@@ -2,10 +2,11 @@
 // Spielstand und Einstellungen bleiben unberührt: settings.bench schaltet Speichern (main.js) und Karriere (career/index.js) ab.
 //   main.js: benchmark(start, readSettings) legt den Knopf an; attach(ctx) vor dem Spielstart; ctx.bench.frame() einmal je Bild.
 import * as THREE from 'three';
-import { VERSION, TEST, params } from '../settings.js';
+import { TEST, params } from '../settings.js';
 import { simulate } from './test-hooks.js';
-import { evaluate, loadHistory, saveResult } from './benchmark-report.js';
+import { evaluate, loadHistory, reportText, saveResult } from './benchmark-report.js';
 import { showResult } from './benchmark-view.js';
+import { createSampler, device, newSeg } from './benchmark-sample.js';
 
 const AGAIN = 'js-bench-again';
 export const SEG = (TEST && +params.get('benchseg')) || 15, SETTLE = 2;   // ?test&benchseg=5: kürzer für game/tools/bench-test.mjs
@@ -52,8 +53,8 @@ function leave(again) {
 }
 
 function createRun(ctx) {
-  const pl = ctx.player, segs = POINTS.map((p) => ({ name: p.name, ms: [], cpu: [], calls: 0, tris: 0, level: null })), sys = {}, at = new THREE.Vector3();
-  let i = -1, t = 0, last = 0, seen = -1, boomT = 0, booms = 0, done = false, cpuN = 0;
+  const pl = ctx.player, segs = POINTS.map((p) => newSeg(p.name)), sampler = createSampler(ctx), at = new THREE.Vector3();
+  let i = -1, t = 0, last = 0, boomT = 0, booms = 0, done = false;
 
   const bar = document.createElement('div');
   bar.id = 'bench-bar';
@@ -111,11 +112,10 @@ function createRun(ctx) {
     done = true;
     ctx.paused = true;
     bar.remove(); shield.remove();
-    for (const k in sys) sys[k] /= Math.max(1, cpuN);
-    const prev = loadHistory().at(-1), e = evaluate(segs, { ...device(ctx), sys, errors: document.getElementById('error-box')?.textContent.slice(0, 200) || '' });
+    const prev = loadHistory().at(-1), e = evaluate(segs, { ...device(ctx), sys: sampler.sys() });
     saveResult(e);
     ctx.bench.result = e;
-    showResult(e, prev, leave);
+    showResult(e, reportText(e, prev), { title: 'Leistungstest', note: prev ? ` · voriger Test: ${Math.round(prev.avg)} FPS` : '', buttons: [['NOCHMAL TESTEN', () => leave(true)], ['HAUPTMENÜ', () => leave(false)]] });
   }
 
   const api = {
@@ -140,18 +140,8 @@ function createRun(ctx) {
       const now = performance.now(), ms = last ? now - last : 0;
       last = now;
       if (i < 0) next();
-      const s = segs[i], pm = ctx.perfmon;
-      if (ms && t > SETTLE) {
-        s.ms.push(ms);
-        if (pm.prev && pm.frames !== seen) {
-          let sum = 0;
-          pm.systems.forEach((k, n) => { const v = pm.prev.s[n]; sum += v; sys[k] = (sys[k] || 0) + v; });
-          s.cpu.push(sum); cpuN++;
-        }
-        const r = pm.scene();
-        s.calls = Math.max(s.calls, r.calls); s.tris = Math.max(s.tris, r.triangles); s.level = ctx.perf?.level ?? null;
-      }
-      seen = pm.frames;
+      const s = segs[i];
+      sampler.add(t > SETTLE ? s : null, ms);
       t += ms ? ms / 1000 : dt;            // echte Zeit: der Test dauert auf jedem Gerät 90 s
       explosions(ms / 1000);
       const left = Math.max(0, Math.ceil((POINTS.length - i) * SEG - t));
@@ -160,15 +150,4 @@ function createRun(ctx) {
     },
   };
   return api;
-}
-
-function device(ctx) {
-  let gpu = '?';
-  try { const g = ctx.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); gpu = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)).replace(/^ANGLE \(|\)$/g, '').slice(0, 90); } catch { /* unbekannt */ }
-  const q = ctx.quality, d = new Date(), z = (n) => String(n).padStart(2, '0'), c = ctx.renderer.domElement;
-  return {
-    version: VERSION, date: `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`, gpu,
-    app: window.AndroidBridge ? 'Android' : /Electron/.test(navigator.userAgent) ? 'Windows-App' : 'Browser', cores: navigator.hardwareConcurrency,
-    screen: `${screen.width}x${screen.height}, gezeichnet ${c.width}x${c.height}`, quality: `${q.auto ? 'Auto, ' : ''}${q.name || q.key}`,
-  };
 }

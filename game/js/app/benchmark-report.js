@@ -34,17 +34,37 @@ export function evaluate(segs, info) {
   };
 }
 
-export function reportText(e, prev) {
-  const i = e.info, L = [
-    `JUNGLE STRIKE Leistungstest · Version ${e.v} · ${e.date}`,
+function lines(e, title) {
+  const i = e.info;
+  return [
+    `JUNGLE STRIKE ${title} · Version ${e.v} · ${e.date}`,
     `Ergebnis: ${e.verdict.text}. Durchschnitt ${e.avg} FPS, 1 % langsamste ${e.low} FPS, längstes Bild ${e.worst} ms, ${e.slow} Bilder über 50 ms`,
     `Bremse: ${e.limit} (Rechenzeit ${e.cpu} ms je Bild: ${e.sys})`,
     `Gerät: ${i.app} · ${i.gpu} · ${i.cores} Kerne · ${i.screen}`,
     `Grafik: ${e.quality}`,
-    ...e.segs.map((s, n) => `${n + 1} ${s.name}: ${s.avg} FPS (langsamste ${s.low}, max ${s.worst} ms) CPU ${s.cpu} ms, ${s.calls} Aufrufe, ${s.tris}k Dreiecke, Regler ${s.level ?? '-'}`),
   ];
+}
+const faults = (e) => (e.info.errors ? `Fehler: ${e.info.errors}` : 'Fehler: keine');
+
+const SYSTEM = { player: 'Spieler', ai: 'Bots', weapons: 'Waffen', destruct: 'Zerstörung', rb: 'Trümmer', vehicles: 'Fahrzeuge', match: 'Spielregeln', world: 'Umgebung', hud: 'Anzeige', render: 'Zeichnen' };
+/** Bericht der Aufzeichnung beim Spielen (benchmark-play.js): e.spikes = [{ t, ms, top: [System, ms], x, z, ev }]. */
+export function playText(e, p) {
+  const L = lines(e, 'Aufzeichnung beim Spielen');
+  L.splice(1, 0, `Gespielt: ${p.secs} Sekunden, Karte ${p.map}, Modus ${p.mode}, ${p.bots} Bots`);
+  L.push(e.spikes.length ? 'Stärkste Ruckler:' : 'Stärkste Ruckler: keine über 50 ms');
+  for (const s of e.spikes) {
+    const own = s.top && s.top[1] >= 0.4 * s.ms;      // sonst wartet das Spiel auf Grafikkarte oder System
+    L.push(`Sekunde ${Math.floor(s.t)}: ${Math.round(s.ms)} ms · ${own ? `${SYSTEM[s.top[0]] || s.top[0]} ${Math.round(s.top[1])} ms` : 'Grafikkarte oder System'} · Ort ${s.x},${s.z}${s.ev.length ? ' · ' + s.ev.join(', ') : ''}`);
+  }
+  L.push(...e.segs.map((s) => `${s.name}: ${s.avg} FPS (min ${s.low}) · CPU ${s.cpu} ms · ${s.calls} Aufrufe · ${s.tris}k · Regler ${s.level ?? '-'}`), faults(e));
+  return L.join('\n');
+}
+
+export function reportText(e, prev) {
+  const L = lines(e, 'Leistungstest');
+  L.push(...e.segs.map((s, n) => `${n + 1} ${s.name}: ${s.avg} FPS (langsamste ${s.low}, max ${s.worst} ms) CPU ${s.cpu} ms, ${s.calls} Aufrufe, ${s.tris}k Dreiecke, Regler ${s.level ?? '-'}`));
   if (prev) L.push(`Voriger Test (Version ${prev.v}, ${prev.date}, ${prev.quality}): ${prev.avg} FPS, langsamste ${prev.low}`);
-  L.push(i.errors ? `Fehler: ${i.errors}` : 'Fehler: keine');
+  L.push(faults(e));
   return L.join('\n');
 }
 

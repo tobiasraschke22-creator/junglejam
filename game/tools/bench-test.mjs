@@ -51,7 +51,7 @@ try {
   if (android) { await page.click('[data-a="share"]'); ok('Teilen am Tablet', (await page.evaluate(() => window.__shared)) === r.text); }
   await page.click('[data-a="copy"]');
   await page.waitForFunction(() => document.querySelector('[data-a="copy"]').textContent === 'KOPIERT', null, { timeout: 3000 }).then(() => ok('Kopieren', true), () => ok('Kopieren', false));
-  await page.click('[data-a="again"]');
+  await page.click('[data-a="b0"]');
   await page.waitForFunction(() => window.__game?.bench?.point >= 0, null, { timeout: 200000 });
   ok('Nochmal startet neu', true);
   await page.click('#bench-bar button');

@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.12.1
+- Pausemenü: „1 Minute aufzeichnen“ misst 60 Sekunden echtes Spiel auf jeder Karte und zeigt danach einen Bericht (Bildrate je 10 Sekunden, stärkste Ruckler mit Zeitpunkt, Ort, Verursacher und Ereignis) zum Teilen oder Kopieren. In der Pause steht die Uhr, bei Rundenende wird mit dem ausgewertet, was da ist. Es wird nichts gespeichert.
+
 ## 1.12.0
 - Arme in der Ich-Ansicht: Tarnuniform mit Falten, Ellbogen, Manschette und Uhr statt glatter Röhren. Der Messerarm kommt jetzt von unten ins Bild.
 - Berlin samt Varianten: sauberer Putz ohne dunkle Flecken, kräftigere Hausfarben, ab Mittel umlaufende Gesimse und Sockel (ab Hoch auch Eckstreifen), feinere und überall liegende Ziegel, ruhigerer Asphalt. Gleich viele Zeichenaufrufe, auf Mittel rund 6 %, ab Hoch rund 10 % mehr Dreiecke, auf Niedrig unverändert.

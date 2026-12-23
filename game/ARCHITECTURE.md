@@ -475,6 +475,7 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Knopf `#btn-bench` startet `start(benchSettings(...))` mit `settings.bench = true`: main.js speichert keine Einstellungen und überspringt Einführung und Klassenwahl, `career/index.js` zählt nichts. Einziger neuer Speicher: `js-bench` (letzte 5 Ergebnisse).
 - `ctx.bench.frame(dt)` läuft in `tick()` nach `perfmon.begin()`. Sechs Stellen zu 15 s, je 2 s Einschwingen ohne Messung, 48 Soldaten werden jedes Mal gleich aufgestellt. Zahlen aus `perfmon.prev / frames / systems / scene()`.
 - Teilen: `AndroidBridge.share(text)`, sonst `navigator.share`, immer Kopieren. `VERSION` in `settings.js` muss zu `desktop/package.json` passen (prüft `tools/bench-test.mjs`).
+- Aufzeichnung beim Spielen: `app/benchmark-play.js` (`ctx.playRec`, Knopf `#btn-record` im Pausemenü, nicht im Leistungstest). Messung je Bild gemeinsam in `app/benchmark-sample.js`, Text `playText` in `benchmark-report.js`, Ergebnisbild `benchmark-view.js showResult`. Test: `tools/record-test.mjs`.
 
 ## Kartenbäume (`world/veg-trees.js`, `world/veg-far-bake.js`)
 - Pflanzenarten `pine-card / birch-card / oak-card / spruce-card / bush-card` in der `kinds`-Liste eines Streaming-Waldes (`maps/havelheide/forest.js`). Je Art ein Atlas (Rinde + zwei Zweigbilder), drei Stufen: nah (`closeR`, `capClose`, wirft Schatten), mittel (`nearR`, `capNear`), fern (`far: 'bake'` = beim Laden fotografiertes Nahmodell). Ist eine Obergrenze voll, wird die nächste Stufe gezeichnet.

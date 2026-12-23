@@ -1,0 +1,53 @@
+// Test der Aufzeichnung beim Spielen (Pausemenü, "1 MINUTE AUFZEICHNEN"): Ablauf, Pause dazwischen, Bericht, Weiterspielen, Abbrechen, Rundenende. Kein Speicherzugriff.
+// Usage: NODE_PATH=$(npm root -g) node game/tools/record-test.mjs [--q low] [--map berlin] [--mode tdm] [--w 1280 --h 800] [--shots ordner]
+import fs from 'node:fs';
+import { cli, openGame } from './lib.mjs';
+const { opt } = cli([]);
+const shots = opt('shots', null);
+let bad = 0;
+const ok = (name, v, info = '') => { if (!v) bad++; console.log(`${v ? 'OK  ' : 'FEHLER'} ${name}${info ? ' · ' + info : ''}`); };
+const g = await openGame({ query: `map=${opt('map', 'berlin')}&m=${opt('mode', 'tdm')}&q=${opt('q', 'low')}&t=4&d=easy&recsec=12`, viewport: { width: +opt('w', '1280'), height: +opt('h', '800') } });
+const { page } = g, shot = async (n) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: `${shots}/rec-${n}.png` }); } };
+const paused = () => page.evaluate(() => window.__game.paused), pause = () => page.evaluate(() => { window.__game.input.state.pause = true; });
+const open = async () => { for (let i = 0; i < 20 && !(await paused()); i++) { await pause(); await page.waitForTimeout(150); } };
+try {
+  await g.waitStart(170000);
+  await open();
+  await shot('pause');
+  const keys = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort()));
+  await page.click('#btn-record');
+  ok('Spiel läuft nach dem Start weiter', !(await paused()));
+  await page.waitForFunction(() => /NOCH/.test(document.getElementById('rec-bar')?.textContent || ''), null, { timeout: 60000 });
+  await shot('lauf');
+  await open();
+  const t0 = await page.evaluate(() => document.getElementById('rec-bar').textContent);
+  await page.waitForTimeout(2500);
+  ok('Pause hält die Uhr an', t0 === await page.evaluate(() => document.getElementById('rec-bar').textContent), t0);
+  ok('Knopf heißt jetzt Abbrechen', (await page.textContent('#btn-record')).includes('ABBRECHEN'));
+  await page.click('#btn-resume');
+  await page.evaluate(() => { const t = performance.now(); window.__game.events.emit('explosion', { position: window.__game.player.position }); while (performance.now() - t < 700) { /* künstlicher Ruckler */ } });
+  await page.waitForSelector('#bench-result', { timeout: 90000 });
+  const text = await page.inputValue('#bench-result textarea');
+  console.log(text);
+  await shot('ergebnis');
+  ok('Spiel steht beim Bericht', await paused());
+  ok('Ruckler mit Zeitpunkt und Ereignis', /Sekunde \d+: \d{3,} ms · .*Explosion/.test(text));
+  ok('6 Abschnitte', (text.match(/^\d+–\d+ s: [\d.]+ FPS/gm) || []).length === 6);
+  ok('keine Fehler im Bericht', text.includes('Fehler: keine'));
+  ok('Leiste weg', !(await page.$('#rec-bar')));
+  ok('ganzer Text ohne Scrollen', await page.evaluate(() => { const t = document.querySelector('#bench-result textarea'); return t.scrollHeight <= t.clientHeight + 2; }));
+  ok('Bericht ganz im Bild', await page.evaluate(() => { const p = document.querySelector('#bench-result .panel').getBoundingClientRect(); return p.top >= 0 && p.bottom <= innerHeight; }));
+  await page.click('[data-a="b1"]');
+  ok('Nochmal startet neu', await page.evaluate(() => window.__game.playRec.running && !window.__game.paused && !document.getElementById('bench-result')));
+  await open();
+  await page.click('#btn-record');
+  ok('Abbrechen beendet ohne Bericht', await page.evaluate(() => !window.__game.playRec.running && !document.getElementById('bench-result') && !document.getElementById('rec-bar')));
+  await page.click('#btn-record');
+  await page.waitForSelector('#bench-result', { timeout: 90000 });
+  await page.click('[data-a="b0"]');
+  ok('Weiterspielen', !(await paused()) && !(await page.$('#bench-result')));
+  ok('nichts Neues gespeichert', keys === await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort())));
+} catch (e) { ok('Ablauf', false, e.message.split('\n')[0]); await shot('fehler'); }
+ok('0 Konsolenfehler', !g.errors.length, g.errors.slice(0, 4).join(' | '));
+await g.close();
+process.exit(bad ? 1 : 0);

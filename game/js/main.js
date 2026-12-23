@@ -3,6 +3,7 @@ import {summary as teamSummary} from './ai/companions.js';
 import { operations } from './app/operations.js';
 import { campaign } from './app/campaign.js';
 import { benchmark } from './app/benchmark.js';
+import { createPlayRecorder } from './app/benchmark-play.js';
 // Entry point: menu -> build world -> game loop -> end screen.
 import * as THREE from 'three';
 import { BOT_NAMES } from './config.js';
@@ -206,6 +207,7 @@ async function start(settings) {
   $('loading').classList.add('hidden');
   ctx.hud.show();
   ctx.input.setActive(!settings.bench);
+  if (!settings.bench) ctx.playRec = createPlayRecorder(ctx, { pause, resume });   // Pausemenü: 1 Minute aufzeichnen
 
   // Mouse look: pause when the lock is lost; a click on the game grabs the mouse again
   // (also covers slow loads where the first lock request failed).
@@ -236,6 +238,7 @@ function tick(dt) {
   const c = ctx, pm = c.perfmon;
   pm.begin(dt);
   c.bench?.frame(dt);
+  c.playRec?.frame();
   if (c.input.state.pause && flow.is('playing')) { c.input.endFrame(); if (!c.paused) pause(); }
   // Bound catch-up work and consume single-frame inputs only once.
   const steps = Math.max(1, Math.ceil(dt / 0.05));

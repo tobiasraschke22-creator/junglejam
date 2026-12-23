@@ -28,7 +28,7 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 ## Testen
 `export NODE_PATH=$(npm root -g)`, dann aus dem Hauptverzeichnis:
 - Schnelltest: `node game/tools/smoke.mjs --seconds 15 --query "map=berlin&m=tdm&q=low"` (muss 0 Fehler melden; `havelheide` und `frontline-nord` nur mit `m=frontlinie`).
-- Menü: `game/tools/menu-check.mjs`. Kommandoansicht: `rts-test.mjs` (allein laufen lassen). Großschlacht: `bigbattle.mjs`. Weitere in `game/tools/`, Aufruf steht jeweils oben in der Datei.
+- Menü: `game/tools/menu-check.mjs`. Leistungstest: `bench-test.mjs`, Aufzeichnung beim Spielen: `record-test.mjs`. Kommandoansicht: `rts-test.mjs` (allein laufen lassen). Großschlacht: `bigbattle.mjs`. Weitere in `game/tools/`, Aufruf steht jeweils oben in der Datei.
 - Höchstens 3 Browser gleichzeitig. Hier gibt es keine Grafikkarte: Zeichenaufrufe und Dreiecke zählen, Bildraten nicht. Echte Werte liefert nur der Leistungstest im Hauptmenü auf den Geräten.
 
 ## Neue Version
@@ -39,7 +39,7 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 Jede Version bleibt zusätzlich in eigenen Releases liegen (`windows-<nummer>`, `android-<nummer>`, ältere als `preview-…`); diese nie löschen. Zurück zu einer alten Version: deren Links schicken.
 
 ## Stand
-Version 1.12.0 (2026-12-23): neue Arme in Tarnuniform, Berliner Fassaden und Straßen aufgefrischt, junge Fichten und Büsche im Kiefernwald.
+Version 1.12.1 (2026-12-23): Aufzeichnung beim Spielen im Pausemenü, neue Arme in Tarnuniform, Berliner Fassaden und Straßen aufgefrischt, junge Fichten und Büsche im Kiefernwald.
 
 Offen:
 - `junglejam` bleibt vorerst öffentlich (Entscheidung vom 2026-12-23): Die Freiminuten für private Builds sind aufgebraucht, öffentlich ist das Bauen kostenlos. Nicht auf privat drängen.
