@@ -192,8 +192,26 @@ export function createGrenades(ctx, fx, materials) {
     } finally { depth--; }
   }
 
+  // a hit on the player jerks the view away from the shooter for a moment (camera only, the aim point stays)
+  const punch = { x: 0, z: 0 };
+  ctx.events.on('damage', ({ target, attacker, amount }) => {
+    if (!target || !target.isPlayer || !(amount > 0)) return;
+    const k = Math.min(1, 0.25 + amount / 50), a = attacker && attacker !== target && attacker.position;
+    let side = Math.random() < 0.5 ? -1 : 1, front = 1;
+    if (a) {
+      const dx = a.x - target.position.x, dz = a.z - target.position.z, l = Math.hypot(dx, dz) || 1, y = ctx.camera.rotation.y;
+      side = (dx * Math.cos(y) - dz * Math.sin(y)) / l; front = (-dx * Math.sin(y) - dz * Math.cos(y)) / l;
+    }
+    punch.z = Math.max(-0.09, Math.min(0.09, punch.z + side * 0.06 * k)); punch.x = Math.max(-0.05, Math.min(0.05, punch.x + front * 0.035 * k));
+  });
+
   /** Adds a decaying shake offset to the camera. Call after the player set the camera. */
   function applyShake(dt, cam) {
+    if (punch.x || punch.z) {
+      cam.rotation.x += punch.x; cam.rotation.z += punch.z;
+      const f = Math.exp(-dt * 11); punch.x *= f; punch.z *= f;
+      if (Math.abs(punch.x) + Math.abs(punch.z) < 0.0005) punch.x = punch.z = 0;
+    }
     if (shake.t >= shake.dur) return;
     shake.t += dt;
     const u = 1 - Math.min(1, shake.t / shake.dur);

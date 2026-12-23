@@ -182,7 +182,7 @@ export function createEffects(ctx) {
       }
       for (let i = 0; i < 3; i++) add.emit(pos.x, pos.y + 0.6, pos.z, r(-0.5, 0.5), r(0.5, 1.5), r(-0.5, 0.5), 0.3, 3.5 * k, 7 * k, C.fireA, C.fireB, 1, 0, 2);
       // smoke: dark billowing column (rises and spreads), plus a low dark cloud at the base
-      for (let i = 0; i < 20; i++) {
+      for (let i = rich ? 7 : 0; i < 20; i++) {
         const a = Math.random() * 6.28, s = r(0.3, 2.8) * k;
         normal.emit(pos.x, pos.y + 0.8, pos.z, Math.cos(a) * s, r(1.8, 6.5) * k, Math.sin(a) * s, r(3.2, 5.4) * LF,
           1.8 * k, r(5.5, 9) * k, C.smokeDark, C.smokeLight, 0.85, -0.3, 0.85, WF);
@@ -193,7 +193,7 @@ export function createEffects(ctx) {
           2.2 * k, r(4, 6.5) * k, C.smokeBase, C.smokeLight, 0.75, -0.08, 1.2, WF);
       }
       // dust ring along the ground
-      for (let i = 0; i < 14; i++) {
+      for (let i = rich ? 7 : 0; i < 14; i++) {
         const a = (i / 14) * 6.28 + Math.random() * 0.3, s = r(5, 10) * k;
         normal.emit(pos.x, g + 0.4, pos.z, Math.cos(a) * s, r(0.3, 1), Math.sin(a) * s, r(0.9, 1.5), 1.4 * k, 3.6 * k, C.dust, C.dustDark, 0.5, 0, 2.2);
       }
