@@ -9,7 +9,6 @@ const _s = new THREE.Vector3(1, 1, 1);
 const _p = new THREE.Vector3();
 
 /** Options for vehicle bodies on medium+ (smooth bevel shading, 3 bevel segments). */
-export const SOFT = { crease: 0.8, bevSeg: 3 };
 
 export class ModelBuilder {
   /** opts.crease (rad): smooth the normals of rbox/profile bevels (vertex count unchanged); opts.bevSeg: bevel segments for bevels >= 4 cm (default 2). Default = old behaviour. */

@@ -39,7 +39,7 @@ Egoshooter gegen Bots mit viel Zerstörung, vor allem für den Auftraggeber selb
 Jede Version bleibt zusätzlich in eigenen Releases liegen (`windows-<nummer>`, `android-<nummer>`, ältere als `preview-…`); diese nie löschen. Zurück zu einer alten Version: deren Links schicken.
 
 ## Stand
-Version 1.10.4 (2026-12-22): Schatten, Leistungstest, neue Havelheide-Natur und neue Waffenmodelle fertig.
+Version 1.11.0 (2026-12-23): Natur auf allen Karten, Soldaten, Fahrzeuge, Explosionen und Treffer neu, KI-Spitzen kleiner, Bots meiden tiefes Wasser.
 
 Offen:
 - `junglejam` bleibt vorerst öffentlich (Entscheidung vom 2026-12-23): Die Freiminuten für private Builds sind aufgebraucht, öffentlich ist das Bauen kostenlos. Nicht auf privat drängen.

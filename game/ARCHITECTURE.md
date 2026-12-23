@@ -480,3 +480,10 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Pflanzenarten `pine-card / birch-card / oak-card / spruce-card / bush-card` in der `kinds`-Liste eines Streaming-Waldes (`maps/havelheide/forest.js`). Je Art ein Atlas (Rinde + zwei Zweigbilder), drei Stufen: nah (`closeR`, `capClose`, wirft Schatten), mittel (`nearR`, `capNear`), fern (`far: 'bake'` = beim Laden fotografiertes Nahmodell). Ist eine Obergrenze voll, wird die nächste Stufe gezeichnet.
 - `FEATURES.grassCards: true` schaltet das nahe Gras (`vegmat.js makeGrass`) auf Büschel-Karten um; mit `groundTint` nimmt es die Bodenfarbe an.
 - Farbe einfarbiger Soldatenteile = Ecke unten links im Tarnbild (`body-prim.js WHITE_UV`, `body-geo.js makeCamoTexture`).
+
+## Modelle ab 1.11 (Natur, Fahrzeuge, Klang)
+- Laub aller Karten: `world/leaf-clumps.js` (Büschel-Karten), `world/plants-crown.js` (Kronen aus Ästen und Büscheln), Blattbilder in `world/leafatlas.js`; Material weiterhin `vegmat.js`.
+- Fahrzeuge: `vehicles/vehicle-kit.js` `VehicleBuilder` (loft, prism, wing, rod, sign, lampAt, seat, tinted, arch: alles wird je Material zu einem Netz verschmolzen), `vehicle-tex.js` (Tarnmuster, Lampen- und Schilderbogen), `crew.js` (`crewFigure`: eine Figur = ein Netz mit Eckenfarben). Neue Teile immer über den Builder, nie als eigenes Netz.
+- Sturz ohne Ragdoll: `ai/body-anim.js poseDeath`.
+- Explosionsklang: Bauart `explosion` in `audio/builders.js` (Knall, Druck, Tiefton, Nachhall, zufällige Trümmer).
+- Großschlacht-Start: `ai/index.js warmStart()` bei `matchStart` (Kacheln fertig bauen über `TiledNav.prebuild`, Animation warmlaufen). Tiefes Wasser (über 1,2 m) kostet Bots 16-fach (`ai/nav-grid.js DEEP`), Ziele darin verlegt `ai/goals.js dryGoal`.

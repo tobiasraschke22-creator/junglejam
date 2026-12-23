@@ -118,6 +118,28 @@ export function poseHead(b, dt, bot) {
   b.look[0] = b.headYaw; b.look[1] = b.headPitch; b.look[2] = b.headRoll;
 }
 
+/** Fall without ragdoll (far away / Low): the knees give way, the body tips over ever faster, hits the ground and settles. Returns how far the arms fly out (0..1). */
+export function poseDeath(b) {
+  const t = b.deathT, side = b.deathTwist, dir = b.deathDir;
+  const q = clamp((t - 0.1) / 0.55, 0, 1), e = q * q * (1.6 - 0.6 * q);                       // tipping over speeds up like a real fall
+  const after = t - 0.65, thud = after > 0 && after < 0.3 ? Math.sin(after / 0.3 * Math.PI) * 0.06 : 0;
+  const buckle = sstep(t / 0.22) * (1 - sstep((t - 0.25) / 0.4)), fly = Math.sin(clamp(t / 0.75, 0, 1) * Math.PI);
+  b.tilt.rotation.z = side * 0.42 * Math.sin(e * Math.PI);
+  b.tilt.rotation.x = dir * ((Math.PI / 2 - 0.12) * e - thud);
+  b.tilt.position.y = 0.1 * e - 0.085 * Math.sin(e * Math.PI) - 0.1 * buckle;
+  b.tilt.position.z = dir * -0.15 * e;
+  for (let i = 0; i < 2; i++) {
+    const lead = i ? 1 : 0.55;
+    b.thigh[i].rotation.set(0.7 * e * (i ? 1 : 0.4) + 0.85 * buckle * lead, 0, (i ? 0.2 : -0.2) * e);
+    b.shin[i].rotation.set(-0.9 * e - 1.45 * buckle * lead, 0, 0);
+    b.ankle[i].rotation.set(-0.18 * e + 0.5 * buckle * lead, 0, 0);
+  }
+  b.hips.position.x = 0; b.hips.rotation.set(0, side * 0.5 * fly, 0);
+  b.spine.rotation.set(0.1 * e + (dir > 0 ? 0.3 : -0.42) * fly, side * 0.35 * fly, side * 0.3 * e);
+  b.weaponPivot.position.set(0.14, 0.1, -0.1); b.weaponPivot.rotation.set(-0.5 - 0.5 * fly, 0, 0.3 + 0.4 * fly);
+  return fly;
+}
+
 /** Hit reaction envelope: fast attack, slower recovery. */
 export function flinchStep(b, dt) {
   b.flinch = Math.max(0, b.flinch - dt * 3.2);

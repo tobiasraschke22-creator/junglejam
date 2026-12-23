@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER, WEAPON_MODEL } from '../config.js';
 import { DIM, WEAPON_MUZZLE_Z, RPG_MUZZLE_Z } from './body-geo.js';
-import { clamp, lerp, gaitStep, poseLegs, poseTorso, poseHead, flinchStep } from './body-anim.js';
+import { clamp, lerp, gaitStep, poseLegs, poseTorso, poseHead, flinchStep, poseDeath } from './body-anim.js';
 import { poseArms } from './body-arms.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -227,24 +227,11 @@ export class BotBody {
 
   _updateDeath(dt, bot) {
     this.deathT += dt;
-    const p = clamp(this.deathT / 0.65, 0, 1);
-    const e = p*p*(3-2*p);
-    this.tilt.rotation.z=this.deathTwist*.42*Math.sin(p*Math.PI);
-    this.tilt.rotation.x = this.deathDir * (Math.PI / 2 - 0.12) * e;
-    this.tilt.position.y = .1*e-.085*Math.sin(p*Math.PI);
-    this.tilt.position.z = this.deathDir * -0.15 * e;
-    for (let i = 0; i < 2; i++) {
-      this.thigh[i].rotation.set(0.7 * e * (i ? 1 : 0.4), 0, (i ? 0.2 : -0.2) * e);
-      this.shin[i].rotation.set(-0.9 * e, 0, 0);this.ankle[i].rotation.x=-.18*e;
-    }
-    this.hips.position.x = 0; this.hips.rotation.set(0, 0, 0);
-    this.hips.position.y = lerp(this.hips.position.y, 0.5, Math.min(1, dt * 10));
-    this.spine.rotation.set(0.1 * e, 0, 0);
-    this.weaponPivot.position.set(0.14, 0.1, -0.1);
-    this.weaponPivot.rotation.set(-0.5, 0, 0.3);
+    this.hips.position.y = lerp(this.hips.position.y, 0.5, Math.min(1, dt * (this.deathT < 0.2 ? 5 : 11)));
+    const w = poseDeath(this);
     this.weaponPivot.updateMatrix();
-    _g.set(0.28, 0.15, -0.15); this._solveArm(1, 1, _g);
-    _g.set(-0.28, 0.1, -0.2); this._solveArm(0, -1, _g);
+    _g.set(0.28 + 0.2 * w, 0.15 + 0.3 * w, -0.15 - 0.12 * w); this._solveArm(1, 1, _g);
+    _g.set(-0.28 - 0.24 * w, 0.1 + 0.36 * w, -0.2 + 0.1 * w); this._solveArm(0, -1, _g);
   }
 
   _tag(bot, camPos) {
