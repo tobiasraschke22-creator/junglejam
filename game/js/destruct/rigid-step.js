@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { GROUP } from '../rb/groups.js';
+import { MATS } from './core-mats.js';
 
 const _v = new THREE.Vector3();
 
 /** recs: live debris records of rigid.js, write(rec, scale): copy body transform into the instance pools. */
-export function installStep(ctx, rb, recs, write) {
-  let dmgT = 0;
+export function installStep(ctx, rb, recs, write, fx) {
+  let dmgT = 0, dustT = 0;
 
   function insideStatic(p) {
     const list = ctx.physics.query(p.x - 0.3, p.z - 0.3, p.x + 0.3, p.z + 0.3, []);
@@ -54,6 +55,17 @@ export function installStep(ctx, rb, recs, write) {
     void dt;
   }
 
+  /** Schweres Stück schlägt auf: Staub am Boden (höchstens zehnmal je Sekunde, nur nahe der Kamera). */
+  function impact(rec) {
+    const v = rec.body.velocity.y, was = rec.vy || 0, p = rec.body.position;
+    rec.vy = v;
+    if (dustT > 0 || rec.mass < 40 || was > -3.5 || v < was * 0.5) return;
+    const m = MATS[rec.mat] || MATS.wood;
+    if (m.frag < 2 || _v.set(p.x, p.y, p.z).distanceTo(ctx.camera.position) > 70) return;
+    dustT = 0.1;
+    fx.cloud(p.x, p.y - 0.2, p.z, rec.mass > 400 ? 3 : 1, m.dust, Math.min(1.6, 0.5 + rec.radius * 0.5));
+  }
+
   let farT = 0;
   rb.onStep((dt) => {
     farT -= dt;
@@ -67,8 +79,10 @@ export function installStep(ctx, rb, recs, write) {
         if (dx * dx + dz * dz > rb.cfg.far * rb.cfg.far) { rec.far = true; e.life = Math.min(e.life, e.age + 2.5); }
       }
     }
+    dustT -= dt;
     for (const rec of recs) {
       const e = rec.body.userData.entry;
+      impact(rec);
       const sleeping = rec.body.sleepState === CANNON.Body.SLEEPING;
       if (!rec.staticOn && e && e.age > 0.35) {
         if (!insideStatic(rec.body.position) || e.age > 3) { rec.staticOn = true; rec.body.collisionFilterMask |= GROUP.STATIC; }

@@ -27,17 +27,26 @@ export function installBreak(S) {
   }
   const randAng = (k) => new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(k);
 
-  function spawnFragments(part, n, dir, power, attacker) {
+  function spawnFragments(part, n, dir, power, attacker, max = 9) {
     const q = new THREE.Quaternion(), sz = new THREE.Vector3(), pp = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       if (part.fragSize) sz.set(part.fragSize[0] * (0.55 + rnd() * 0.7), part.fragSize[1] * (0.8 + rnd() * 0.4), part.fragSize[2] * (0.8 + rnd() * 0.4));
       else sz.set(part.size.x * (0.25 + rnd() * 0.4), part.size.y * (0.3 + rnd() * 0.4), part.size.z * (0.3 + rnd() * 0.4));
-      sz.max(_v.set(0.05, 0.05, 0.05));
+      sz.max(_v.set(0.05, 0.05, 0.05)).min(_v.set(max, max, max));
       pp.copy(part.pos).add(_v.set((rnd() - 0.5) * part.size.x * 0.5, (rnd() - 0.5) * part.size.y * 0.5, (rnd() - 0.5) * part.size.z * 0.5));
       q.copy(part.quat).multiply(new THREE.Quaternion().setFromEuler(_e.set(rnd() * 6, rnd() * 6, rnd() * 6)));
       debris.spawn(part.fragPool ? S.poolKey(part.fragPool, part.obj) : part.poolName, pp, q, sz, kickVel(dir, power), randAng(14), part.tint, { attacker });
     }
   }
+
+  /** Nächste Schadensstufe erreicht (zwei Drittel, ein Drittel Haltbarkeit): Brocken platzen ab, Staub rieselt. */
+  S.spall = (part, dir, attacker) => {
+    const m = MATS[part.mat] || MATS.wood, p = part.pos;
+    if (!m.frag || part.hide) return;
+    if (S.budget.dust > 2) { S.budget.dust -= 2; fx.dust(p.x, p.y, p.z, 2, m.dust, 0.4, 0.9); }
+    if (S.budget.frag > 2) { S.budget.frag -= 2; spawnFragments(part, m.frag > 1 ? 2 : 1, dir, 2, attacker, 0.24); }
+    fx.chips(p.x, p.y, p.z, dir, 4, m.dust, 3);
+  };
 
   /** opts: { dir, power, vel, ang, quiet, attacker } */
   S.destroyPart = (part, opts = {}) => {
@@ -73,7 +82,7 @@ export function installBreak(S) {
     cen.divideScalar(parts.length);
     const m = MATS[parts[0].mat] || MATS.wood;
     const nd = Math.min(S.budget.dust, Math.min(8, 2 + (parts.length >> 2)));
-    if (nd > 0) { S.budget.dust -= nd; fx.dust(cen.x, cen.y, cen.z, nd, m.dust, 0.9, 2.0); }
+    if (nd > 0) { S.budget.dust -= nd; fx.dust(cen.x, cen.y, cen.z, nd, m.dust, 0.9, 2.0); fx.cloud(cen.x, cen.y, cen.z, Math.min(5, 1 + (parts.length >> 2)), m.dust, 1.4); }
     S.sound(m.snd, cen);
     const kick = opts.kick ? opts.kick(cen) : null;
     const o = parts[0].obj;

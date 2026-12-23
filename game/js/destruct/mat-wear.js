@@ -6,6 +6,33 @@
 import { BEVEL_FRAG, CHAMFER_VERT } from './mat-bevel.js';
 const VARY = 'varying vec3 jwP; varying vec3 jwH; varying vec3 jwN; varying vec3 jwW; varying vec3 jwA;';
 
+// Risse nach Schaden (jwD 0..1): erst feine Linien, dann breite Spalten und abgeplatzte Stellen. Heile Stücke überspringen das ganz.
+const CRACK_KINDS = ['stone', 'concrete', 'plaster', 'brick'];
+const CRACK_FN = `
+varying float jwD;
+// Abstand zur nächsten Bruchkante eines unregelmäßigen Scherbenmusters
+float jwShard(vec2 p) {
+  vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), h = i + g;
+    vec2 o = g + fract(sin(vec2(dot(h, vec2(127.1, 311.7)), dot(h, vec2(269.5, 183.3)))) * 43758.5453) - f;
+    float d = length(o);
+    if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return b - a;
+}`;
+const CRACKS = `
+    if (jwD > 0.12) {
+      vec2 q = jwN.x > 0.5 ? jwP.zy : jwN.y > 0.5 ? jwP.xz : jwP.xy;
+      q += (vec2(jwn(jwP * 9.0), jwn(jwP * 9.0 + 5.0)) - 0.5) * 0.14;
+      float part = jwn(jwP * 1.7 + 4.0);                                             // Risse laufen aus, statt alles zu überziehen
+      float cr = (1.0 - smoothstep(0.012, 0.03 + 0.04 * jwD, jwShard(q * 1.5))) * smoothstep(1.0 - jwD * 1.5, 1.15 - jwD * 1.5, part + 0.25);
+      if (jwD > 0.4) cr = max(cr, (1.0 - smoothstep(0.02, 0.07, jwShard(q * 4.3 + 7.0))) * smoothstep(1.25 - jwD, 1.35 - jwD, part + 0.15) * 0.8);
+      float sp = smoothstep(0.84 - 0.3 * jwD, 0.87 - 0.3 * jwD, jwn(jwP * 4.4 + 11.0)) * smoothstep(0.35, 0.6, jwD);
+      c = mix(c, c * (0.6 + 0.35 * jwn(jwP * 23.0)), sp);
+      c *= 1.0 - 0.72 * cr;
+    }`;
+
 const vert = (chamfer) => `#include <begin_vertex>
 #ifdef USE_INSTANCING
   {
@@ -68,11 +95,17 @@ const BEV = { stone: 0.09, concrete: 0.08, plaster: 0.08, brick: 0.07, wood: 0.0
  */
 export function addWear(mat, kind, opts = {}) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
-  const body = KIND[kind] || KIND.stone, macro = (MACRO[kind] || 0).toFixed(2);
+  const crack = CRACK_KINDS.includes(kind);
+  mat.userData.cracks = crack;
+  const body = (KIND[kind] || KIND.stone) + (crack ? CRACKS : ''), macro = (MACRO[kind] || 0).toFixed(2);
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     if (opts.chamfer) sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define JW_CHAMFER ${opts.chamfer.toFixed(3)}`);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VARY}`).replace('#include <begin_vertex>', vert(!!opts.chamfer));
+    if (crack) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float jsDmg; varying float jwD;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  jwD = jsDmg;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${CRACK_FN}`);
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n#define WEAR_W ${(WIDTH[kind] || 0.05).toFixed(3)}\n${opts.chamfer ? '' : `#define BEV_W ${(BEV[kind] || 0.05).toFixed(3)}\n#define BEV_K 0.92\n`}${NOISE}`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${opts.bevel === false || opts.chamfer ? '' : BEVEL_FRAG}`)

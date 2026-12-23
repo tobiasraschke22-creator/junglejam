@@ -14,10 +14,12 @@ export function installDamage(S) {
     if (p.idx < 0) return;
     const r = p.maxHp > 1e8 ? 1 : Math.max(0, p.hp / p.maxHp);
     pools[p.poolName].setColor(p.idx, p.tint, (0.55 + 0.45 * r) * (1 - 0.75 * (p.char || 0)));
+    pools[p.poolName].setDamage(p.idx, 1 - r);
   };
 
   S.hurtPart = (part, amount, dir, attacker, point) => {
     if (!part.alive) return false;
+    const stage = Math.ceil((part.hp / part.maxHp) * 3);
     part.hp -= amount;
     if (part.hp <= 0) {
       part.obj.hooks.onHurt?.(part, point, dir);
@@ -29,6 +31,7 @@ export function installDamage(S) {
     const m = MATS[part.mat] || MATS.wood, p = point || part.pos;
     if (part.mat === 'metal') fx.sparks(p.x, p.y, p.z, 4);
     else { fx.chips(p.x, p.y, p.z, dir, 3, m.dust, 3.5); fx.dust(p.x, p.y, p.z, 1, m.dust, 0.25, 0.4); }
+    if (Math.ceil((part.hp / part.maxHp) * 3) < stage) S.spall(part, dir, attacker);
     if (part.mat === 'sandbag' || part.mat === 'metal') S.sound(m.snd, p);
     return true;
   };

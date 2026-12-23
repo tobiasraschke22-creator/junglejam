@@ -63,7 +63,7 @@ export function createDestruct(ctx) {
   }
   if (MAP_ID === 'berlin') Object.assign(pools, createCity(ctx, m).pools);   // city pools (Berlin map only)
   const fx = createFx(ctx);
-  const debris = createRigid(ctx, pools);
+  const debris = createRigid(ctx, pools, fx);
   const S = createCore(ctx, pools, fx, debris);
   S.breakables = createBreakables(S);
   S.fire = createFire(S);

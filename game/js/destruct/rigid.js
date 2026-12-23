@@ -11,7 +11,7 @@ const DENS = { concrete: 2400, drum: 1700, wood: 450, bamboo: 520, stone: 2200, 
 const SHRINK = { concrete: 0.98, drum: 0.8, sandbag: 0.84, stone: 0.98, wood: 0.96, bamboo: 0.9, metal: 0.95, thatch: 0.95, leaf: 0.9 };
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bp = new THREE.Vector3();
 
-export function createRigid(ctx, pools) {
+export function createRigid(ctx, pools, fx) {
   const rb = ctx.rb;
   const recs = [];
   const queue = [];     // pending bodies (spread over frames)
@@ -99,7 +99,7 @@ export function createRigid(ctx, pools) {
   // settle as static cover (rigid-cover.js)
   const { removeCollider, onSleep, onWake } = createCover(ctx, rb);
   // per-step work: fading, static filter, actor hits (rigid-step.js)
-  installStep(ctx, rb, recs, write);
+  installStep(ctx, rb, recs, write, fx);
 
   // ---------------------------------------------------------------- public
   const api = {

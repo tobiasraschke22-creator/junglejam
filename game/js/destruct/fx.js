@@ -122,6 +122,15 @@ export function createFx(ctx) {
           [rgb[0] * sh, rgb[1] * sh, rgb[2] * sh], -0.25, 1.6, 0.5, 0);
       }
     },
+    /** Schwebende Staubwolke nach Einsturz oder Aufschlag: groß, dünn, zieht langsam ab. */
+    cloud(x, y, z, n, rgb, size = 1.4) {
+      if (!rich) n = Math.ceil(n / 2);
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * 6.283, sp = 0.8 + rnd() * 1.8, sh = 0.85 + rnd() * 0.3;
+        emit(x + Math.cos(a) * size * 0.4, y + rnd() * 0.5, z + Math.sin(a) * size * 0.4, Math.cos(a) * sp, 0.25 + rnd() * 0.4, Math.sin(a) * sp,
+          2.8 + rnd() * 2.2, size * (0.6 + rnd() * 0.4), size * (2.4 + rnd()), [rgb[0] * sh, rgb[1] * sh, rgb[2] * sh], -0.06, 1.1, 0.3, 0);
+      }
+    },
     /** Hard little fragments flying along dir (unit vector or null). */
     chips(x, y, z, dir, n, rgb, speed = 4) {
       for (let i = 0; i < n; i++) {

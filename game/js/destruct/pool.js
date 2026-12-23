@@ -15,6 +15,7 @@ export class Pool {
     this.cap = 128;
     this.mat = new Float32Array(this.cap * 16);
     this.col = new Float32Array(this.cap * 3).fill(1);
+    this.dmg = null; this.dmgDirty = false;   // Schadensbild je Stück (0..1): Risse im Shader (mat-wear.js)
     this.mesh = null;
     this.free = [];
     this.dMin = Infinity; this.dMax = -1; this.colDirty = false;
@@ -33,6 +34,7 @@ export class Pool {
     if (!this.free.length) return -1;
     const i = this.free.pop();
     if (i >= this.mesh.count) this.mesh.count = i + 1;
+    this.setDamage(i, 0);
     return i;
   }
 
@@ -57,6 +59,12 @@ export class Pool {
     this.colDirty = true;
   }
 
+  setDamage(i, d) {
+    if (!this.dmg || this.dmg.array[i] === d) return;
+    this.dmg.array[i] = d;
+    this.dmgDirty = true;
+  }
+
   release(i) {
     if (i < 0) return;
     this.mat.set(ZERO, i * 16);
@@ -77,6 +85,7 @@ export class Pool {
     for (let i = 0; i < total; i++) seeds[i] = Math.random();
     const geo = this.geometry;
     geo.setAttribute('jsSeed', new THREE.InstancedBufferAttribute(seeds, 1));
+    if (this.material.userData.cracks) geo.setAttribute('jsDmg', this.dmg = new THREE.InstancedBufferAttribute(new Float32Array(total), 1).setUsage(THREE.DynamicDrawUsage));
     const mesh = new THREE.InstancedMesh(geo, this.material, total);
     mesh.instanceMatrix = new THREE.InstancedBufferAttribute(mat, 16).setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
@@ -122,6 +131,7 @@ export class Pool {
       a.needsUpdate = true;
       this.dMin = Infinity; this.dMax = -1;
     }
+    if (this.dmgDirty) { this.dmg.needsUpdate = true; this.dmgDirty = false; }
     if (this.colDirty) {
       mesh.instanceColor.clearUpdateRanges();
       mesh.instanceColor.needsUpdate = true;
