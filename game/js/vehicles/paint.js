@@ -41,8 +41,8 @@ export function weatherPaint(mat, dirt = 1) {
     c = mix(c, vec3(0.27, 0.21, 0.14), mud * 0.6);
     float dust = smoothstep(0.55, 0.95, jvUp) * (0.3 + 0.7 * n3) * ${dirt.toFixed(2)};
     c = mix(c, vec3(0.5, 0.45, 0.35) * (0.6 + dot(c, vec3(0.5))), dust * 0.2);
-    float chip = step(0.8, jvn(jvL * 34.0)) * step(0.5, n3) * (1.0 - mud);
-    c = mix(c, vec3(0.16, 0.16, 0.17), chip * 0.6);
+    float chip = smoothstep(0.8, 0.9, n2 * 0.55 + jvn(jvL * 55.0) * 0.5) * smoothstep(0.5, 0.65, n3) * (1.0 - mud);
+    c = mix(c, vec3(0.2, 0.2, 0.19), chip * 0.5);
     c *= 0.94 + 0.12 * n3;
     jvM = mud + chip * 0.6;
     diffuseColor.rgb = c;
@@ -56,7 +56,9 @@ export function weatherPaint(mat, dirt = 1) {
 
 /** Called once from jeep-model.js materials() when quality is not low. Replaces the body paint / team colours in the shared set. */
 export function upgradeVehicleMaterials(M) {
-  M.paint = weatherPaint(toPhysical(M.paint, 0.45, 0.28));
+  M.paint = weatherPaint(toPhysical(M.paint, 0.18, 0.5));
+  M.plate = weatherPaint(toPhysical(M.plate, 0.18, 0.5));
+  M.air = weatherPaint(toPhysical(M.air, 0.3, 0.4), 0.25);
   M.team = { A: weatherPaint(toPhysical(M.team.A, 0.5, 0.25), 0.5), B: weatherPaint(toPhysical(M.team.B, 0.5, 0.25), 0.5) };
   weatherPaint(M.canvas, 0.8);
   weatherPaint(M.dark, 0.6);

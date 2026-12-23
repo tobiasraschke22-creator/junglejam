@@ -1,10 +1,10 @@
 // Tank running gear: a textured belt (stadium-shaped ribbon whose texture scrolls), dark side plates and
 // spinning road wheels. Track-local coordinates: -Z is forward, origin = track centre.
 import * as THREE from 'three';
-import { ModelBuilder } from '../weapons/modelkit.js';
+import { VehicleBuilder } from './vehicle-kit.js';
 
 export const TRACK = { x: 1.5, w: 0.7, zc: 2.9, R: 0.5, yc: -0.325, link: 0.36 };
-export const WHEEL_ZS = [-2.4, -1.2, 0, 1.2, 2.4];
+export const WHEEL_ZS = [-2.0, -1.0, 0, 1.0, 2.0];
 export const WHEEL_R = 0.4;
 
 let treadCanvas = null;
@@ -38,12 +38,13 @@ function beltGeometry(pts, w) {
   const s = [0];
   for (let i = 1; i <= n; i++) { const a = pts[i - 1], b = pts[i % n]; P += Math.hypot(b.z - a.z, b.y - a.y); s.push(P); }
   const links = Math.round(P / TRACK.link);
-  const pos = [], nor = [], uv = [], idx = [];
+  const pos = [], nor = [], uv = [], idx = [], T = 0.07;                      // T: thickness of the links, seen at both edges
   for (let i = 0; i <= n; i++) {
     const p = pts[i % n];
     for (const x of [-w / 2, w / 2]) { pos.push(x, p.y, p.z); nor.push(0, p.ny, p.nz); }
-    uv.push((s[i] / P) * links, 0, (s[i] / P) * links, 1);
-    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    const u = (s[i] / P) * links; uv.push(u, 0, u, 1);
+    for (const x of [-1, 1]) for (const d of [0, T]) { pos.push(x * w / 2, p.y - p.ny * d, p.z - p.nz * d); nor.push(x, 0, 0); uv.push(u, d ? 0.12 : 0); }
+    if (i < n) { const k = i * 6; idx.push(k, k + 1, k + 6, k + 1, k + 7, k + 6, k + 2, k + 3, k + 8, k + 3, k + 9, k + 8, k + 4, k + 5, k + 10, k + 5, k + 11, k + 10); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -65,17 +66,14 @@ export function trackMaterials(M, env) {
 }
 
 let wheelGeo = null;
-function wheelGeometry(M) {
+function wheelGeometry() {
   if (wheelGeo) return wheelGeo;
-  const b = new ModelBuilder();
-  b.cylX(M.dark, WHEEL_R, 0.16, 0, 0, 0, 14);
-  b.cylX(M.dark, 0.2, 0.26, 0, 0, 0, 10);
-  for (let i = 0; i < 5; i++) {                       // spokes / bolts so the rotation is visible
-    const a = (i / 5) * Math.PI * 2;
-    b.box(M.dark, 0.3, 0.07, 0.07, 0.16, Math.cos(a) * 0.3, Math.sin(a) * 0.3, a);
-  }
-  const grp = b.build();
-  wheelGeo = grp.children[0].geometry;
+  const b = new VehicleBuilder(), RUB = { c: 0x1d1e1e }, RIM = { c: 0x474e35 }, HUB = { c: 0x2c2e29 };
+  // outer face only: buildTrack turns it to its side
+  b.lathe(RUB, [[0.31, 0], [WHEEL_R, 0.01], [WHEEL_R, 0.1], [0.31, 0.11]], 14);
+  b.lathe(RIM, [[0, 0], [0.32, 0], [0.32, 0.1], [0.27, 0.05], [0.15, 0.05], [0.11, 0.12], [0, 0.12]], 10);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.box(HUB, 0.07, 0.07, 0.03, Math.cos(a) * 0.21, Math.sin(a) * 0.21, 0.055, 0, 0, a); }
+  wheelGeo = b.tinted().rotateY(Math.PI / 2);
   return wheelGeo;
 }
 
@@ -94,15 +92,15 @@ export function buildTrack(M, trackMat, side, low) {
   const { zc, R, yc, w } = TRACK;
   const belt = new THREE.Mesh(beltGeometry(loop(R, zc, yc), w), trackMat.mat);
   group.add(belt);
-  const x = side * (w / 2 + 0.07), y = yc + 0.02;
-  const spots = [...(low ? [-2.2, 0, 2.2] : WHEEL_ZS).map((z) => [z, 1]), [-zc, 0.9], [zc, 0.9]];   // [z, scale]: road wheels, then idler + sprocket
-  const inst = new THREE.InstancedMesh(wheelGeometry(M), M.dark, spots.length);
+  const x = side * (w / 2 - 0.07), y = yc + 0.02;
+  const spots = [...(low ? [-1.7, 0, 1.7] : WHEEL_ZS).map((z) => [z, 1]), [-zc, 0.9], [zc, 0.9]];   // [z, scale]: road wheels, then idler + sprocket
+  const inst = new THREE.InstancedMesh(wheelGeometry(), M.wheel, spots.length);
   inst.userData.shared = true;
   inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   inst.frustumCulled = false;                                                     // tiny and always next to the belt
-  const ang = new Float32Array(spots.length), pos = new THREE.Vector3(), sc = new THREE.Vector3(), qq = new THREE.Quaternion(), mm = new THREE.Matrix4(), ax = new THREE.Vector3(1, 0, 0);
+  const ang = new Float32Array(spots.length), pos = new THREE.Vector3(), sc = new THREE.Vector3(), qq = new THREE.Quaternion(), mm = new THREE.Matrix4(), ax = new THREE.Vector3(1, 0, 0), face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), side < 0 ? Math.PI : 0);
   const place = () => {
-    for (let i = 0; i < spots.length; i++) inst.setMatrixAt(i, mm.compose(pos.set(x, y, spots[i][0]), qq.setFromAxisAngle(ax, ang[i]), sc.setScalar(spots[i][1])));
+    for (let i = 0; i < spots.length; i++) inst.setMatrixAt(i, mm.compose(pos.set(x, y, spots[i][0]), qq.setFromAxisAngle(ax, ang[i]).multiply(face), sc.setScalar(spots[i][1])));
     inst.instanceMatrix.needsUpdate = true;
   };
   place();
