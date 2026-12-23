@@ -11,11 +11,11 @@ export const URBAN_INDUSTRIE = cityMap({
   label: 'Industriestadt',
   description: 'Zerstörte Industriestadt im Dauerregen: Plattenbauten mit offenen Stockwerken, Fabrikhalle mit Laufstegen und Kran, Gleisanlage mit Waggons, zwei Schornsteine.',
   SIZE: 160,
-  CITY: { ROADS, SQUARES, LIMIT, marks: 'dash', dirt: DIRT, dirtTint: [0.82, 0.78, 0.72], detail: DETAIL, clutter: { squares: 3, columns: [], corners: [] } },
+  CITY: { ROADS, SQUARES, LIMIT, marks: 'dash', dirt: DIRT, dirtTint: [0.82, 0.78, 0.72], groundTint: [0.56, 0.52, 0.46], detail: DETAIL, clutter: { squares: 3, columns: [], corners: [] } },
   height: makeHeight(ROADS),
   BASES: { A: { x: 0, z: -68, radius: 12, height: 0 }, B: { x: 38, z: 65, radius: 12, height: 0 } },
   PROPS, WAYPOINTS, LANES, CROSS_PATHS, FLAGS, SPAWNS,
   SPAWN_YAW: { A: Math.PI, B: 0 },
   FORCE: { weather: 'rain' },
-  FEATURES: { noVehicles: true, tod: { day: { hemiSky: 0x8b939a, hemiGround: 0x4f5155, horizon: 0x8d949a, zenith: 0x6f777e, greyH: 0x70777c, greyZ: 0x5a6168, greySky: 0x80878d, fog: 1.7, sun: 2.2, hemi: 1.4, light: [0.8, 0.84, 0.9], exposure: 0.95 } } },
+  FEATURES: { noVehicles: true, tod: { day: { hemiSky: 0xa3a7a8, hemiGround: 0x8f8778, horizon: 0xb0a898, zenith: 0x7c858c, greyH: 0x9a9285, greyZ: 0x626a70, greySky: 0x969690, fog: 1.35, sun: 2.6, hemi: 2.0, light: [1, 0.9, 0.76], exposure: 0.92 } } },
 });

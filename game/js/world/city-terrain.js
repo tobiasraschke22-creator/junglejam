@@ -100,7 +100,7 @@ if (vScorch > 0.003) {
   float sc = clamp(vScorch * 1.15, 0.0, 1.0);
   alb = mix(alb, vec3(0.03) + alb * 0.12, sc * 0.9);
 }
-diffuseColor.rgb *= alb * 1.5;
+diffuseColor.rgb *= alb * vec3(${(CITY.groundTint || [1, 1, 1]).map((v) => (v * 1.5).toFixed(3)).join()});
 `)
       .replace('#include <roughnessmap_fragment>', `
 float roughnessFactor = mix(0.95, 0.38, clamp(uWet * 0.8 + cw.r * uWet * 0.2, 0.0, 1.0));

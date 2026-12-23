@@ -5,6 +5,7 @@ import { tint } from './util.js';
 import { K } from './b-town-kit.js';
 
 const CLOTH = [[1.7, 0.45, 0.3], [0.35, 0.55, 1.35], [1.55, 1.2, 0.4], [0.45, 1.05, 0.55], [1.5, 0.78, 0.35], [1.1, 0.4, 0.75]];
+const SHUTTER = [[0.5, 0.34, 0.2], [0.16, 0.42, 0.62], [0.2, 0.5, 0.42], [0.5, 0.34, 0.2], [0.6, 0.3, 0.16]];   // Läden: Holz, Blau, Türkis, Rostrot
 const WOOD = [0.5, 0.34, 0.2], DARK = [0.34, 0.24, 0.16], WHITE = [1.45, 1.4, 1.3];
 
 const at = (f, c, y, off) => (f.axis === 'x' ? [c, y, f.fixed + f.nrm[1] * off] : [f.fixed + f.nrm[0] * off, y, c]);
@@ -33,9 +34,9 @@ function deco(B, k, f, c, pool, mat, y, along, h, deep, off, base, hp = 18, rot)
 
 /** Wooden lattice in a window opening: 3 uprights, 2 cross bars and a dark sill board outside. */
 export function lattice(B, k, f, op) {
-  const o = K.TH / 2 + 0.03, h = 1.15, y = (op.sill ?? 0.95) + h / 2;
-  for (const dx of [-op.ow / 3, 0, op.ow / 3]) deco(B, k, f, op.c + dx, 'wood', 'wood', y, 0.05, h, 0.06, o, WOOD, 12);
-  for (const dy of [-0.2, 0.2]) deco(B, k, f, op.c, 'wood', 'wood', y + dy, op.ow, 0.045, 0.06, o, WOOD, 12);
+  const col = B.shutter ||= SHUTTER[Math.floor(B.rnd() * SHUTTER.length)], o = K.TH / 2 + 0.03, h = 1.15, y = (op.sill ?? 0.95) + h / 2;
+  for (const dx of [-op.ow / 3, 0, op.ow / 3]) deco(B, k, f, op.c + dx, 'wood', 'wood', y, 0.05, h, 0.06, o, col, 12);
+  for (const dy of [-0.2, 0.2]) deco(B, k, f, op.c, 'wood', 'wood', y + dy, op.ow, 0.045, 0.06, o, col, 12);
 }
 
 /** Door frame: two jambs and a header in lime-washed wood. */

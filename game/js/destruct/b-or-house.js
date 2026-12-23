@@ -12,7 +12,8 @@ import { buildRoofDeck } from './b-or-roof.js';
 import { lattice, doorFrame, awning, bay } from './b-or-face.js';
 
 /** adobe colour multipliers: sand, ochre, terracotta, lime-wash, beige, clay */
-export const TONES = [[1.25, 1.15, 1.0], [1.35, 1.1, 0.8], [1.4, 1.0, 0.8], [1.4, 1.36, 1.26], [1.3, 1.18, 1.02], [1.25, 1.0, 0.85]];
+// Hausfarben auf dem ockerfarbenen Lehmputz: Kalkweiß, Sand, Ocker, Rosé, Taubenblau, Naturlehm
+export const TONES = [[1.6, 2.4, 4.4], [1.5, 1.75, 2.3], [1.5, 1.28, 0.95], [1.5, 1.5, 2.3], [0.95, 1.7, 4.0], [1.32, 1.2, 1.15]];
 
 export function buildOrHouse(S, p, rnd) {
   const w = p.w, d = p.d, st = p.storeys || 2, { TH, WI, DW, SW } = K;

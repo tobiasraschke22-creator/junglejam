@@ -98,10 +98,10 @@ export default function createExtras(ctx) {
         const c = ctx.camera.position, near = ne.halos.map((h) => ({ h, d: (h.x - c.x) ** 2 + (h.z - c.z) ** 2 + (h.y - c.y) ** 2 })).filter((e) => e.d < 1600).sort((a, b) => a.d - b.d);
         lights.forEach((l, i) => {
           const e = near[i * 3] || near[i];
-          if (e) { l.position.set(e.h.x + e.h.nx * 2.6, e.h.y, e.h.z + e.h.nz * 2.6); l.color.setRGB(e.h.c[0], e.h.c[1], e.h.c[2]); l.userData.on = 1; } else l.userData.on = 0;
+          if (e) { l.position.set(e.h.x + e.h.nx * 3.2, e.h.y, e.h.z + e.h.nz * 3.2); l.color.setRGB(e.h.c[0], e.h.c[1], e.h.c[2]); l.userData.on = 1; } else l.userData.on = 0;
         });
       }
-      for (const l of lights) l.intensity = (l.userData.on ? 16 : 0) * k;
+      for (const l of lights) l.intensity = (l.userData.on ? 9 : 0) * k;
     },
   };
 }

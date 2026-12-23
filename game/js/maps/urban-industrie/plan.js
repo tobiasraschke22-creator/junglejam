@@ -13,7 +13,10 @@ export const SQUARES = [
 ];
 export const DIRT = [R(-74, 74, -62, -44), R(-74, -48, 40, 74)];      // rail bed (gravel), waste ground west of the hall
 
-const rb = (b, ruin) => ({ ...b, type: 'ruinblock', ruin });
+// verblichene Werksfarben je Block: Ocker, Graugrün, Ziegelrot, Taubenblau, Beton
+const PAINT = [[1.5, 1.25, 0.85], [1.05, 1.3, 1.1], [1.5, 0.95, 0.78], [1.0, 1.2, 1.4], [1.3, 1.26, 1.18]];
+let n = 0;
+const rb = (b, ruin) => ({ ...b, type: 'ruinblock', ruin, pal: PAINT[n++ % PAINT.length] });
 // storeys are 0-based, `at` = position along the side (0..1), len in metres; { floor: k, fx, fz, rx, rz } = hole in the slab below storey k
 export const BUILDINGS = [
   rb(bld(-44, -10, -30, -16, '+z', 'plattenbau', 4), [{ side: 'F', k0: 1, k1: 2, at: 0.7, len: 8 }, { side: 'E', k0: 2, k1: 3, at: 0.5, len: 5 }, { floor: 4, fx: 0.7, fz: 0.5, rx: 3, rz: 2.5 }, { floor: 3, fx: 0.7, fz: 0.5, rx: 2.5, rz: 2 }]),
