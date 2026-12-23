@@ -6,6 +6,7 @@ import { VehicleBuilder, arch } from './vehicle-kit.js';
 import { camoTexture, lampTexture } from './vehicle-tex.js';
 import { crewFigure } from './crew.js';
 import { upgradeVehicleMaterials } from './paint.js';
+import { hitPaint } from './damage-paint.js';
 
 export const WHEEL_R = 0.38;
 export const MOUNTS = [   // wheel mount points (hull-local), front pair first
@@ -32,6 +33,7 @@ export function materials(env, quality = 'low') {
     char: std({ color: 0x151412, roughness: 0.95, metalness: 0.1, envMapIntensity: 0.2 }),
   };
   if (quality !== 'low') upgradeVehicleMaterials(shared);   // clear coat + mud / dust / chips (vehicles/paint.js)
+  for (const m of [shared.paint, shared.plate, shared.air, shared.dark, shared.canvas, shared.team.A, shared.team.B]) hitPaint(m);
   return shared;
 }
 

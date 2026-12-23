@@ -13,6 +13,7 @@ import { PASS_SIDES } from './bot/seat.js';
 import { findHeliSpot, heliSpotFree } from './heli/spot.js';
 import { placeHelis } from './heli/places.js';
 import { placeJets } from './jet/index.js';
+import { createDamageLook } from './damage-look.js';
 import { createWarn } from './warn.js';
 import { createSeatSwap } from './seat-swap.js';
 import { placePool } from './pool.js';
@@ -36,7 +37,7 @@ export function createVehicles(ctx) {
   const tankDrive = kinds.tankDrive;
   const runOver = createRunOver(ctx);
   let wasDriving = false;
-  const low = ctx.quality.key === 'low';
+  const low = ctx.quality.key === 'low', look = createDamageLook(ctx);
 
 
   let nextId = 1;
@@ -192,6 +193,7 @@ export function createVehicles(ctx) {
     spawnHeli,
     spawnJet,
     spawnGround,
+    debugLook: (dt) => look.update(dt, list),
     eject,
     crews,
     seats,
@@ -215,6 +217,7 @@ export function createVehicles(ctx) {
           list[i] = spawn(sp);
         }
       }
+      look.update(dt, list);
       if (poolRet) poolRet.update(dt);                     // Großschlacht: abandoned / sunk vehicles return, waiting spots refill
       // drivers who died / match over
       if (pl.vehicle && ctx.match.over) eject(pl, true);
