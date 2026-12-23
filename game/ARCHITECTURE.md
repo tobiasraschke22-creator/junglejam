@@ -505,6 +505,11 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Liegen steckt nur in der Höhe (`Actor.lying`, `height < 0.85`), dadurch gilt es ohne Zusatzfeld auch im Netz. Spieler: `player.proneOn`; Bots: `ai/prone.js` setzt `wantProne`; Haltung `ai/body-prone.js`; Trefferkörper liegend in `core/physics-ray.js` (Kopf + drei Kugeln nach hinten). Test: `tools/prone-test.mjs`.
 - `weapons/recoil.js`: Muster je Waffe (`sideAt`), Bildneigung und Sichtfeld-Ruck; nur eigene Waffe.
 
+## Übungsgelände, Überleben, Höhepunkte (1.17.0)
+- `maps/uebung/` (Daten in `layout.js`, feste Hindernisse in `extras.js`, `FORCE: { mode: 'sandbox' }`) und `gameplay/range.js` (Ziele über `collider.data.onBullet`, Parcours). Bestzeit: localStorage `js-uebung`. Test: `tools/range-test.mjs`.
+- `core/survival.js` (`match.survival`, Regeln und Wiederkommen, ersetzt den Wiedereinstieg in `Match.update`), `gameplay/waves.js` (Ansagen, Nachschub), Bot-Ziele in `ai/goals.js survivalGoal`. Ereignisse `wave`, `waveDone`. Bestwert: localStorage `js-ueberleben`. Im Netzspiel gesperrt (`ui/net-lobby.js`). Test: `tools/survival-test.mjs`.
+- `gameplay/highlights.js` schreibt 8 s mit 30 Bildern je Sekunde in einen festen Ring (Kamera, Kämpfer, Fahrzeuge, dazu Schüsse, Explosionen, Abschüsse) und behält 3 Ausschnitte. `app/replay.js` spielt sie nach der Runde mit denselben Figuren ab (`main.js tick`). Test: `tools/replay-test.mjs`.
+
 ## Zusammenspiel, Etappen, Fahrzeugschäden (1.16.0)
 - `ai/teamplay.js` (`S.team`): `step` (aus `hunt`, Niederhalten auf `lastKnown`), `call` (aus `combat`, ruft freie Mitstreiter), `side` (Angriffsseite für `freeAttack`), `taken` (belegte Deckung). Aufgabe je Sichtung in `bot.job`, Bedrängte haben `pinnedUntil`. Ab Genauigkeit 0,3. Test `tools/teamplay-test.mjs`.
 - `destruct/pool.js setDamage` schreibt `jsDmg` je Stück, `mat-wear.js` zeichnet daraus Risse (nur Mittel aufwärts, nur Stein/Beton/Putz/Ziegel); `S.spall` bei Stufenwechsel, `fx.cloud` für Staubwolken. Test `tools/stages-test.mjs`.

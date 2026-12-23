@@ -22,9 +22,9 @@ Nicht im Auftrag: Touch-Steuerung (Verbesserung 2).
 - [x] Verb. 1 Flüssigkeit: größte Bremsen (Aufzeichnungen der Geräte nutzen, falls da)
 
 ## Paket D (1.17.0)
-- [ ] Idee 4 Übungsgelände
-- [ ] Idee 7 Überlebensmodus
-- [ ] Idee 8 Höhepunkte nach der Runde
+- [x] Idee 4 Übungsgelände
+- [x] Idee 7 Überlebensmodus
+- [x] Idee 8 Höhepunkte nach der Runde
 
 ## Paket E (1.18.0)
 - [ ] Verb. 7 Altstadt, Neonviertel, Industriestadt auffrischen
