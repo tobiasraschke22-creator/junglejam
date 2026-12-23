@@ -23,7 +23,7 @@ import { createOrders } from './orders.js';
 import { createPosts } from './floors.js';
 import { createMemory, memoryEnabled } from './memory.js';
 import { clearRecall } from './recall.js';
-import { createLod } from './lod.js';
+import { LOD, createLod } from './lod.js';
 
 export function createAI(ctx) {
   const diffKey = DIFFICULTY[ctx.settings.difficulty] ? ctx.settings.difficulty : 'medium';
@@ -132,6 +132,16 @@ export function createAI(ctx) {
   const navQueue = createNavQueue(S, nav, ctx.quality && ctx.quality.key === 'low');
   ev.on('navChanged', (r) => navQueue.add(r));
   ev.on('destroyed', (e) => navQueue.add(e && e.bounds));
+  ev.on('matchStart', () => { if (bots.length > LOD.minBots) warmStart(); });
+
+  /** Großschlacht: Kacheln um die Startplätze fertig bauen und die Körperanimation warmlaufen lassen, damit die ersten Sekunden nicht ruckeln. */
+  function warmStart() {
+    S.time = ctx.time;
+    S.lod.update(0);
+    if (nav.prebuild) nav.prebuild(1200);
+    for (let k = 0; k < 20; k++) for (const b of bots) b.body.update(0.016, b, ctx.camera.position);
+    for (let k = 0; k < 20; k++) S.botRender.update();
+  }
 
   return {
     bots, S,

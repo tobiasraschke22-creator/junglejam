@@ -52,6 +52,12 @@ export class TiledNav {
     }
   }
 
+  /** Rundenbeginn: die jetzt gebrauchten Kacheln am Stück bauen (höchstens ms). */
+  prebuild(ms) {
+    this._select(this.S ? this.S.time : 0);
+    if (this.pool.build(ms, 0)) this.version++;
+  }
+
   /** Je Bild (über nav-queue.js): Auswahl, Neubau nach Zerstörung, Kachelbau. */
   process(budgetMs) {
     if (!this.built) return;

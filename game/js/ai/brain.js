@@ -1,6 +1,6 @@
 // Bot decision making: combat, cover, hunting, retreat, shooting and grenades.
 import * as THREE from 'three';
-import { WEAPONS } from '../config.js';
+import { MAP, WEAPONS } from '../config.js';
 import { updatePerception } from './perception.js';
 import { navTo, setWant, lookAtPoint, WALK, SPRINT } from './move.js';
 import { patrol, investigate, hold, elevatedY } from './goals.js';
@@ -56,7 +56,8 @@ export function think(bot, dt, S) {
     if (e) { bot.target = null; bot.cs = 0; }
     if (bot.reloadT <= 0 && bot.mags[bot.weapon] < WEAPONS[bot.weapon].mag * 0.6) bot.startReload();
     if (bot.role === 'sniper' && bot.weapon === 'pistol') bot.switchWeapon('sniper');
-    if (now - bot.alertT < 7 && bot.holdT <= 0 && !(S.objective && bot.objRole !== 'roam' && S.objective.dist(bot) > 30)) investigate(bot, dt, S);
+    bot.objFar = !!S.objective && bot.objRole !== 'roam' && S.objective.dist(bot) > (bot.objFar ? 20 : 30);   // mit Spielraum, sonst pendelt der Bot an der 30-m-Grenze zwischen zwei Zielen
+    if (now - bot.alertT < 7 && bot.holdT <= 0 && !bot.objFar) investigate(bot, dt, S);
     else patrol(bot, dt, S);
   }
 
@@ -193,7 +194,9 @@ function combat(bot, e, dt, S) {
   if (sp) { mx = mx * 0.35 + sp.x; mz = mz * 0.35 + sp.z; }
   const ml = Math.hypot(mx, mz);
   const settle = !sp && D.accuracy > 0.6 && dist > 25 && now - bot.lastFiredAt < 0.3 && approach <= 0;   // stop to shoot at range
-  if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? (P.rush >= 1.3 ? SPRINT * 0.92 : WALK * (0.6 + 0.4 * P.rush)) : WALK * (0.5 + 0.5 * D.strafe));
+  const px = bot.position.x, pz = bot.position.z, deep = MAP.waterLevel - 1.2, ph = S.ctx.physics;      // im Gefecht nicht rückwärts in Kanal oder Fluss laufen
+  if (ml > 0.05 && ph.heightAt(px + mx / ml * 1.6, pz + mz / ml * 1.6) < deep && bot.position.y > deep) { bot.strafeDir = -bot.strafeDir; bot.wantCrouch = bot.combatCrouch; }
+  else if (ml > 0.05 && !settle) setWant(bot, mx / ml, mz / ml, approach > 0 ? (P.rush >= 1.3 ? SPRINT * 0.92 : WALK * (0.6 + 0.4 * P.rush)) : WALK * (0.5 + 0.5 * D.strafe));
   else if (!settle) bot.wantCrouch = bot.combatCrouch;
 }
 

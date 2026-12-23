@@ -1,4 +1,5 @@
 // Strategic behaviour: goal selection, patrolling, holding positions, investigating noises.
+import { MAP } from '../config.js';
 import { WAYPOINTS, LANES, BASES, SPAWN_YAW } from '../world/layout.js';
 import { navTo, lookYaw, WALK, SPRINT } from './move.js';
 import { flankGoal } from './tactics.js';
@@ -17,10 +18,20 @@ function laneDist(lane, x, z) {
   return best;
 }
 
+/** Ziel liegt im tiefen Wasser: nächster trockener Punkt im Umkreis (in _free). */
+function dryGoal(x, z, S) {
+  for (let r = 4; r <= 16; r += 4) for (let a = 0; a < 6.28; a += 0.785) {
+    const gx = x + Math.cos(a) * r, gz = z + Math.sin(a) * r;
+    if (S.ctx.physics.heightAt(gx, gz) > MAP.waterLevel && S.nav.nearestFree(gx, gz, _free, 3) && S.ctx.physics.heightAt(_free.x, _free.z) > MAP.waterLevel) return true;
+  }
+  return false;
+}
+
 export function setGoal(bot, x, z, mode, S, y) {
   if (S.nav.built) {
     if (y !== undefined && S.nav.nearestFree(x, z, _free, 6, y, true)) { x = _free.x; z = _free.z; y = _free.y; }
     else { y = undefined; if (S.nav.nearestFree(x, z, _free, 6)) { x = _free.x; z = _free.z; } }
+    if (y === undefined && S.ctx.physics.heightAt(x, z) < MAP.waterLevel - 1.2 && dryGoal(x, z, S)) { x = _free.x; z = _free.z; }
   }
   bot.gx = x; bot.gz = z; bot.gy = y; bot.goalActive = true; bot.goalMode = mode; bot.stuckCount = 0;
 }

@@ -7,6 +7,8 @@ import { CELL, CITY, K, LOW, HEAD, NB, SQRT2, cTop, cBot, footDist } from './nav
 import { pairs } from './nav-edges.js';
 import { queries } from './nav-queries.js';
 
+const DEEP = 1.2;   // m: tieferes Wasser meiden Bots fast immer (Kanal, Fluss), bleibt aber begehbar, damit Hineingefallene herausfinden
+
 export class NavGrid {
   /** region (tiles of ai/nav-tiles.js only): { x0, z0, n, shared } = a square window of n x n cells instead of the whole map. */
   constructor(physics, region = null) {
@@ -163,7 +165,7 @@ export class NavGrid {
       let cost = 1, ok = true;
       if (s.t) {
         if (ph.normalAt(s.x, s.z).y < PLAYER.maxSlope) ok = false;
-        if (s.h < MAP.waterLevel) cost += 2.2;
+        if (s.h < MAP.waterLevel) cost += s.h < MAP.waterLevel - DEEP ? 16 : 2.2;
         cost += Math.min(0.9, Math.max(0, pathDist(s.x, s.z) - 7) / 22);
       }
       const clear = s.t ? 0.75 : 0.45;
