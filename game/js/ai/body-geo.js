@@ -15,7 +15,7 @@ export function makeCamoTexture() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = S;
   const c = cv.getContext('2d');
-  c.fillStyle = '#d3cfb4';
+  c.fillStyle = '#b4b192';
   c.fillRect(0, 0, S, S);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -26,7 +26,7 @@ export function makeCamoTexture() {
       c.beginPath(); c.ellipse(x + ox, y + oy, r, r * k, a, 0, Math.PI * 2); c.fill();
     }
   };
-  for (const [tone, clusters, r0, r1] of [['#aaa884', 70, 9, 22], ['#8b8f66', 74, 7, 17], ['#97805c', 46, 6, 14], ['#5f6b47', 58, 5, 13], ['#444a38', 44, 4, 9]]) {
+  for (const [tone, clusters, r0, r1] of [['#a5a482', 80, 7, 17], ['#868b65', 84, 6, 14], ['#93805f', 52, 5, 11], ['#66714e', 66, 4, 10], ['#4f5641', 50, 3, 7]]) {
     c.fillStyle = tone;
     for (let i = 0; i < clusters; i++) {
       const x = rnd() * S, y = rnd() * S, n = 4 + rnd() * 6;
@@ -34,7 +34,7 @@ export function makeCamoTexture() {
     }
   }
   c.fillStyle = '#e6e2d0';
-  c.fillRect(0, S - 48, 48, 48);   // plain area used by non-camo parts: WHITE_UV (body-prim.js) = bottom left, the canvas is flipped
+  c.fillRect(0, S - 10, 10, 10);   // plain area used by non-camo parts: WHITE_UV (body-prim.js) = bottom left, the canvas is flipped
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;

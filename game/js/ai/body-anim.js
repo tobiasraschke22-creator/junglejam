@@ -47,8 +47,8 @@ export function poseLegs(b, bot, c, moving) {
     const ph = b.phase + i * Math.PI;
     const s = Math.sin(ph), lift = sstep(Math.max(0,-Math.cos(ph+0.38)));
     const sgn = i === 0 ? -1 : 1;
-    let ax = (s + Math.sin(2*ph)*0.08) * k * b.fwdS + landing*0.16 + c * 1.25 + (i === 0 ? -0.14 : 0.1) * aimStance - sgn * 0.07 * stand;
-    let ay = -(lift * k * (1.5 + 0.6 * sp) * Math.max(Math.abs(b.fwdS), 0.3)) - c * 2.0 - 0.04 - 0.05 * aimStance - b.landDip * 0.35;
+    let ax = (s + Math.sin(2*ph)*0.08) * k * b.fwdS + landing*0.16 + c * 1.25 + (i === 0 ? 0.3 : -0.06) * aimStance - sgn * 0.07 * stand;
+    let ay = -(lift * k * (1.5 + 0.6 * sp) * Math.max(Math.abs(b.fwdS), 0.3)) - c * 2.0 - 0.04 - (i === 0 ? 0.34 : 0.22) * aimStance - b.landDip * 0.35;
     const az = sgn * 0.04 + s * k * 0.7 * b.sideS + b.leanV * 0.1 + sgn * aimStance * 0.03 + sgn * 0.085 * stand;
     ax = lerp(ax, .25 + .22*sgn + .21*ascent + c*.46, air);
     ay = lerp(ay, -.76-.2*sgn-.22*ascent, air);
@@ -85,7 +85,7 @@ export function poseTorso(b, dt, bot, c, moving, drop) {
   b.hips.position.set(.026*balance+l * 0.08 + idle + .022*sinP*moving*(1-b.airW)*(1-c*.6), drop + bob - .009*follow*(.4+sp) - b.landDip * 0.1 - fs * 0.06 - b.revW * 0.12, 0);
   b.hips.rotation.set(0, -sinP * 0.09 * moving * (1 - a) - 0.12 * a, -l * 0.1 - .043*balance + sinP * 0.04 * moving);
 
-  const lean = b.lean += ((sp * 0.22 + c * 0.28 + .095*b.landDip) - b.lean) * -Math.expm1(-dt*7);
+  const lean = b.lean += ((sp * 0.22 + c * 0.28 + 0.09 * a * (1 - c) + .095*b.landDip) - b.lean) * -Math.expm1(-dt*7);
   const breathe = Math.sin(b.breathPh + bot.id) * b.breathAmp;
   const side = b.sideS * moving;
   b.spine.rotation.set(
@@ -105,7 +105,7 @@ export function poseHead(b, dt, bot) {
   } else if (b.spd < 1.5) {
     ty = Math.sin(b.t * 0.55 + bot.id * 1.7) * 0.5 + Math.sin(b.t * 1.3 + bot.id) * 0.12;      // idle scanning
   }
-  tp += b.sprintW * 0.2 + (b.crouch > 0.5 ? 0.12 : 0);                                         // keep eyes on the horizon when leaning forward
+  tp += b.sprintW * 0.2 + (b.crouch > 0.5 ? 0.12 : 0) + 0.07 * b.aim;                                         // keep eyes on the horizon when leaning forward
   const rl = bot.reloadFrac;
   if (rl > 0) tp -= 0.3 * Math.sin(Math.min(1, rl) * Math.PI);                                // glance at the magazine well
   tp += b.flinchS * 0.45 * b.flinchFB;                                                         // head snaps back from a frontal hit
@@ -114,7 +114,7 @@ export function poseHead(b, dt, bot) {
   const k = Math.min(1, dt * 12);
   b.headYaw += (ty - b.headYaw) * k;
   b.headPitch += (clamp(tp, -0.6, 0.6) - b.headPitch) * k;
-  b.headRoll += ((-0.1 * b.aim + b.leanV * 0.18 + b.flinchSide * b.flinchS * 0.25) - b.headRoll) * k;
+  b.headRoll += ((-0.16 * b.aim + b.leanV * 0.18 + b.flinchSide * b.flinchS * 0.25) - b.headRoll) * k;
   b.look[0] = b.headYaw; b.look[1] = b.headPitch; b.look[2] = b.headRoll;
 }
 
