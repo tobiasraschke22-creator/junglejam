@@ -59,7 +59,7 @@ export function assignCrews(ctx, S, list, now, queue) {
   const pl = ctx.player;
   const chance = CHANCE[S.diffKey] || 0.3;
   for (const v of list) {
-    if (v.isHeli || v.isJet || v.dead || v.wreck || v.frozen || (v.crewCd || 0) > now) continue;   // helicopters: Ausbaustufe 12 E3, jets: bot pilots in jet/bot-assign.js (Bauplan 19 E10)
+    if (v.isHeli || v.isJet || v.isBoat || v.dead || v.wreck || v.frozen || (v.crewCd || 0) > now) continue;   // helicopters: Ausbaustufe 12 E3, jets: bot pilots in jet/bot-assign.js (Bauplan 19 E10)
     if (v._upV && v._upV.y < 0.7) continue;
     const kind = v.isTank ? 'tank' : 'jeep';
     const driver = holder(v);

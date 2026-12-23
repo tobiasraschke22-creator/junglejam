@@ -40,6 +40,7 @@ export function createPoolReturn(ctx, { list, spots, spawn, battle }) {
 
   /** The spot of a vehicle that is about to return: keep it when free, else the nearest free parking place (self = the old vehicle, ignored). */
   function repick(sp, self) {
+    if (sp.boat) return;
     const others = list.filter((o) => o !== self && !o.isJet);
     if (sp.heli) {
       const s = findHeliSpot(ctx, sp.x, sp.z, sp.yaw, others.filter((o) => o.isHeli).map((o) => ({ x: o.body.position.x, z: o.body.position.z })));
@@ -60,7 +61,7 @@ export function createPoolReturn(ctx, { list, spots, spawn, battle }) {
       if (v.dead || v.wreck || occupied(v) || v.reserved || (ctx.player && ctx.player.vehicle === v)) { v.emptyT = 0; v.sunkT = 0; continue; }
       const p = v.body.position;
       v.emptyT = Math.hypot(p.x - sp.x, p.z - sp.z) > ABANDON.away ? (v.emptyT || 0) + step : 0;          // counts only while parked away from its spot
-      if (!v.isHeli) {
+      if (!v.isHeli && !v.isBoat) {
         v.sunkT = waterDepth(ctx, p.x, p.z) > ABANDON.sunkDepth ? (v.sunkT || 0) + step : 0;
         if (v.sunkT > ABANDON.sunkTime) { recall(v, 'sunk'); continue; }
       }

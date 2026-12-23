@@ -113,6 +113,7 @@ export async function buildWorld(ctx) {
     cullStats: culler.stats, culler,
     /** 'clear' | 'rain' (random per match unless ctx.settings.weather forces it) */
     weather: weather.kind,
+    waterFx,
     ...(visualTest?{advanceSky:dt=>atmo.update(dt)}:{}),
     get daylight(){return 1-atmo.sky.material.uniforms.uNight.value},
     update(dt) {

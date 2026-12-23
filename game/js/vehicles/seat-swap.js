@@ -10,9 +10,9 @@ import { newHeliDrive } from './heli/index.js';
 import { createSeatHud } from './seat-hud.js';
 
 const KEYS = { F5: 0, F6: 1, F7: 2, F8: 3 };
-const NAMES = { heli: ['Pilot', 'Türschütze'], jeep: ['Fahrer', 'Beifahrer'], tank: ['Fahrer & Schütze'], jet: ['Pilot'] };
+const NAMES = { heli: ['Pilot', 'Türschütze'], jeep: ['Fahrer', 'Beifahrer'], tank: ['Fahrer & Schütze'], jet: ['Pilot'], boat: ['Steuer & MG'] };
 
-export const seatCount = (v) => (v.kind === 'tank' || v.kind === 'jet' ? 1 : 2);
+export const seatCount = (v) => (v.kind === 'tank' || v.kind === 'jet' || v.kind === 'boat' ? 1 : 2);
 export const seatActor = (v, i) => (i === 0 ? v.driver : (v.passenger || null));
 const setSeat = (v, i, a) => { if (i === 0) v.setDriver(a); else v.setPassenger(a); };
 

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Jeep } from './jeep.js';
 import { Transporter } from './transporter.js';
+import { Boat } from './boat.js';
 import { Tank } from './tank.js';
 import { Heli, createHeliDrive } from './heli/index.js';
 import { Jet, createJetDrive } from './jet/index.js';
@@ -56,6 +57,13 @@ export function createKinds(ctx) {
       hud: (v) => ({ name: 'PANZER', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: v.maxHp, reload: 1 - v.reloadT / TANK_RELOAD, crosshair: true }),
       rams: true,
     },
+    boat: {
+      make: (sp, id) => new Boat(ctx, sp.team, sp.x, sp.z, sp.yaw, id),
+      reset: (v) => tankDrive.reset(v),
+      drive: (dt, v, pl, inp) => { tankDrive.update(dt, v, pl, inp); if (inp.fire && v.mgCd <= 0 && !v.wreck) tankDrive.fire.mg(v, pl); },
+      hud: (v) => ({ name: 'BOOT', speed: Math.round(v.speed * 3.6), hp: Math.round(v.hp), maxHp: v.maxHp, crosshair: true }),
+      rams: true,
+    },
     heli: {
       make: (sp, id) => new Heli(ctx, sp.team, sp.x, sp.z, sp.yaw, id),
       reset: (v, pl) => heliDrive.reset(v, pl),
@@ -74,7 +82,7 @@ export function createKinds(ctx) {
 
   return {
     tankDrive,
-    spawn: (sp, id) => KINDS[sp.jet ? 'jet' : sp.heli ? 'heli' : sp.tank ? 'tank' : 'jeep'].make(sp, id),
+    spawn: (sp, id) => KINDS[sp.jet ? 'jet' : sp.heli ? 'heli' : sp.tank ? 'tank' : sp.boat ? 'boat' : 'jeep'].make(sp, id),
     reset: (v, pl) => KINDS[v.kind].reset(v, pl),
     drive: (dt, v, pl, inp) => KINDS[v.kind].drive(dt, v, pl, inp),
     hud: (v) => KINDS[v.kind].hud(v),

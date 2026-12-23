@@ -22,7 +22,7 @@ export const BATTLE = {
     80: { jeep: 4, transporter: 2, tank: 3, heli: 2, jet: 1 },
   },
   // Wiederkehr nach Zerstörung (Sekunden nach dem Ausbrennen des Wracks), immer am eigenen Platz: Basis bzw. Flugfeld
-  respawn: { jeep: 45, transporter: 60, tank: 120, heli: 150, jet: 180 },
+  respawn: { jeep: 45, boat: 45, transporter: 60, tank: 120, heli: 150, jet: 180 },
   // Sprung-Wiederkehr: gefallener Spieler darf statt der Wiederkehr an der Basis in einen eigenen Bot springen (ui/rts/takeover.js)
   jump: { after: 1.2, maxDist: 900 },
   // Aufträge des KI-Feldherrn für vernachlässigte Stützpunkte (battle-front.js): alle `every` s prüfen; ein Punkt, der nicht uns gehört und

@@ -145,7 +145,7 @@ export class Jeep extends VehicleBase {
     this._upV = (this._upV || new THREE.Vector3()).set(0, 1, 0).applyQuaternion(_q);
     this.yaw = Math.atan2(-this._fwdV.x, -this._fwdV.z);
     this.rpm += ((Math.min(1, Math.abs(this.fwdSpeed) / this.maxSpeed) * 0.8 + Math.abs(this.input.throttle) * 0.2) - this.rpm) * Math.min(1, dt * 5);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < this.w.length; i++) {
       const w = this.w[i], wh = m.wheels[i], mt = this.mounts[i];
       wh.position.set(mt[0], mt[1] - w.s, mt[2]);
       if (wh.userData.front) wh.rotation.y = -this.steer;

@@ -108,7 +108,7 @@ export function createPhysLod(ctx, list, enabled) {
       const near = [];
       let kin = 0;
       for (const v of list) {
-        if (v.isHeli || v.isJet) continue;
+        if (v.isHeli || v.isJet || v.isBoat) continue;
         if (v.dead || v.wreck || v.frozen || !v.C) { if (v.kin) exit(v); continue; }
         v.kinCd = Math.max(0, (v.kinCd || 0) - dt);
         const d = nearest(v.body.position);
@@ -118,7 +118,7 @@ export function createPhysLod(ctx, list, enabled) {
       near.sort((a, b) => (human(a) ? -1 : 0) - (human(b) ? -1 : 0) || a.kinDist - b.kinDist);
       const full = new Set(near.slice(0, MAX_FULL));
       for (const v of list) {
-        if (v.isHeli || v.isJet || !v.C || v.dead || v.wreck || v.frozen) continue;
+        if (v.isHeli || v.isJet || v.isBoat || !v.C || v.dead || v.wreck || v.frozen) continue;
         const wantFull = v.kinForce === true ? false : v.kinForce === false ? true : full.has(v);      // kinForce: test hook
         if (wantFull && v.kin && (v.kinCd <= 0 || human(v) || v.kinForce === false)) exit(v);
         else if (!wantFull && !v.kin && (v.kinCd <= 0 || v.kinForce === true)) enter(v);

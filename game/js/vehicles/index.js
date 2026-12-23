@@ -19,6 +19,7 @@ import { createSeatSwap } from './seat-swap.js';
 import { placePool } from './pool.js';
 import { createPoolReturn } from './pool-return.js';
 import { applyBalance } from './balance.js';
+import { berth } from './boat.js';
 import { createPhysLod } from './phys-lod.js';
 import { findJeepSpot } from './jeep-spot.js';
 
@@ -113,7 +114,7 @@ export function createVehicles(ctx) {
       const hit = ctx.physics.raycast(_a.set(x, b.y + 1.2, z), _down, 6, { actors: false, filter: noVeh });
       if (!hit) continue;
       const gy = hit.point.y;
-      if (Math.abs(gy - b.y) > 2.6 || gy < MAP.waterLevel + 0.3) continue;
+      if (Math.abs(gy - b.y) > (v.isBoat ? 3.6 : 2.6) || (!v.isBoat && gy < MAP.waterLevel + 0.3)) continue;   // vom Boot auch ins Wasser
       if (!ctx.physics.lineOfSight(_c.set(b.x, b.y + 0.9, b.z), _v.set(x, gy + 1.0, z), noVeh)) continue;
       if (blocked(x, gy, z)) continue;
       px = x; py = gy + 0.05; pz = z; found = true;
@@ -176,10 +177,16 @@ export function createVehicles(ctx) {
     return v;
   }
 
+  /** Boote liegen an den Ufern der Karte (battle-data.js BOATS) und kehren immer an ihren Liegeplatz zurück. */
+  function spawnBoat(team, at, respawn) {
+    const sp = { team, ...berth(ctx, at), boat: true, respawn, pool: 'boat' };
+    spots.push(sp); list.push(spawn(sp));
+  }
+
   const physLod = createPhysLod(ctx, list, !!bigBattle);
   const seats = createSeatSwap(ctx, kinds);                    // F5..F8 / N: change seats (swap with bots)
   const poolRet = bigBattle ? createPoolReturn(ctx, { list, spots, spawn, battle: bigBattle }) : null;   // abandoned / sunk vehicles come back (pool-return.js)
-  if (bigBattle) ctx.poolPlaced = placePool(ctx, bigBattle, { spawnGround, spawnHeli });   // Großschlacht: 4 Jeeps, 2 Transporter, 3 Panzer, 2 Helis je Seite (nach Teamgröße)
+  if (bigBattle) ctx.poolPlaced = placePool(ctx, bigBattle, { spawnGround, spawnHeli, spawnBoat });   // Großschlacht: 4 Jeeps, 2 Transporter, 3 Panzer, 2 Helis je Seite (nach Teamgröße)
   else placeHelis(ctx, spawnHeli);                             // map pads / Frontlinie: one helicopter per team
   placeJets(ctx, spawnJet);                                    // runways of the map (AIRFIELDS): one jet per team
   const warn = createWarn(ctx);                                // lock / missile warning of the player's aircraft

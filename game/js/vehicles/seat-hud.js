@@ -15,7 +15,7 @@ export function createSeatHud(ctx, names) {
     const rows = seats.map((s, i) => `<div class="sp-row ${s.who}"><kbd>${KEYLABEL[i]}</kbd><span>${i + 1} · ${s.name}</span><b>${WHO[s.who]}</b></div>`).join('');
     const hint = seats.length > 1 && hintT > 0 ? `<div class="sp-hint">${KEYLABEL[0]}–${KEYLABEL[seats.length - 1]} Sitz wählen · N nächster Platz</div>` : '';
     const m = msgT > 0 ? `<div class="sp-msg${msgBad ? ' bad' : ''}">${msg}</div>` : '';
-    el.innerHTML = `<div class="sp-title">SITZE · ${v.kind === 'heli' ? 'HELIKOPTER' : v.kind === 'tank' ? 'PANZER' : 'JEEP'}</div>${rows}${hint}${m}`;
+    el.innerHTML = `<div class="sp-title">SITZE · ${v.kind === 'heli' ? 'HELIKOPTER' : v.kind === 'tank' ? 'PANZER' : v.kind === 'boat' ? 'BOOT' : 'JEEP'}</div>${rows}${hint}${m}`;
   };
 
   return {

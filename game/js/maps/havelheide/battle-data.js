@@ -27,3 +27,9 @@ export function heliPads(team) {
 
 /** Bodenfahrzeuge parken im Ring um die Basis (Mindestabstand zur Rollbahn, zu Spawnpunkten und untereinander: vehicles/pool-spots.js). */
 export const GROUND = { minR: 40, maxR: 160, runwayMargin: 24 };
+
+/** Boote je Seite: Punkt auf dem See und Uferseite (dir: -1 West, 1 Ost); den Liegeplatz sucht vehicles/boat.js. */
+export const BOATS = {
+  A: [{ x: -45, z: -190, dir: -1 }, { x: 75, z: 585, dir: -1 }],
+  B: [{ x: -45, z: -190, dir: 1 }, { x: 75, z: 585, dir: 1 }],
+};

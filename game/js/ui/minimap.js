@@ -142,6 +142,15 @@ export function createMinimap(ctx, root) {
       }
     }
 
+    if (!p.vehicle) for (const v of ctx.vehicles?.list || []) {   // freie eigene Boote am Ufer: kleiner Rumpf in Teamfarbe
+      if (!v.isBoat || v.team !== p.team || v.dead || v.driver) continue;
+      const R = Math.max(4, size * 0.04) / sc;
+      g.save(); g.translate(v.pos.x, v.pos.z); g.rotate(-v.yaw);
+      g.beginPath(); g.moveTo(0, -R * 1.4); g.lineTo(R * 0.6, -R * 0.4); g.lineTo(R * 0.6, R); g.lineTo(-R * 0.6, R); g.lineTo(-R * 0.6, -R * 0.4); g.closePath();
+      g.fillStyle = TEAMS[p.team].css; g.strokeStyle = '#fff'; g.lineWidth = 1.2 / sc; g.fill(); g.stroke();
+      g.restore();
+    }
+
     for (const a of ctx.match.actors) {
       if (a === p || !a.alive) continue;
       const mine = a.team === p.team;
