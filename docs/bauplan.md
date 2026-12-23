@@ -16,10 +16,10 @@ Nicht im Auftrag: Touch-Steuerung (Verbesserung 2).
 - [x] Idee 5 Gamepad
 
 ## Paket C (1.16.0)
-- [ ] Verb. 3 Bots: Deckung, Flankieren, Zusammenarbeit
-- [ ] Verb. 4 Zerstörung: Staub, Trümmer, Wände in Etappen
-- [ ] Verb. 8 Fahrzeugschäden sichtbar
-- [ ] Verb. 1 Flüssigkeit: größte Bremsen (Aufzeichnungen der Geräte nutzen, falls da)
+- [x] Verb. 3 Bots: Deckung, Flankieren, Zusammenarbeit
+- [x] Verb. 4 Zerstörung: Staub, Trümmer, Wände in Etappen
+- [x] Verb. 8 Fahrzeugschäden sichtbar
+- [x] Verb. 1 Flüssigkeit: größte Bremsen (Aufzeichnungen der Geräte nutzen, falls da)
 
 ## Paket D (1.17.0)
 - [ ] Idee 4 Übungsgelände

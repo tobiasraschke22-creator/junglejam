@@ -504,5 +504,11 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 ## Hinlegen, Rückstoß, Raumklang, Gamepad (1.15)
 - Liegen steckt nur in der Höhe (`Actor.lying`, `height < 0.85`), dadurch gilt es ohne Zusatzfeld auch im Netz. Spieler: `player.proneOn`; Bots: `ai/prone.js` setzt `wantProne`; Haltung `ai/body-prone.js`; Trefferkörper liegend in `core/physics-ray.js` (Kopf + drei Kugeln nach hinten). Test: `tools/prone-test.mjs`.
 - `weapons/recoil.js`: Muster je Waffe (`sideAt`), Bildneigung und Sichtfeld-Ruck; nur eigene Waffe.
+
+## Zusammenspiel, Etappen, Fahrzeugschäden (1.16.0)
+- `ai/teamplay.js` (`S.team`): `step` (aus `hunt`, Niederhalten auf `lastKnown`), `call` (aus `combat`, ruft freie Mitstreiter), `side` (Angriffsseite für `freeAttack`), `taken` (belegte Deckung). Aufgabe je Sichtung in `bot.job`, Bedrängte haben `pinnedUntil`. Ab Genauigkeit 0,3. Test `tools/teamplay-test.mjs`.
+- `destruct/pool.js setDamage` schreibt `jsDmg` je Stück, `mat-wear.js` zeichnet daraus Risse (nur Mittel aufwärts, nur Stein/Beton/Putz/Ziegel); `S.spall` bei Stufenwechsel, `fx.cloud` für Staubwolken. Test `tools/stages-test.mjs`.
+- `vehicles/damage-paint.js` (Lack mit bis zu 6 Treffern je Netz; getroffene Fahrzeuge bekommen eigene Materialkopien) und `damage-look.js` (beobachtet `hp`, Strahl auf das Modell, Beulen, Rauch). Test `tools/damage-test.mjs`.
+- Ruckler suchen: `tools/hitch-test.mjs`. `core/physics-ray.js rayBox` darf nichts anlegen (tausende Aufrufe je Bild). `NavGrid._flood` rechnet in ein zweites Feld und tauscht am Ende.
 - `audio/space.js`: Laufzeit des Schalls und Dämpfung hinter Wänden (höchstens 6 Strahlen je Bild, gemerkt). `audio/steps.js`: Schritt nach Untergrund. `audio/recipes-guns.js`: Klänge der Arsenal-Waffen.
 - `input/gamepad.js` (Spiel, `frame()` in `main.js tick`), `input/pad-aim.js` (Zielhilfe), `ui/pad-menu.js` (Menüs), `ui/options-pad.js`. Gehaltene Knöpfe laufen über `desktop.padHeld`, Aktionen mit eigenem Tastenhorcher über nachgebildete Tastendrücke. Felder: `padSens`, `padAssist`, `padRumble`. Test: `tools/gamepad-test.mjs`.

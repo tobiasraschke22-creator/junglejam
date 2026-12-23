@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.16.0
+- Bots arbeiten zusammen: einer hält den Gegner nieder, freie Mitstreiter kommen von der Seite. Unter Beschuss bleiben sie länger in Deckung, zwei Bots teilen sich nie denselben Platz. Auf „Anfänger“ aus.
+- Zerstörung in Etappen: Stein, Beton, Putz und Lehm bekommen Risse, bei zwei Dritteln und einem Drittel Haltbarkeit platzen Brocken ab (auf „Niedrig“ ohne Risse). Staubwolken nach Einsturz und Aufschlag.
+- Fahrzeugschäden sichtbar: Ruß, blankes Metall und Beulen dort, wo der Treffer herkam, dünner Rauch unter 60 %, Flammen unter 20 %. Reparieren macht es rückgängig.
+- Flüssiger: rund drei Viertel weniger Speichermüll je Bild in den Städten, Wegeberechnung nach Zerstörung über mehrere Bilder verteilt.
+
 ## 1.15.0
 - Hinlegen (Taste N, Tablet-Knopf „Liegen“, Gamepad B lange): ruhigeres Zielen, weniger Rückstoß, schwerer zu entdecken und zu treffen. Scharfschützen und ein Teil der Schützen unter den Bots legen sich auf Entfernung ebenfalls hin.
 - Waffengefühl: erster Schuss kräftiger, Dauerfeuer wandert je Waffe in einem festen, erlernbaren Muster. Kurzer Ruck im Bild (mit „Ruhigere Egoansicht“ schwächer).
