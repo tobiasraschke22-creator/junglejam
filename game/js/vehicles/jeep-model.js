@@ -1,5 +1,6 @@
 // Procedural military jeep: olive body, open cab, windshield frame, roll bar, spare wheel, team stripe.
 // Forward is -Z, origin = hull centre (see jeep.js). Wheels are separate groups (steer + spin).
+import { TEAMS } from '../config.js';
 import * as THREE from 'three';
 import { VehicleBuilder, arch } from './vehicle-kit.js';
 import { camoTexture, lampTexture } from './vehicle-tex.js';
@@ -25,7 +26,7 @@ export function materials(env, quality = 'low') {
     rubber: std({ color: 0x111213, metalness: 0, roughness: 0.95, envMapIntensity: 0.2 }),
     glass: std({ color: 0x3a5a66, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.26, envMapIntensity: 1.2, side: THREE.DoubleSide }),
     lamp: new THREE.MeshBasicMaterial({ map: lampTexture() }),   // lamps + instruments (vehicle-tex.js)
-    team: { A: std({ color: 0x3d8fe0, roughness: 0.6, metalness: 0.2 }), B: std({ color: 0xd9452f, roughness: 0.6, metalness: 0.2 }) },
+    team: { A: std({ color: TEAMS.A.color, roughness: 0.6, metalness: 0.2 }), B: std({ color: TEAMS.B.color, roughness: 0.6, metalness: 0.2 }) },
     wheel: std({ color: 0xffffff, vertexColors: true, metalness: 0.15, roughness: 0.85, envMapIntensity: 0.25 }),   // tyre + rim in one mesh (wheelGeometry)
     crew: std({ color: 0xffffff, vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.2 }),   // seated figures (crew.js)
     char: std({ color: 0x151412, roughness: 0.95, metalness: 0.1, envMapIntensity: 0.2 }),

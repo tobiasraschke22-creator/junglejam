@@ -24,6 +24,12 @@ function buildGame(root) {
   grid.appendChild(segField('Bots fahren Fahrzeuge', [[true, 'An'], [false, 'Aus']], opts.botVehicles, (v) => { opts.botVehicles = v; commit(); }));
   grid.appendChild(segField('Todeskamera', [[true, 'An'], [false, 'Aus']], opts.killCam, (v) => { opts.killCam = v; commit(); }));
   root.appendChild(grid);
+  root.appendChild(el('h3', 'opt-h', 'Lesbarkeit'));
+  const read = el('div', 'opt-grid');
+  read.appendChild(segField('Schriftgröße', [['normal', 'Normal'], ['big', 'Groß'], ['huge', 'Sehr groß']], opts.textSize, (v) => { opts.textSize = v; commit(); }));
+  read.appendChild(segField('Teamfarben (du / Gegner)', [['standard', 'Blau/Rot'], ['orange', 'Blau/Orange'], ['violet', 'Grün/Violett'], ['yellow', 'Türkis/Gelb']], opts.teamColors, (v) => { opts.teamColors = v; commit(); }));
+  root.appendChild(read);
+  if (inGame) root.appendChild(el('p', 'opt-note', 'Soldaten, Fahnen und Fahrzeuge bekommen neue Farben ab dem nächsten Spielstart.'));
   const f = el('label', 'field sens');
   const val = el('span', 'sens-val', opts.sensitivity.toFixed(1));
   f.append(el('span', 'fl', 'Maus-Empfindlichkeit'), val);

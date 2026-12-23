@@ -155,3 +155,10 @@ textarea:focus, input[type=text]:focus { border-color: var(--warm); }
 #photo .ph-pad button { height: 56px; padding: 0; font-size: 20px; touch-action: none; }
 @media (any-pointer: coarse) { #photo .ph-pad { display: grid; } }
 body.photo-on > *:not(#photo):not(script):not(:has(canvas)):not(canvas) { visibility: hidden !important; }
+
+/* Lesbarkeit: größere Schrift (Optionen, Spiel). --tz setzt core/readability.js; Fadenkreuz, Markierungen in der Welt und Touch-Knöpfe bleiben gleich groß. */
+.txt-big .h-top, .txt-big .h-map, .txt-big .h-health, .txt-big .h-weapon, .txt-big .h-vehicle, .txt-big .h-stam, .txt-big .h-feed, .txt-big .h-msg, .txt-big .h-streak, .txt-big .h-flags, .txt-big .h-cap, .txt-big .h-fcount, .txt-big .h-sab,
+.txt-big .h-protect, .txt-big .h-usehint, .txt-big .h-toast, .txt-big .h-toast2, .txt-big .h-incoming, .txt-big .h-death > div:not(.d-mark), .txt-big #radio-feed, .txt-big #cls-chip, .txt-big #gadget-chip, .txt-big #cls-prompt, .txt-big #cls-toast,
+.txt-big .seat-panel, .txt-big .cls-cards, .txt-big .cd-title, .txt-big .cd-note, .txt-big > div[style*="translateX(-50%)"], .txt-big > div[style*="bottom: 96px"] { zoom: var(--tz); }
+.txt-big .h-top, .txt-big .h-flags, .txt-big .h-cap, .txt-big .h-fcount, .txt-big .h-sab { zoom: min(var(--tz), 1.2); }   /* oben ist der Platz knapp */
+.txt-big .panel:not(.menu-panel):not(.opt-panel) > *, .txt-big .opt-body, .txt-big .menu-panel .hint, .txt-big .menu-panel .field { zoom: min(var(--tz), 1.2); }

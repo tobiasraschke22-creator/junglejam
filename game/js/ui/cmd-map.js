@@ -83,7 +83,7 @@ export function createCmdMap(ctx) {
     for (const t of ['A', 'B']) {                                          // Basen
       const b = BASES[t]; if (!b) continue;
       g.beginPath(); g.arc(X(b.x), X(b.z), (b.radius || 20) * k, 0, 6.283);
-      g.fillStyle = t === 'A' ? 'rgba(74,163,255,.28)' : 'rgba(255,90,74,.28)'; g.fill(); g.strokeStyle = TEAMS[t].css; g.lineWidth = 2 * u; g.stroke();
+      g.fillStyle = TEAMS[t].css + '47'; g.fill(); g.strokeStyle = TEAMS[t].css; g.lineWidth = 2 * u; g.stroke();
     }
     const dot = (x, z, r, col, ring) => { g.beginPath(); g.arc(X(x), X(z), r * u, 0, 6.283); g.fillStyle = col; g.fill(); g.lineWidth = u; g.strokeStyle = ring || 'rgba(0,0,0,.75)'; g.stroke(); };
     const list = fl.squads.list[me];                                       // eigene Leute in Truppfarben
@@ -101,7 +101,7 @@ export function createCmdMap(ctx) {
     function mark(x, z, ch, col) {
       dot(x, z, 8, col, '#000'); g.fillStyle = '#000'; g.font = `800 ${11 * u}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, X(x), X(z) + 0.5 * u);
     }
-    for (const a of ctx.match.actors) if (a.alive && a.team !== me && a.spottedUntil > ctx.time && a.spottedBy === me) dot(a.position.x, a.position.z, 3.2, '#ff3b2f');
+    for (const a of ctx.match.actors) if (a.alive && a.team !== me && a.spottedUntil > ctx.time && a.spottedBy === me) dot(a.position.x, a.position.z, 3.2, TEAMS[a.team].css);
     for (const e of fl.support.active) if (e.team === me) {                // Unterstützung unterwegs
       g.beginPath(); g.arc(X(e.x), X(e.z), 12 * k, 0, 6.283); g.setLineDash([4 * u, 4 * u]); g.strokeStyle = '#ff9a4a'; g.lineWidth = 2 * u; g.stroke(); g.setLineDash([]);
       g.fillStyle = '#ff9a4a'; g.font = `800 ${10 * u}px system-ui,sans-serif`; g.textAlign = 'center'; g.fillText(SUPPORT_LABEL[e.kind], X(e.x), X(e.z) - 15 * k - 4 * u);

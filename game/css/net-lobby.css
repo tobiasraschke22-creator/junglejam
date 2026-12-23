@@ -20,8 +20,8 @@
 .nl-players .nl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nl-players em { font-style: normal; font-size: 12px; color: var(--muted); }
 .nl-dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; }
-.nl-dot.A { background: var(--teamA); }
-.nl-dot.B { background: var(--teamB); }
+.nl-dot.A { background: var(--ta); }
+.nl-dot.B { background: var(--tb); }
 .nl-info { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
 .nl-info > div { display: flex; justify-content: space-between; gap: 8px; }
 .nl-info span { color: var(--muted); }

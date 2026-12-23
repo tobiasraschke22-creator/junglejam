@@ -7,8 +7,6 @@
   --accent2: #f4c95d;
   --text: #eef5e9;
   --muted: #9fb59a;
-  --teamA: #4aa3ff;
-  --teamB: #ff5a4a;
 }
 
 * { box-sizing: border-box; }
@@ -121,8 +119,8 @@ button:active { transform: scale(0.98); }
 #end-table { max-height: 34vh; overflow-y: auto; }
 #end-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
 #end-table td, #end-table th { padding: 3px 4px; text-align: left; }
-#end-table .A { color: var(--teamA); }
-#end-table .B { color: var(--teamB); }
+#end-table .A { color: var(--ta); }
+#end-table .B { color: var(--tb); }
 
 /* ================= Menu / pause / end: military jungle look ================= */
 :root { --warm: #ff9d2e; --olive: #1a2a18; }

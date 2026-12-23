@@ -85,8 +85,8 @@ export function createHUD(ctx) {
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = Number.isFinite(ctx.match.scoreLimit) ? '/ ' + ctx.match.scoreLimit : ''; });
   E.nameA.textContent = TEAMS.A.name.toUpperCase();
   E.nameB.textContent = TEAMS.B.name.toUpperCase();
-  q('.sc-A').style.setProperty('--tc', TEAMS.A.css);
-  q('.sc-B').style.setProperty('--tc', TEAMS.B.css);
+  q('.sc-A').style.setProperty('--tc', 'var(--ta)');
+  q('.sc-B').style.setProperty('--tc', 'var(--tb)');
   q('.sc-' + (ctx.player?.team || 'A')).classList.add('mine');
 
   // write only on change (cheap DOM)

@@ -3,10 +3,11 @@
 // silhouette instead: one InstancedMesh per kind (jeep / tank / heli / jet), 4 calls in total whatever the number of vehicles.
 // Render only: the vehicle keeps its body, collider and AI, the switch cannot move anything (nothing to "snap" when it comes close again).
 import * as THREE from 'three';
+import { TEAMS } from '../config.js';
 import { isHigh, isUltra } from '../world/qtier.js';
 
 const DETAIL = [110, 160, 230, 300], HYST = 30, CAP = 24;
-const TEAM = { A: new THREE.Color(0x3d8fe0), B: new THREE.Color(0xd9452f) }, WRECK = new THREE.Color(0x2a2623);
+const _team = new THREE.Color(), WRECK = new THREE.Color(0x2a2623);
 
 /** Boxes [w, h, d, x, y, z] of the silhouettes (base at y = 0, nose to -z like the models). */
 const SHAPES = {
@@ -63,7 +64,7 @@ export function createVehicleLod(ctx) {
       const m = meshes[v.kind] || meshes.jeep, i = counts[v.kind in counts ? v.kind : 'jeep']++;
       if (i >= CAP) continue;
       m.setMatrixAt(i, tmp.compose(p, root.quaternion, one));
-      const c = v.wreck ? WRECK : TEAM[v.team] || TEAM.A;
+      const c = v.wreck ? WRECK : _team.set((TEAMS[v.team] || TEAMS.A).color);
       m.instanceColor.setXYZ(i, c.r, c.g, c.b);
       nFar++;
     }

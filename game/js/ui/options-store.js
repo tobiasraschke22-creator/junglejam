@@ -6,6 +6,7 @@ import { defaultBindings, normalizeBindings } from '../input/bindings.js';
 import { PARAM, DEFAULTS, setBotVehicles, setAttachmentChoice } from '../settings.js';
 import { normalizeGfx, presetValues } from '../render/custom-quality.js';
 import { PROFILES, validTune } from '../render/tune-core.js';
+import { TEAM_COLORS, TEXT_SIZES, applyReadability } from '../core/readability.js';
 import { setLevels, setVoiceEnabled } from '../audio/levels.js';
 import { setBaseFov } from '../weapons/player-consts.js';
 import { setMouseInvertY } from '../input/mouse-prefs.js';
@@ -19,6 +20,8 @@ const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra', 'custom', 'tuned'];
 /** Einfache Auswahlfelder: Name -> [Standard, erlaubte Werte]. Alte Spielstände ohne das Feld bekommen den Standard. */
 const CHOICES = {
   killCam: [true, [true, false]],
+  textSize: ['normal', Object.keys(TEXT_SIZES)],
+  teamColors: ['standard', Object.keys(TEAM_COLORS)],
 };
 
 export const opts = {
@@ -54,6 +57,7 @@ function applyLiveOptions() {
   setLevels({ master: opts.volMaster, sfx: opts.volSfx, amb: opts.volAmb });
   setBaseFov(opts.fov);
   setMouseInvertY(opts.invertY);
+  applyReadability(opts);
 }
 
 /** Fill `opts` from the saved settings and the URL. Saved values are skipped when `d` is in the URL (test runs), like before. */
@@ -73,6 +77,7 @@ export function loadOptions() {
   opts.volMusic = num(saved.volMusic, 0, 1, 0.5);   // music: applied at game start (main.js), old saves: 0.5
   opts.fov = num(saved.fov, 70, 110, 75);
   opts.invertY = saved.invertY === true;   // old saves: off
+  for (const [k, [def, list]] of Object.entries(CHOICES)) opts[k] = oneOf(saved[k], list, def);
   applyLiveOptions();
   opts.keys = normalizeBindings(saved.keys);   // keys always come from the saved settings
   const bv = params.has(PARAM.botVehicles) ? params.get(PARAM.botVehicles) !== '0' : saved.botVehicles;
@@ -80,7 +85,6 @@ export function loadOptions() {
   setBotVehicles(opts.botVehicles);
   opts.voice = typeof saved.voice === 'boolean' ? saved.voice : true;   // old saves: on
   setVoiceEnabled(opts.voice);
-  for (const [k, [def, list]] of Object.entries(CHOICES)) opts[k] = oneOf(saved[k], list, def);
   // weapon attachments: kept as saved (cleaned only when used, so locked / unknown entries never vanish); old saves: none
   opts.attachments = saved.attachments && typeof saved.attachments === 'object' && !Array.isArray(saved.attachments) ? saved.attachments : {};
   setAttachmentChoice(opts.attachments);
