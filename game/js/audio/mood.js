@@ -5,6 +5,7 @@ const MOODS = [
   ['urban', { root: 73.4, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 72, bright: 760, wave: 'triangle' }],
   ['gebirge', { root: 82.4, scale: [0, 2, 4, 7, 9], bpm: 58, bright: 1100, wave: 'sine' }],
   ['frontline', { root: 98, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 84, bright: 820, wave: 'triangle' }],
+  ['uebung', { root: 87.3, scale: [0, 3, 5, 6, 7, 10], bpm: 80, bright: 800, wave: 'triangle' }],
   ['quick', { root: 87.3, scale: [0, 3, 5, 6, 7, 10], bpm: 92, bright: 900, wave: 'triangle' }],
 ];
 const DEFAULT = { root: 73.4, scale: [0, 3, 5, 7, 10], bpm: 66, bright: 620, wave: 'sine' };

@@ -2,7 +2,7 @@
 // Bilder: img/maps/<id>.jpg, erzeugt mit tools/map-previews.mjs aus dem Spiel selbst.
 const INFO = {
   jungle: 'Tempelruine im dichten Wald, Fluss und Hütten.', 'jungle-falls': 'Wasserfall, Felsen und schmale Pfade.', 'jungle-village': 'Pfahldorf mit vielen Hütten, enge Kämpfe.',
-  'jungle-swamp': 'Offenes Wasser, Stege, wenig Deckung.', 'jungle-caves': 'Dunkle Höhlen unter dem Blätterdach.', quick: 'Kleine Karte für eine schnelle Runde.',
+  'jungle-swamp': 'Offenes Wasser, Stege, wenig Deckung.', 'jungle-caves': 'Dunkle Höhlen unter dem Blätterdach.', quick: 'Kleine Karte für eine schnelle Runde.', uebung: 'Schießbahn, Parcours und Fahrzeuge. Immer ohne Gegner.',
   eisenwald: 'Alte Maschinenfabrik, Gleise und Wohnblöcke.', 'kiefernbruch-herbst': 'Verlassenes Dorf im Herbstlaub.', kiefernbruch: 'Verlassenes Dorf im Kiefernwald.',
   gebirge: 'Tal mit Staudamm, der brechen kann.', berlin: 'Plattenbauten rund um den Fernsehturm.', 'berlin-hof': 'Hinterhöfe, kurze Wege, viele Fenster.', 'berlin-park': 'Weite Wiese mit Bäumen und Teich.',
   'berlin-site': 'Rohbauten, Kräne und Erdhügel.', 'berlin-winter': 'Berlin im Schnee.', 'berlin-spree': 'Uferstraßen und Brücken.', 'urban-altstadt': 'Lehmhäuser, Dächer und enge Gassen.',

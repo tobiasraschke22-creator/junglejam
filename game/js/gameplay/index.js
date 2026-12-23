@@ -9,6 +9,8 @@ import { createCommands } from './commands.js';
 import { createSpectator } from './spectator.js';
 import { createKillcam } from './killcam.js';
 import { createCapture } from './capture.js';
+import { createRange } from './range.js';
+import { MAP_VARIANT } from '../world/layout.js';
 
 export function createGameplay(ctx) {
   const ui = createGameplayUi();
@@ -21,6 +23,7 @@ export function createGameplay(ctx) {
   G.spectator = createSpectator(ctx, ui);
   G.killcam = createKillcam(ctx);
   G.capture = ctx.settings.mode === 'capture' ? createCapture(ctx, ui, play) : null;
+  G.range = MAP_VARIANT === 'uebung' ? createRange(ctx, ui, play) : null;
 
   ctx.events.on('matchEnd', () => ui.clear());
 
@@ -33,6 +36,7 @@ export function createGameplay(ctx) {
       G.charges.update(dt);
       G.commands.update(dt);
       if (G.capture) G.capture.update(dt);
+      if (G.range) G.range.update(dt);
       G.supply.update(p);
       ui.chipPart('streak', p.alive && G.streak.count > 0 ? `SERIE ×${G.streak.count}` : '');
     }

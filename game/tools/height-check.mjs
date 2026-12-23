@@ -16,7 +16,7 @@ globalThis.location ??= { search: '', href: 'http://x/' };
 globalThis.localStorage ??= { getItem: () => null, setItem: noop };
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const ALL = ['jungle', 'jungle-falls', 'jungle-village', 'jungle-swamp', 'jungle-caves', 'quick', 'gebirge', 'frontline-nord', 'kiefernbruch', 'kiefernbruch-herbst', 'eisenwald',
+const ALL = ['jungle', 'jungle-falls', 'jungle-village', 'jungle-swamp', 'jungle-caves', 'quick', 'uebung', 'gebirge', 'frontline-nord', 'kiefernbruch', 'kiefernbruch-herbst', 'eisenwald',
   'berlin', 'berlin-hof', 'berlin-park', 'berlin-site', 'berlin-winter', 'berlin-spree', 'urban-altstadt', 'urban-industrie', 'urban-neon'];
 const maps = (arg('maps', '') || ALL.join(',')).split(',');
 const { loadMap } = await import('../js/maps/index.js');

@@ -38,21 +38,25 @@ function pageEl(p) {
   return box;
 }
 
+/** Das Übungsgelände hat eine eigene Erklärung und merkt sich das Ausblenden getrennt vom Sandkasten. */
+const introId = (mode, map) => (map === 'uebung' ? map : mode);
+
 /** True when the intro should appear for this match (mode with intro, not hidden by the player, not shown yet this page session). */
-export function wantsIntro(mode) {
-  if (!introPages(mode, false)) return false;
+export function wantsIntro(mode, map) {
+  if (!introPages(mode, false, map)) return false;
   if (params.get(PARAM.intro) === '0') return false;
   if (TEST && params.get(PARAM.intro) !== '1') return false;
-  return !isHidden(mode) && !seenBefore(mode);
+  const id = introId(mode, map);
+  return !isHidden(id) && !seenBefore(id);
 }
 
 /** Shows the intro and resolves when the player closes it. Resolves at once when nothing is to be shown. */
 export function showIntro(settings) {
   const mode = settings.mode;
-  if (!wantsIntro(mode)) return Promise.resolve();
+  if (!wantsIntro(mode, settings.map)) return Promise.resolve();
   const phone = document.body.classList.contains('touch-ui');
-  const pages = introPages(mode, phone);
-  markSeen(mode);
+  const pages = introPages(mode, phone, settings.map), id = introId(mode, settings.map);
+  markSeen(id);
   return new Promise((resolve) => {
     const root = h('div', 'intro-ov');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Einführung');
@@ -84,7 +88,7 @@ export function showIntro(settings) {
     const close = () => {
       if (done) return;
       done = true;
-      if (box.checked && !isHidden(mode)) writeStored({ hideIntro: { ...hiddenFlags(), [mode]: true } });
+      if (box.checked && !isHidden(id)) writeStored({ hideIntro: { ...hiddenFlags(), [id]: true } });
       document.removeEventListener('keydown', onKey, true);
       root.remove();
       resolve();

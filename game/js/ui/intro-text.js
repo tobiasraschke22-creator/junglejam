@@ -64,8 +64,20 @@ const SAND_PHONE = {
   ],
 };
 
+const RANGE = {
+  h: 'Übungsgelände',
+  lead: 'Keine Gegner, kein Zeitlimit, Munition ohne Ende.',
+  rows: [
+    ['Schießbahn', 'Vor dir: Ziele auf 10, 25, 50 und 100 Meter, zwei fahren hin und her'],
+    ['Parcours', 'Links: durchs Tor laufen, dann springen, ducken, kriechen, klettern'],
+    ['Trümmerhof', 'Rechts: Häuser und Mauern zum Sprengen'],
+    ['Fahrzeuge', 'Eigene hinter dir, gegnerische zum Beschießen vorn links'],
+  ],
+};
+
 /** Intro pages per mode id (settings.mode). */
-export function introPages(mode, phone) {
+export function introPages(mode, phone, map) {
+  if (map === 'uebung') return [RANGE, phone ? SAND_PHONE : SAND_PC];
   if (mode === 'frontlinie') return [FRONT_RULES, phone ? FRONT_PHONE : FRONT_PC];
   if (mode === 'sandbox') return [phone ? SAND_PHONE : SAND_PC];
   return null;
