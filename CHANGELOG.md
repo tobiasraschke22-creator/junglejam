@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.12.0
+- Arme in der Ich-Ansicht: Tarnuniform mit Falten, Ellbogen, Manschette und Uhr statt glatter Röhren. Der Messerarm kommt jetzt von unten ins Bild.
+- Berlin samt Varianten: sauberer Putz ohne dunkle Flecken, kräftigere Hausfarben, ab Mittel umlaufende Gesimse und Sockel (ab Hoch auch Eckstreifen), feinere und überall liegende Ziegel, ruhigerer Asphalt. Gleich viele Zeichenaufrufe, auf Mittel und Hoch rund 6 % mehr Dreiecke, auf Niedrig unverändert.
+- Leisten, Plakate und Efeu fallen mit dem Wandstück, an dem sie hängen (`part.trim`, `destruct/core.js`), statt in der Luft zu bleiben.
+- Kiefernbruch und Eisenwald: junge Fichten und Büsche statt gekreuzter Papptannen, Glühwürmchen nur noch in Bodennähe.
+
 ## 1.11.1
 - Städte: Straßenbäume, Parkbäume und Hecken aus Laubbüscheln statt glatter Kugeln (Berlin samt Varianten, Winter mit Reif). Gleich viele Zeichenaufrufe, gleich viele Dreiecke. In 1.11.0 fehlten sie noch.
 

@@ -158,6 +158,7 @@ export function createCore(ctx, pools, fx, debris) {
       }
     }
     obj.hooks.onPart?.(part);
+    if (part.trim) S.releaseChunk(part.trim, { power: 0.6, kick: part.group?.kick });   // visual trim fixed to this piece
     // everything that lost its support: share one delay per chunk key so sections fall together
     for (const q of part.supporting) {
       if (!q.alive || q.queued) continue;

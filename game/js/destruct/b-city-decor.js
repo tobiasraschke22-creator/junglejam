@@ -24,6 +24,7 @@ export function createDecor(B, seed) {
   const enamel = [[0.08,0.34,0.38],[0.69,0.27,0.12],[0.23,0.31,0.49],[0.65,0.45,0.16]][Math.abs(seed)%4];
   const stone = plat ? [0.85,0.88,0.92] : [1.05,0.91,0.72];
   const signK = tod === 'night' ? 1.5 : tod === 'dusk' ? 0.9 : 0.5;
+  let host = null;                                               // wall piece the decor hangs on: its trim comes down with it (core.js afterRelease)
   /** Piece on a facade run o: along = position along the wall, y = absolute local y, off = distance from the wall centre line (outward). */
   function put(o, grp, pool, mat, along, y, w, h, t, off, tn, opt = {}) {
     const n = o.nrm, ox = o.axis === 'x' ? 0 : 1;
@@ -32,6 +33,7 @@ export function createDecor(B, seed) {
     const p = S.part(obj, { pool, at, size, hp: 1e9, mat, tint: { r: tn[0], g: tn[1], b: tn[2] }, frag: 0, kind: 'decor', q: opt.q });
     p.phys = false;
     if (grp) { p.group = grp; grp.members.push(p); }
+    if (host) (host.trim ??= []).push(p);
     return p;
   }
   const yawOf = (o) => Math.atan2(o.nrm[0], o.nrm[1]);
@@ -42,12 +44,17 @@ export function createDecor(B, seed) {
   const coat = plat ? [0.8, 0.82, 0.83] : [1.12, 1.06, 0.95], base = plat ? [1.0, 1.02, 1.05] : [1.2, 1.13, 1.02], PUT = plat ? 'cpanel' : 'cplaster', PM = plat ? 'concrete' : 'plaster';
   function bands(o, k, a, b, grp) {
     if (low || !o.nrm) return;
-    const front = o.id === 'F' || o.id === 'B', top = k === B.n - 1, out = top ? 0.2 : 0.07;
-    const at = (e, s) => (Math.abs(e - (s < 0 ? o.from : o.to)) < 0.01 ? e + (front ? s * out : 0) : o.ops.find((q) => Math.abs(q.c - s * q.ow / 2 - e) < 0.01)?.c ?? e);
-    const a1 = at(a, -1), b1 = at(b, 1), c = (a1 + b1) / 2, w = b1 - a1;
-    put(o, grp, PUT, PM, c, B.L(k + 1) - K.T / 2, w, K.T + (top ? 0.16 : 0.08), out, TO / 2 + out / 2, coat);
-    if (k === 0) put(o, grp, 'cpanel', 'concrete', (a + b) / 2, B.L(0) + 0.24, b - a, 0.5, 0.05, TO / 2 + 0.025, base);
-    else if (rich && !plat && front) for (const e of [[a, o.from, 1], [b, o.to, -1]]) if (Math.abs(e[0] - e[1]) < 0.01 && b - a > 0.6) put(o, grp, PUT, PM, e[0] + e[2] * 0.22, B.L(k) + K.HW / 2, 0.44, K.HW, 0.05, TO / 2 + 0.025, coat);
+    const front = o.id === 'F' || o.id === 'B', top = k === B.n - 1, out = top ? 0.2 : 0.07, c = (a + b) / 2;
+    const first = Math.abs(a - o.from) < 0.01, last = Math.abs(b - o.to) < 0.01, ext = (e) => (front ? e : TO);   // side walls stop short of the corner by TO
+    const op = (e, s) => o.ops.find((v) => Math.abs(v.c - s * v.ow / 2 - e) < 0.01)?.c ?? e;
+    const strip = (pool, mat, x0, x1, y, h, t, col) => put(o, grp, pool, mat, (x0 + x1) / 2, y, x1 - x0, h, t, TO / 2 + t / 2, col);
+    strip(PUT, PM, first ? a - ext(out) : op(a, -1), last ? b + ext(out) : op(b, 1), B.L(k + 1) - K.T / 2, K.T + (top ? 0.16 : 0.08), out, coat);
+    if (o.id === 'B' && c < -B.w / 2 + TO + K.CORE_W + 0.6) return;            // painted stairwell bay
+    if (k === 0) strip('cpanel', 'concrete', first ? a - ext(0.05) : a, last ? b + ext(0.05) : b, B.L(0) + 0.24, 0.5, 0.05, base);
+    else if (rich && !plat && front && b - a > 0.6) {
+      if (first) strip(PUT, PM, a, a + 0.44, B.L(k) + K.HW / 2, K.HW, 0.05, coat);
+      if (last) strip(PUT, PM, b - 0.44, b, B.L(k) + K.HW / 2, K.HW, 0.05, coat);
+    }
   }
 
   return {
@@ -133,7 +140,11 @@ export function createDecor(B, seed) {
         put(o, grp, 'cplaster', 'plaster', c, y0 + 2.45, w + 0.7, 0.04, 0.95, TO / 2 + 0.4, col, { q: q.clone(), size: [w + 0.7, 0.04, 0.95] });
       }
     },
-    pier(o, a, b, grp, k) {                                       // poster / tag / ivy on ground-floor wall pieces
+    pier(o, a, b, part, k) {
+      host = part;
+      try { this.pierDecor(o, a, b, part.group, k); } finally { host = null; }
+    },
+    pierDecor(o, a, b, grp, k) {                                       // poster / tag / ivy on ground-floor wall pieces
       if (extra) extra.pier(o, a, b, grp, k);
       bands(o, k, a, b, grp);
       const len = b - a, c = (a + b) / 2, y0 = B.L(k), r = R();

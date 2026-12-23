@@ -15,6 +15,7 @@ export function cutSilently(S, part) {
   part.alive = false;
   S.pools[part.poolName]?.release(part.idx);
   part.idx = -1;
+  for (const t of part.trim || []) cutSilently(S, t);
   const n0 = S.collapseQ.length;
   S.afterRelease(part);                                   // cell bookkeeping + queues the parts that lost their support
   for (const c of S.collapseQ.splice(n0)) { c.part.queued = false; cutSilently(S, c.part); }

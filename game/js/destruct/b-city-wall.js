@@ -57,7 +57,7 @@ export function makeRunner(B) {
       for (let i = 0; i < nseg; i++) {
         const pr = mk(a + i * sl, a + (i + 1) * sl, 0, HW, 'pier');
         parts.push(pr);
-        if (pr && fa) B.decor?.pier(o, a + i * sl, a + (i + 1) * sl, pr.group, k);
+        if (pr && fa) B.decor?.pier(o, a + i * sl, a + (i + 1) * sl, pr, k);
       }
       seq.push({ solid: parts.filter(Boolean) });
     };
