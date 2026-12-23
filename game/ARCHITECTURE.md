@@ -482,7 +482,7 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - Farbe einfarbiger Soldatenteile = Ecke unten links im Tarnbild (`body-prim.js WHITE_UV`, `body-geo.js makeCamoTexture`).
 
 ## Modelle ab 1.11 (Natur, Fahrzeuge, Klang)
-- Laub aller Karten: `world/leaf-clumps.js` (Büschel-Karten), `world/plants-crown.js` (Kronen aus Ästen und Büscheln), Blattbilder in `world/leafatlas.js`; Material weiterhin `vegmat.js`.
+- Laub aller Karten: `world/leaf-clumps.js` (Büschel-Karten), `world/plants-crown.js` (Kronen aus Ästen und Büscheln), Blattbilder in `world/leafatlas.js`; Material weiterhin `vegmat.js`. Stadtbäume und Hecken: `destruct/city-crown.js` (Pool `cleaf`, eine Einheitskrone je Instanz).
 - Fahrzeuge: `vehicles/vehicle-kit.js` `VehicleBuilder` (loft, prism, wing, rod, sign, lampAt, seat, tinted, arch: alles wird je Material zu einem Netz verschmolzen), `vehicle-tex.js` (Tarnmuster, Lampen- und Schilderbogen), `crew.js` (`crewFigure`: eine Figur = ein Netz mit Eckenfarben). Neue Teile immer über den Builder, nie als eigenes Netz.
 - Sturz ohne Ragdoll: `ai/body-anim.js poseDeath`.
 - Explosionsklang: Bauart `explosion` in `audio/builders.js` (Knall, Druck, Tiefton, Nachhall, zufällige Trümmer).

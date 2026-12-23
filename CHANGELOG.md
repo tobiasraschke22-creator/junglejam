@@ -1,7 +1,10 @@
 # Änderungen
 
+## 1.11.1
+- Städte: Straßenbäume, Parkbäume und Hecken aus Laubbüscheln statt glatter Kugeln (Berlin samt Varianten, Winter mit Reif). Gleich viele Zeichenaufrufe, gleich viele Dreiecke. In 1.11.0 fehlten sie noch.
+
 ## 1.11.0
-- Natur auf allen Karten: Bäume mit echten Laubbüscheln, Ästen und Rinde (Dschungel, Gebirge, Frontlinie Nord, Kiefernbruch, Eisenwald, Städte), weiterhin gleich viele Zeichenaufrufe.
+- Natur auf allen Karten: Bäume mit echten Laubbüscheln, Ästen und Rinde (Dschungel, Gebirge, Frontlinie Nord, Kiefernbruch, Eisenwald), weiterhin gleich viele Zeichenaufrufe.
 - Soldaten neu modelliert: geformte Gesichter, Helm mit Riemen, Weste, Rucksack, Hände mit Fingern, richtige Zielhaltung. Beim Umfallen knicken erst die Knie ein, dann kippt der Körper beschleunigt um.
 - Fahrzeuge neu gebaut: Jeep, Transporter, Panzer, Hubschrauber und Jet mit Tarnanstrich, Lampen, Cockpits und sichtbarer Besatzung. Weniger Zeichenaufrufe als vorher, etwas mehr Dreiecke.
 - Explosionen schleudern Erde und Steine hoch, Staub breitet sich am Boden aus, der Rauch ist dunkler. Neuer Explosionsklang mit Nachhall und Trümmern, dumpfer Schlag bei Treffern, Blickruck in Richtung des Treffers.

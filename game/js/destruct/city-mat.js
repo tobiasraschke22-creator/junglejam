@@ -12,9 +12,10 @@ import { addWear } from './mat-wear.js';
 import { chamferBox } from './mat-bevel.js';
 import { addGlassLife } from './mat-glass.js';
 import { applyWorldEnv } from '../render/envmap.js';
-import { plasterTex, brickTex, panelTex, leafTex } from './city-mat-tex.js';
+import { plasterTex, brickTex, panelTex } from './city-mat-tex.js';
 import { addGrime } from './city-grime.js';
 import { greenGeometry, greenMaterial } from './city-green.js';
+import { crownGeometry, crownMaterial } from './city-crown.js';
 import { litGlass } from './city-glass.js';
 import { addRain } from './city-rain.js';
 import { graffitiAtlas, addGraffiti } from './city-graffiti.js';
@@ -34,7 +35,7 @@ export function createCity(ctx, m) {
     cpanel: patch(std({ map: panelT, roughness: 0.96, ...(bump ? { bumpMap: panelT, bumpScale: 1.0 } : {}) }), BOX_UV, 0.4),
     cglass: new THREE.MeshStandardMaterial({ color: 0x9db8c4, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.38, depthWrite: false }),
     cmetal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.55 }),
-    cleaf: new THREE.MeshLambertMaterial({ map: leafTex(aniso), emissive: 0x0a1204 }),
+    cleaf: crownMaterial(aniso),
     cglow: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
   };
   mats.cgreen = greenMaterial(aniso, m.uTime, !low);
@@ -68,11 +69,10 @@ export function createCity(ctx, m) {
   const pools = {};
   const box = () => G.unitBox();
   const SPARE = { cplaster: 60, cbrick: 40, cpanel: 50, cglass: 40, cmetal: 40, ccar: 12, cleaf: 6 };
-  const leafGeo = () => { const g = new THREE.IcosahedronGeometry(0.5, low ? 1 : 2); return g; };
   for (let r = 0; r < REGION_N * REGION_N; r++) {
     for (const k of ['cplaster', 'cbrick', 'cpanel', 'cglass', 'cmetal']) pools[`${k}@${r}`] = new Pool(`${k}@${r}`, box(), mats[k], SPARE[k]);
     if (bump) pools[`ccar@${r}`] = new Pool(`ccar@${r}`, chamferBox(), mats.ccar, SPARE.ccar);
-    pools[`cleaf@${r}`] = new Pool(`cleaf@${r}`, leafGeo(), mats.cleaf, SPARE.cleaf);
+    pools[`cleaf@${r}`] = new Pool(`cleaf@${r}`, crownGeometry(low ? 40 : 90), mats.cleaf, SPARE.cleaf);
   }
   pools.cglow = new Pool('cglow', box(), mats.cglow, 4);
   pools.cgreen = new Pool('cgreen', greenGeometry(), mats.cgreen, 8);   // grass / shrubs / ivy: one draw call for the whole city

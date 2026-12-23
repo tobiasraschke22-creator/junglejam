@@ -77,10 +77,3 @@ export function panelTex(a) {
   }, a);
 }
 
-export function leafTex(a) {
-  return tex(128, 128, (u, v, o) => {
-    const n = fbm(u, v, 12, 12, 3, 5), f = fbm(u, v, 40, 40, 2, 15);
-    const t = clamp01(0.55 + (n - 0.5) * 0.8 + (f - 0.5) * 0.5);
-    o[0] = mix(34, 88, t); o[1] = mix(78, 140, t); o[2] = mix(24, 50, t);
-  }, a);
-}
