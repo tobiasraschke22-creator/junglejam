@@ -24,6 +24,7 @@ export class Player extends Actor {
     this.moveSpeedMul = 1;   // weapons system may lower this while aiming
     this.sprinting = false;
     this.moving = false;
+    this.proneOn = false;    // Hinlegen ist umgeschaltet (Taste N)
     this.deathTime = 0;
     this.killer = null;
     this.stepTimer = 0;
@@ -40,6 +41,7 @@ export class Player extends Actor {
     this.chute?.close();
     this.deathTime = 0;
     this.killer = null;
+    this.proneOn = false;
     this.stamina = 1; this.staminaLock = false; this.lean = 0; this.leanRoll = 0; this._lookPend = 0;
   }
 
@@ -55,7 +57,7 @@ export class Player extends Actor {
     if (!this.alive) { this.updateDeathCam(dt, ctx); return; }
     if (ctx.match.over) { this.velocity.set(0, 0, 0); this.updateCamera(dt, ctx, 0); return; }
     // while driving, the vehicle system moves the player and sets the camera
-    if (this.vehicle) { this.chute?.close(); return; }
+    if (this.vehicle) { this.chute?.close(); this.proneOn = false; return; }
 
     // --- look
     const real = ctx.settings.realism === 'tactical';
@@ -69,15 +71,18 @@ export class Player extends Actor {
     this.yaw -= lookX;
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch + input.lookY * ls));
 
-    // --- crouch (stand up only if there is room)
-    const wantCrouch = input.crouch;
-    const targetH = wantCrouch ? PLAYER.crouchHeight : PLAYER.height;
+    // --- crouch / prone (stand up only if there is room)
+    if (input.prone) this.proneOn = !this.proneOn && this.onGround;
+    const upJump = this.proneOn && input.jump;                  // Springen aus dem Liegen: nur aufstehen
+    if (this.proneOn && (upJump || input.crouch || (input.sprint && input.moveY > 0.3) || this.inWater || this.carrying)) this.proneOn = false;
+    const wantCrouch = input.crouch, rise = this.lying ? 2.4 : 6;
+    const targetH = this.proneOn ? PLAYER.proneHeight : wantCrouch ? PLAYER.crouchHeight : PLAYER.height;
     if (targetH > this.height) {
       const free = ctx.physics.raycast(_eye.set(this.position.x, this.position.y + this.height - 0.05, this.position.z),
         _wish.set(0, 1, 0), PLAYER.height - this.height + 0.1, { terrain: false, actors: false });
-      if (!free) this.height = Math.min(targetH, this.height + dt * 6);
+      if (!free) this.height = Math.min(targetH, this.height + dt * rise);
     } else {
-      this.height = Math.max(targetH, this.height - dt * 8);
+      this.height = Math.max(targetH, this.height - dt * (this.proneOn ? 3.6 : 8));
     }
     this.crouching = this.height < PLAYER.height - 0.1;
 
@@ -93,7 +98,7 @@ export class Player extends Actor {
         if (this.stamina <= 0) { this.staminaLock = true; this.sprinting = false; }
       } else this.stamina = Math.min(1, this.stamina + dt / (this.moving ? 9 : 5));
     }
-    let speed = this.crouching ? PLAYER.crouchSpeed : this.sprinting ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
+    let speed = this.lying ? PLAYER.proneSpeed : this.crouching ? PLAYER.crouchSpeed : this.sprinting ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
     if (this.inWater) speed *= 0.6;
     speed *= this.moveSpeedMul * (this.gadgetSpeedMul || 1);   // gadgets: Antrieb / Erschöpfung / Blendknall (classes/gadgets/fx-common.js)
     if (real) speed *= 0.7;
@@ -178,7 +183,7 @@ export class Player extends Actor {
 
   /** Realism: lean around corners (camera roll + sideways head offset, blocked by walls). */
   updateLean(dt, ctx, want) {
-    if (this.sprinting) want = 0;
+    if (this.sprinting || this.lying) want = 0;
     let target = want;
     if (target !== 0) {
       this.flatRight(_r);

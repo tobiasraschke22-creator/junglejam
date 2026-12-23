@@ -100,7 +100,8 @@ function scan(bot, step, S, L) {
       const sp = Math.hypot(e.velocity.x, e.velocity.z);
       let rate = 1 / Math.max(0.06, D.reaction);
       rate *= Math.max(0.25, 1.15 - dist / range);
-      if (e.crouching) rate *= 0.65;
+      if (e.lying) rate *= dist > 45 && !loud ? 0.2 : 0.4;            // liegend, weit weg und still: kaum zu entdecken
+      else if (e.crouching) rate *= 0.65;
       if (sp > 3) rate *= 1.2;
       if (loud) rate *= 2.5;
       rate *= 1 - 0.85 * dens;

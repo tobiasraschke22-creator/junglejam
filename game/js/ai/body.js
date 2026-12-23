@@ -4,6 +4,7 @@ import { PLAYER, WEAPON_MODEL } from '../config.js';
 import { DIM, WEAPON_MUZZLE_Z, RPG_MUZZLE_Z } from './body-geo.js';
 import { clamp, lerp, gaitStep, poseLegs, poseTorso, poseHead, flinchStep, poseDeath } from './body-anim.js';
 import { poseArms } from './body-arms.js';
+import { tiltProne } from './body-prone.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _S = new THREE.Vector3(), _H = new THREE.Vector3(), _E = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -87,7 +88,7 @@ export class BotBody {
     this.fallVy = 0; this.wasAir = false; this.landDip = 0; this.landTgt = 0; this.exert = 0; this.breathPh = 0; this.breathAmp = 0.012; this.revW = 0;
     this.leanV = 0; this.headYaw = 0; this.headPitch = 0; this.headRoll = 0;
     this.look = new Float32Array(3);            // head yaw / pitch / roll, read by ai/instancing.js (shader turns the head vertices)
-    this.crouch = 0;
+    this.crouch = 0; this.proneW = 0;
     this.deathT = 0; this.dead = false; this.deathDir = 1;
     this.throwT = -1;
     this.reloadAnim = 0;
@@ -163,7 +164,7 @@ export class BotBody {
     this.tilt.rotation.set(0, 0, 0);
     this.tilt.position.set(0, 0, 0);
     this.recoil = 0; this.flinch = 0; this.flinchS = 0; this.throwT = -1; this.fireHold = 0;
-    this.spd = 0; this.sprintW = 0; this.airW = 0; this.landDip = 0; this.landTgt = 0; this.exert = 0; this.revW = 0; this.leanV = 0;
+    this.spd = 0; this.sprintW = 0; this.airW = 0; this.landDip = 0; this.landTgt = 0; this.exert = 0; this.revW = 0; this.leanV = 0; this.proneW = 0;
     this.look.fill(0); this.headYaw = this.headPitch = this.headRoll = 0;
     this.root.visible = true;
   }
@@ -209,12 +210,15 @@ export class BotBody {
 
     const moving = gaitStep(this, dt, bot);
     const targetCrouch = clamp((PLAYER.height - bot.height) / (PLAYER.height - PLAYER.crouchHeight), 0, 1);
-    this.crouch += (targetCrouch - this.crouch) * Math.min(1, dt * 14);
+    const lie = clamp((PLAYER.crouchHeight - bot.height) / (PLAYER.crouchHeight - PLAYER.proneHeight), 0, 1);
+    this.proneW += (lie - this.proneW) * Math.min(1, dt * 12);
+    this.crouch += (targetCrouch * (1 - lie) - this.crouch) * Math.min(1, dt * 14);
     this.recoil *= Math.exp(-dt * 14);
     flinchStep(this, dt);
 
     const drop = poseLegs(this, bot, this.crouch, moving);
     poseTorso(this, dt, bot, this.crouch, moving, drop);
+    tiltProne(this, moving);
     poseArms(this, dt, bot);
     poseHead(this, dt, bot);
     if (this.rpgMesh && this.rpgMesh.visible) {
@@ -228,7 +232,9 @@ export class BotBody {
   _updateDeath(dt, bot) {
     this.deathT += dt;
     this.hips.position.y = lerp(this.hips.position.y, 0.5, Math.min(1, dt * (this.deathT < 0.2 ? 5 : 11)));
+    if (this.proneW > 0.5) { this.deathT = Math.max(this.deathT, 0.95); this.deathDir = -1; }     // lag schon: kein Umfallen
     const w = poseDeath(this);
+    if (this.proneW > 0.5) this.tilt.position.z += 1.35;
     this.weaponPivot.updateMatrix();
     _g.set(0.28 + 0.2 * w, 0.15 + 0.3 * w, -0.15 - 0.12 * w); this._solveArm(1, 1, _g);
     _g.set(-0.28 - 0.24 * w, 0.1 + 0.36 * w, -0.2 + 0.1 * w); this._solveArm(0, -1, _g);

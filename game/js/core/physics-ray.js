@@ -176,7 +176,7 @@ function rayActor(ox, oy, oz, dx, dy, dz, a, maxT) {
   const proj = cx * dx + cy * dy + cz * dz;
   if (proj < -1 || proj > maxT + 1) return null;
   const perp2 = cx * cx + cy * cy + cz * cz - proj * proj;
-  if (perp2 > (a.height * 0.6 + 0.5) ** 2) return null;
+  if (perp2 > (a.lying ? 2 : a.height * 0.6 + 0.5) ** 2) return null;
 
   let best = null;
   // head
@@ -189,6 +189,17 @@ function rayActor(ox, oy, oz, dx, dy, dz, a, maxT) {
   if (disc >= 0) {
     const t = -b - Math.sqrt(disc);
     if (t >= 0 && t < maxT) best = { t, part: 'head' };
+  }
+  if (a.lying) {   // liegend: Rumpf und Beine hinter dem Kopf, drei Kugeln am Boden
+    const sy = Math.sin(a.yaw), cy2 = Math.cos(a.yaw);
+    for (let i = 0; i < 3; i++) {
+      const s = 0.4 + i * 0.45, x = ox - p.x - sy * s, y = oy - p.y - 0.22, z = oz - p.z - cy2 * s;
+      const q = x * dx + y * dy + z * dz, e = q * q - (x * x + y * y + z * z - 0.27 * 0.27);
+      if (e < 0) continue;
+      const t = -q - Math.sqrt(e);
+      if (t >= 0 && t < (best ? best.t : maxT)) best = { t, part: 'body' };
+    }
+    return best && { t: best.t, type: 'actor', actor: a, part: best.part, normal: best.normal };
   }
   // body
   const bodyTop = p.y + a.height - HEAD_R * 2 - 0.02;

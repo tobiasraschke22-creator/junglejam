@@ -1,6 +1,7 @@
 // Weapon pose + hand targets for BotBody: low-ready / aim blend, recoil, magazine-change reload, grenade throw.
 import * as THREE from 'three';
 import { WEAPON_GRIP } from './body-geo.js';
+import { proneWeapon } from './body-prone.js';
 import { clamp, lerp, sstep } from './body-anim.js';
 
 const LOW = { x: 0.12, y: 0.2, z: -0.1, rx: -0.5 };
@@ -52,6 +53,7 @@ export function poseArms(b, dt, bot) {
   const rx = lerp(LOW.rx, HIGH.rx, a) + bot.pitch * 0.4 + b.recoil * 0.09 + rw2 * 0.4 + fs * 0.3 - b.sprintW * 0.1 * (1 - a);
   wp.position.set(lerp(LOW.x, HIGH.x, a) - twist * 0.1 + .044*carry, lerp(LOW.y, HIGH.y, a) - rw2 * 0.09 - fs * 0.07 + sway - .047*carry + .023*seat + brace, lerp(LOW.z, HIGH.z, a) + b.recoil * 0.05 + rw2 * 0.03);
   wp.rotation.set(rx, -twist, -rw2 * 0.5 + sway * 2 - .23*carry + .06*seat);
+  if (b.proneW > 0.001) proneWeapon(b, wp, bot.pitch);
   wp.updateMatrix();
 
   const grip = WEAPON_GRIP[b.weaponId];

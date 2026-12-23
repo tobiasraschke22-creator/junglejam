@@ -16,6 +16,7 @@ import { ORDER, DEFAULT_LOADOUT, BASE_FOV, TACTICAL_RELOAD, clamp } from './play
 import { createPlayerUpdate } from './player-update.js';
 import { createSlow } from './slow.js';
 import { createLockon } from './lockon.js';
+import { createRecoil } from './recoil.js';
 import { createMortar } from './mortar.js';
 
 const _fr = new THREE.Vector3();
@@ -32,7 +33,7 @@ export function createWeapons(ctx) {
   const rockets = createRockets(ctx, fx, vm.materials, gren.explode);
   const play = (name, pos, opts) => { if (ctx.audio) ctx.audio.play(name, pos, opts); };
   const flash = createFlashlight(ctx);
-  const lock = createLockon(ctx, play);
+  const lock = createLockon(ctx, play), recoil = createRecoil();
   const art = createArtillery(ctx, fx, gren.explode, play);
   const mortar = createMortar(ctx, fx, vm.materials, gren.explode, play);   // Feldmörser (mortar.js)
 
@@ -48,13 +49,13 @@ export function createWeapons(ctx) {
     id: 'rifle', cd: 0, prevFire: false, queuedT: 0, emptyClicked: false, autoReload: 0,
     reloading: false, rt: 0, rdur: 2, reloadEmpty: true, inspectT: -1,
     swPhase: 0, sw: 0, swTo: 'rifle', lower: 0,
-    aimT: 0, scopeA: 0, spread: 0.02, heat: 0, sinceShot: 9,
+    aimT: 0, scopeA: 0, spread: 0.02, heat: 0, punch: 0, sinceShot: 9,
     pending: 0, debt: 0, throwT: -1, throwDone: false, meleeT: -1, meleeDone: false, meleeCd: 0, meleeReq: false,
     burstLeft: 0, sprintT: 0, useT: -1, useP: -1, prevUse: false, fov: BASE_FOV, shade: 1, shadeT: 0, time: 0, lastAlive: false,
   };
   const muzzleW = new THREE.Vector3();
   // shared state for player-update.js / player-actions.js (W.loadout changes with the class at every spawn)
-  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, slow, lock, mortar, startRaise, startSwitch, startReload };
+  const W = { ctx, st, ammo, fx, vm, attach, scope, gren, melee, rockets, art, flash, ballistics, play, muzzleW, loadout, slow, lock, recoil, mortar, startRaise, startSwitch, startReload };
 
   function startRaise() { st.swPhase = 2; st.sw = 0; st.lower = 1; }
 
@@ -65,7 +66,7 @@ export function createWeapons(ctx) {
     W.loadout = lo && lo.length ? lo.filter((id) => WEAPONS[id]) : DEFAULT_LOADOUT.slice();
     st.id = W.loadout[0]; vm.setWeapon(st.id);
     pl.weapon = st.id;
-    st.cd = 0.25; st.reloading = false; st.burstLeft = 0; lock.reset(); st.throwT = -1; st.meleeT = -1; st.meleeCd = 0; st.aimT = 0; st.pending = 0; st.debt = 0;
+    st.cd = 0.25; st.reloading = false; st.burstLeft = 0; lock.reset(); recoil.reset(); st.throwT = -1; st.meleeT = -1; st.meleeCd = 0; st.aimT = 0; st.pending = 0; st.debt = 0;
     startRaise();
   }
   // V = explicit knife swing (desktop), only while a round is running

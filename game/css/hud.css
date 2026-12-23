@@ -305,6 +305,7 @@ body.veh-on .seat-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + 206px)
 #pad-buttons button.down{background:#bd8830}
 #pad-buttons button:nth-child(6){border-color:#ffb75c;background:#873d26d9}
 #pad-buttons button:nth-child(7){position:absolute;right:208px;bottom:0;width:66px}
+#pad-buttons button:nth-child(9){position:absolute;right:208px;bottom:54px;width:66px}
 #pad-buttons button:last-child{position:fixed;top:15px;left:30%;width:58px;height:40px}
 
 .h-confirm{position:absolute;left:50%;top:calc(50% + 39px);transform:translateX(-50%);white-space:nowrap;opacity:0;pointer-events:none;color:white;background:#091915cc;border-radius:4px;padding:3px 8px;font:800 12px/1.3 system-ui;letter-spacing:1.2px;text-shadow:0 1px 2px #000}

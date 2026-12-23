@@ -16,7 +16,7 @@ const _probe2 = new THREE.Vector3();
 
 /** W: shared weapon state from createWeapons (index.js). */
 export function createActions(W) {
-  const { ctx, st, ammo, fx, vm, attach, gren, rockets, ballistics, muzzleW, lock } = W;
+  const { ctx, st, ammo, fx, vm, attach, gren, rockets, ballistics, muzzleW, lock, recoil } = W;
 
   function shoot(pl, aimEase) {
     const w = attach.stats(st.id), a = ammo[st.id];
@@ -51,9 +51,9 @@ export function createActions(W) {
     vm.shot();
     fx.muzzleLight(_probe.copy(_origin).addScaledVector(_fwd, 1.1));
     // recoil: view kick (applied smoothly) + spread bloom
-    const kick = w.recoil * (ctx.settings.realism === 'tactical' ? 1.4 : 1) * (0.75 + Math.random() * 0.35) * (1 - 0.35 * aimEase);
-    st.pending += kick;
-    pl.yaw += (Math.random() - 0.5) * w.recoil * 0.55;
+    const r = recoil.shot(st.id, w, st.sinceShot, aimEase), hold = pl.lying ? 0.6 : 1;
+    st.pending += r.up * (ctx.settings.realism === 'tactical' ? 1.4 : 1) * (1 - 0.35 * aimEase) * hold;
+    pl.yaw += r.side * hold;
     st.heat = Math.min(w.spread * 2.5, st.heat + w.spread * 0.4);
     st.sinceShot = 0;
     if (a.mag <= 0 && a.reserve > 0) st.autoReload = 0.35;

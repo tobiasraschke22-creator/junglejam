@@ -39,6 +39,9 @@ export class Actor {
     return out.set(this.position.x + this.leanOffset.x, this.position.y + this.height - PLAYER.eyeOffset, this.position.z + this.leanOffset.z);
   }
 
+  /** Liegt (nur aus der Höhe abgeleitet: gilt so auch für Mitspieler im Netz). */
+  get lying() { return this.height < 0.85; }
+
   headCenter(out = new THREE.Vector3()) { return actorHeadCenter(this, out); }
 
   /** Look direction including pitch. */

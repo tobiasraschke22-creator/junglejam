@@ -11,6 +11,7 @@ export const ACTIONS = [
   { id: 'right', label: 'Rechts', sec: 0, def: 'KeyD' },
   { id: 'jump', label: 'Springen', sec: 0, def: 'Space' },
   { id: 'crouch', label: 'Ducken', sec: 0, def: 'KeyC' },
+  { id: 'prone', label: 'Hinlegen / Aufstehen', sec: 0, def: 'KeyN' },
   { id: 'sprint', label: 'Sprinten', sec: 0, def: 'ShiftLeft' },
   { id: 'leanLeft', label: 'Lehnen links', note: 'Realismus', sec: 0, def: 'KeyQ', mode: 'r' },
   { id: 'leanRight', label: 'Lehnen rechts', note: 'Realismus', sec: 0, def: 'KeyE', mode: 'r' },
@@ -69,6 +70,8 @@ export function normalizeBindings(saved) {
       const v = saved[id];
       if (v === '' || (typeof v === 'string' && CODE_RE.test(v))) out[id] = v;
     }
+    // seit dem Speichern neu hinzugekommene Aktion, deren Standardtaste schon vergeben ist: unbelegt lassen
+    for (const a of ACTIONS) if (saved[a.id] === undefined && ACTIONS.some((o) => saved[o.id] === out[a.id] && overlap(a, o))) out[a.id] = '';
   }
   return out;
 }

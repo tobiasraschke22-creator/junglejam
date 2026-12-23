@@ -113,7 +113,7 @@ export function poseHead(b, dt, bot) {
   ty = clamp(ty - ts, -1.25, 1.25);
   const k = Math.min(1, dt * 12);
   b.headYaw += (ty - b.headYaw) * k;
-  b.headPitch += (clamp(tp, -0.6, 0.6) - b.headPitch) * k;
+  b.headPitch += (clamp(tp, -0.6, 0.6) + 0.95 * b.proneW - b.headPitch) * k;
   b.headRoll += ((-0.16 * b.aim + b.leanV * 0.18 + b.flinchSide * b.flinchS * 0.25) - b.headRoll) * k;
   b.look[0] = b.headYaw; b.look[1] = b.headPitch; b.look[2] = b.headRoll;
 }

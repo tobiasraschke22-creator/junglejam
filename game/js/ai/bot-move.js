@@ -12,14 +12,14 @@ export class BotMove {
   moveStep(dt) {
     const S = this.S;
     // crouch height
-    const targetH = this.wantCrouch ? PLAYER.crouchHeight : PLAYER.height;
-    if (targetH > this.height) this.height = Math.min(targetH, this.height + dt * 6);
-    else this.height = Math.max(targetH, this.height - dt * 8);
+    const targetH = this.wantProne ? PLAYER.proneHeight : this.wantCrouch ? PLAYER.crouchHeight : PLAYER.height;
+    if (targetH > this.height) this.height = Math.min(targetH, this.height + dt * (this.lying ? 2.4 : 6));
+    else this.height = Math.max(targetH, this.height - dt * (this.wantProne ? 3.6 : 8));
     this.crouching = this.height < PLAYER.height - 0.1;
 
     let wx = this.wantX, wz = this.wantZ;
     let speed = this.wantSpeed;
-    if (this.crouching) speed = Math.min(speed, PLAYER.crouchSpeed);
+    if (this.crouching) speed = Math.min(speed, this.lying ? PLAYER.proneSpeed : PLAYER.crouchSpeed);
     if (this.inWater) speed *= 0.6;
     if (this.throwT >= 0 || this.switchT > 0.2) speed *= 0.5;
     this.sprinting = speed > PLAYER.walkSpeed + 0.5;

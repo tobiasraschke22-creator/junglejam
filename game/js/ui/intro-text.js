@@ -18,7 +18,7 @@ const FRONT_PC = {
   rows: [
     ['Laufen / Umsehen', 'W A S D, Maus'],
     ['Feuer / Zielen', 'Linke / rechte Maustaste'],
-    ['Springen / Ducken', 'Leertaste / C'],
+    ['Springen / Ducken / Hinlegen', 'Leertaste / C / N'],
     ['Sprinten / Nachladen', 'Shift / R'],
     ['Benutzen', 'E (Ladung, Entschärfen, Einsteigen; im Realismus-Modus F)'],
     ['Kommandant: Karte', 'M öffnet die Kommandokarte'],
@@ -32,7 +32,7 @@ const FRONT_PHONE = {
   rows: [
     ['Laufen', 'Stick links unten'],
     ['Umsehen', 'Mit dem Finger rechts über den Bildschirm wischen'],
-    ['Kämpfen', 'Knöpfe rechts: Feuer, Springen, Ducken, Nachladen, Waffe, Granate, Zielen'],
+    ['Kämpfen', 'Knöpfe rechts: Feuer, Springen, Ducken, Liegen, Nachladen, Waffe, Granate, Zielen'],
     ['BENUTZEN', 'Gedrückt halten: Ladung legen, entschärfen, einsteigen'],
     ['ANGRIFF / DECKUNG / SAMMELN', 'Angriff, Deckung, Sammeln für deine Trupps'],
     ['ARTILLERIE / RAUCH / VERSORGUNG', 'Artillerie, Rauch, Versorgung rufen'],
@@ -46,7 +46,7 @@ const SAND_PC = {
   rows: [
     ['Laufen / Umsehen', 'W A S D, Maus'],
     ['Feuer / Zielen', 'Linke / rechte Maustaste'],
-    ['Springen / Ducken', 'Leertaste / C'],
+    ['Springen / Ducken / Hinlegen', 'Leertaste / C / N'],
     ['Nachladen / Granate', 'R / G'],
     ['Waffe wechseln', '1 bis 4 oder Q'],
     ['Benutzen / Pause', 'E (Einsteigen) / Esc'],
@@ -59,7 +59,7 @@ const SAND_PHONE = {
   rows: [
     ['Laufen', 'Stick links unten'],
     ['Umsehen', 'Rechts über den Bildschirm wischen'],
-    ['Kämpfen', 'Knöpfe rechts: Feuer, Springen, Ducken, Nachladen, Waffe, Granate, Zielen'],
+    ['Kämpfen', 'Knöpfe rechts: Feuer, Springen, Ducken, Liegen, Nachladen, Waffe, Granate, Zielen'],
     ['BENUTZEN', 'Gedrückt halten zum Einsteigen'],
   ],
 };

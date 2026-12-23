@@ -126,7 +126,7 @@ export function createBotRenderer(S, material) {
         } else if (bot.alive) {
           _p.set(bot.position.x, bot.position.y, bot.position.z);
           _q.setFromEuler(_e.set(0, bot.yaw, 0));
-          _s.set(1, bot.crouching ? 0.65 : 1, 1);
+          _s.set(1, bot.lying ? 0.33 : bot.crouching ? 0.65 : 1, 1);
           _m.compose(_p, _q, _s);
           put('far', _m, rgb);
         }

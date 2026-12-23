@@ -25,6 +25,7 @@ export function attachDesktop(state, canvas, getSensitivity, getBindings) {
   // One-frame actions (edge flags), by action id. Realismus switches some of them on or off.
   const EDGE = {
     jump: () => { state.jump = true; },
+    prone: () => { state.prone = true; },
     reload: () => { state.reload = true; },
     grenade: () => { state.grenade = true; },
     use: () => { state.use = true; },

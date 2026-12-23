@@ -48,7 +48,7 @@ export class Bot extends Actor {
     this.goalX = 0; this.goalZ = 0; this.hasGoal = false;
     this.stuckT = 0; this.stuckCount = 0; this.sideStepT = 0; this.sideDir = 1; this.jumpT = 0;
     // intent (set by brain each frame)
-    this.wantX = 0; this.wantZ = 0; this.wantSpeed = 0; this.wantCrouch = false;
+    this.wantX = 0; this.wantZ = 0; this.wantSpeed = 0; this.wantCrouch = false; this.wantProne = false;
     this.wantFire = false; this.aimRaised = 0.3; this.reloadFrac = 0;
     this.lookX = 0; this.lookZ = 0; this.lookY = 0; this.hasLook = false;
     // brain memory

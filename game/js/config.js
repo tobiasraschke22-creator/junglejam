@@ -18,10 +18,12 @@ export const PLAYER = {
   radius: 0.4,
   height: 1.8,
   crouchHeight: 1.15,
+  proneHeight: 0.6,   // liegend
   eyeOffset: 0.12,    // eye is this far below the top of the capsule
   walkSpeed: 4.6,
   sprintSpeed: 7.2,
   crouchSpeed: 2.2,
+  proneSpeed: 1.0,
   jumpSpeed: 5.6,
   gravity: 18,
   maxHealth: 100,

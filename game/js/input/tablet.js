@@ -63,7 +63,7 @@ export function pad(ctx, s, refresh) {
     begin(e);
   };
   bind(root.firstChild, begin, look, () => {});
-  for (const [label,action,hold] of [['Wechsel','nextWeapon'],['Laden','reload'],['Sprung','jump','jumpHeld'],['Ducken',null,'crouch'],['Zielen',null,'aim'],['Feuer',null,'fire'],['Fähigkeit','ability'],['Flares','flares'],['Pause','pause']]) {
+  for (const [label,action,hold] of [['Wechsel','nextWeapon'],['Laden','reload'],['Sprung','jump','jumpHeld'],['Ducken',null,'crouch'],['Zielen',null,'aim'],['Feuer',null,'fire'],['Fähigkeit','ability'],['Flares','flares'],['Liegen','prone'],['Pause','pause']]) {
     const b = document.createElement('button');
     b.textContent = label;
     if (hold) controls.set(hold,b);

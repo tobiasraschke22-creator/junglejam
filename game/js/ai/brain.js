@@ -1,4 +1,5 @@
 // Bot decision making: combat, cover, hunting, retreat, shooting and grenades.
+import { proneStep } from './prone.js';
 import * as THREE from 'three';
 import { MAP, WEAPONS } from '../config.js';
 import { updatePerception } from './perception.js';
@@ -61,6 +62,7 @@ export function think(bot, dt, S) {
     else patrol(bot, dt, S);
   }
 
+  proneStep(bot, e, seen, S);
   leanBot(bot, peekTarget, dt, S);                        // lean out while peeking, back in otherwise
 
   if (!bot.barrelC && now > bot.barrelCheckT && bot.reloadT <= 0 && bot.throwT < 0) {
@@ -87,7 +89,7 @@ export function updateBias(bot, dt) {
   const hsp = Math.hypot(bot.velocity.x, bot.velocity.z);
   const tg = bot.target;
   const kind = (D.accuracy < 0.3 ? 2.1 : D.accuracy < 0.5 ? 1.25 : D.accuracy < 0.7 ? 1.05 : 1) * (tg && tg.isPlayer ? (D.accuracy < 0.3 ? 1.4 : D.accuracy < 0.5 ? 1.2 : 1) : 1);   // easy bots are sloppy, and gentle with the human
-  let s = aimFactor(bot.persona) * kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
+  let s = aimFactor(bot.persona) * kind * base * (hsp > 1.5 ? (sn ? 2.4 : 1.35) : 1) * (tg && Math.hypot(tg.velocity.x, tg.velocity.z) > 2 ? (sn ? 2.0 : 1) : 1) * (bot.lying ? 0.75 : 1) * (1 + 0.9 * Math.exp(-bot.trackT / 0.9)) * (bot.crouching ? 0.75 : 1);
   const fd = tg && D.farAim !== undefined && D.farAim < 1 ? Math.hypot(tg.position.x - bot.position.x, tg.position.z - bot.position.z) : 0;
   if (fd > 40) s *= lerp(1, D.farAim, Math.min(1, (fd - 40) / 35));   // better aim at range on hard / elite
   bot.sigma = s;

@@ -124,7 +124,8 @@ export function createPlayerUpdate(W) {
     pl.moveSpeedMul = (w.moveMul || 1) * (1 - 0.45 * aimEase) * (pl.dartSlow || 1);
     lock.update(dt, pl, w, aimEase);
     const fov = aimFovAt(w.aimFov, aimEase);
-    if (Math.abs(fov - st.fov) > 0.02) { st.fov = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
+    const punch = W.recoil.step(dt, document.documentElement.classList.contains('steady-view'));
+    if (Math.abs(fov - st.fov) > 0.02 || punch.fov !== st.punch) { st.fov = fov; st.punch = punch.fov; cam.fov = st.fov + punch.fov; cam.updateProjectionMatrix(); }
     pl.lookScale = lookScaleFor(st.fov);   // player.js scales mouse look with it next frame
     const scoped = !!w.scope && st.aimT > 0.93;
     mortar.player(dt, W, w, inp);   // field mortar: place / target / fire / chase camera (mortar.js); only acts while it is the current weapon
@@ -162,7 +163,7 @@ export function createPlayerUpdate(W) {
     const moveF = pl.onGround ? Math.min(1, speed / PLAYER.walkSpeed) : 1;
     const base = w.spread + (w.spreadAim - w.spread) * aimEase;
     const mov = moveF * (w.spreadMove - w.spread) * (1 - 0.7 * aimEase) * (real ? 1.6 : 1);
-    const target = (base + mov) * (pl.crouching ? 0.7 : 1) + st.heat;
+    const target = (base + mov) * (pl.lying ? 0.45 : pl.crouching ? 0.7 : 1) + st.heat;
     st.spread += (target - st.spread) * Math.min(1, dt * 14);
     st.heat *= Math.exp(-dt * 7);
 
@@ -177,13 +178,13 @@ export function createPlayerUpdate(W) {
       st.debt -= rec;
       pl.pitch = clamp(pl.pitch - rec, -1.45, 1.45);
     }
-    cam.rotation.set(pl.pitch, pl.yaw, 0, 'YXZ');
+    cam.rotation.set(pl.pitch, pl.yaw, punch.roll, 'YXZ');
 
     // --- camera offsets: scope breathing, explosion shake
     if (scoped) {
-      const t = st.time;
-      cam.rotation.x += Math.sin(t * 1.3) * 0.0006 + Math.sin(t * 3.1) * 0.0002;
-      cam.rotation.y += Math.cos(t * 1.1) * 0.0007;
+      const t = st.time, k = pl.lying ? 0.3 : 1;                 // liegend ruhiger
+      cam.rotation.x += (Math.sin(t * 1.3) * 0.0006 + Math.sin(t * 3.1) * 0.0002) * k;
+      cam.rotation.y += Math.cos(t * 1.1) * 0.0007 * k;
     }
     gren.applyShake(dt, cam);
 

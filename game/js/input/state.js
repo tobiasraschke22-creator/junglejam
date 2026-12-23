@@ -11,6 +11,7 @@ export function createInputState() {
     aim: false,        // held
     sprint: false,     // held
     crouch: false,     // held / toggled
+    prone: false,      // edge: lie down / get up
     jump: false,       // edge
     jumpHeld: false,   // held (helicopter: climb)
     reload: false,     // edge
@@ -39,6 +40,7 @@ export function endFrame(s) {
   s.lookX = 0;
   s.lookY = 0;
   s.jump = false;
+  s.prone = false;
   s.reload = false;
   s.grenade = false;
   s.nextWeapon = false;
