@@ -47,7 +47,7 @@ export function createMirror(ctx, world, mats, lim = {}) {
   /** Drop the least recently used mirror (not needed right now). False if every mirror is in use. */
   function evictOne(now) {
     let oc = null, om = null;
-    for (const [c, m] of mirrors) if (!om || m.used < om.used) { oc = c; om = m; }
+    for (const m of mirrors.values()) if (!om || m.used < om.used) { oc = m.c; om = m; }
     if (!om || om.used >= now - 0.35) return false;
     drop(oc, om);
     return true;
@@ -70,7 +70,7 @@ export function createMirror(ctx, world, mats, lim = {}) {
         if (budget <= 0 || performance.now() > deadline) return false;
         if (mirrors.size >= maxCount() && !evictOne(now)) return false;
         budget--;
-        mirrors.set(c, { body: make(c), snap: snapOf(c), used: now });
+        mirrors.set(c, { c, body: make(c), snap: snapOf(c), used: now });
       }
       return true;
     },
@@ -79,7 +79,8 @@ export function createMirror(ctx, world, mats, lim = {}) {
       const vEnd = performance.now() + MS;
       let late = false;
       while (mirrors.size > maxCount() && evictOne(now)) { /* cap lowered by the frame-time guard */ }
-      for (const [c, m] of mirrors) {
+      for (const m of mirrors.values()) {
+        const c = m.c;
         if (!c.active || c.data?.rbBody) {
           changedOut.push([m.snap[0], m.snap[c.kind === 'box' ? 2 : 1], c.kind === 'box' ? Math.max(m.snap[3], m.snap[5]) + 0.8 : m.snap[4] + 0.8]);
           drop(c, m);

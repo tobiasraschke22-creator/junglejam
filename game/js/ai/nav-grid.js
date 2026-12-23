@@ -188,17 +188,21 @@ export class NavGrid {
   /** Edges between cell A and its neighbours E, S, SE, NE; only = direction index (0, 2, 4, 6) for a single neighbour. */
   _pairs(ix, iz, only = -1) { pairs(this, ix, iz, only); }
 
-  /** Mark every node connected to a terrain node (budgetMs <= 0: run to completion). Resumable. */
+  /**
+   * Mark every node connected to a terrain node (budgetMs <= 0: run to completion). Resumable in both steps (collecting the start
+   * nodes, spreading). Written into a second array and swapped when complete, so queries never see a half finished result.
+   */
   _flood(budgetMs = 0) {
-    const n = this.n, reach = this.reach, q = this.cells, e = this.edge;
-    if (!this.floodRun) {
-      reach.fill(0);
-      let tail = 0;
-      for (let c = 0; c < n * n; c++) for (let k = 0; k < this.sn[c]; k++) { const nd = c * K + k; if (this.sg[nd]) { reach[nd] = 1; q[tail++] = nd; } }
-      this.fHead = 0; this.fTail = tail; this.floodRun = true;
-    }
-    const t0 = performance.now();
+    const n = this.n, q = this.cells, e = this.edge, t0 = performance.now();
+    const reach = this.reachNext || (this.reachNext = new this.reach.constructor(this.reach.length));
+    const late = () => budgetMs > 0 && performance.now() - t0 > budgetMs;
+    if (!this.floodRun) { reach.fill(0); this.fScan = 0; this.fHead = 0; this.fTail = 0; this.floodRun = true; }
     let head = this.fHead, tail = this.fTail, cnt = 0;
+    while (this.fScan < n * n) {
+      const c = this.fScan++;
+      for (let k = 0; k < this.sn[c]; k++) { const nd = c * K + k; if (this.sg[nd]) { reach[nd] = 1; q[tail++] = nd; } }
+      if ((++cnt & 255) === 0 && late()) { this.fTail = tail; return false; }
+    }
     while (head < tail) {
       const nd = q[head++], c = (nd / K) | 0, cz = (c / n) | 0, cx = c - cz * n;
       for (let d = 0; d < 8; d++) {
@@ -207,11 +211,13 @@ export class NavGrid {
         const nn = ((cz + NB[d][1]) * n + cx + NB[d][0]) * K + m;
         if (!reach[nn]) { reach[nn] = 1; q[tail++] = nn; }
       }
-      if (budgetMs > 0 && (++cnt & 511) === 0 && performance.now() - t0 > budgetMs) break;
+      if ((++cnt & 127) === 0 && late()) break;
     }
     this.fHead = head; this.fTail = tail;
-    if (head >= tail) { this.floodRun = false; return true; }
-    return false;
+    if (head < tail) return false;
+    this.reachNext = this.reach; this.reach = reach;
+    this.floodRun = false;
+    return true;
   }
 }
 

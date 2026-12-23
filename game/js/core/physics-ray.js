@@ -114,13 +114,16 @@ export class PhysicsRay {
 const _d = new THREE.Vector3();
 const notGlass = (c) => !(c.data && (c.data.material === 'glass' || c.data.seeThrough));   // seeThrough: Schutzfeld (Sicht und Explosionen frei)
 
+const _bo = new Float64Array(3), _bd = new Float64Array(3), _bh = new Float64Array(3), _bn = new Float64Array(3);   // tausende Aufrufe je Bild: nur ein Treffer legt ein Objekt an
+
 function rayBox(ox, oy, oz, dx, dy, dz, c, maxT) {
   // into box local space (yaw only)
   const px = ox - c.cx, pz = oz - c.cz, py = oy - c.cy;
   const lox = px * c.cos - pz * c.sin, loz = px * c.sin + pz * c.cos;
   const ldx = dx * c.cos - dz * c.sin, ldz = dx * c.sin + dz * c.cos;
   let tmin = -Infinity, tmax = Infinity, axis = -1, sign = 0;
-  const o = [lox, py, loz], d = [ldx, dy, ldz], h = [c.hx, c.hy, c.hz];
+  const o = _bo, d = _bd, h = _bh, ln = _bn;
+  o[0] = lox; o[1] = py; o[2] = loz; d[0] = ldx; d[1] = dy; d[2] = ldz; h[0] = c.hx; h[1] = c.hy; h[2] = c.hz;
   for (let i = 0; i < 3; i++) {
     if (Math.abs(d[i]) < EPS) {
       if (o[i] < -h[i] || o[i] > h[i]) return null;
@@ -136,7 +139,7 @@ function rayBox(ox, oy, oz, dx, dy, dz, c, maxT) {
   if (tmax < 0) return null;
   const t = tmin >= 0 ? tmin : 0;
   if (t > maxT) return null;
-  let ln = [0, 0, 0];
+  ln[0] = ln[1] = ln[2] = 0;
   if (axis >= 0) ln[axis] = sign;
   // local -> world normal
   const normal = new THREE.Vector3(ln[0] * c.cos + ln[2] * c.sin, ln[1], -ln[0] * c.sin + ln[2] * c.cos);
