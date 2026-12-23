@@ -1,11 +1,12 @@
 // Shared PBR materials for the first-person weapon models.
 import * as THREE from 'three';
+import { sleeveTexture } from './sleeve.js';
 import { wear } from './materials-wear.js';
-import { woodTexture, metalDetail, polymerDetail, uniformTexture, tacGloveTexture } from './textures.js';
+import { woodTexture, metalDetail, polymerDetail, tacGloveTexture } from './textures.js';
 
 export function makeMaterials(env, rich = false) {
   const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.0, ...o });
-  const wood = woodTexture(), uniform = uniformTexture(), glove = tacGloveTexture();
+  const wood = woodTexture(), glove = tacGloveTexture();
   const [metalMap, metalBump] = metalDetail();
   const [polyMap, polyBump] = polymerDetail();
   const M = {
@@ -22,7 +23,7 @@ export function makeMaterials(env, rich = false) {
     red: std({ color: 0x9c1f16, map: polyMap, metalness: 0.0, roughness: 0.55, envMapIntensity: 0.7 }),
     glass: std({ color: 0x2b5766, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.55, envMapIntensity: 1.6 }),
     dot: new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }),
-    sleeve: std({ color: 0xffffff, map: uniform, metalness: 0, roughness: 0.98, envMapIntensity: 0.15 }),
+    sleeve: std({ color: 0xb2b68e, map: sleeveTexture(), vertexColors: true, metalness: 0, roughness: 0.98, envMapIntensity: 0.15 }),
     glove: std({ color: 0xffffff, map: glove, bumpMap: polyBump, bumpScale: 0.5, metalness: 0, roughness: 0.85, envMapIntensity: 0.25 }),
     cuff: std({ color: 0x1b1d1a, map: glove, metalness: 0, roughness: 0.92, envMapIntensity: 0.15 }),
     pad: std({ color: 0x45483f, metalness: 0.0, roughness: 0.8, envMapIntensity: 0.2 }),

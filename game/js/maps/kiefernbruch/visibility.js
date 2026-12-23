@@ -35,7 +35,7 @@ function partition(mesh){
   delete cell.box;delete cell.ids;
  }
  matrix.setUsage(T.DynamicDrawUsage);color.setUsage(T.DynamicDrawUsage);
- const under=/ (ivy|vine|rush|box)$/.test(mesh.name);
+ const under=/ (ivy|vine|rush|box|busch)$/.test(mesh.name);
  // The packed attributes are transient. Modify the sorted source as well.
  let changed=false;
  mesh.userData.readForest=(i,m,c)=>{

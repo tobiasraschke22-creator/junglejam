@@ -22,7 +22,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
   put('bark',pine?0xb58a67:0x856f60,x,y+h*.45-.3,z,r*2,h*.9+.6,r*2,yaw);
   own(ctx.physics.addCylinder(x,z,y-.5,y+h*.89,r,{static:true,material:'wood'}));
   const light=rnd()<.45;
-  const color=pine?(light?0xb7bd9a:0xcacdaa):(light?0x8ca49b:0xafbcb4);
+  const color=pine?(light?0xb7bd9a:0xcacdaa):(light?0x9a9f74:0xbab88c);
   // A narrow inner crown and offset, upward growing leaders on pines.
   // Firs get a conical spine and a lower skirt of drooping branches.
   for(let n=0;n<2;n++)put(pine?'pine':'fir',color,x,y+h-l*.5,z,w*(pine ? .59:.77),l,1,yaw+n*Math.PI/2,.055);
@@ -45,7 +45,7 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
    put(pine?'pine':'fir',color,x+xx*radius,base+rise,z+zz*radius,width,length,1,a,.27+.42*details(),(details()-.5)*.51);
   }
   if(!low){
-   put('bark',0x674832,x,y+.52,z,r*2.85,1.38,r*2.85,yaw);
+   put('bark',pine?0x9c775a:0x75624f,x,y+.3,z,r*2.7,1.2,r*2.7,yaw);
    const bare=Math.floor(details()*3)+1;
    for(let j=0;j<bare;j++){
     const a=yaw+j*2.4,reach=.35+.42*details();
@@ -78,7 +78,9 @@ export function buildVegetation(ctx,terrain,mat,bark,keep){
     put('rush',0x9ba762,x+.29*Math.cos(a),y+.21,z+.29*Math.sin(a),.8,.72,1,a,.48);
    }
   }
-  for(let n=0;n<2;n++)put('fir',fall&&i%3===0?0xff8437:i%5?0xcad179:0xffbc60,x,y+h*.47,z,h*1.1,h,1,n*1.57+i);
+  // Tall ones are young spruces, the rest shrubs (autumn tints only there).
+  if(h>1.25)put('jung',i%4?0xf4e6c4:0xffe9ad,x,y-.05,z,h*.86,h*1.12,h*.86,i,.05*Math.sin(i),.05*Math.cos(i*1.7));
+  else put('busch',fall&&i%3===0?0xffa65c:i%5?0xf6e2b4:0xffd980,x,y,z,h*1.35,h*.85,h*1.35,i,.06*Math.sin(i));
   stats.bush++;
  }
  for(let i=0;i<220;i++){

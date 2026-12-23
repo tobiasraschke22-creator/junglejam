@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { mulberry32 } from '../../core/noise.js';
+import { UNDER, underGeometry, underTexture } from './undergrowth.js';
 
 export function paint(style){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d'),rand=mulberry32(922);
@@ -101,16 +102,18 @@ export function batch(ctx,group){
  function finish(){
   let tris=0;
   for(const [kind,list] of lists){
-   const foliage=['fir','pine','vine','rush'].includes(kind);
-   const geo=kind==='wheel'?new T.CylinderGeometry(.5,.5,1,12):foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
-   const map=['vine','rush','pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):null;
-   const mat=new T.MeshLambertMaterial({map,emissive:kind==='fir'||kind==='pine'?0x121b14:0x000000,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .36:0});
+   const under=UNDER.includes(kind),foliage=under||['fir','pine','vine','rush'].includes(kind);
+   const geo=under?underGeometry(kind):kind==='wheel'?new T.CylinderGeometry(.5,.5,1,12):foliage?new T.PlaneGeometry():kind==='bark'?new T.CylinderGeometry(.28,.55,1,7):kind==='ivy'?new T.IcosahedronGeometry(.55,0):kind==='spire'?new T.ConeGeometry(.7,1,4,1,false,Math.PI/4):new T.BoxGeometry();
+   const map=['vine','rush','pine','fir','bark','tile','brick','stone'].includes(kind)?paint(kind):under?new T.CanvasTexture(underTexture(kind)):null;
+   if(under)map.colorSpace=T.SRGBColorSpace;
+   const mat=new T.MeshLambertMaterial({map,emissive:kind==='fir'||kind==='pine'?0x121b14:under?0x0a0f07:0x000000,vertexColors:under,side:foliage?T.DoubleSide:T.FrontSide,alphaTest:foliage ? .36:0});
    if(foliage&&kind!=='vine'&&ctx.quality.key!=='low'){
     const clock=ctx.canopyClock;
     const gust={get value(){return .8+.65*(ctx.operation?.rainTarget??ctx.weather?.intensity??0)}};
     mat.onBeforeCompile=shader=>{
      // Translucent needles catch some skylight even on the back of a card.
      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+       ${under?'if(!gl_FrontFacing)normal=-normal;':''}
        normal=normalize(normal+mat3(viewMatrix)*vec3(0.,.49,0.));
      `);
      shader.uniforms.uForestTime=clock;
@@ -118,18 +121,21 @@ export function batch(ctx,group){
      shader.vertexShader='uniform float uGust; uniform float uForestTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
        vec3 root=instanceMatrix[3].xyz;
        float pulse=sin(dot(root.xz,vec2(.073,.112))-uForestTime*.82);
-       float bend=(position.y+.5)*(.014*pulse+.008*sin(uForestTime*2.1+root.z));
+       float bend=(position.y+${under?'0.':'.5'})*(.014*pulse+.008*sin(uForestTime*2.1+root.z));
        transformed.x+=bend*uGust;
      `);
     };
    }
+   else if(under)mat.onBeforeCompile=shader=>{     // Low: both sides of a card are lit like the crown
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n if(!gl_FrontFacing)normal=-normal;');
+   };
    const mesh=new T.InstancedMesh(geo,mat,list.length);
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    list.forEach(([m,c,body],i)=>{
     mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);
     if(body)body.slots.push({mesh,i});
    });
-   mesh.castShadow=!!ctx.quality.shadows&&kind!=='ivy';mesh.receiveShadow=!!ctx.quality.shadows;
+   mesh.castShadow=!!ctx.quality.shadows&&kind!=='ivy'&&kind!=='busch';mesh.receiveShadow=!!ctx.quality.shadows;
    mesh.name='Kiefernbruch '+kind;group.add(mesh);
    tris+=list.length*(geo.index?.count||geo.attributes.position.count)/3;
   }

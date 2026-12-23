@@ -1,6 +1,7 @@
 // Tactical gloves + camouflage sleeves. Built in "weapon space" so they follow the weapon.
 import * as THREE from 'three';
 import { GunBuilder } from './gunparts.js';
+import { sleeveGeometry } from './sleeve.js';
 
 const V = (p) => new THREE.Vector3(p[0], p[1], p[2]), UP = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -19,29 +20,23 @@ function finger(b, M, pts, r = 0.0098) {
 }
 const palm = (b, mat, r, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => b._add(new THREE.SphereGeometry(r, 14, 10), mat, x, y, z, rx, ry, rz, sx, sy, sz);
 
-/** Glove cuff, strap (+ watch) and a sleeve with soft folds along +Z, wrist at the origin. */
+/** Glove cuff, strap (+ watch) and the uniform sleeve (sleeve.js) along +Z, wrist at the origin. */
 function arm(M, watch = false, k = 1) {
   const g = new THREE.Group(), b = new GunBuilder();
   b.lathe(M.glove, [[0.024 * k, -0.02], [0.027 * k, 0], [0.029 * k, 0.02], [0.0335 * k, 0.05], [0.0345 * k, 0.066], [0.031 * k, 0.07]], 16);
   b.lathe(M.strap, [[0.029 * k, 0.018], [0.0315 * k, 0.02], [0.0325 * k, 0.036], [0.031 * k, 0.039]], 16);
   b.rbox(M.cuff, 0.02, 0.006, 0.018, 0.002, 0.004, 0.0315 * k, 0.028);
-  if (watch) {
-    b.lathe(M.strap, [[0.036 * k, 0.078], [0.0385 * k, 0.08], [0.0385 * k, 0.1], [0.036 * k, 0.102]], 16);
-    b.cylY(M.dark, 0.0165, 0.018, 0.009, 0, 0.0415 * k, 0.09, 18);
-    b.cylY(M.glass, 0.0135, 0.0135, 0.0015, 0, 0.0465 * k, 0.09, 18);
+  if (watch) {   // on the glove cuff, in front of the sleeve hem
+    b.lathe(M.strap, [[0.0325 * k, 0.026], [0.036 * k, 0.028], [0.0372 * k, 0.045], [0.0345 * k, 0.047]], 16);
+    b.cylY(M.dark, 0.0145, 0.016, 0.008, 0, 0.039 * k, 0.036, 18);
+    b.cylY(M.glass, 0.0118, 0.0118, 0.0015, 0, 0.0436 * k, 0.036, 18);
   }
   b.build(g);
-  // sleeve: one lathe with uneven rings = cloth folds instead of stacked rings
-  const pts = [];
-  for (let i = 0; i <= 26; i++) { const t = i / 26, z = 0.056 + t * 1.05; pts.push([(0.0355 + 0.022 * t + 0.0022 * Math.sin(i * 1.9) * (1 - t * 0.6) + (i === 1 ? 0.003 : 0)) * k, z]); }
-  const s = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), 18), P = s.attributes.position;
-  for (let i = 0; i < P.count; i++) {   // folds run slightly around the arm
-    const x = P.getX(i), z = P.getZ(i), y = P.getY(i), a = Math.atan2(z, x), f = 1 + 0.045 * Math.sin(a * 2 + y * 38) + 0.025 * Math.sin(a * 3 - y * 61);
-    P.setX(i, x * f); P.setZ(i, z * f);
-  }
-  s.computeVertexNormals(); s.rotateX(Math.PI / 2);
-  const uv = s.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.45, uv.getY(i) * 1.7);
-  const m = new THREE.Mesh(s, M.sleeve); m.frustumCulled = false; g.add(m);
+  const m = new THREE.Mesh(sleeveGeometry(watch ? -1 : 1, k), M.sleeve); m.frustumCulled = false; g.add(m);
+  // buckle tab on the cuff
+  const t = new GunBuilder(), top = 0.0405 * k;
+  t.rbox(M.pad, 0.024, 0.004, 0.017, 0.0015, watch ? 0.006 : -0.006, top, 0.074); t.rbox(M.strap, 0.007, 0.005, 0.019, 0.001, watch ? 0.016 : -0.016, top, 0.074);
+  t.build(g);
   return g;
 }
 
@@ -60,7 +55,7 @@ function makeRightGripHand(M, lean = 0) {
   const g = b.build(), a = arm(M, false);
   a.position.set(0.034 + lean, -0.01, 0.062);
   a.rotation.set(0.45, 0.32, 0.0);
-  g.add(a);
+  g.add(a); g.userData.arm = g.children.indexOf(a);
   return g;
 }
 

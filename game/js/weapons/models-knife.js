@@ -5,7 +5,9 @@ import { rightGripHand } from './hands.js';
 
 export function buildKnifeRig(M) {
   const g = new THREE.Group(), b = new GunBuilder();
-  g.add(rightGripHand(M, 0));
+  const hand = rightGripHand(M, 0);
+  hand.children[hand.userData.arm].rotation.x = 1.62;   // the rig tilts the blade forward: the forearm still comes from below
+  g.add(hand);
   // clip-point blade: thick dark spine, ground bright edge (forward, -Z), fuller, saw teeth on the spine
   b.solid(M.dark, [[-0.007, 0.062], [0.013, 0.062], [0.013, 0.168], [0.009, 0.2], [-0.004, 0.232], [-0.007, 0.21]], 0.005, 0.0012);
   b.solid(M.steel, [[-0.017, 0.07], [-0.013, 0.063], [-0.004, 0.063], [-0.004, 0.232], [-0.0055, 0.25], [-0.011, 0.234], [-0.0165, 0.2]], 0.0044, 0.002, { seg: 1 });

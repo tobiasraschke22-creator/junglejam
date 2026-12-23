@@ -69,13 +69,15 @@ export function createAmbientFx(ctx, atmo, weatherKind) {
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
   const uniforms = { uTime: { value: 0 }, uScale: { value: 500 }, uBird: { value: birdOn ? 0.9 : 0 }, uFly: { value: night ? 1 : dusk ? 0.7 : 0 }, uCam: { value: new THREE.Vector3() } };
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
-  const pts = new THREE.Points(geo, mat);
+  const flyMax = uniforms.uFly.value, pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false; pts.name = 'ambient-life'; pts.renderOrder = 6;
   ctx.scene.add(pts);
   return {
     update(dt) {
       uniforms.uTime.value += dt;
-      uniforms.uCam.value.copy(ctx.camera.position);
+      const cam = ctx.camera.position;
+      uniforms.uCam.value.copy(cam);
+      if (flyMax) uniforms.uFly.value = flyMax * Math.min(1, Math.max(0, (11 - cam.y + ctx.physics.heightAt(cam.x, cam.z)) / 5));   // fireflies stay near the ground
       // pixels per metre at distance 1 for the current view
       uniforms.uScale.value = ctx.renderer.domElement.height / (2 * Math.tan(ctx.camera.fov * Math.PI / 360));
     },

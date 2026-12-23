@@ -113,28 +113,6 @@ export function woodTexture() {
   return t;
 }
 
-/** Jungle camo cloth for the sleeves. */
-export function camoTexture() {
-  const [c, g] = canvas(128, 128);
-  g.fillStyle = '#4b5a33';
-  g.fillRect(0, 0, 128, 128);
-  const cols = ['#2f3b22', '#6b6a3c', '#3a2f1f', '#56653a'];
-  for (let i = 0; i < 46; i++) {
-    g.fillStyle = cols[i % cols.length];
-    g.beginPath();
-    const x = Math.random() * 128, y = Math.random() * 128;
-    g.ellipse(x, y, 6 + Math.random() * 16, 4 + Math.random() * 10, Math.random() * 3, 0, Math.PI * 2);
-    g.fill();
-  }
-  // fabric weave
-  g.globalAlpha = 0.12;
-  g.fillStyle = '#000';
-  for (let i = 0; i < 128; i += 3) g.fillRect(i, 0, 1, 128);
-  const t = tex(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
 /** Leather/fabric glove grain. */
 export function gloveTexture() {
   const [c, g] = canvas(64, 64);
@@ -218,25 +196,6 @@ export function metalDetail() {
 export function polymerDetail() {
   const c = noiseCanvas(128, '#cfcfcf', 30, 'rgba(0,0,0,A)', 0.7);
   return [rep(tex(c), 18), rep(tex(c, false), 18)];
-}
-
-/** Ripstop uniform cloth in muted multicam tones (low contrast so it reads as fabric). */
-export function uniformTexture() {
-  const [c, g] = canvas(128, 128);
-  g.fillStyle = '#6b6a50';
-  g.fillRect(0, 0, 128, 128);
-  const cols = ['#5a5c44', '#7b7556', '#4d5038', '#837c5d'];
-  for (let i = 0; i < 38; i++) {
-    g.fillStyle = cols[i % 4];
-    g.globalAlpha = 0.55;
-    g.beginPath();
-    g.ellipse(Math.random() * 128, Math.random() * 128, 7 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 6.28);
-    g.fill();
-  }
-  g.globalAlpha = 0.18;
-  g.fillStyle = '#000';
-  for (let i = 0; i < 128; i += 2) { g.fillRect(i, 0, 1, 128); g.fillRect(0, i, 128, 1); }
-  return rep(tex(c), 3);
 }
 
 /** Black tactical glove: fabric weave with leather palm speckle. */
