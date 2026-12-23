@@ -64,6 +64,17 @@ const SAND_PHONE = {
   ],
 };
 
+const SURVIVE = {
+  h: 'Überleben',
+  lead: 'Du und bis zu drei Kameraden gegen zwölf Wellen.',
+  rows: [
+    ['Wellen', 'Jede Welle bringt mehr und zähere Gegner'],
+    ['Pause', 'Nach jeder Welle: volle Munition, volles Leben, die Kisten sind wieder gefüllt'],
+    ['Gefallen?', 'Du kommst mit der nächsten Welle zurück, solange noch einer steht'],
+    ['Ende', 'Liegen alle am Boden, ist die Runde vorbei. Deine beste Welle bleibt gespeichert'],
+  ],
+};
+
 const RANGE = {
   h: 'Übungsgelände',
   lead: 'Keine Gegner, kein Zeitlimit, Munition ohne Ende.',
@@ -77,6 +88,7 @@ const RANGE = {
 
 /** Intro pages per mode id (settings.mode). */
 export function introPages(mode, phone, map) {
+  if (mode === 'survival') return [SURVIVE];
   if (map === 'uebung') return [RANGE, phone ? SAND_PHONE : SAND_PC];
   if (mode === 'frontlinie') return [FRONT_RULES, phone ? FRONT_PHONE : FRONT_PC];
   if (mode === 'sandbox') return [phone ? SAND_PHONE : SAND_PC];

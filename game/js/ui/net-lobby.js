@@ -15,6 +15,8 @@ const overlay = () => $('net-lobby');
 // Großschlacht (Havelheide, 32 bis 80 je Seite) läuft nur im Einzelspiel: Stützpunkte, Fahrzeug-Pool und Jets sind nicht für das Netz geprüft (Bauplan 19 E7)
 const bigBattleOnline = () => isBattleMap($('opt-map').value) && $('opt-mode').value === 'frontlinie';
 const BB_TEXT = 'Die Großschlacht auf Havelheide gibt es nur im Einzelspiel. Wähle im Hauptmenü eine andere Karte oder einen anderen Modus.';
+// Überleben: Wellen und Wiederkommen sind nicht für das Netz gebaut
+const survivalOnline = () => $('opt-mode').value === 'survival';
 const showOverlay = (on) => overlay().classList.toggle('hidden', !on);
 
 function refresh() {
@@ -29,9 +31,9 @@ function refresh() {
   $('nl-wait').hidden = host;
   $('nl-startgame').hidden = !host;
   $('nl-hide').hidden = !host;
-  const bb = host && bigBattleOnline();
-  $('nl-startgame').disabled = others < 1 || bb;
-  $('nl-startgame').textContent = bb ? 'GROSSSCHLACHT NICHT ONLINE' : others < 1 ? 'WARTE AUF MITSPIELER' : 'SPIEL STARTEN';
+  const bb = host && bigBattleOnline(), sv = host && survivalOnline();
+  $('nl-startgame').disabled = others < 1 || bb || sv;
+  $('nl-startgame').textContent = bb ? 'GROSSSCHLACHT NICHT ONLINE' : sv ? 'ÜBERLEBEN NICHT ONLINE' : others < 1 ? 'WARTE AUF MITSPIELER' : 'SPIEL STARTEN';
   $('nl-code').textContent = room.code;
 }
 
@@ -125,6 +127,7 @@ function startGame() {
   if (!lobby || !lobby.isHost || lobby.players.length < 2) return;
   const settings = readSettings();
   if (isBattleMap(settings.map) && settings.mode === 'frontlinie') return say(BB_TEXT, 'err', true);
+  if (settings.mode === 'survival') return say('Überleben gibt es nur im Einzelspiel. Wähle im Hauptmenü einen anderen Modus.', 'err', true);
   lobby.start(pickStartFields(settings));
   session.open = false;
   afterStart();

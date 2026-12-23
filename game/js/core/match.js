@@ -2,6 +2,7 @@
 import { MATCH } from '../config.js';
 import { SPAWNS, SPAWN_YAW } from '../world/layout.js';
 import { Conquest, CONQUEST } from './conquest.js';
+import { Survival } from './survival.js';
 import { Frontline } from '../gameplay/frontline.js';
 
 export class Match {
@@ -23,6 +24,7 @@ export class Match {
       this.scoreLimit = Infinity;
       this.timeLeft = CONQUEST.timeLimit;
     }
+    this.survival = this.mode === 'survival' ? new Survival(this) : null;   // Überleben: Wellen (core/survival.js)
     // Frontlinie: Punkte (Abschüsse + gehaltene Stützpunkte) bis Limit oder Zeit; Regeln in gameplay/frontline-rules.js
     this.frontline = null;
     if (this.mode === 'frontlinie') {
@@ -38,7 +40,7 @@ export class Match {
   }
 
   start() {
-    for (const a of this.actors) this.respawn(a);
+    for (const a of this.actors) if (!this.survival || a.team === 'A') this.respawn(a);
     this.ctx.events.emit('matchStart', {});
   }
 
@@ -98,7 +100,8 @@ export class Match {
     victim.deaths++;
     victim.die(info);
     victim.respawnTimer = MATCH.respawnDelay + (this.ctx.settings.realism === 'tactical' ? 4 : 0);
-    const scoring = this.mode !== 'capture' && !this.ctx.operation;
+    victim.fellAt = this.time;
+    const scoring = !this.survival && this.mode !== 'capture' && !this.ctx.operation;
     if (killer && killer !== victim) {
       killer.kills++;
       if (scoring) this.score[killer.team] += this.frontline ? this.frontline.rules.match.killPoints : 1;
@@ -119,6 +122,7 @@ export class Match {
       this.winner=this.score[team]>=3?team:other;
       if(this.winner===other)this.score[other]=3;
     }
+    else if (this.survival) this.winner = this.survival.won ? 'A' : 'B';
     else if (this.conquest) this.winner = this.conquest.winner();
     else this.winner = this.score.A > this.score.B ? 'A' : this.score.B > this.score.A ? 'B' : null;
     this.ctx.events.emit('matchEnd', { winner: this.winner, score: { ...this.score }, tickets: this.conquest ? { ...this.conquest.tickets } : null });
@@ -131,6 +135,7 @@ export class Match {
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
     this.conquest?.update(dt);
     this.frontline?.update(dt);
+    if (this.survival) { this.survival.update(dt); return; }   // eigene Regeln fürs Wiederkommen
     if (this.over) return;
     for (const a of this.actors) {
       if (a.protectTimer > 0) a.protectTimer -= dt;

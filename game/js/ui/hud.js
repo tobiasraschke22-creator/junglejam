@@ -83,8 +83,8 @@ export function createHUD(ctx) {
     unit: q('.a-unit'), weapon: q('.h-weapon'), veh: q('.h-vehicle'), vName: q('.v-name'), vSpeed: q('.v-speed b'), vBar: q('.v-bar i'), vRelBar: q('.v-rel'), vRel: q('.v-rel i'), vHint: q('.v-hint'), useHint: q('.h-usehint'), streak: q('.h-streak'), toast: q('.h-toast'), incoming: q('.h-incoming'), flags: q('.h-flags'), cap: q('.h-cap'), capT: q('.cap-t'), capBar: q('.cap-bar i'), toast2: q('.h-toast2'),
   };
   root.querySelectorAll('.sc-max').forEach((n) => { n.textContent = Number.isFinite(ctx.match.scoreLimit) ? '/ ' + ctx.match.scoreLimit : ''; });
-  E.nameA.textContent = TEAMS.A.name.toUpperCase();
-  E.nameB.textContent = TEAMS.B.name.toUpperCase();
+  E.nameA.textContent = ctx.match.survival ? 'WELLE' : TEAMS.A.name.toUpperCase();
+  E.nameB.textContent = ctx.match.survival ? 'GEGNER' : TEAMS.B.name.toUpperCase();
   q('.sc-A').style.setProperty('--tc', 'var(--ta)');
   q('.sc-B').style.setProperty('--tc', 'var(--tb)');
   q('.sc-' + (ctx.player?.team || 'A')).classList.add('mine');

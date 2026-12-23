@@ -33,6 +33,8 @@ import { createHUD } from './ui/hud.js';
 import { opts, writeStored, onOptionsChange } from './ui/options-store.js';
 import { createPerfmon } from './ui/perfmon.js';
 import { createDevConsole } from './ui/devconsole.js';
+import { createReplay } from './app/replay.js';
+import { SURVIVAL } from './core/survival.js';
 import { showIntro } from './ui/intro.js';
 import { createAudio } from './audio/index.js';
 import { Player } from './player/player.js';
@@ -182,12 +184,13 @@ async function start(settings) {
   // Sandbox: no bots, no limits – free destruction playground
   const sandbox = settings.mode === 'sandbox';
   const hostFill = session.role === 'host' && session.room ? botFill(settings.teamSize, [...session.room.peers.keys()]) : null;   // Mehrspieler-Host: Bots füllen die Plätze der Menschen
-  ctx.ai.createBots(sandbox || session.role === 'guest' ? { A: 0, B: 0 } : hostFill || { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
+  ctx.ai.createBots(sandbox || session.role === 'guest' ? { A: 0, B: 0 } : hostFill || (ctx.match.survival ? { A: Math.min(SURVIVAL.mates, settings.teamSize - 1), B: SURVIVAL.pool } : null) || { A: settings.teamSize - 1, B: settings.teamSize }, BOT_NAMES);
   if (sandbox) { ctx.match.timeLeft = Infinity; ctx.match.scoreLimit = Infinity; }
   ctx.vehicles = createVehicles(ctx);
   ctx.career = createCareer(ctx);         // experience, ranks, challenges, match statistics (event bus; update runs in classes.update)
   ctx.gameplay = createGameplay(ctx);     // streak rewards, charges, supply crates, team commands, spectator, capture mode
   ctx.hud = createHUD(ctx);
+  ctx.replay = createReplay(ctx);         // Höhepunkte nach der Runde
   ctx.perfmon = createPerfmon(ctx);
   ctx.devConsole = createDevConsole(ctx);   // Entwickler-Konsole (Taste ^)
   warmUp(ctx);                            // compile shaders / upload textures / first-use effect paths before the first shot
@@ -254,7 +257,7 @@ function tick(dt) {
     simulateStep(c, dt / steps, pm);
     if (i + 1 < steps) c.input.endFrame();
   }
-  if (c.photo?.active) c.photo.frame(dt); else c.hud.update(dt);
+  if (c.photo?.active) c.photo.frame(dt); else if (c.replay.active) c.replay.frame(dt); else c.hud.update(dt);
   pm.t();
   c.render.render();
   pm.t();

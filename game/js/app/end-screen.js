@@ -2,6 +2,7 @@
 import { TEAMS } from '../config.js';
 import { rankBadge } from '../career/icons.js';
 import { rankInfo, rankName } from '../career/ranks.js';
+import { bestWave } from '../core/survival.js';
 import { endLayout } from './end-layout.js';
 import { typeLabel } from '../ai/personality.js';
 
@@ -59,6 +60,11 @@ export function showEnd(ctx, e) {
   end.classList.add(winner === null ? 'draw' : winner === mine ? 'win' : 'lose');
   $('end-title').textContent = winner === null ? 'Unentschieden' : winner === mine ? 'Sieg!' : 'Niederlage';
   $('end-score').innerHTML = `<span style="color:${TEAMS.A.css}">${TEAMS.A.name} ${score.A}</span> : <span style="color:${TEAMS.B.css}">${score.B} ${TEAMS.B.name}</span>`;
+  const sv = ctx.match.survival;
+  if (sv) {
+    $('end-title').textContent = sv.won ? 'Alle Wellen überstanden!' : `Überrannt in Welle ${Math.max(1, sv.wave)}`;
+    $('end-score').textContent = `${sv.cleared} ${sv.cleared === 1 ? 'Welle' : 'Wellen'} geschafft${sv.record ? ' · Neuer Bestwert!' : ` · Bestwert ${bestWave()}`}`;
+  }
   $('end-stats').innerHTML = statsHtml(ctx, s);
   let xpBox = $('end-xp');
   if (!xpBox) { xpBox = document.createElement('div'); xpBox.id = 'end-xp'; xpBox.className = 'end-xp'; $('end-stats').after(xpBox); }
@@ -67,5 +73,9 @@ export function showEnd(ctx, e) {
   const rows = [...ctx.match.actors].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
     .map((a) => `<tr class="${a.team}${a.isPlayer ? ' me' : ''}"><td>${a.isPlayer ? '<b>' + esc(a.name) + '</b>' : esc(a.name)}${a.cmdTitle ? ' <small>' + esc(a.cmdTitle) + '</small>' : typeLabel(a) ? ' <small>' + esc(typeLabel(a)) + '</small>' : ''}</td><td>${a.kills}</td><td>${a.deaths}</td></tr>`).join('');
   $('end-table').innerHTML = `<table><tr><th>Name</th><th>Abschüsse</th><th>Tode</th></tr>${rows}</table>`;
+  const hl = $('btn-replay'), n = ctx.replay.count();
+  hl.hidden = !n;
+  hl.textContent = n === 1 ? 'DEIN BESTER MOMENT' : `DEINE ${n} BESTEN MOMENTE`;
+  hl.onclick = () => ctx.replay.open();
   setTimeout(() => { end.classList.remove('hidden'); if (s) animateBar(xpBox); }, 1200);
 }

@@ -30,7 +30,7 @@ export function createDeathCard(ctx, box) {
       if (i.given > 0) parts.push(`dein Schaden ${i.given}`);
     }
     text(how, parts.join(' · '));
-    text(count, 'Neuer Einsatz in ' + Math.max(1, Math.ceil(p.respawnTimer)) + (cam?.active ? ' · Feuern überspringt' : ''));
+    text(count, ctx.match.survival ? 'Zurück mit der nächsten Welle' : 'Neuer Einsatz in ' + Math.max(1, Math.ceil(p.respawnTimer)) + (cam?.active ? ' · Feuern überspringt' : ''));
     box.classList.toggle('cam', !!cam?.active);
     const m = cam?.mark(_v), on = !!m && m.z < 1 && Math.abs(m.x) < 1 && Math.abs(m.y) < 1;
     mark.style.display = on ? 'block' : 'none';

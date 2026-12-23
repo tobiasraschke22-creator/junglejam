@@ -31,7 +31,7 @@ export function endLayout() {
     toggle.id = 'end-toggle';
     toggle.addEventListener('click', () => { open = !open; sync(); });
     body.append($('end-stats'), toggle, $('end-table'));
-    foot.append($('btn-again'), $('btn-menu'));
+    foot.append($('btn-replay'), $('btn-again'), $('btn-menu'));
     panel.replaceChildren(head, body, foot);
   }
   nameTag(document.querySelector('#end .end-head'));

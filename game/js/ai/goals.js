@@ -49,6 +49,19 @@ export function elevatedY(S, x, y, z) {
   return y - S.ctx.physics.heightAt(x, z) > 1.6 ? y : undefined;
 }
 
+/** Überleben: Gegner suchen den nächsten Kameraden oder dich, Kameraden bleiben in deiner Nähe. */
+function survivalGoal(bot, S) {
+  let t = null, bd = Infinity;
+  if (bot.team === 'A') { t = S.ctx.player.alive ? S.ctx.player : null; if (!t || Math.random() < 0.3) return null; }
+  else for (const a of S.ctx.match.actors) {
+    const d = a.alive && a.team === 'A' ? Math.hypot(a.position.x - bot.position.x, a.position.z - bot.position.z) : Infinity;
+    if (d < bd) { bd = d; t = a; }
+  }
+  if (!t) return null;
+  const p = t.position, y = elevatedY(S, p.x, p.y, p.z), a = Math.random() * Math.PI * 2, r = y !== undefined ? 0 : bot.team === 'A' ? 5 + Math.random() * 9 : 4 + Math.random() * 10;
+  return { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, y, mode: bot.team === 'A' ? 'follow' : 'contact' };
+}
+
 export function pickGoal(bot, S) {
   const D = bot.diff, now = S.time;
   const px = bot.position.x, pz = bot.position.z;
@@ -57,6 +70,8 @@ export function pickGoal(bot, S) {
   if (od) { setGoal(bot, od.x, od.z, od.mode, S, od.y); return; }
   const op=S.ctx.operation?.goal(bot);
   if(op){setGoal(bot,op.x,op.z,op.mode,S);return;}
+  const sv = S.ctx.match.survival && survivalGoal(bot, S);
+  if (sv) { setGoal(bot, sv.x, sv.z, sv.mode, S, sv.y); return; }
   const mg = S.memory && memoryGoal(bot, S);                    // own recall (seen / heard) or remembered hot spot, see goals-free.js
   if (mg) { setGoal(bot, mg.x, mg.z, mg.mode, S, mg.y); bot.goalYaw = mg.yaw; return; }
   const post = S.posts && S.posts.choose(bot);                  // upper-floor fighting post (window / roof), see floors.js

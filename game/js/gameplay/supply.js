@@ -93,8 +93,14 @@ export function createSupply(ctx, ui, play, charges) {
     return 'ok';
   }
 
+  /** Alle Kisten wieder voll (Überleben: nach jeder Welle). */
+  function restock() {
+    for (const c of crates) { c.uses = CRATE.uses; mesh.setColorAt(c.i, tints[c.team] || tints.A.clone().lerp(tints.B, 0.5)); }
+    mesh.instanceColor.needsUpdate = true;
+  }
+
   return {
-    crates, near, use,
+    crates, near, use, restock,
     /** Per frame: hint line + the use key. */
     update(p) {
       const c = p.alive && !p.vehicle && !ctx.match.over ? near(p) : null;
