@@ -500,3 +500,9 @@ Erfahrung, 20 Ränge, tägliche Herausforderungen, Abzeichen, Rundenstatistik. A
 - `app/photo.js`, `app/photo-save.js` (`ctx.photo`): läuft nur in der Pause. `destruct.refresh()`, `ai.refresh()`, `world.farView.refresh()` passen nur die Sichtbarkeit an die Kamera an. Speichern: `JsBridge.savePhoto` (Android), `will-download` in `desktop/main.js`.
 - `core/readability.js`: überschreibt `TEAMS` (Farben) und setzt `--ta`, `--tb`, `--tz`. Neue Auswahlfelder der Optionen: Tabelle `CHOICES` in `ui/options-store.js`.
 - `ui/map-card.js` + `img/maps/<id>.jpg`: neue Karte = Eintrag in `INFO` und `tools/map-previews.mjs`.
+
+## Hinlegen, Rückstoß, Raumklang, Gamepad (1.15)
+- Liegen steckt nur in der Höhe (`Actor.lying`, `height < 0.85`), dadurch gilt es ohne Zusatzfeld auch im Netz. Spieler: `player.proneOn`; Bots: `ai/prone.js` setzt `wantProne`; Haltung `ai/body-prone.js`; Trefferkörper liegend in `core/physics-ray.js` (Kopf + drei Kugeln nach hinten). Test: `tools/prone-test.mjs`.
+- `weapons/recoil.js`: Muster je Waffe (`sideAt`), Bildneigung und Sichtfeld-Ruck; nur eigene Waffe.
+- `audio/space.js`: Laufzeit des Schalls und Dämpfung hinter Wänden (höchstens 6 Strahlen je Bild, gemerkt). `audio/steps.js`: Schritt nach Untergrund. `audio/recipes-guns.js`: Klänge der Arsenal-Waffen.
+- `input/gamepad.js` (Spiel, `frame()` in `main.js tick`), `input/pad-aim.js` (Zielhilfe), `ui/pad-menu.js` (Menüs), `ui/options-pad.js`. Gehaltene Knöpfe laufen über `desktop.padHeld`, Aktionen mit eigenem Tastenhorcher über nachgebildete Tastendrücke. Felder: `padSens`, `padAssist`, `padRumble`. Test: `tools/gamepad-test.mjs`.

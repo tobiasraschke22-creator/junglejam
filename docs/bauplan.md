@@ -10,10 +10,10 @@ Nicht im Auftrag: Touch-Steuerung (Verbesserung 2).
 - [x] Verb. 9 Menü: aufgeräumter, Vorschaubild je Karte
 
 ## Paket B (1.15.0)
-- [ ] Idee 3 Hinlegen (Spieler und Bots)
-- [ ] Verb. 5 Waffengefühl
-- [ ] Verb. 6 Klang nach Entfernung und Umgebung
-- [ ] Idee 5 Gamepad
+- [x] Idee 3 Hinlegen (Spieler und Bots)
+- [x] Verb. 5 Waffengefühl
+- [x] Verb. 6 Klang nach Entfernung und Umgebung
+- [x] Idee 5 Gamepad
 
 ## Paket C (1.16.0)
 - [ ] Verb. 3 Bots: Deckung, Flankieren, Zusammenarbeit

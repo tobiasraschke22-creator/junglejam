@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.15.0
+- Hinlegen (Taste N, Tablet-Knopf „Liegen“, Gamepad B lange): ruhigeres Zielen, weniger Rückstoß, schwerer zu entdecken und zu treffen. Scharfschützen und ein Teil der Schützen unter den Bots legen sich auf Entfernung ebenfalls hin.
+- Waffengefühl: erster Schuss kräftiger, Dauerfeuer wandert je Waffe in einem festen, erlernbaren Muster. Kurzer Ruck im Bild (mit „Ruhigere Egoansicht“ schwächer).
+- Klang: ferne Schüsse und Explosionen kommen verzögert an, hinter Wänden dumpfer und leiser. Eigene Klänge für fünf Waffen, Schritte je Untergrund, heller Klang bei fast leerem Magazin.
+- Gamepad auf PC und Tablet: Spiel und Menüs, Zielhilfe und Vibration abschaltbar, Belegung unter Optionen, Steuerung.
+- Täuschkörper sind runde Lichtpunkte statt Quadrate.
+
 ## 1.14.0
 - Todeskamera: nach dem Umfallen Blick über die Schulter des Schützen, dazu Waffe, Entfernung, Kopftreffer, sein Restleben und dein Schaden. Feuern überspringt, abschaltbar unter Optionen, Spiel.
 - Fotomodus im Pausemenü: Kamera frei fliegen, Zoom, Neigung, Farben, Bild speichern (Windows: Bilder/Jungle Strike, Tablet: Galerie).
